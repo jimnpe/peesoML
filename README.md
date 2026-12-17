@@ -145,10 +145,19 @@ cargo run --release -p wonder -- fetch --data-dir wonder_data --limit 50
 cargo run --release -p wonder -- encode --data-dir wonder_data --concepts conceptnet.hdc --concepts common_sense.hdc
 ```
 
-- Content words (stopwords and punctuation split them into runs) are matched against the
-  concept images longest-first: exact 3-, 2- and 1-word phrases using the same
-  `encode_phrase_with_ngrams` vectors the compilers store, then simple singular forms, then
-  codec-lang's 3-character n-gram fuzzy match (0.70) against the image's `.lang` vocabulary.
+- Paragraphs with no prose are skipped and never stored: fewer than 8 content words,
+  illustration captions, title and author lines, verse-numbered lines, and front or back
+  matter (contents, indexes, transcriber and production notes).
+- Content words (stopwords, including archaic ones like "whilst" and "hath", and punctuation
+  split them into runs) are matched longest-first. A 3- or 2-word concept matches only when its
+  whole name is in the text, and a single word matches only a single-word concept, by exact name
+  from the image's `<image>.names` sidecar (phrase vectors are a similarity code: "men", "x men"
+  and "men's" share one, so they are never used as keys). A word with no exact concept is, in
+  order: a **name token** if capitalized mid-sentence (reported, kept out of the concept bag,
+  never fuzzy-matched); a dictionary form from the lemmatizer (irregular table such as
+  began → begin, then -s/-es/-ies/-ed/-ing/-ly rules); or a strict fuzzy match (trigram
+  similarity at least 0.85, same first letter, no added or dropped un-/in-/im-/dis-/non-).
+  On 20 held-out paragraphs, hand-marked precision went from 0.912 to 0.986.
 - Each paragraph keeps only its index, chapter and concept bag in
   `wonder_data/encoded/<id>.wenc`. Its hypervector bundles those concepts' vectors plus each
   concept's 3 strongest excitatory graph neighbours (one hop of spreading activation, so

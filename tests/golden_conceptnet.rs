@@ -79,6 +79,10 @@ fn golden_conceptnet_streaming_gz_compile_inhibition_and_recall() {
     let lang = std::fs::read_to_string(root.join("conceptnet.hdc.lang")).expect("sidecar");
     assert!(lang.contains("bank card: a bank card is a type of payment card"));
     assert!(lang.contains("rich: rich is the opposite of poor"));
+    // Exact names, one per node, without relation or surface text.
+    let names = std::fs::read_to_string(root.join("conceptnet.hdc.names")).expect("names sidecar");
+    assert!(names.lines().any(|l| l.ends_with("\tbank card")));
+    assert!(names.lines().all(|l| l.split('\t').count() == 2 && !l.contains("Synonym") && !l.contains(':')));
 
     // 3. --max-nodes caps the graph while streaming.
     let capped = compile_conceptnet(&input, &root.join("capped.hdc"), &ConceptNetOptions {

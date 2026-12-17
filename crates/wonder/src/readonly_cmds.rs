@@ -24,6 +24,7 @@ pub fn run_inspect(args: &[String]) -> io::Result<()> {
     let mut seed = 0x1D5Eu64;
     let mut mirror = DEFAULT_MIRROR.to_string();
     let mut local_mirror: Option<PathBuf> = None;
+    let mut tsv: Option<PathBuf> = None;
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
@@ -37,6 +38,7 @@ pub fn run_inspect(args: &[String]) -> io::Result<()> {
             "--seed" => seed = parse_num(v, flag),
             "--mirror" => mirror = v.to_string(),
             "--local-mirror" => local_mirror = Some(PathBuf::from(v)),
+            "--matches-tsv" => tsv = Some(PathBuf::from(v)),
             other => {
                 eprintln!("Unknown option: {other}");
                 print_usage();
@@ -50,7 +52,7 @@ pub fn run_inspect(args: &[String]) -> io::Result<()> {
     }
     let refs: Vec<&std::path::Path> = images.iter().map(PathBuf::as_path).collect();
     let mut memory = ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?;
-    let names = load_names(&refs)?;
+    let mut legacy = ConceptMemory::open_legacy(&refs)?;
     let paths = DataPaths::new(&data_dir);
     let manifest = Manifest::open(&paths.manifest)?;
     let titles: HashMap<u32, String> = manifest.records().map(|r| (r.id, r.title.clone())).collect();
@@ -68,12 +70,16 @@ pub fn run_inspect(args: &[String]) -> io::Result<()> {
     let items = wonder::inspect::inspect(
         &held_out,
         source.as_mut(),
+        &mut legacy,
         &mut memory,
         count,
         seed,
         FetchConfig::default().min_words,
     )?;
-    print!("{}", wonder::inspect::format_inspection(&items, &names, &titles));
+    print!("{}", wonder::inspect::format_inspection(&items, &memory, &titles));
+    if let Some(path) = tsv {
+        std::fs::write(path, wonder::inspect::matches_tsv(&items, &memory))?;
+    }
     Ok(())
 }
 

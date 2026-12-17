@@ -70,6 +70,19 @@ pub fn load_sources(images: &[&Path]) -> Vec<String> {
 pub fn load_names(images: &[&Path]) -> io::Result<HashMap<u64, String>> {
     let mut names = HashMap::new();
     for p in images {
+        // Exact names (`<image>.names`) when the compiler wrote them; otherwise the name
+        // part of each realization sentence.
+        let exact = PathBuf::from(format!("{}.names", p.display()));
+        if exact.exists() {
+            for line in std::fs::read_to_string(&exact)?.lines() {
+                if let Some((id, name)) = line.split_once('\t')
+                    && let Ok(id) = id.parse::<u64>()
+                {
+                    names.entry(id).or_insert_with(|| name.to_string());
+                }
+            }
+            continue;
+        }
         let lang = PathBuf::from(format!("{}.lang", p.display()));
         if !lang.exists() {
             continue;

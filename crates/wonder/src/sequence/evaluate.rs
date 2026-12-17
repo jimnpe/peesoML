@@ -10,6 +10,7 @@ use hdc_math::HyperVector10k;
 use super::SequenceMemory;
 use super::context_vector;
 use super::reservoir::Bag;
+use super::transition::TransitionMemory;
 use crate::encode::idf::ConceptIdf;
 use crate::encode::memory::{ConceptMemory, VectorKind};
 use crate::encode::store::EncodedBook;
@@ -140,8 +141,16 @@ pub struct Scores {
     pub random: Score,
     pub frequent: Score,
     pub previous: Score,
+    /// Previous paragraph's 10 (K) highest-IDF concepts, for recall@K on equal terms.
+    pub previous_k: Score,
+    /// Phase 3b: per-concept transitions plus carryover.
+    pub transition: Score,
     pub vs_random: Paired,
     pub vs_frequent: Paired,
+    pub vs_previous: Paired,
+    pub transition_vs_random: Paired,
+    pub transition_vs_frequent: Paired,
+    pub transition_vs_previous: Paired,
 }
 
 pub struct Predictors<'a> {
@@ -149,6 +158,7 @@ pub struct Predictors<'a> {
     pub idf: &'a ConceptIdf,
     pub cleanup: &'a Cleanup<'a>,
     pub frequent: &'a [u64],
+    pub transitions: &'a TransitionMemory,
     pub context_len: usize,
     pub top_k: usize,
     pub seed: u64,
@@ -185,10 +195,25 @@ impl Predictors<'_> {
                 let frequent_sim = frequent_vec.similarity(actual);
                 out.frequent.add(frequent_sim, self.frequent, actual_bag);
                 let prev: Vec<u64> = seq.bags[t - 1].iter().map(|c| c.0).collect();
-                out.previous.add(seq.vectors[t - 1].similarity(actual), &prev, actual_bag);
+                let previous_sim = seq.vectors[t - 1].similarity(actual);
+                out.previous.add(previous_sim, &prev, actual_bag);
+                let mut by_idf = prev.clone();
+                by_idf.sort_by(|a, b| self.idf.weight(*b).total_cmp(&self.idf.weight(*a)).then(a.cmp(b)));
+                by_idf.truncate(self.top_k);
+                let prev_k_sim = self.bag_vector(&by_idf).map_or(0.5, |v| v.similarity(actual));
+                out.previous_k.add(prev_k_sim, &by_idf, actual_bag);
 
-                out.vs_random.add(f64::from(model_sim) - f64::from(random_sim));
-                out.vs_frequent.add(f64::from(model_sim) - f64::from(frequent_sim));
+                let trans = self.transitions.predict(&seq.bags[t - 1], self.idf, self.top_k);
+                let trans_sim = self.bag_vector(&trans).map_or(0.5, |v| v.similarity(actual));
+                out.transition.add(trans_sim, &trans, actual_bag);
+
+                let d = |a: f32, b: f32| f64::from(a) - f64::from(b);
+                out.vs_random.add(d(model_sim, random_sim));
+                out.vs_frequent.add(d(model_sim, frequent_sim));
+                out.vs_previous.add(d(model_sim, previous_sim));
+                out.transition_vs_random.add(d(trans_sim, random_sim));
+                out.transition_vs_frequent.add(d(trans_sim, frequent_sim));
+                out.transition_vs_previous.add(d(trans_sim, previous_sim));
             }
         }
         out

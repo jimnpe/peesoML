@@ -10,6 +10,7 @@ pub mod errors;
 pub mod evaluate;
 pub mod reservoir;
 pub mod train;
+pub mod transition;
 
 use std::fs;
 use std::io::{self, Read, Write};

@@ -10,7 +10,8 @@ contract grows with each phase.
 - Plain-text eBooks from an official Gutenberg mirror over HTTPS (rate-limited, one request
   at a time, fixed User-Agent) or from a local directory filled by `rsync` from one.
 - Read-only Cold concept images (`base.hdc`, `conceptnet.hdc`, ...) mapped through
-  `storage-mmap`, plus their optional `<image>.lang` sidecars as the fuzzy-match vocabulary.
+  `storage-mmap`, plus their optional `<image>.names` sidecars (exact concept names, used for
+  exact matching and as the fuzzy vocabulary) and `<image>.lang` sidecars (fallback vocabulary).
 - Optional `<image>.indexed.hdc` companions (same node order) for similarity-preserving vectors.
 - CLI for `wonder why <concept>` and `wonder what <concept> <Relation>` (typed base-graph edges,
   `<image>.source` dataset credit).

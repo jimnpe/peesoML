@@ -11,8 +11,13 @@ pub mod memory;
 pub mod store;
 pub mod tokens;
 pub mod vector;
+pub mod filter;
 pub mod idf;
+pub mod lemma;
+pub mod matcher;
 pub mod vocab;
+
+pub use matcher::{ConceptMatch, MatchKind, ParagraphMatches, match_paragraph, match_paragraph_legacy};
 
 use std::collections::BTreeMap;
 use std::io;
@@ -25,101 +30,15 @@ use crate::fetch::spool;
 use memory::ConceptMemory;
 use store::{EncodedBook, EncodedParagraph, encoded_path, write_encoded};
 
-/// How a run of content words was matched to a concept.
-#[derive(Clone, Debug, PartialEq)]
-pub enum MatchKind {
-    /// Exact multi-word concept phrase (2 or 3 words).
-    Phrase,
-    /// Exact single word.
-    Exact,
-    /// A simple singular form of the word is a concept.
-    Singular,
-    /// Closest vocabulary word by trigram similarity, at or above the fuzzy threshold.
-    Fuzzy,
-}
-
-/// One concept match inside a paragraph: the surface words it covers and how it matched.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ConceptMatch {
-    pub surface: String,
-    pub words: usize,
-    pub concept: u64,
-    pub kind: MatchKind,
-}
-
-/// Every content word of the paragraph, and the matches found among them, in order.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ParagraphMatches {
-    pub content_words: usize,
-    pub unmatched: Vec<String>,
-    pub matches: Vec<ConceptMatch>,
-}
-
-impl ParagraphMatches {
-    /// Share of content words covered by a concept match.
-    pub fn match_rate(&self) -> f32 {
-        if self.content_words == 0 {
-            return 0.0;
-        }
-        let covered: usize = self.matches.iter().map(|m| m.words).sum();
-        covered as f32 / self.content_words as f32
-    }
-}
-
-/// Matches one paragraph: runs of content words are tried longest-first as exact 3- and
-/// 2-word phrases, then the single word, its singular forms, and a fuzzy match.
-pub fn match_paragraph(memory: &mut ConceptMemory, text: &str) -> ParagraphMatches {
-    let mut out = ParagraphMatches::default();
-    for run in tokens::content_runs(text) {
-        out.content_words += run.len();
-        let mut i = 0;
-        while i < run.len() {
-            let mut matched = None;
-            for n in (2..=3).rev() {
-                if i + n <= run.len()
-                    && let Some(id) = memory.exact(&run[i..i + n].join(" "))
-                {
-                    matched = Some((id, n, MatchKind::Phrase));
-                    break;
-                }
-            }
-            if matched.is_none() {
-                let word = &run[i];
-                matched = memory
-                    .exact(word)
-                    .map(|id| (id, 1, MatchKind::Exact))
-                    .or_else(|| {
-                        tokens::singular_variants(word)
-                            .iter()
-                            .find_map(|w| memory.exact(w))
-                            .map(|id| (id, 1, MatchKind::Singular))
-                    })
-                    .or_else(|| {
-                        (word.chars().count() >= 4)
-                            .then(|| memory.fuzzy(word))
-                            .flatten()
-                            .map(|id| (id, 1, MatchKind::Fuzzy))
-                    });
-            }
-            match matched {
-                Some((concept, n, kind)) => {
-                    out.matches.push(ConceptMatch { surface: run[i..i + n].join(" "), words: n, concept, kind });
-                    i += n;
-                }
-                None => {
-                    out.unmatched.push(run[i].clone());
-                    i += 1;
-                }
-            }
-        }
-    }
-    out
-}
-
 /// Maps one paragraph to `(concept_id, count)` pairs, ascending by id.
 pub fn encode_paragraph(memory: &mut ConceptMemory, text: &str) -> Vec<(u64, u16)> {
+    concept_bag(&match_paragraph(memory, text))
+}
+
+/// Matched concepts with counts, ascending by id (name tokens are not concepts).
+pub fn concept_bag(matches: &ParagraphMatches) -> Vec<(u64, u16)> {
     let mut counts: BTreeMap<u64, u16> = BTreeMap::new();
-    for m in match_paragraph(memory, text).matches {
+    for m in &matches.matches {
         let c = counts.entry(m.concept).or_insert(0);
         *c = c.saturating_add(1);
     }
@@ -131,14 +50,24 @@ pub struct EncodeStats {
     pub books: usize,
     pub paragraphs: usize,
     pub paragraphs_without_concepts: usize,
+    /// Paragraphs the filter skipped (captions, title lines, verse numbers, ...); not stored.
+    pub paragraphs_skipped: usize,
+    /// Capitalized mid-sentence words with no concept, kept out of the bags.
+    pub name_tokens: usize,
     pub concept_mentions: usize,
 }
 
 fn encode_book(memory: &mut ConceptMemory, id: u32, spooled: &[Paragraph], stats: &mut EncodeStats) -> EncodedBook {
     let mut book = EncodedBook { book_id: id, paragraphs: Vec::with_capacity(spooled.len()) };
     for (index, p) in spooled.iter().enumerate() {
-        let concepts = encode_paragraph(memory, &p.text);
         stats.paragraphs += 1;
+        if filter::skip_reason(&p.text).is_some() {
+            stats.paragraphs_skipped += 1;
+            continue;
+        }
+        let matches = match_paragraph(memory, &p.text);
+        stats.name_tokens += matches.names.len();
+        let concepts = concept_bag(&matches);
         stats.concept_mentions += concepts.iter().map(|(_, c)| *c as usize).sum::<usize>();
         if concepts.is_empty() {
             stats.paragraphs_without_concepts += 1;

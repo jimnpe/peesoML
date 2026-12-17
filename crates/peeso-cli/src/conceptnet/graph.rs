@@ -30,6 +30,8 @@ pub(super) struct ConceptGraph {
     concept_ids: Vec<u64>,
     adj: Vec<Vec<SynapseEdge>>,
     realizations: Vec<(String, Quality)>,
+    /// Normalized concept phrase per node (`bank card`), never mixed with relation text.
+    names: Vec<String>,
     words: BTreeSet<String>,
 }
 
@@ -46,6 +48,7 @@ impl ConceptGraph {
             concept_ids: Vec::new(),
             adj: Vec::new(),
             realizations: Vec::new(),
+            names: Vec::new(),
             words: BTreeSet::new(),
         }
     }
@@ -65,6 +68,7 @@ impl ConceptGraph {
         self.concept_ids.push(concept_id);
         self.adj.push(Vec::new());
         self.words.extend(phrase.split(' ').filter(|w| w.len() >= 3).map(str::to_string));
+        self.names.push(phrase.clone());
         self.realizations.push((phrase, Quality::Phrase));
         Some(idx)
     }
@@ -140,6 +144,16 @@ impl ConceptGraph {
         for (cid, (text, _)) in self.concept_ids.iter().zip(&self.realizations) {
             let clean: String = text.chars().map(|c| match c { '"' => '\'', c if c.is_control() => ' ', c => c }).collect();
             writeln!(out, "realize {cid} [text] => \"[ConceptNet] {clean}\"")?;
+        }
+        out.flush()?;
+
+        // `<out>.names`: `concept_id<TAB>phrase`, the exact name of every node, for string
+        // lookups (phrase vectors are a similarity code and can coincide for different names).
+        let names_path = PathBuf::from(format!("{}.names", out_hdc_path.display()));
+        let mut out = BufWriter::new(File::create(names_path)?);
+        for (cid, name) in self.concept_ids.iter().zip(&self.names) {
+            let clean: String = name.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+            writeln!(out, "{cid}\t{clean}")?;
         }
         out.flush()?;
 

@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use super::errors::ConceptErrors;
 use super::evaluate::{Cleanup, Predictors, Scores, Sequence, sequence_of};
 use super::reservoir::{ReplayEntry, Reservoir};
+use super::transition::{TransitionConfig, TransitionMemory};
 use super::{SequenceMemory, context_vector};
 use crate::encode::idf::ConceptIdf;
 use crate::encode::memory::ConceptMemory;
@@ -34,6 +35,7 @@ pub struct LearnOptions {
     /// Concepts per error-log snapshot (most seen first).
     pub error_snapshot_top: usize,
     pub max_books: usize,
+    pub transitions: TransitionConfig,
 }
 
 impl Default for LearnOptions {
@@ -48,6 +50,7 @@ impl Default for LearnOptions {
             reservoir_capacity: 4096,
             error_snapshot_top: 500,
             max_books: usize::MAX,
+            transitions: TransitionConfig::default(),
         }
     }
 }
@@ -58,6 +61,7 @@ pub struct LearnPaths {
     pub replay: PathBuf,
     pub errors_log: PathBuf,
     pub learn_log: PathBuf,
+    pub transitions: PathBuf,
 }
 
 impl LearnPaths {
@@ -67,6 +71,7 @@ impl LearnPaths {
             replay: root.join("replay.bin"),
             errors_log: root.join("concept_errors.tsv"),
             learn_log: root.join("learn_log.tsv"),
+            transitions: root.join("transitions.bin"),
         }
     }
 }
@@ -78,6 +83,8 @@ pub struct Checkpoint {
     pub scores: Scores,
     /// Share of next-paragraph concepts found by the prequential (before-learning) predictions.
     pub prequential_recall: f64,
+    pub transition_entries: usize,
+    pub transition_bytes: usize,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -90,18 +97,19 @@ pub struct LearnReport {
     pub checkpoints: Vec<Checkpoint>,
 }
 
-const LOG_HEADER: &str = "books\tpairs\tsteps\tmodel_raw_sim\tmodel_sim\trandom_sim\tfrequent_sim\tprevious_sim\tmodel_recall\trandom_recall\tfrequent_recall\tprevious_recall\tvs_random\tvs_random_se\tvs_frequent\tvs_frequent_se\tprequential_recall\n";
+const LOG_HEADER: &str = "books\tpairs\tsteps\tmodel_raw_sim\tmodel_sim\trandom_sim\tfrequent_sim\tprevious_sim\tmodel_recall\trandom_recall\tfrequent_recall\tprevious_recall\tvs_random\tvs_random_se\tvs_frequent\tvs_frequent_se\tprequential_recall\ttransition_sim\tprevious_k_recall\ttransition_recall\ttransition_vs_previous\ttransition_vs_previous_se\ttransition_entries\ttransition_bytes\n";
 
 fn log_line(c: &Checkpoint) -> String {
     let s = &c.scores;
     let mut l = String::new();
     let _ = writeln!(
         l,
-        "{}\t{}\t{}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:+.5}\t{:.5}\t{:+.5}\t{:.5}\t{:.4}",
+        "{}\t{}\t{}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.5}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:+.5}\t{:.5}\t{:+.5}\t{:.5}\t{:.4}\t{:.5}\t{:.4}\t{:.4}\t{:+.5}\t{:.5}\t{}\t{}",
         c.books, c.pairs, s.model.steps, s.model_raw.similarity(), s.model.similarity(), s.random.similarity(),
         s.frequent.similarity(), s.previous.similarity(), s.model.recall(), s.random.recall(), s.frequent.recall(),
         s.previous.recall(), s.vs_random.mean(), s.vs_random.std_err(), s.vs_frequent.mean(), s.vs_frequent.std_err(),
-        c.prequential_recall
+        c.prequential_recall, s.transition.similarity(), s.previous_k.recall(), s.transition.recall(),
+        s.transition_vs_previous.mean(), s.transition_vs_previous.std_err(), c.transition_entries, c.transition_bytes
     );
     l
 }
@@ -128,11 +136,6 @@ pub fn learn(
     let frequent = idf.most_frequent(opts.top_k);
     let held_seqs: Vec<Sequence> =
         held.iter().map(|&id| Ok(sequence_of(memory, &idf, &read_encoded(encoded_dir, id)?))).collect::<io::Result<_>>()?;
-    let predictors = Predictors {
-        memory, idf: &idf, cleanup: &cleanup, frequent: &frequent,
-        context_len: opts.context_len, top_k: opts.top_k, seed: opts.seed,
-    };
-
     for p in [&paths.errors_log, &paths.learn_log] {
         let _ = fs::remove_file(p);
     }
@@ -145,6 +148,7 @@ pub fn learn(
         ..LearnReport::default()
     };
     let mut seq_memory = SequenceMemory::new(opts.context_len as u32);
+    let mut transitions = TransitionMemory::new(opts.transitions);
     let mut reservoir = Reservoir::new(opts.reservoir_capacity, opts.seed);
     let mut errors = ConceptErrors::default();
     let (mut pre_hits, mut pre_total) = (0usize, 0usize);
@@ -155,12 +159,14 @@ pub fn learn(
             let from = t.saturating_sub(opts.context_len);
             let ctx = context_vector(&seq.vectors[from..t]).expect("t >= 1");
             if seq_memory.pairs.is_multiple_of(opts.log_every) {
-                let predicted = cleanup.top(&SequenceMemory::predict(&seq_memory.vector(), &ctx), opts.top_k);
+                // Prequential (before learning this pair), from the Phase 3b transition model.
+                let predicted = transitions.predict(&seq.bags[t - 1], &idf, opts.top_k);
                 pre_total += seq.bags[t].len();
                 pre_hits += predicted.iter().filter(|p| seq.bags[t].binary_search_by_key(*p, |c| c.0).is_ok()).count();
                 errors.record(&seq.bags[t], &predicted);
             }
             seq_memory.learn(&ctx, &seq.vectors[t]);
+            transitions.learn(&seq.bags[t - 1], &seq.bags[t]);
             reservoir.offer(|| ReplayEntry {
                 book: seq.book,
                 next_index: seq.indices[t],
@@ -172,12 +178,19 @@ pub fn learn(
         if books % opts.checkpoint_books == 0 || books == train.len() {
             seq_memory.save(&paths.overlay)?;
             reservoir.save(&paths.replay)?;
+            transitions.save(&paths.transitions)?;
+            let predictors = Predictors {
+                memory, idf: &idf, cleanup: &cleanup, frequent: &frequent, transitions: &transitions,
+                context_len: opts.context_len, top_k: opts.top_k, seed: opts.seed,
+            };
             errors.append_snapshot(&paths.errors_log, books, seq_memory.pairs, opts.error_snapshot_top)?;
             let c = Checkpoint {
                 books,
                 pairs: seq_memory.pairs,
                 scores: predictors.score(&seq_memory.vector(), &held_seqs),
                 prequential_recall: pre_hits as f64 / pre_total.max(1) as f64,
+                transition_entries: transitions.entries(),
+                transition_bytes: transitions.footprint_bytes(),
             };
             OpenOptions::new().append(true).open(&paths.learn_log)?.write_all(log_line(&c).as_bytes())?;
             on_checkpoint(&c);
