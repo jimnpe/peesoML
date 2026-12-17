@@ -8,6 +8,8 @@ use wonder::fetch::manifest::{BookStatus, Manifest};
 use wonder::fetch::source::{
     BookSource, DEFAULT_MIN_INTERVAL, DEFAULT_MIRROR, DEFAULT_USER_AGENT, HttpClient, HttpMirror, LocalMirror,
 };
+use wonder::encode::memory::{ConceptMemory, DEFAULT_FUZZY_THRESHOLD};
+use wonder::encode_pending;
 use wonder::fetch::{DataPaths, FetchConfig, ensure_catalogs, fetch_books, load_eligible};
 
 fn print_usage() {
@@ -15,6 +17,7 @@ fn print_usage() {
     eprintln!("  wonder fetch [--data-dir wonder_data] [--limit 50] [--seed N]");
     eprintln!("               [--mirror https://gutenberg.pglaf.org/ | --local-mirror <rsync dir>]");
     eprintln!("               [--user-agent <text>] [--interval-secs 2] [--refresh-catalog]");
+    eprintln!("  wonder encode [--data-dir wonder_data] [--concepts base.hdc]... [--fuzzy-threshold 0.70] [--limit N]");
 }
 
 fn value<'a>(args: &'a [String], i: usize, flag: &str) -> &'a str {
@@ -92,10 +95,53 @@ fn run_fetch(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+fn run_encode(args: &[String]) -> io::Result<()> {
+    let mut data_dir = PathBuf::from("wonder_data");
+    let mut images: Vec<PathBuf> = Vec::new();
+    let mut threshold = DEFAULT_FUZZY_THRESHOLD;
+    let mut limit = usize::MAX;
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        match flag {
+            "--data-dir" => data_dir = PathBuf::from(value(args, i, flag)),
+            "--concepts" => images.push(PathBuf::from(value(args, i, flag))),
+            "--fuzzy-threshold" => threshold = parse_num(value(args, i, flag), flag),
+            "--limit" => limit = parse_num(value(args, i, flag), flag),
+            other => {
+                eprintln!("Unknown option: {other}");
+                print_usage();
+                process::exit(2);
+            }
+        }
+        i += 2;
+    }
+    if images.is_empty() {
+        images.push(PathBuf::from("base.hdc"));
+    }
+    let image_refs: Vec<&std::path::Path> = images.iter().map(PathBuf::as_path).collect();
+    let mut memory = ConceptMemory::open(&image_refs, threshold)?;
+    let paths = DataPaths::new(&data_dir);
+    let mut manifest = Manifest::open(&paths.manifest)?;
+    let stats = encode_pending(&paths, &mut manifest, &mut memory, limit, || false)?;
+    println!(
+        "concepts={} books={} paragraphs={} without_concepts={} concept_mentions={} (manifest: {} encoded, {} waiting)",
+        memory.len(),
+        stats.books,
+        stats.paragraphs,
+        stats.paragraphs_without_concepts,
+        stats.concept_mentions,
+        manifest.count(BookStatus::Encoded),
+        manifest.count(BookStatus::Fetched),
+    );
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("fetch") => run_fetch(&args[1..]),
+        Some("encode") => run_encode(&args[1..]),
         _ => {
             print_usage();
             process::exit(2);

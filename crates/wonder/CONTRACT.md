@@ -9,6 +9,9 @@ contract grows with each phase.
   and `rdf-files.tar.bz2` (rights status, streamed once, never stored).
 - Plain-text eBooks from an official Gutenberg mirror over HTTPS (rate-limited, one request
   at a time, fixed User-Agent) or from a local directory filled by `rsync` from one.
+- Read-only Cold concept images (`base.hdc`, `conceptnet.hdc`, ...) mapped through
+  `storage-mmap`, plus their optional `<image>.lang` sidecars as the fuzzy-match vocabulary.
+- CLI flags for `wonder encode` (`--data-dir`, `--concepts` (repeatable), `--fuzzy-threshold`, `--limit`).
 - CLI flags for `wonder fetch` (`--data-dir`, `--limit`, `--seed`, `--mirror`,
   `--local-mirror`, `--user-agent`, `--interval-secs`, `--refresh-catalog`).
 
@@ -20,6 +23,10 @@ contract grows with each phase.
   rights). Metadata only.
 - `wonder_data/spool/<id>.tsv`: transient paragraphs (with detected chapter) waiting for the
   encoder, which deletes each file once the book is encoded.
+- `wonder_data/encoded/<id>.wenc`: per paragraph only its index, detected chapter and the
+  bag of matched concept ids with counts (sorted by id, no word order, no text).
+- Paragraph hypervectors: majority bundle of the matched concepts' stored vectors, computed
+  on demand from the concept images.
 
 ## Forbidden Operations
 - **NEVER crawl gutenberg.org pages.** Only the offline catalog files and official mirrors.

@@ -618,8 +618,11 @@ name = "wonder"
 version = "0.1.0"
 dependencies = [
  "bzip2",
+ "codec-lang",
  "csv",
  "flate2",
+ "hdc-math",
+ "storage-mmap",
  "tar",
  "ureq",
 ]

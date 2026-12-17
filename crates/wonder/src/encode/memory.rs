@@ -1,0 +1,126 @@
+//! Read-only concept memory over one or more Cold `.hdc` images (for example `base.hdc`
+//! and `conceptnet.hdc`), matched with codec-lang's fuzzy n-gram phrase encoder.
+//!
+//! Images are memory-mapped and never written. Two small sorted lookup tables (16 bytes
+//! per node) are built once at open: one keyed by a vector fingerprint for exact phrase hits,
+//! one keyed by concept id. Vectors themselves stay in the mapping.
+//! Fuzzy matching uses the images' `.lang` sidecar vocabulary (see `vocab.rs`).
+
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use codec_lang::encode_phrase_with_ngrams;
+use hdc_math::HyperVector10k;
+use storage_mmap::HdcMmap;
+
+use super::vocab::FuzzyVocab;
+
+/// Default trigram similarity a fuzzy word match must reach (codec-lang uses the same 0.70).
+pub const DEFAULT_FUZZY_THRESHOLD: f32 = 0.70;
+/// Fuzzy results are cached per word; the cache is cleared when it reaches this size so
+/// memory stays flat however many books are read.
+const FUZZY_CACHE_CAP: usize = 100_000;
+
+fn fingerprint(v: &HyperVector10k) -> u64 {
+    v.0[0] ^ v.0[1].rotate_left(21) ^ v.0[HyperVector10k::WORDS - 1].rotate_left(42)
+}
+
+#[derive(Clone, Copy)]
+struct Slot {
+    key: u64,
+    image: u32,
+    idx: u32,
+}
+
+pub struct ConceptMemory {
+    images: Vec<HdcMmap>,
+    by_fingerprint: Vec<Slot>,
+    by_id: Vec<Slot>,
+    fuzzy_threshold: f32,
+    fuzzy_cache: HashMap<String, Option<u64>>,
+    vocab: FuzzyVocab,
+}
+
+impl ConceptMemory {
+    /// Maps each image read-only, builds the lookup tables and loads each image's
+    /// `<image>.lang` sidecar (when present) as the fuzzy-match vocabulary.
+    pub fn open(paths: &[&Path], fuzzy_threshold: f32) -> io::Result<Self> {
+        let images = paths.iter().map(|p| HdcMmap::open(p)).collect::<io::Result<Vec<_>>>()?;
+        let sidecars: Vec<PathBuf> = paths.iter().map(|p| PathBuf::from(format!("{}.lang", p.display()))).collect();
+        let sidecar_refs: Vec<&Path> = sidecars.iter().map(PathBuf::as_path).collect();
+        let vocab = FuzzyVocab::from_sidecars(&sidecar_refs)?;
+        Ok(Self::from_images(images, vocab, fuzzy_threshold))
+    }
+
+    pub fn from_images(images: Vec<HdcMmap>, vocab: FuzzyVocab, fuzzy_threshold: f32) -> Self {
+        let mut by_fingerprint = Vec::new();
+        let mut by_id = Vec::new();
+        for (image, mmap) in images.iter().enumerate() {
+            for (idx, (vec, meta)) in mmap.vectors().iter().zip(mmap.metas()).enumerate() {
+                let (image, idx) = (image as u32, idx as u32);
+                by_fingerprint.push(Slot { key: fingerprint(vec), image, idx });
+                by_id.push(Slot { key: meta.concept_id, image, idx });
+            }
+        }
+        by_fingerprint.sort_unstable_by_key(|s| s.key);
+        by_id.sort_unstable_by_key(|s| s.key);
+        // The first image listed wins when two images carry the same concept id.
+        by_id.dedup_by_key(|s| s.key);
+        Self { images, by_fingerprint, by_id, fuzzy_threshold, fuzzy_cache: HashMap::new(), vocab }
+    }
+
+    pub fn len(&self) -> usize {
+        self.by_id.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_id.is_empty()
+    }
+
+    fn vector_at(&self, slot: Slot) -> &HyperVector10k {
+        &self.images[slot.image as usize].vectors()[slot.idx as usize]
+    }
+
+    fn concept_id_at(&self, slot: Slot) -> u64 {
+        self.images[slot.image as usize].metas()[slot.idx as usize].concept_id
+    }
+
+    /// The stored hypervector of a concept.
+    pub fn vector(&self, concept_id: u64) -> Option<&HyperVector10k> {
+        let pos = self.by_id.binary_search_by_key(&concept_id, |s| s.key).ok()?;
+        Some(self.vector_at(self.by_id[pos]))
+    }
+
+    /// All concept ids, ascending (used by the random-concept baseline).
+    pub fn concept_ids(&self) -> impl Iterator<Item = u64> + '_ {
+        self.by_id.iter().map(|s| s.key)
+    }
+
+    /// Concept whose stored vector is exactly the phrase's n-gram encoding.
+    pub fn exact(&self, phrase: &str) -> Option<u64> {
+        let hv = encode_phrase_with_ngrams(phrase);
+        let key = fingerprint(&hv);
+        let start = self.by_fingerprint.partition_point(|s| s.key < key);
+        self.by_fingerprint[start..]
+            .iter()
+            .take_while(|s| s.key == key)
+            .find(|s| self.vector_at(**s) == &hv)
+            .map(|s| self.concept_id_at(*s))
+    }
+
+    /// Concept for a word that has no exact match: codec-lang's n-gram matcher finds the
+    /// closest vocabulary word (from the images' `.lang` sidecars), which must itself be a
+    /// concept. Results are cached.
+    pub fn fuzzy(&mut self, word: &str) -> Option<u64> {
+        if let Some(hit) = self.fuzzy_cache.get(word) {
+            return *hit;
+        }
+        let hit = self.vocab.best_match(word, self.fuzzy_threshold).and_then(|w| self.exact(w));
+        if self.fuzzy_cache.len() >= FUZZY_CACHE_CAP {
+            self.fuzzy_cache.clear();
+        }
+        self.fuzzy_cache.insert(word.to_string(), hit);
+        hit
+    }
+}

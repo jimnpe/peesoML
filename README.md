@@ -139,6 +139,21 @@ cargo run --release -p wonder -- fetch --data-dir wonder_data --limit 50
   or `failed`, which is retried). Re-running skips everything already done. Paragraphs wait
   in `wonder_data/spool/` only until the encoder reads them, then are deleted.
 
+**Phase 2, `wonder encode`**, turns paragraphs into concepts and deletes the text:
+
+```bash
+cargo run --release -p wonder -- encode --data-dir wonder_data --concepts conceptnet.hdc --concepts common_sense.hdc
+```
+
+- Content words (stopwords and punctuation split them into runs) are matched against the
+  concept images longest-first: exact 3-, 2- and 1-word phrases using the same
+  `encode_phrase_with_ngrams` vectors the compilers store, then simple singular forms, then
+  codec-lang's 3-character n-gram fuzzy match (0.70) against the image's `.lang` vocabulary.
+- Each paragraph keeps only its index, chapter and concept bag in
+  `wonder_data/encoded/<id>.wenc`; its hypervector is the bundle of those concepts' vectors.
+  The spool file is deleted and the manifest marks the book `encoded`.
+- Concept images are memory-mapped read-only and never written.
+
 ---
 
 ## Architecture & Module Boundaries
@@ -176,6 +191,7 @@ The workspace suite verifies:
 - [`tests/golden_phase2.rs`](tests/golden_phase2.rs): Compiling `data/common_sense_seed.toml` (44 triples / 88 nodes), testing Day-1 diagnostics, and verifying `1` (positive) boosts and `0` (negative) suppresses/evicts resonance across `personal.hdc` reloads.
 - [`tests/golden_lod.rs`](tests/golden_lod.rs): Streaming multi-domain N-Triples compilation, `"domain": "user-generated"` filtering, and cross-domain `owl:sameAs` retrieval across composed `common_sense.hdc` + `lod_base.hdc`.
 - [`tests/golden_wonder_fetch.rs`](tests/golden_wonder_fetch.rs): Boilerplate stripping and chapter detection on three sample books (modern UTF-8, 2000s CRLF, 1990s Latin-1 small print) and a manifest that resumes after a torn write and a failed download without refetching.
+- [`tests/golden_wonder_encode.rs`](tests/golden_wonder_encode.rs): Phrase, plural and misspelling matching; same-topic paragraphs score clearly more similar than unrelated ones; encoding deletes the spooled text, leaves the concept image untouched, and stored files contain no run of book words.
 - [`tests/golden_conceptnet.rs`](tests/golden_conceptnet.rs): Streaming a gzipped ConceptNet TSV fixture, weight / language / relation filtering, `--max-nodes` capping, antonym inhibition, and REPL recall across `common_sense.hdc` + `lod_base.hdc` + `conceptnet.hdc` + `personal.hdc`.
 
 ### 2. Compile Base & LOD Knowledge Graphs

@@ -32,6 +32,7 @@ pub struct DataPaths {
     pub public_domain_ids: PathBuf,
     pub manifest: PathBuf,
     pub spool_dir: PathBuf,
+    pub encoded_dir: PathBuf,
 }
 
 impl DataPaths {
@@ -42,6 +43,7 @@ impl DataPaths {
             public_domain_ids: root.join("catalog/public_domain_usa_ids.txt"),
             manifest: root.join("manifest.tsv"),
             spool_dir: root.join("spool"),
+            encoded_dir: root.join("encoded"),
         }
     }
 }

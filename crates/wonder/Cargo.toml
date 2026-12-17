@@ -8,6 +8,9 @@ name = "wonder"
 path = "src/main.rs"
 
 [dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+codec-lang = { path = "../codec-lang" }
 csv = "1.4"
 bzip2 = "0.6"
 tar = "0.4"
@@ -17,3 +20,7 @@ ureq = "3.6"
 [[test]]
 name = "golden_wonder_fetch"
 path = "../../tests/golden_wonder_fetch.rs"
+
+[[test]]
+name = "golden_wonder_encode"
+path = "../../tests/golden_wonder_encode.rs"
