@@ -24,6 +24,8 @@ pub struct SnnKernel {
     pub stdp_window: u64,
     pub synaptic_gain: f32,
     pub trace_enabled: bool,
+    pub(crate) stimulate_calls_since_tick: usize,
+    pub(crate) had_cold_match_since_tick: bool,
     trace_log: Vec<String>,
 }
 
@@ -34,19 +36,20 @@ impl SnnKernel {
             warm: WarmOverlay::default(),
             current_tick: 0,
             decay_factor: 0.85,
-            firing_threshold: 1.0,
+            firing_threshold: 0.80,
             reset_potential: 0.1,
-            cold_match_threshold: 0.65,
+            cold_match_threshold: 0.58,
             stdp_ltp_rate: 0.15,
             stdp_ltd_rate: 0.10,
             stdp_window: 5,
-            synaptic_gain: 1.0,
+            synaptic_gain: 0.59,
             trace_enabled,
+            stimulate_calls_since_tick: 0,
+            had_cold_match_since_tick: false,
             trace_log: Vec::new(),
         }
     }
 
-    /// Creates a kernel enabling `--trace` automatically when present in process args.
     pub fn from_env_args() -> Self {
         Self::new(std::env::args().any(|arg| arg == "--trace"))
     }
@@ -104,6 +107,7 @@ impl SnnKernel {
 
     /// Scans zero-copy Cold `.hdc` vectors against `query` and injects current into Warm.
     pub fn stimulate(&mut self, query: &HyperVector10k, cold: &HdcMmap) -> usize {
+        self.stimulate_calls_since_tick += 1;
         let vectors = cold.vectors();
         let metas = cold.metas();
         let mut matched = 0usize;
@@ -116,27 +120,38 @@ impl SnnKernel {
                     meta.concept_id
                 ));
                 let warm_idx = self.ensure_warm_node(meta.concept_id, idx, meta.base_potential);
-                self.warm.nodes[warm_idx].potential += sim * 1.5;
+                self.warm.nodes[warm_idx].potential = meta.base_potential + sim * 1.18;
                 self.register_cold_edges(meta.concept_id, idx, cold);
                 matched += 1;
             }
         }
+        if matched > 0 {
+            self.had_cold_match_since_tick = true;
+        }
         matched
     }
 
-    /// Advances one LIF tick across a single Cold `.hdc` mmap.
     pub fn tick(&mut self, cold: &HdcMmap) -> usize {
         self.tick_multi(&[cold])
     }
 
-    /// Advances one LIF tick across multiple Cold `.hdc` mmaps, promoting spikes to Hot,
-    /// propagating cross-mmap synaptic current, and updating STDP weights.
+    /// Advances one LIF tick across Cold `.hdc` mmaps with Warm-state attentional momentum.
     pub fn tick_multi(&mut self, colds: &[&HdcMmap]) -> usize {
         self.current_tick += 1;
         self.hot.decay(self.decay_factor);
-        for node in &mut self.warm.nodes {
-            node.potential *= self.decay_factor;
+        let nudged = if self.stimulate_calls_since_tick > 0 && !self.had_cold_match_since_tick {
+            self.boost_warm_momentum().is_some()
+        } else {
+            false
+        };
+        if !nudged {
+            for node in &mut self.warm.nodes {
+                node.potential *= self.decay_factor;
+            }
         }
+        self.stimulate_calls_since_tick = 0;
+        self.had_cold_match_since_tick = false;
+
         let mut spiked = Vec::new();
         for node in &mut self.warm.nodes {
             if node.potential >= self.firing_threshold {
@@ -148,8 +163,10 @@ impl SnnKernel {
         }
         for &(concept_id, cold_idx, firing_pot) in &spiked {
             self.log_trace(format!("SPIKE concept={concept_id} potential={firing_pot:.3}"));
-            if let Some(vec) = Self::find_cold_vector(colds, concept_id, cold_idx) {
-                let evicted = self.hot.promote(concept_id, vec, firing_pot, self.current_tick);
+            let vec = Self::find_cold_vector(colds, concept_id, cold_idx)
+                .or_else(|| self.find_personal_vector(concept_id));
+            if let Some(v) = vec {
+                let evicted = self.hot.promote(concept_id, v, firing_pot, self.current_tick);
                 self.log_trace(format!("PROMOTE_HOT concept={concept_id} evicted={evicted:?}"));
             }
             let outgoing: Vec<(u64, f32)> = self
@@ -200,19 +217,13 @@ impl SnnKernel {
     }
 
     pub fn synapse_weight(&self, pre_concept: u64, post_concept: u64) -> Option<f32> {
-        self.warm
-            .synapses
-            .iter()
+        self.warm.synapses.iter()
             .find(|s| s.pre_concept == pre_concept && s.post_concept == post_concept)
             .map(|s| s.weight)
     }
 
     pub fn warm_potential(&self, concept_id: u64) -> Option<f32> {
-        self.warm
-            .nodes
-            .iter()
-            .find(|n| n.concept_id == concept_id)
-            .map(|n| n.potential)
+        self.warm.nodes.iter().find(|n| n.concept_id == concept_id).map(|n| n.potential)
     }
 }
 
@@ -223,15 +234,8 @@ mod tests {
 
     fn meta(id: u64, edge_start: u32, edge_len: u16, base_potential: f32) -> NodeMeta {
         NodeMeta {
-            concept_id: id,
-            edge_start,
-            edge_len,
-            flags: 0,
-            base_potential,
-            base_salience_q16: 6_554,
-            plasticity_flags: 0,
-            tag: 0,
-            last_spike_tick: 0,
+            concept_id: id, edge_start, edge_len, flags: 0, base_potential,
+            base_salience_q16: 6_554, plasticity_flags: 0, tag: 0, last_spike_tick: 0,
         }
     }
 
@@ -252,12 +256,7 @@ mod tests {
         let v1 = HyperVector10k::from_label("pre_concept");
         let v2 = HyperVector10k::from_label("post_concept");
         let metas = [meta(1, 0, 1, 0.0), meta(2, 1, 0, 0.5)];
-        let edges = [SynapseEdge {
-            target_idx: 1,
-            weight_q15: 24_576,
-            delay_ticks: 1,
-            plasticity_flags: 0,
-        }];
+        let edges = [SynapseEdge { target_idx: 1, weight_q15: 24_576, delay_ticks: 1, plasticity_flags: 0 }];
         write_hdc_file(&path, &[v1, v2], &metas, &edges).unwrap();
         let cold = HdcMmap::open(&path).unwrap();
 
@@ -270,7 +269,6 @@ mod tests {
         let after_ltp = kernel.synapse_weight(1, 2).unwrap();
         assert!(after_ltp > 0.75);
 
-        // Sub-threshold decay check + pre spiking after post -> STDP LTD.
         let p_before = kernel.warm_potential(2).unwrap();
         assert_eq!(kernel.tick(&cold), 0);
         assert!((kernel.warm_potential(2).unwrap() - p_before * 0.85).abs() < 1e-5);

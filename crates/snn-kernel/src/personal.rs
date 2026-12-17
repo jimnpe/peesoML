@@ -42,12 +42,41 @@ impl SnnKernel {
         None
     }
 
+    pub(crate) fn find_personal_vector(&self, concept_id: u64) -> Option<HyperVector10k> {
+        self.warm
+            .bridges
+            .iter()
+            .find(|b| b.target_concept == concept_id || b.bridge_id == concept_id)
+            .map(|b| b.query_vector)
+    }
+
+    /// Boosts the highest-potential primed Warm node (`0.60..firing_threshold`) by `+0.15`.
+    pub fn boost_warm_momentum(&mut self) -> Option<(u64, f32)> {
+        let mut best: Option<(usize, f32)> = None;
+        for (idx, node) in self.warm.nodes.iter().enumerate() {
+            if node.potential >= 0.60
+                && node.potential < self.firing_threshold
+                && best.is_none_or(|(_, pot)| node.potential > pot)
+            {
+                best = Some((idx, node.potential));
+            }
+        }
+        let (idx, old_pot) = best?;
+        self.warm.nodes[idx].potential += 0.15;
+        let new_pot = self.warm.nodes[idx].potential;
+        let cid = self.warm.nodes[idx].concept_id;
+        self.log_trace(format!(
+            "WARM_MOMENTUM concept={cid} potential={old_pot:.3}->{new_pot:.3}"
+        ));
+        Some((cid, new_pot))
+    }
+
     /// Applies plastic bridges from the personal overlay matching `query` onto Warm/Hot nodes.
     pub fn apply_personal_bridges(&mut self, query: &HyperVector10k, base_cold: &HdcMmap) -> usize {
         self.apply_personal_bridges_multi(query, &[base_cold])
     }
 
-    /// Applies plastic bridges matching `query` across multiple Cold `.hdc` mmaps.
+    /// Applies plastic bridges matching `query` across Cold mmaps and standalone `PlasticPersonal` nodes.
     pub fn apply_personal_bridges_multi(
         &mut self,
         query: &HyperVector10k,
@@ -79,6 +108,15 @@ impl SnnKernel {
                 }
                 self.log_trace(format!(
                     "PERSONAL_BRIDGE target={target_concept} sim={sim:.4} weight={weight:.3}"
+                ));
+                applied += 1;
+            } else {
+                let w_idx = self.ensure_warm_node(target_concept, usize::MAX, 0.10);
+                let pot = (0.10 + sim * (1.12 + weight)).max(0.0);
+                self.warm.nodes[w_idx].potential = self.warm.nodes[w_idx].potential.max(pot);
+                self.had_cold_match_since_tick = true;
+                self.log_trace(format!(
+                    "PERSONAL_BRIDGE_STANDALONE target={target_concept} sim={sim:.4} weight={weight:.3}"
                 ));
                 applied += 1;
             }
@@ -167,7 +205,7 @@ impl SnnKernel {
         for (idx, bridge) in self.warm.bridges.iter().enumerate() {
             vectors.push(bridge.query_vector);
             metas.push(NodeMeta {
-                concept_id: bridge.bridge_id,
+                concept_id: bridge.target_concept,
                 edge_start: idx as u32,
                 edge_len: 1,
                 flags: NodeFlags::PlasticPersonal as u16,
@@ -175,7 +213,7 @@ impl SnnKernel {
                 base_salience_q16: RESTING_SALIENCE_Q16,
                 plasticity_flags: 1,
                 tag: 0,
-                last_spike_tick: self.current_tick,
+                last_spike_tick: bridge.bridge_id,
             });
             edges.push(SynapseEdge {
                 target_idx: bridge.target_concept as u32,
@@ -204,9 +242,9 @@ impl SnnKernel {
 
         for i in 0..count {
             self.warm.bridges.push(PlasticBridge {
-                bridge_id: metas[i].concept_id,
+                bridge_id: metas[i].last_spike_tick,
                 query_vector: vectors[i],
-                target_concept: u64::from(edges[i].target_idx),
+                target_concept: metas[i].concept_id,
                 weight: f32::from(edges[i].weight_q15) / BRIDGE_WEIGHT_SCALE,
             });
         }

@@ -11,6 +11,7 @@ fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  peeso-cli compile-base [--seed <toml>] [--out <base.hdc>]");
     eprintln!("  peeso-cli compile-lod --catalog <lod-data.json> --rdf-dir <dir> --out <lod_base.hdc> [--max-nodes <N>]");
+    eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run --base <base.hdc> [--lod <lod_base.hdc>] --personal <personal.hdc> [--seed <toml>] [--trace]");
 }
 
@@ -100,6 +101,26 @@ fn run_compile_lod(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+fn run_teach_cmd(args: &[String]) -> io::Result<()> {
+    let mut base = PathBuf::from("base.hdc");
+    let mut personal = PathBuf::from("personal.hdc");
+    let mut seed = PathBuf::from(DEFAULT_SEED);
+    let mut spec_parts = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--base" if i + 1 < args.len() => { base = PathBuf::from(&args[i + 1]); i += 2; }
+            "--personal" if i + 1 < args.len() => { personal = PathBuf::from(&args[i + 1]); i += 2; }
+            "--seed" if i + 1 < args.len() => { seed = PathBuf::from(&args[i + 1]); i += 2; }
+            val => { spec_parts.push(val.to_string()); i += 1; }
+        }
+    }
+    let mut session = PeesoSession::open(&base, &personal, &seed, false)?;
+    let resp = session.teach(&spec_parts.join(" "))?;
+    println!("Taught [concept={}] {}", resp.concept_id, resp.text);
+    Ok(())
+}
+
 fn run_repl(args: &[String]) -> io::Result<()> {
     let mut base = PathBuf::from("base.hdc");
     let mut lod: Option<PathBuf> = None;
@@ -110,26 +131,11 @@ fn run_repl(args: &[String]) -> io::Result<()> {
 
     while i < args.len() {
         match args[i].as_str() {
-            "--base" if i + 1 < args.len() => {
-                base = PathBuf::from(&args[i + 1]);
-                i += 2;
-            }
-            "--lod" if i + 1 < args.len() => {
-                lod = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            "--personal" if i + 1 < args.len() => {
-                personal = PathBuf::from(&args[i + 1]);
-                i += 2;
-            }
-            "--seed" if i + 1 < args.len() => {
-                seed = PathBuf::from(&args[i + 1]);
-                i += 2;
-            }
-            "--trace" => {
-                trace = true;
-                i += 1;
-            }
+            "--base" if i + 1 < args.len() => { base = PathBuf::from(&args[i + 1]); i += 2; }
+            "--lod" if i + 1 < args.len() => { lod = Some(PathBuf::from(&args[i + 1])); i += 2; }
+            "--personal" if i + 1 < args.len() => { personal = PathBuf::from(&args[i + 1]); i += 2; }
+            "--seed" if i + 1 < args.len() => { seed = PathBuf::from(&args[i + 1]); i += 2; }
+            "--trace" => { trace = true; i += 1; }
             other => {
                 eprintln!("Unknown option: {other}");
                 process::exit(2);
@@ -140,7 +146,7 @@ fn run_repl(args: &[String]) -> io::Result<()> {
     let mut session = PeesoSession::open_with_lod(&base, lod.as_deref(), &personal, &seed, trace)?;
     let lod_nodes = session.lod_mmap().map_or(0, |m| m.superblock().node_count);
     println!(
-        "peesoML REPL ready (base_nodes={}, lod_nodes={}, bridges={}, trace={trace}). Type `exit` to quit.",
+        "peesoML REPL ready (base_nodes={}, lod_nodes={}, bridges={}, trace={trace}). Type `/teach <cause> -> <action>: <explanation>` or `exit`.",
         session.base_mmap().superblock().node_count,
         lod_nodes,
         session.kernel().warm.bridges.len()
@@ -162,6 +168,13 @@ fn run_repl(args: &[String]) -> io::Result<()> {
         if matches!(query, "exit" | "quit" | ":q") {
             break;
         }
+        if query.starts_with("/teach") {
+            match session.teach(query) {
+                Ok(resp) => println!("Taught [concept={}] {} (saved to personal.hdc)", resp.concept_id, resp.text),
+                Err(err) => println!("Teach syntax error: {err}"),
+            }
+            continue;
+        }
 
         match session.query(query) {
             Some(resp) => {
@@ -178,7 +191,7 @@ fn run_repl(args: &[String]) -> io::Result<()> {
                 }
             }
             None => {
-                println!("(no concept exceeded firing threshold)");
+                println!("(no concept exceeded firing threshold; tip: `/teach <cause> -> <action>: <explanation>`)");
             }
         }
     }
@@ -196,6 +209,7 @@ fn main() {
     let res = match args[1].as_str() {
         "compile-base" => run_compile(&args[2..]),
         "compile-lod" => run_compile_lod(&args[2..]),
+        "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
         _ => {
             print_usage();
