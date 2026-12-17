@@ -211,6 +211,28 @@ part before ` -- `) with pairs that share none, plus a nearest-other-book accura
 the mirror into memory only (nothing is written), and prints each with the concepts it matched,
 its match rate (share of content words matched) and its fuzzy matches below 0.8 similarity.
 
+**Phase 3, sequence prediction.** `wonder learn` reads the encoded books (95% of them; 5% are
+held out by id hash and never learned from) in a fixed shuffled order. Each paragraph vector is
+an IDF-weighted bundle of atomic concept vectors (IDF from the training books only). The
+context is the bundle of the last 3 paragraph vectors, each permuted by its position. One
+associative memory accumulates `bind(context, next)` for every pair as vote totals; its
+thresholded vector is the overlay `wonder_data/wonder.hdc` (vote totals in
+`wonder.hdc.counters`). Predicting unbinds the memory with the current context and cleans the
+result up against the concepts seen in training (top K = 10).
+
+```bash
+wonder learn --data-dir wonder_data --concepts conceptnet.hdc     # writes learn_report.md
+```
+
+At every 10 books it scores all held-out next-paragraph predictions against two baselines,
+K random concepts and the K most frequent concepts (plus "repeat the previous paragraph" for
+context), by Hamming similarity to the real next paragraph vector and by concept recall, and
+appends the numbers to `learn_log.tsv`. Per-concept prediction error (seen, missed, moving
+average of the miss rate) from predictions made before learning each pair goes to
+`concept_errors.tsv`. A bounded replay reservoir (`replay.bin`, 4,096 pairs by default, concept
+bags and book/paragraph ids only) is kept for later dreaming. Every file it writes lives in
+`wonder_data/` and can be deleted.
+
 ---
 
 ## Architecture & Module Boundaries

@@ -32,3 +32,7 @@ path = "../../tests/golden_wonder_eval.rs"
 [[test]]
 name = "golden_wonder_relate"
 path = "../../tests/golden_wonder_relate.rs"
+
+[[test]]
+name = "golden_wonder_learn"
+path = "../../tests/golden_wonder_learn.rs"

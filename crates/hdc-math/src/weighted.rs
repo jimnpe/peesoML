@@ -30,6 +30,16 @@ impl WeightedBundle {
         self.operands = 0;
     }
 
+    /// Rebuilds a bundle from saved vote totals (see [`sums`](Self::sums)).
+    pub fn from_sums(sums: &[i32; HyperVector10k::BITS], operands: u32) -> Self {
+        Self { sums: *sums, operands }
+    }
+
+    /// The running vote total of every bit, for saving a bundle that keeps learning.
+    pub fn sums(&self) -> &[i32; HyperVector10k::BITS] {
+        &self.sums
+    }
+
     /// Number of non-zero-weight operands added since the last clear.
     pub fn operands(&self) -> u32 {
         self.operands

@@ -9,6 +9,7 @@ pub mod eval;
 pub mod fetch;
 pub mod inspect;
 pub mod relate;
+pub mod sequence;
 
 pub use encode::memory::ConceptMemory;
 pub use encode::idf::ConceptIdf;

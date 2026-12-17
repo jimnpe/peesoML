@@ -10,7 +10,7 @@
 - Exact bit-match counts (`u32`) via XNOR + `count_ones()`.
 - `simd::active_path()`: which hot-loop path runs on this CPU (`"avx2"` or `"baseline"`). Builds target a baseline CPU; AVX2 versions of `matching_bits` and `WeightedBundle::add` are picked at runtime and are bit-identical to the baseline.
 - Normalized similarity scores (`f32` in `0.0..=1.0`).
-- `WeightedBundle`: integer-weighted majority votes (inline 40 KiB counters) thresholded into a `HyperVector10k`.
+- `WeightedBundle`: integer-weighted majority votes (inline 40 KiB counters) thresholded into a `HyperVector10k`; `sums`/`from_sums` save and restore the vote totals.
 
 ## Forbidden Operations
 - **NO file I/O** (`std::fs`, `std::io`, paths, or sockets).

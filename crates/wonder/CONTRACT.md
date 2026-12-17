@@ -15,6 +15,8 @@ contract grows with each phase.
 - CLI for `wonder why <concept>` and `wonder what <concept> <Relation>` (typed base-graph edges,
   `<image>.source` dataset credit).
 - CLI flags for `wonder eval` (`--concepts`, repeatable `--indexed label=path`, `--per-book`, `--held-out-percent`, `--seed`).
+- CLI flags for `wonder learn` (`--data-dir`, `--concepts`, `--held-out-percent`, `--context`, `--top-k`,
+  `--checkpoint-books`, `--max-books`, `--seed`) and `wonder inspect-matching` (prints only).
 - CLI flags for `wonder encode` (`--data-dir`, `--concepts` (repeatable), `--fuzzy-threshold`, `--limit`).
 - CLI flags for `wonder fetch` (`--data-dir`, `--limit`, `--seed`, `--mirror`,
   `--local-mirror`, `--user-agent`, `--interval-secs`, `--refresh-catalog`).
@@ -35,6 +37,13 @@ contract grows with each phase.
 - Relational answers listing only stored edges, each with dataset credit and evidence `read`.
 - `wonder_data/eval_report.md`: same-chapter vs different-book similarity and nearest-neighbour
   accuracy, tune set vs held-out set, for every vector configuration.
+  Also topic by catalog subject (different books, same vs different main subject heading).
+- `wonder_data/wonder.hdc` (+ `.counters`): the Phase 3 sequence overlay, one node holding the
+  thresholded associative memory of `bind(context, next)`; the counters keep its vote totals.
+  Written through temp file + rename. Never `base.hdc` or `personal.hdc`.
+- `wonder_data/replay.bin`: bounded replay reservoir (concept bags + book/paragraph ids).
+- `wonder_data/learn_log.tsv`, `learn_report.md`: held-out prediction vs random and
+  most-frequent baselines per checkpoint. `concept_errors.tsv`: per-concept prediction error.
 
 ## Forbidden Operations
 - **NEVER crawl gutenberg.org pages.** Only the offline catalog files and official mirrors.

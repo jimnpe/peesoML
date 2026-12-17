@@ -26,6 +26,18 @@ impl ConceptIdf {
         self.paragraphs
     }
 
+    /// Concepts seen in at least one paragraph, with their paragraph counts.
+    pub fn document_frequencies(&self) -> impl Iterator<Item = (u64, u32)> + '_ {
+        self.df.iter().map(|(&id, &n)| (id, n))
+    }
+
+    /// The `k` concepts found in the most paragraphs (ties broken by lower id).
+    pub fn most_frequent(&self, k: usize) -> Vec<u64> {
+        let mut all: Vec<(u32, u64)> = self.df.iter().map(|(&id, &n)| (n, id)).collect();
+        all.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        all.into_iter().take(k).map(|(_, id)| id).collect()
+    }
+
     /// `ln((N + 1) / (df + 1))`: 0 for a concept in every paragraph, highest for unseen ones.
     pub fn weight(&self, concept_id: u64) -> f32 {
         let df = self.df.get(&concept_id).copied().unwrap_or(0);

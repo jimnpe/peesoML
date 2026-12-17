@@ -24,6 +24,8 @@ fn print_usage() {
     eprintln!("                [--preview-into <dir>]   (encode into <dir>, keep text and manifest as they are; for comparisons)");
     eprintln!("  wonder eval [--data-dir wonder_data] --family name=atomic,concepts=cn.hdc[,indexed=cn.indexed.hdc][,encoded=dir]...");
     eprintln!("              [--per-book 40] [--held-out-percent 50] [--seed N]");
+    eprintln!("  wonder learn [--data-dir wonder_data] [--concepts base.hdc]... [--held-out-percent 5] [--context 3]");
+    eprintln!("               [--top-k 10] [--checkpoint-books 10] [--max-books N] [--seed N]   (writes wonder_data/wonder.hdc)");
     eprintln!("  wonder inspect-matching [--data-dir wonder_data] [--concepts base.hdc]... [--count 20]");
     eprintln!("              [--held-out-percent 50] [--seed N] [--mirror URL | --local-mirror DIR]   (prints only, stores nothing)");
     eprintln!("  wonder why <concept> [--concepts conceptnet.hdc] [--hops 2]");
@@ -217,6 +219,7 @@ fn run_eval(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+mod learn_cmd;
 mod readonly_cmds;
 
 fn main() {
@@ -225,6 +228,7 @@ fn main() {
         Some("fetch") => run_fetch(&args[1..]),
         Some("encode") => run_encode(&args[1..]),
         Some("eval") => run_eval(&args[1..]),
+        Some("learn") => learn_cmd::run_learn(&args[1..]),
         Some("inspect-matching") => readonly_cmds::run_inspect(&args[1..]),
         Some(cmd @ ("why" | "what")) => readonly_cmds::run_relate(cmd, &args[1..]),
         _ => {
