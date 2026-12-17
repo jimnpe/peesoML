@@ -5,6 +5,7 @@
 - Existing `.hdc` binary image paths for zero-copy memory mapping.
 
 ## Outputs
+- Format v2 edge relations (`Relation`, packed into the upper 7 bits of `SynapseEdge::plasticity_flags`; bit 0 = plastic). v1 images still open, with every edge `Untyped`.
 - Zero-copy memory-mapped views (`HdcMmap`) backed by `mmap` + `madvise` (`MADV_WILLNEED`).
 - Typed zero-copy references and slices: `&HdcSuperblock`, `&[HyperVector10k]`, `&[NodeMeta]`, and `&[SynapseEdge]`.
 

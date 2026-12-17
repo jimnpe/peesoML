@@ -7,7 +7,13 @@ use std::path::Path;
 use hdc_math::HyperVector10k;
 
 pub const HDC_MAGIC: [u8; 8] = *b"PEESOHDC";
-pub const HDC_VERSION: u32 = 1;
+/// Current format. v2 stores an edge's relation in the upper 7 bits of
+/// `SynapseEdge::plasticity_flags`; v1 files (relation bits always 0) read as untyped.
+pub const HDC_VERSION: u32 = 2;
+/// Oldest format still readable.
+pub const HDC_MIN_VERSION: u32 = 1;
+/// Bit 0 of `SynapseEdge::plasticity_flags`: the edge is plastic (personal overlay).
+pub const EDGE_FLAG_PLASTIC: u8 = 1;
 pub const PAGE_SIZE: usize = 4096;
 
 pub const SUPERBLOCK_FLAG_READ_ONLY_BASE: u32 = 1;

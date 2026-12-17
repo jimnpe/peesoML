@@ -16,9 +16,11 @@ pub mod vocab;
 
 use std::collections::BTreeMap;
 use std::io;
+use std::path::Path;
 
 use crate::fetch::DataPaths;
 use crate::fetch::manifest::{BookStatus, Manifest};
+use crate::fetch::paragraphs::Paragraph;
 use crate::fetch::spool;
 use memory::ConceptMemory;
 use store::{EncodedBook, EncodedParagraph, encoded_path, write_encoded};
@@ -67,6 +69,37 @@ pub struct EncodeStats {
     pub concept_mentions: usize,
 }
 
+fn encode_book(memory: &mut ConceptMemory, id: u32, spooled: &[Paragraph], stats: &mut EncodeStats) -> EncodedBook {
+    let mut book = EncodedBook { book_id: id, paragraphs: Vec::with_capacity(spooled.len()) };
+    for (index, p) in spooled.iter().enumerate() {
+        let concepts = encode_paragraph(memory, &p.text);
+        stats.paragraphs += 1;
+        stats.concept_mentions += concepts.iter().map(|(_, c)| *c as usize).sum::<usize>();
+        if concepts.is_empty() {
+            stats.paragraphs_without_concepts += 1;
+        }
+        book.paragraphs.push(EncodedParagraph { index: index as u32, chapter: p.chapter, concepts });
+    }
+    book.paragraphs.shrink_to_fit();
+    book
+}
+
+/// For comparisons between concept images: encodes every `fetched` book into `out_dir`
+/// **without** deleting its spool or touching the manifest, so a later `encode_pending`
+/// against another image still has the text (and then deletes it as usual).
+pub fn encode_preview(paths: &DataPaths, manifest: &Manifest, memory: &mut ConceptMemory, out_dir: &Path) -> io::Result<EncodeStats> {
+    let mut pending: Vec<u32> =
+        manifest.records().filter(|r| r.status == BookStatus::Fetched).map(|r| r.id).collect();
+    pending.sort_unstable();
+    let mut stats = EncodeStats::default();
+    for id in pending {
+        let spooled = spool::read_book(&paths.spool_dir, id)?;
+        write_encoded(out_dir, &encode_book(memory, id, &spooled, &mut stats))?;
+        stats.books += 1;
+    }
+    Ok(stats)
+}
+
 /// Encodes every book the manifest marks `fetched` (ascending id, at most `limit`), then
 /// deletes its spool file and marks it `encoded`. `should_stop` is polled between books.
 pub fn encode_pending(
@@ -101,16 +134,7 @@ pub fn encode_pending(
             }
             Err(e) => return Err(e),
         };
-        let mut book = EncodedBook { book_id: id, paragraphs: Vec::with_capacity(spooled.len()) };
-        for (index, p) in spooled.iter().enumerate() {
-            let concepts = encode_paragraph(memory, &p.text);
-            stats.paragraphs += 1;
-            stats.concept_mentions += concepts.iter().map(|(_, c)| *c as usize).sum::<usize>();
-            if concepts.is_empty() {
-                stats.paragraphs_without_concepts += 1;
-            }
-            book.paragraphs.push(EncodedParagraph { index: index as u32, chapter: p.chapter, concepts });
-        }
+        let book = encode_book(memory, id, &spooled, &mut stats);
         drop(spooled);
         write_encoded(encoded_dir, &book)?;
         spool::discard_book(&paths.spool_dir, id)?;

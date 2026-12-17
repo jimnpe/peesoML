@@ -5,7 +5,7 @@ use std::fs;
 
 use codec_lang::semantic::{IndexingConfig, random_index};
 use hdc_math::HyperVector10k;
-use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
+use storage_mmap::{NodeMeta, Relation, RESTING_SALIENCE_Q16, ReadOnlyBase, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
 use wonder::encode::memory::DEFAULT_FUZZY_THRESHOLD;
 use wonder::encode::store::{EncodedBook, EncodedParagraph, write_encoded};
 use wonder::eval::report::{EvalOptions, Family, compare, format_report};
@@ -37,7 +37,12 @@ fn indexed_vectors_beat_atomic_on_same_chapter_detection() {
     for t in 0..TOPICS {
         for k in 0..LEAVES {
             let leaf = (TOPICS + t * LEAVES + k) as usize;
-            per_node[leaf].push(SynapseEdge { target_idx: t as u32, weight_q15: 20_000, delay_ticks: 1, plasticity_flags: 0 });
+            let edge = |target: u64, rel| {
+                SynapseEdge { target_idx: target as u32, weight_q15: 20_000, delay_ticks: 1, plasticity_flags: 0 }.with_relation(rel)
+            };
+            per_node[leaf].push(edge(t, Relation::AtLocation));
+            // Off-topic causal link of equal strength: typed weights halve it, untyped do not.
+            per_node[leaf].push(edge((t + 1 + k % (TOPICS - 1)) % TOPICS, Relation::Causes));
         }
     }
     for (i, list) in per_node.iter().enumerate() {
@@ -58,8 +63,13 @@ fn indexed_vectors_beat_atomic_on_same_chapter_detection() {
     let atomic_path = root.join("graph.hdc");
     let indexed_path = root.join("graph.indexed.hdc");
     write_hdc_file_with_flags(&atomic_path, SUPERBLOCK_FLAG_READ_ONLY_BASE, &ids, &metas, &edges).unwrap();
-    let indexed = random_index(&ids, |i| &per_node[i], &IndexingConfig::default());
+    // Neighbours outvote the concept's own ID, so the relation weights decide which neighbours win.
+    let cfg = IndexingConfig { neighbour_weight: 4.0, ..IndexingConfig::default() };
+    let indexed = random_index(&ids, |i| &per_node[i], &cfg);
     write_hdc_file_with_flags(&indexed_path, SUPERBLOCK_FLAG_READ_ONLY_BASE, &indexed, &metas, &edges).unwrap();
+    let untyped_path = root.join("graph.untyped.indexed.hdc");
+    let untyped = random_index(&ids, |i| &per_node[i], &cfg.untyped());
+    write_hdc_file_with_flags(&untyped_path, SUPERBLOCK_FLAG_READ_ONLY_BASE, &untyped, &metas, &edges).unwrap();
 
     // 20 books x 3 chapters x 8 paragraphs; each chapter has its own topic (so "same topic"
     // means "same chapter"), and each paragraph mentions 3 random leaves of it.
@@ -98,18 +108,25 @@ fn indexed_vectors_beat_atomic_on_same_chapter_detection() {
     let atomic = ConceptMemory::open(&[atomic_path.as_path()], DEFAULT_FUZZY_THRESHOLD).unwrap();
     let mut with_indexed = ConceptMemory::open(&[atomic_path.as_path()], DEFAULT_FUZZY_THRESHOLD).unwrap();
     with_indexed.attach_indexed(&[indexed_path.as_path()]).unwrap();
+    let mut with_untyped = ConceptMemory::open(&[atomic_path.as_path()], DEFAULT_FUZZY_THRESHOLD).unwrap();
+    with_untyped.attach_indexed(&[untyped_path.as_path()]).unwrap();
     let families = [
-        Family { label: "atomic".into(), memory: &atomic, kind: VectorKind::Atomic },
-        Family { label: "indexed".into(), memory: &with_indexed, kind: VectorKind::Indexed },
+        Family { label: "atomic".into(), memory: &atomic, kind: VectorKind::Atomic, encoded_dir: &paths.encoded_dir },
+        Family { label: "indexed".into(), memory: &with_indexed, kind: VectorKind::Indexed, encoded_dir: &paths.encoded_dir },
+        Family { label: "untyped".into(), memory: &with_untyped, kind: VectorKind::Indexed, encoded_dir: &paths.encoded_dir },
     ];
-    let report = compare(&paths, &manifest, &families, &EvalOptions::default()).unwrap();
+    let report = compare(&families, &EvalOptions::default()).unwrap();
     println!("{}", format_report(&report));
-    assert!(report.tune_books > 0 && report.held_out_books > 0);
+    assert!(report.splits[0].1 > 0 && report.splits[0].2 > 0);
     let row = |fam: &str, k: usize| report.rows.iter().find(|r| r.family == fam && r.neighbours == k && !r.idf).unwrap();
     let (a, x) = (&row("atomic", 0).held_out, &row("indexed", 0).held_out);
     assert!(x.gap > a.gap + 0.02, "indexed gap {:.4} vs atomic {:.4}", x.gap, a.gap);
     assert!(x.nn_accuracy > a.nn_accuracy + 0.2, "indexed NN {:.3} vs atomic {:.3}", x.nn_accuracy, a.nn_accuracy);
-    assert_eq!(report.rows.iter().filter(|r| r.selected).count(), 2);
+    assert_eq!(report.rows.iter().filter(|r| r.selected).count(), 3);
+    // Typed relation weights are not worse than treating every edge alike.
+    let u = &row("untyped", 0).held_out;
+    assert!(x.gap >= u.gap - 0.005, "typed gap {:.4} vs untyped {:.4}", x.gap, u.gap);
+    assert!(x.nn_accuracy >= u.nn_accuracy - 0.01, "typed NN {:.3} vs untyped {:.3}", x.nn_accuracy, u.nn_accuracy);
 
     // A mismatched indexed image is refused.
     let mut wrong = ConceptMemory::open(&[atomic_path.as_path()], DEFAULT_FUZZY_THRESHOLD).unwrap();

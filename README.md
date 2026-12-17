@@ -168,12 +168,35 @@ index-concepts --input <image> --out <image.indexed.hdc>` does the same for an e
 The atomic image is unchanged and still used for exact phrase lookup and the REPL.
 
 ```bash
-# Nonfiction only (no Library of Congress "P" class), then encode and evaluate
+# Nonfiction only (no Library of Congress "P" class), then encode against two graphs and compare
 cargo run --release -p wonder -- fetch --nonfiction --limit 60
-cargo run --release -p wonder -- encode --concepts conceptnet.hdc
-cargo run --release -p wonder -- eval --concepts conceptnet.hdc \
-  --indexed r2=conceptnet.indexed.hdc --indexed r1=conceptnet.r1.indexed.hdc
+cargo run --release -p wonder -- encode --concepts cn_noloc.hdc --preview-into wonder_data/encoded_noloc
+cargo run --release -p wonder -- encode --concepts cn_loc.hdc
+cargo run --release -p wonder -- eval \
+  --family name=noloc-atomic,concepts=cn_noloc.hdc,encoded=wonder_data/encoded_noloc \
+  --family name=noloc-indexed,concepts=cn_noloc.hdc,indexed=cn_noloc.indexed.hdc,encoded=wonder_data/encoded_noloc \
+  --family name=loc-indexed,concepts=cn_loc.hdc,indexed=cn_loc.indexed.hdc
 ```
+
+**Relation roles (format v2).** Each edge now records its ConceptNet relation in the upper 7
+bits of `SynapseEdge::plasticity_flags` (bit 0 stays "plastic"); `.hdc` format version 2, and v1
+files still open with every edge read as `Untyped`. The compiler keeps 13 relations (now
+including `AtLocation`; `--exclude-relation AtLocation` rebuilds the old graph) and writes
+`<out>.source` with the dataset credit (ConceptNet 5.7, CC BY-SA 4.0). Similarity and relations
+stay separate: random indexing bundles neighbours unbound, scaled by a per-relation weight
+table (`--index-relation-weight Causes=0.5`; defaults IsA, RelatedTo, AtLocation, PartOf,
+Synonym 1.0, Antonym and DistinctFrom 0, everything else 0.5). Seeded role vectors
+(`codec_lang::semantic::role_vector`) are used only by relational queries:
+
+```bash
+wonder what fire Causes --concepts conceptnet.hdc   # X's targets for one relation
+wonder why fire --concepts conceptnet.hdc           # Causes / HasPrerequisite back up to 2 hops
+```
+
+Answers name only stored edges, each credited to its image's dataset and marked `read` (from the
+base graph; later sources can be marked `observed` or `tested`). `what` ranks a concept's edges
+by unbinding a `role ⊗ target` record; on ConceptNet that probe alone mislabels about 9% of hits
+and saturates above ~64 edges, so the stored relation id decides membership.
 
 `wonder eval` splits books by id hash into a tune half and a held-out half, fits IDF on the tune
 books, scores atomic and each indexed image with and without encode-time neighbours and IDF,

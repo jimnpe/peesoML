@@ -83,7 +83,9 @@ impl ConceptGraph {
             return false;
         };
         let weight_q15 = weight_q15(a.weight, a.inhibitory);
-        let edge = |target_idx| SynapseEdge { target_idx, weight_q15, delay_ticks: 1, plasticity_flags: 0 };
+        let edge = |target_idx| {
+            SynapseEdge { target_idx, weight_q15, delay_ticks: 1, plasticity_flags: 0 }.with_relation(a.kind)
+        };
         self.adj[src as usize].push(edge(dst));
         if symmetric {
             self.adj[dst as usize].push(edge(src));

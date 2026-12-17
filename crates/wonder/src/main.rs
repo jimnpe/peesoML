@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::env;
 use std::io;
 use std::path::PathBuf;
@@ -10,7 +11,10 @@ use wonder::fetch::source::{
 };
 use wonder::encode::memory::{ConceptMemory, DEFAULT_FUZZY_THRESHOLD, VectorKind};
 use wonder::eval::report::{EvalOptions, Family, compare, format_report};
+use storage_mmap::Relation;
+use wonder::encode::encode_preview;
 use wonder::encode_pending;
+use wonder::relate::{format_what, format_why, load_names, load_sources, what, why};
 use wonder::fetch::{DataPaths, FetchConfig, ensure_catalogs, fetch_books, load_eligible};
 
 fn print_usage() {
@@ -19,8 +23,11 @@ fn print_usage() {
     eprintln!("               [--mirror https://gutenberg.pglaf.org/ | --local-mirror <rsync dir>]");
     eprintln!("               [--user-agent <text>] [--interval-secs 2] [--refresh-catalog] [--nonfiction]");
     eprintln!("  wonder encode [--data-dir wonder_data] [--concepts base.hdc]... [--fuzzy-threshold 0.70] [--limit N]");
-    eprintln!("  wonder eval [--data-dir wonder_data] --concepts conceptnet.hdc [--indexed label=conceptnet.indexed.hdc]...");
+    eprintln!("                [--preview-into <dir>]   (encode into <dir>, keep text and manifest as they are; for comparisons)");
+    eprintln!("  wonder eval [--data-dir wonder_data] --family name=atomic,concepts=cn.hdc[,indexed=cn.indexed.hdc][,encoded=dir]...");
     eprintln!("              [--per-book 40] [--held-out-percent 50] [--seed N]");
+    eprintln!("  wonder why <concept> [--concepts conceptnet.hdc] [--hops 2]");
+    eprintln!("  wonder what <concept> <Relation> [--concepts conceptnet.hdc]   e.g. wonder what fire Causes");
 }
 
 fn value<'a>(args: &'a [String], i: usize, flag: &str) -> &'a str {
@@ -108,6 +115,7 @@ fn run_encode(args: &[String]) -> io::Result<()> {
     let mut images: Vec<PathBuf> = Vec::new();
     let mut threshold = DEFAULT_FUZZY_THRESHOLD;
     let mut limit = usize::MAX;
+    let mut preview: Option<PathBuf> = None;
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
@@ -116,6 +124,7 @@ fn run_encode(args: &[String]) -> io::Result<()> {
             "--concepts" => images.push(PathBuf::from(value(args, i, flag))),
             "--fuzzy-threshold" => threshold = parse_num(value(args, i, flag), flag),
             "--limit" => limit = parse_num(value(args, i, flag), flag),
+            "--preview-into" => preview = Some(PathBuf::from(value(args, i, flag))),
             other => {
                 eprintln!("Unknown option: {other}");
                 print_usage();
@@ -131,7 +140,10 @@ fn run_encode(args: &[String]) -> io::Result<()> {
     let mut memory = ConceptMemory::open(&image_refs, threshold)?;
     let paths = DataPaths::new(&data_dir);
     let mut manifest = Manifest::open(&paths.manifest)?;
-    let stats = encode_pending(&paths, &mut manifest, &mut memory, limit, || false)?;
+    let stats = match &preview {
+        Some(dir) => encode_preview(&paths, &manifest, &mut memory, dir)?,
+        None => encode_pending(&paths, &mut manifest, &mut memory, limit, || false)?,
+    };
     println!(
         "concepts={} books={} paragraphs={} without_concepts={} concept_mentions={} (manifest: {} encoded, {} waiting)",
         memory.len(),
@@ -145,10 +157,10 @@ fn run_encode(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+/// `--family name=..,concepts=..[,indexed=..][,encoded=..]`, repeatable.
 fn run_eval(args: &[String]) -> io::Result<()> {
     let mut data_dir = PathBuf::from("wonder_data");
-    let mut concepts = PathBuf::from("base.hdc");
-    let mut indexed: Vec<(String, PathBuf)> = Vec::new();
+    let mut specs: Vec<HashMap<String, String>> = Vec::new();
     let mut opts = EvalOptions::default();
     let mut i = 0;
     while i < args.len() {
@@ -156,11 +168,9 @@ fn run_eval(args: &[String]) -> io::Result<()> {
         let v = value(args, i, flag);
         match flag {
             "--data-dir" => data_dir = PathBuf::from(v),
-            "--concepts" => concepts = PathBuf::from(v),
-            "--indexed" => {
-                let (label, path) = v.split_once('=').unwrap_or(("indexed", v));
-                indexed.push((label.to_string(), PathBuf::from(path)));
-            }
+            "--family" => specs.push(
+                v.split(',').filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.trim().to_string(), v.trim().to_string())).collect(),
+            ),
             "--per-book" => opts.per_book = parse_num(v, flag),
             "--held-out-percent" => opts.held_out_percent = parse_num(v, flag),
             "--seed" => opts.seed = parse_num(v, flag),
@@ -173,21 +183,75 @@ fn run_eval(args: &[String]) -> io::Result<()> {
         i += 2;
     }
     let paths = DataPaths::new(&data_dir);
-    let manifest = Manifest::open(&paths.manifest)?;
-    let atomic = ConceptMemory::open(&[concepts.as_path()], DEFAULT_FUZZY_THRESHOLD)?;
-    let mut memories = Vec::new();
-    for (label, path) in &indexed {
-        let mut m = ConceptMemory::open(&[concepts.as_path()], DEFAULT_FUZZY_THRESHOLD)?;
-        m.attach_indexed(&[path.as_path()])?;
-        memories.push((label.clone(), m));
+    let mut loaded = Vec::new();
+    for spec in &specs {
+        let Some(concepts) = spec.get("concepts") else {
+            eprintln!("--family needs concepts=<image.hdc>");
+            process::exit(2);
+        };
+        let mut memory = ConceptMemory::open(&[std::path::Path::new(concepts)], DEFAULT_FUZZY_THRESHOLD)?;
+        let kind = match spec.get("indexed") {
+            Some(ix) => {
+                memory.attach_indexed(&[std::path::Path::new(ix)])?;
+                VectorKind::Indexed
+            }
+            None => VectorKind::Atomic,
+        };
+        let encoded = spec.get("encoded").map_or_else(|| paths.encoded_dir.clone(), PathBuf::from);
+        loaded.push((spec.get("name").cloned().unwrap_or_else(|| concepts.clone()), memory, kind, encoded));
     }
-    let mut families = vec![Family { label: "atomic".into(), memory: &atomic, kind: VectorKind::Atomic }];
-    for (label, m) in &memories {
-        families.push(Family { label: label.clone(), memory: m, kind: VectorKind::Indexed });
-    }
-    let report = format_report(&compare(&paths, &manifest, &families, &opts)?);
+    let families: Vec<Family<'_>> = loaded
+        .iter()
+        .map(|(label, memory, kind, dir)| Family { label: label.clone(), memory, kind: *kind, encoded_dir: dir })
+        .collect();
+    let report = format_report(&compare(&families, &opts)?);
     std::fs::write(paths.root.join("eval_report.md"), &report)?;
     print!("{report}");
+    Ok(())
+}
+
+/// `wonder why <concept>` and `wonder what <concept> <Relation>`.
+fn run_relate(command: &str, args: &[String]) -> io::Result<()> {
+    let mut images: Vec<PathBuf> = Vec::new();
+    let mut hops = 2usize;
+    let mut words: Vec<&str> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--concepts" => images.push(PathBuf::from(value(args, i, "--concepts"))),
+            "--hops" => hops = parse_num(value(args, i, "--hops"), "--hops"),
+            word => {
+                words.push(word);
+                i += 1;
+                continue;
+            }
+        }
+        i += 2;
+    }
+    if images.is_empty() {
+        images.push(PathBuf::from("base.hdc"));
+    }
+    let relation = if command == "what" {
+        let last = words.pop().unwrap_or_default();
+        Some(Relation::from_name(last).unwrap_or_else(|| {
+            eprintln!("Unknown relation: {last}");
+            process::exit(2);
+        }))
+    } else {
+        None
+    };
+    let phrase = words.join(" ").to_lowercase();
+    let refs: Vec<&std::path::Path> = images.iter().map(PathBuf::as_path).collect();
+    let mut memory = ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?;
+    let Some(concept) = memory.exact(&phrase).or_else(|| memory.fuzzy(&phrase)) else {
+        println!("\"{phrase}\" is not a concept in the base graph.");
+        return Ok(());
+    };
+    let (sources, names) = (load_sources(&refs), load_names(&refs)?);
+    match relation {
+        Some(r) => print!("{}", format_what(&names, concept, r, &what(&memory, concept, r, &sources))),
+        None => print!("{}", format_why(&names, concept, &why(&memory, concept, hops, 5, &sources))),
+    }
     Ok(())
 }
 
@@ -197,6 +261,7 @@ fn main() {
         Some("fetch") => run_fetch(&args[1..]),
         Some("encode") => run_encode(&args[1..]),
         Some("eval") => run_eval(&args[1..]),
+        Some(cmd @ ("why" | "what")) => run_relate(cmd, &args[1..]),
         _ => {
             print_usage();
             process::exit(2);

@@ -92,6 +92,13 @@ impl ConceptMemory {
         &self.images[slot.image as usize].vectors()[slot.idx as usize]
     }
 
+    /// The concept's atomic image, its index there and the image's position in `open`'s list.
+    pub fn locate(&self, concept_id: u64) -> Option<(&HdcMmap, usize, usize)> {
+        let pos = self.by_id.binary_search_by_key(&concept_id, |s| s.key).ok()?;
+        let slot = self.by_id[pos];
+        Some((&self.images[slot.image as usize], slot.idx as usize, slot.image as usize))
+    }
+
     fn concept_id_at(&self, slot: Slot) -> u64 {
         self.images[slot.image as usize].metas()[slot.idx as usize].concept_id
     }

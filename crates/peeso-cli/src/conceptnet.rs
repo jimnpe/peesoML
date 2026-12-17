@@ -7,24 +7,30 @@ use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
 
 use flate2::read::MultiGzDecoder;
+use storage_mmap::Relation;
 
 use graph::ConceptGraph;
 
-/// High-signal semantic relations kept by the compiler. `true` marks inhibitory relations.
-const RELATIONS: [(&str, bool); 12] = [
-    ("/r/Causes", false),
-    ("/r/UsedFor", false),
-    ("/r/IsA", false),
-    ("/r/PartOf", false),
-    ("/r/HasProperty", false),
-    ("/r/CapableOf", false),
-    ("/r/HasPrerequisite", false),
-    ("/r/MotivatedByGoal", false),
-    ("/r/RelatedTo", false),
-    ("/r/Synonym", false),
-    ("/r/Antonym", true),
-    ("/r/DistinctFrom", true),
+/// High-signal semantic relations kept by the compiler, with the relation id stored on each
+/// edge (format v2). `true` marks inhibitory relations.
+const RELATIONS: [(&str, Relation, bool); 13] = [
+    ("/r/Causes", Relation::Causes, false),
+    ("/r/UsedFor", Relation::UsedFor, false),
+    ("/r/IsA", Relation::IsA, false),
+    ("/r/PartOf", Relation::PartOf, false),
+    ("/r/AtLocation", Relation::AtLocation, false),
+    ("/r/HasProperty", Relation::HasProperty, false),
+    ("/r/CapableOf", Relation::CapableOf, false),
+    ("/r/HasPrerequisite", Relation::HasPrerequisite, false),
+    ("/r/MotivatedByGoal", Relation::MotivatedByGoal, false),
+    ("/r/RelatedTo", Relation::RelatedTo, false),
+    ("/r/Synonym", Relation::Synonym, false),
+    ("/r/Antonym", Relation::Antonym, true),
+    ("/r/DistinctFrom", Relation::DistinctFrom, true),
 ];
+
+/// Dataset credit written next to the image as `<out>.source`.
+pub const CONCEPTNET_SOURCE: &str = "dataset = ConceptNet 5.7\nlicense = CC BY-SA 4.0\nurl = https://conceptnet.io/\n";
 
 /// Relations ConceptNet defines as symmetric; they are wired in both directions.
 const SYMMETRIC: [&str; 4] = ["/r/RelatedTo", "/r/Synonym", "/r/Antonym", "/r/DistinctFrom"];
@@ -34,11 +40,14 @@ pub struct ConceptNetOptions {
     pub lang: String,
     pub min_weight: f32,
     pub max_nodes: usize,
+    /// Relations to drop even though the compiler supports them (e.g. to rebuild the graph
+    /// without `AtLocation` for comparison).
+    pub excluded_relations: Vec<Relation>,
 }
 
 impl Default for ConceptNetOptions {
     fn default() -> Self {
-        Self { lang: "en".to_string(), min_weight: 1.5, max_nodes: 250_000 }
+        Self { lang: "en".to_string(), min_weight: 1.5, max_nodes: 250_000, excluded_relations: Vec::new() }
     }
 }
 
@@ -56,6 +65,7 @@ pub struct ConceptNetStats {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Assertion<'a> {
     pub relation: &'a str,
+    pub kind: Relation,
     pub start_term: &'a str,
     pub end_term: &'a str,
     pub weight: f32,
@@ -110,7 +120,10 @@ pub fn parse_assertion<'a>(line: &'a str, opts: &ConceptNetOptions) -> Option<As
     let mut cols = line.trim_end_matches(['\n', '\r']).splitn(5, '\t');
     let (_edge_uri, relation) = (cols.next()?, cols.next()?);
     let (start_node, end_node, meta_json) = (cols.next()?, cols.next()?, cols.next()?);
-    let &(_, inhibitory) = RELATIONS.iter().find(|(r, _)| *r == relation)?;
+    let &(_, kind, inhibitory) = RELATIONS.iter().find(|(r, _, _)| *r == relation)?;
+    if opts.excluded_relations.contains(&kind) {
+        return None;
+    }
     let start_term = concept_term(start_node, &opts.lang)?;
     let end_term = concept_term(end_node, &opts.lang)?;
     let weight = json_number(meta_json, "weight").unwrap_or(1.0);
@@ -120,7 +133,7 @@ pub fn parse_assertion<'a>(line: &'a str, opts: &ConceptNetOptions) -> Option<As
     let surface_text = json_string(meta_json, "surfaceText")
         .map(|s| s.replace("[[", "").replace("]]", "").trim().to_string())
         .filter(|s| !s.is_empty());
-    Some(Assertion { relation, start_term, end_term, weight, inhibitory, surface_text })
+    Some(Assertion { relation, kind, start_term, end_term, weight, inhibitory, surface_text })
 }
 
 /// Maps an assertion weight to a Q15 synapse weight of `0.1 * weight` (saturating at weight 10).
@@ -165,6 +178,7 @@ pub fn compile_conceptnet(
     }
 
     let (nodes, edges, inhibitory) = graph.write(out_hdc_path, &opts.lang)?;
+    std::fs::write(format!("{}.source", out_hdc_path.display()), CONCEPTNET_SOURCE)?;
     stats.nodes = nodes;
     stats.edges = edges;
     stats.inhibitory_edges = inhibitory;
@@ -185,7 +199,7 @@ mod tests {
         assert!(weight_q15(a.weight, a.inhibitory) < 0);
         assert!(parse_assertion(&line.replace("2.5", "0.5"), &opts).is_none());
         assert!(parse_assertion(&line.replace("/c/en/poor", "/c/fr/pauvre"), &opts).is_none());
-        assert!(parse_assertion(&line.replace("/r/Antonym", "/r/AtLocation"), &opts).is_none());
+        assert!(parse_assertion(&line.replace("/r/Antonym", "/r/HasContext"), &opts).is_none());
         assert_eq!(normalize_phrase("bank_card"), "bank card");
         assert_eq!(concept_term("/c/en/bank_card/n/wn/artifact", "en"), Some("bank_card"));
         assert_eq!(weight_q15(10.0, false), 32_767);

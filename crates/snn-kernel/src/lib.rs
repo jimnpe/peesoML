@@ -98,7 +98,7 @@ impl SnnKernel {
                         pre_concept,
                         post_concept: target_meta.concept_id,
                         weight: f32::from(edge.weight_q15) / 32_768.0,
-                        plastic: edge.plasticity_flags != 0,
+                        plastic: edge.is_plastic(),
                     });
                 }
             }

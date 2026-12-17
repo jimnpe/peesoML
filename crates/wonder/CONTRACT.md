@@ -12,6 +12,8 @@ contract grows with each phase.
 - Read-only Cold concept images (`base.hdc`, `conceptnet.hdc`, ...) mapped through
   `storage-mmap`, plus their optional `<image>.lang` sidecars as the fuzzy-match vocabulary.
 - Optional `<image>.indexed.hdc` companions (same node order) for similarity-preserving vectors.
+- CLI for `wonder why <concept>` and `wonder what <concept> <Relation>` (typed base-graph edges,
+  `<image>.source` dataset credit).
 - CLI flags for `wonder eval` (`--concepts`, repeatable `--indexed label=path`, `--per-book`, `--held-out-percent`, `--seed`).
 - CLI flags for `wonder encode` (`--data-dir`, `--concepts` (repeatable), `--fuzzy-threshold`, `--limit`).
 - CLI flags for `wonder fetch` (`--data-dir`, `--limit`, `--seed`, `--mirror`,
@@ -30,6 +32,7 @@ contract grows with each phase.
 - Paragraph hypervectors: weighted majority bundle of the matched concepts' vectors (atomic or
   indexed), optionally plus each concept's strongest graph neighbours and IDF weights,
   computed on demand from the concept images.
+- Relational answers listing only stored edges, each with dataset credit and evidence `read`.
 - `wonder_data/eval_report.md`: same-chapter vs different-book similarity and nearest-neighbour
   accuracy, tune set vs held-out set, for every vector configuration.
 

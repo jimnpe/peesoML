@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::process;
 
 use codec_lang::semantic::IndexingConfig;
+use storage_mmap::Relation;
 use peeso_cli::{index_concepts, indexed_path, ConceptNetOptions, Feedback, PeesoSession, compile_base, compile_conceptnet, compile_lod};
 
 const DEFAULT_SEED: &str = "data/common_sense_seed.toml";
@@ -13,7 +14,8 @@ fn print_usage() {
     eprintln!("  peeso-cli compile-base [--seed <toml>] [--out <base.hdc>]");
     eprintln!("  peeso-cli compile-lod --catalog <lod-data.json> --rdf-dir <dir> --out <lod_base.hdc> [--max-nodes <N>]");
     eprintln!("  peeso-cli compile-conceptnet --input <assertions.csv[.gz]> --out <conceptnet.hdc> [--lang en] [--min-weight 1.5] [--max-nodes 250000]");
-    eprintln!("    (also writes <out>.indexed.hdc; --index-rounds 2 --index-self-weight 1 --index-neighbour-weight 1, rounds 0 = skip)");
+    eprintln!("    (also writes <out>.indexed.hdc; --index-rounds 2 --index-self-weight 1 --index-neighbour-weight 1, rounds 0 = skip;");
+    eprintln!("     --index-relation-weight IsA=1.0 ... per relation; --exclude-relation AtLocation drops a relation)");
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]");
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
@@ -130,9 +132,17 @@ fn run_compile_conceptnet(args: &[String]) -> io::Result<()> {
             "--index-rounds" => cfg.rounds = parse_or_exit("--index-rounds", val),
             "--index-self-weight" => cfg.self_weight = parse_or_exit("--index-self-weight", val),
             "--index-neighbour-weight" => cfg.neighbour_weight = parse_or_exit("--index-neighbour-weight", val),
+            "--index-relation-weight" => match val.split_once('=').and_then(|(r, w)| Some((Relation::from_name(r)?, w.parse().ok()?))) {
+                Some((r, w)) => cfg.relation_weights[r as usize] = w,
+                None => { eprintln!("Expected <Relation>=<weight>, got {val}"); process::exit(2); }
+            },
             "--lang" => opts.lang = val.clone(),
             "--min-weight" => opts.min_weight = parse_or_exit("--min-weight", val),
             "--max-nodes" => opts.max_nodes = parse_or_exit("--max-nodes", val),
+            "--exclude-relation" => opts.excluded_relations.push(Relation::from_name(val).unwrap_or_else(|| {
+                eprintln!("Unknown relation: {val}");
+                process::exit(2);
+            })),
             other => {
                 eprintln!("Unknown option: {other}");
                 process::exit(2);

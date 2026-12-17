@@ -17,7 +17,7 @@ const FIXTURE_TSV: &str = concat!(
     "/a/[/r/IsA/,/c/en/bank_card/n/,/c/en/plastic_object/n/]\t/r/IsA\t/c/en/bank_card/n\t/c/en/plastic_object/n\t{\"surfaceText\": \"[[a bank card]] is [[plastic]]\", \"weight\": 0.5}\n",
     "/a/[/r/Causes/,/c/en/rain/,/c/en/wet_street/]\t/r/Causes\t/c/en/rain\t/c/en/wet_street\t{\"weight\": 1.0}\n",
     "/a/[/r/Synonym/,/c/fr/carte_bancaire/n/,/c/en/bank_card/n/]\t/r/Synonym\t/c/fr/carte_bancaire/n\t/c/en/bank_card/n\t{\"dataset\": \"/d/wiktionary/fr\", \"weight\": 2.0}\n",
-    "/a/[/r/AtLocation/,/c/en/bank_card/n/,/c/en/wallet/n/]\t/r/AtLocation\t/c/en/bank_card/n\t/c/en/wallet/n\t{\"weight\": 4.0}\n",
+    "/a/[/r/HasContext/,/c/en/bank_card/n/,/c/en/wallet/n/]\t/r/HasContext\t/c/en/bank_card/n\t/c/en/wallet/n\t{\"weight\": 4.0}\n",
     "/a/[/r/ExternalURL/,/c/en/rich/,http://dbpedia.org/resource/Wealth]\t/r/ExternalURL\t/c/en/rich\thttp://dbpedia.org/resource/Wealth\t{\"weight\": 1.0}\n",
 );
 
@@ -58,7 +58,8 @@ fn golden_conceptnet_streaming_gz_compile_inhibition_and_recall() {
         assert_eq!(meta.base_salience_q16, RESTING_SALIENCE_Q16);
         assert_eq!(meta.plasticity_flags, 0);
     }
-    assert!(mmap.edges().iter().all(|e| e.plasticity_flags == 0));
+    // Base edges are never plastic; format v2 records each edge's ConceptNet relation.
+    assert!(mmap.edges().iter().all(|e| !e.is_plastic() && e.relation() != storage_mmap::Relation::Untyped));
     for filtered in ["plastic_object", "wet_street", "rain", "wallet", "carte_bancaire"] {
         assert!(!mmap.metas().iter().any(|m| m.concept_id == cid(filtered)), "{filtered} must be filtered");
     }

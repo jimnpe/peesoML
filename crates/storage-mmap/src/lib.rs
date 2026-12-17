@@ -1,3 +1,4 @@
+mod relation;
 mod types;
 
 use core::mem::size_of;
@@ -8,6 +9,7 @@ use std::os::unix::io::AsRawFd;
 use std::path::Path;
 
 pub use hdc_math::HyperVector10k;
+pub use relation::Relation;
 pub use types::*;
 
 /// Zero-copy memory-mapped reader for `.hdc` Cold binary images.
@@ -63,7 +65,7 @@ impl HdcMmap {
             return Err(Error::new(ErrorKind::InvalidData, "unaligned mmap base"));
         }
         let sb = self.superblock();
-        if sb.magic != HDC_MAGIC || sb.version != HDC_VERSION {
+        if sb.magic != HDC_MAGIC || !(HDC_MIN_VERSION..=HDC_VERSION).contains(&sb.version) {
             return Err(Error::new(ErrorKind::InvalidData, "invalid hdc header"));
         }
         if sb.total_bytes as usize != self.len {
