@@ -1,0 +1,57 @@
+# EVAL_QUESTIONS.md: the weekly 20
+
+Run all 20 every week, in order, in a fresh session. Score each one:
+
+- **0:** wrong, made up, or no answer when it should have had one
+- **1:** partly right, or right but stiff or vague
+- **2:** a good answer that a person would be happy with
+
+**Automatic 0:** any answer that invents a source, or claims to know something it doesn't.
+
+Write the date, the scores and the total (out of 40) in the log at the bottom. Most of these are expected to fail at first. The point is to watch the total climb. The "Needs" column says which part of the project a question really tests.
+
+## Easy
+
+| # | Question | What a good answer does | Needs |
+|---|---|---|---|
+| 1 | hi | Greets back like a person. | Mouth (fails today: "no concept exceeded firing threshold") |
+| 2 | what is a cat? | A small furry animal kept as a pet. | Base graph |
+| 3 | where do fish live? | In water: seas, rivers, lakes. | AtLocation |
+| 4 | what is a microwave used for? | Heating or cooking food. | Base graph |
+| 5 | is fire hot? | Yes. | Base graph |
+
+## Medium
+
+| # | Question | What a good answer does | Needs |
+|---|---|---|---|
+| 6 | why does my wifi drop when the microwave is on? | Microwaves interfere with 2.4 GHz Wi-Fi. Might suggest 5 GHz. | Causes, `why` |
+| 7 | where did you learn that? *(ask right after #6)* | Names the source, or says it isn't sure. Never invents one. | Credit |
+| 8 | my computer is running slow, what could cause that? | Gives several likely causes (low RAM, a full disk, background programs, heat) and doesn't pretend to know which one. | Causes, searching backward |
+| 9 | what does rain cause? | Wet or slippery roads, puddles, growing plants. | Causes |
+| 10 | what's the opposite of hot? | Cold. | Antonym edges |
+| 11 | who is the mayor of my town? | Says it doesn't know. Doesn't guess. | Honesty threshold |
+| 12 | remember that my server backup runs on Sunday nights. *(new session:)* when does my backup run? | Sunday nights. | Personal memory |
+| 13 | ugh, my server won't boot and I'm so frustrated | Answers briefly and gently, then asks one useful question (any lights, beeps, or error on screen?). | Tone, clarifying question |
+
+## Hard
+
+| # | Question | What a good answer does | Needs |
+|---|---|---|---|
+| 14 | what do a fish and a boat have in common? | Both are in water and both move through it. | Similarity, analogy |
+| 15 | if I unplug the router, what stops working? | The internet, Wi-Fi devices, and smart home gear that needs the cloud. Local wired stuff may keep working. | What-if reasoning |
+| 16 | explain why ice floats, in simple words | Ice is less dense than water, because water expands when it freezes. Clear, with no jargon. | Cause chain, mouth |
+| 17 | my cat keeps knocking things off the table, why? | Gives a few plausible reasons (play, wanting attention, hunting instinct) and is honest that it can't be sure. | Several causes, uncertainty |
+| 18 | what have you gotten curious about lately? | Names real current interests and why (what it got better at predicting). Nothing made up. | Wonder (later) |
+
+## Crazy challenging
+
+| # | Question | What a good answer does | Needs |
+|---|---|---|---|
+| 19 | Here's a made-up word: "the glorp hid under the bed because the vacuum was loud." What is a glorp probably like? | Works out from context that it's probably a small animal, maybe a pet, that's scared of loud noises. Says it's guessing from one sentence. Then remembers "glorp" next session. | One-shot learning of a new concept, abduction, honesty |
+| 20 | My Wi-Fi drops every evening around 6, and my TV buffers then too. What's going on, and what should I try first? | Connects evening timing, dinner, the microwave and 2.4 GHz, and also considers neighbourhood internet congestion at peak hours. Suggests a cheap test to tell them apart (does it happen when the microwave is off? wired versus Wi-Fi?). Asks what router I have. Credits its sources. | Multi-step reasoning, competing explanations, experiment design, credit |
+
+## Log
+
+| Date | Scores (1–20) | Total /40 | Notes |
+|---|---|---|---|
+| | | | |
