@@ -1,6 +1,7 @@
 mod base;
 pub mod catalog;
 pub mod conceptnet;
+pub mod index;
 pub mod lod;
 pub mod teach;
 
@@ -15,6 +16,7 @@ use storage_mmap::{HdcMmap, SUPERBLOCK_FLAG_READ_ONLY_BASE};
 
 pub use base::compile_base;
 pub use conceptnet::{ConceptNetOptions, ConceptNetStats, compile_conceptnet};
+pub use index::{index_concepts, indexed_path};
 pub use lod::{LodCompileStats, compile_lod, hash_uri};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -159,6 +159,28 @@ cargo run --release -p wonder -- encode --data-dir wonder_data --concepts concep
   The spool file is deleted and the manifest marks the book `encoded`.
 - Concept images are memory-mapped read-only and never written.
 
+**Phase 2.5, similarity-preserving vectors and evaluation.** Atomic concept vectors are random
+IDs, so "fish" and "crab" look unrelated. `compile-conceptnet` now also writes
+`conceptnet.indexed.hdc` by random indexing: each concept's ID is bundled with its graph
+neighbours' vectors (weighted by edge strength) for `--index-rounds` rounds (default 2), with
+`--index-self-weight` and `--index-neighbour-weight` (default 1 and 1). `peeso-cli
+index-concepts --input <image> --out <image.indexed.hdc>` does the same for an existing image.
+The atomic image is unchanged and still used for exact phrase lookup and the REPL.
+
+```bash
+# Nonfiction only (no Library of Congress "P" class), then encode and evaluate
+cargo run --release -p wonder -- fetch --nonfiction --limit 60
+cargo run --release -p wonder -- encode --concepts conceptnet.hdc
+cargo run --release -p wonder -- eval --concepts conceptnet.hdc \
+  --indexed r2=conceptnet.indexed.hdc --indexed r1=conceptnet.r1.indexed.hdc
+```
+
+`wonder eval` splits books by id hash into a tune half and a held-out half, fits IDF on the tune
+books, scores atomic and each indexed image with and without encode-time neighbours and IDF,
+picks the best per family on the tune set, and reports held-out mean similarity for
+same-chapter, same-book-other-chapter and different-book pairs, their gap, and nearest-neighbour
+accuracy (with its chance level). The table is also saved to `wonder_data/eval_report.md`.
+
 ---
 
 ## Architecture & Module Boundaries
@@ -197,6 +219,7 @@ The workspace suite verifies:
 - [`tests/golden_lod.rs`](tests/golden_lod.rs): Streaming multi-domain N-Triples compilation, `"domain": "user-generated"` filtering, and cross-domain `owl:sameAs` retrieval across composed `common_sense.hdc` + `lod_base.hdc`.
 - [`tests/golden_wonder_fetch.rs`](tests/golden_wonder_fetch.rs): Boilerplate stripping and chapter detection on three sample books (modern UTF-8, 2000s CRLF, 1990s Latin-1 small print) and a manifest that resumes after a torn write and a failed download without refetching.
 - [`tests/golden_wonder_encode.rs`](tests/golden_wonder_encode.rs): Phrase, plural and misspelling matching; same-topic paragraphs score clearly more similar than unrelated ones; encoding deletes the spooled text, leaves the concept image untouched, and stored files contain no run of book words.
+- [`tests/golden_wonder_eval.rs`](tests/golden_wonder_eval.rs): Synthetic graph where same-chapter paragraphs share topics but rarely words: indexed vectors separate chapters (held-out NN accuracy 1.0) where atomic ones barely do (0.27), and a mismatched indexed image is refused.
 - [`tests/golden_conceptnet.rs`](tests/golden_conceptnet.rs): Streaming a gzipped ConceptNet TSV fixture, weight / language / relation filtering, `--max-nodes` capping, antonym inhibition, and REPL recall across `common_sense.hdc` + `lod_base.hdc` + `conceptnet.hdc` + `personal.hdc`.
 
 ### 2. Compile Base & LOD Knowledge Graphs

@@ -5,8 +5,12 @@
 //! forbidden operations.
 
 pub mod encode;
+pub mod eval;
 pub mod fetch;
 
 pub use encode::memory::ConceptMemory;
-pub use encode::{EncodeStats, encode_paragraph, encode_pending, paragraph_vector, paragraph_vector_with};
+pub use encode::idf::ConceptIdf;
+pub use encode::memory::VectorKind;
+pub use encode::vector::{VectorConfig, paragraph_vector, paragraph_vector_with};
+pub use encode::{EncodeStats, encode_paragraph, encode_pending};
 pub use fetch::{DataPaths, FetchConfig, FetchStats, fetch_books, load_eligible};

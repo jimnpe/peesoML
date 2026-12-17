@@ -10,7 +10,10 @@ use wonder::encode::store::read_encoded;
 use wonder::fetch::manifest::{BookStatus, Manifest, ManifestRecord};
 use wonder::fetch::paragraphs::Paragraph;
 use wonder::fetch::spool::{spool_path, write_book};
-use wonder::{ConceptMemory, DataPaths, encode_paragraph, encode_pending, paragraph_vector, paragraph_vector_with};
+use wonder::{
+    ConceptMemory, DataPaths, VectorConfig, VectorKind, encode_paragraph, encode_pending, paragraph_vector,
+    paragraph_vector_with,
+};
 
 const CONCEPTS: &[&str] = &[
     "sea", "wave", "tide", "shore", "fish", "boat", "salt water", "storm", "sailor", "deck",
@@ -131,7 +134,7 @@ fn graph_neighbours_link_same_topic_paragraphs_without_shared_words() {
     let texts = ["The fish swam under the gull.", "A crab hid in the shell.", "The soldier cleaned his rifle.", "The general fired the cannon."];
     let bags: Vec<_> = texts.iter().map(|t| encode_paragraph(&mut memory, t)).collect();
     for k in [0, 3] {
-        let v: Vec<_> = bags.iter().map(|b| paragraph_vector_with(&memory, b, k).unwrap()).collect();
+        let v: Vec<_> = bags.iter().map(|b| paragraph_vector_with(&memory, b, &VectorConfig { kind: VectorKind::Atomic, neighbours: k, idf: None }).unwrap()).collect();
         let same = (v[0].similarity(&v[1]) + v[2].similarity(&v[3])) / 2.0;
         let cross = (v[0].similarity(&v[2]) + v[1].similarity(&v[3])) / 2.0;
         println!("neighbours={k}: same-topic {same:.3} cross-topic {cross:.3}");

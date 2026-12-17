@@ -3,7 +3,8 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process;
 
-use peeso_cli::{ConceptNetOptions, Feedback, PeesoSession, compile_base, compile_conceptnet, compile_lod};
+use codec_lang::semantic::IndexingConfig;
+use peeso_cli::{index_concepts, indexed_path, ConceptNetOptions, Feedback, PeesoSession, compile_base, compile_conceptnet, compile_lod};
 
 const DEFAULT_SEED: &str = "data/common_sense_seed.toml";
 
@@ -12,6 +13,8 @@ fn print_usage() {
     eprintln!("  peeso-cli compile-base [--seed <toml>] [--out <base.hdc>]");
     eprintln!("  peeso-cli compile-lod --catalog <lod-data.json> --rdf-dir <dir> --out <lod_base.hdc> [--max-nodes <N>]");
     eprintln!("  peeso-cli compile-conceptnet --input <assertions.csv[.gz]> --out <conceptnet.hdc> [--lang en] [--min-weight 1.5] [--max-nodes 250000]");
+    eprintln!("    (also writes <out>.indexed.hdc; --index-rounds 2 --index-self-weight 1 --index-neighbour-weight 1, rounds 0 = skip)");
+    eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]");
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
 }
@@ -113,12 +116,20 @@ fn run_compile_conceptnet(args: &[String]) -> io::Result<()> {
     let mut input = PathBuf::from("data/conceptnet/conceptnet-assertions-5.7.0.csv.gz");
     let mut out = PathBuf::from("conceptnet.hdc");
     let mut opts = ConceptNetOptions::default();
+    let mut cfg = IndexingConfig::default();
+    let mut indexed_out: Option<PathBuf> = None;
+    let index_only = args.first().is_some_and(|a| a == "index-concepts");
+    let args = &args[1..];
     let mut i = 0;
     while i + 1 < args.len() {
         let val = &args[i + 1];
         match args[i].as_str() {
             "--input" => input = PathBuf::from(val),
+            "--out" if index_only => indexed_out = Some(PathBuf::from(val)),
             "--out" => out = PathBuf::from(val),
+            "--index-rounds" => cfg.rounds = parse_or_exit("--index-rounds", val),
+            "--index-self-weight" => cfg.self_weight = parse_or_exit("--index-self-weight", val),
+            "--index-neighbour-weight" => cfg.neighbour_weight = parse_or_exit("--index-neighbour-weight", val),
             "--lang" => opts.lang = val.clone(),
             "--min-weight" => opts.min_weight = parse_or_exit("--min-weight", val),
             "--max-nodes" => opts.max_nodes = parse_or_exit("--max-nodes", val),
@@ -133,11 +144,19 @@ fn run_compile_conceptnet(args: &[String]) -> io::Result<()> {
         eprintln!("Missing value for {}", args[i]);
         process::exit(2);
     }
-    let s = compile_conceptnet(&input, &out, &opts)?;
-    println!(
-        "Compiled ConceptNet: {} lines -> {} assertions kept ({} dropped by --max-nodes) -> {} nodes, {} edges ({} inhibitory) -> {} (+ .lang)",
-        s.lines_read, s.assertions_kept, s.dropped_by_node_cap, s.nodes, s.edges, s.inhibitory_edges, out.display()
-    );
+    if !index_only {
+        let s = compile_conceptnet(&input, &out, &opts)?;
+        println!(
+            "Compiled ConceptNet: {} lines -> {} assertions kept ({} dropped by --max-nodes) -> {} nodes, {} edges ({} inhibitory) -> {} (+ .lang)",
+            s.lines_read, s.assertions_kept, s.dropped_by_node_cap, s.nodes, s.edges, s.inhibitory_edges, out.display()
+        );
+        input = out;
+    }
+    if cfg.rounds > 0 || index_only {
+        let dest = indexed_out.unwrap_or_else(|| indexed_path(&input));
+        let n = index_concepts(&input, &dest, &cfg)?;
+        println!("Indexed {n} concept vectors ({cfg:?}) -> {}", dest.display());
+    }
     Ok(())
 }
 
@@ -251,7 +270,7 @@ fn main() {
     let res = match args[1].as_str() {
         "compile-base" => run_compile(&args[2..]),
         "compile-lod" => run_compile_lod(&args[2..]),
-        "compile-conceptnet" => run_compile_conceptnet(&args[2..]),
+        "compile-conceptnet" | "index-concepts" => run_compile_conceptnet(&args[1..]),
         "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
         _ => {

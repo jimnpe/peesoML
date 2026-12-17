@@ -6,6 +6,7 @@
 - User terminal queries and interactive feedback signals (`1` = up/LTP, `0` = down/LTD, `Enter` = skip).
 
 ## Outputs
+- `<image>.indexed.hdc` companion images (`index-concepts`, and by default after `compile-conceptnet`): same nodes, metadata and edges, random-indexing vectors from `codec-lang`. The atomic image is never modified.
 - Compiled immutable 4 KB-aligned `base.hdc`, `lod_base.hdc`, and `conceptnet.hdc` (+ `.hdc.lang` sidecar) binary images (`ReadOnlyBase`, resting salience `0.10`, `plasticity_flags = 0`).
 - Persistent plastic personal overlay `personal.hdc` updated via dopamine LTP / penalty LTD feedback.
 - Interactive REPL responses querying the Common-Sense graph and any number of Cold LOD graphs (`--lod` is repeatable), with optional `--trace` diagnostics.

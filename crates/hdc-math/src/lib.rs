@@ -1,5 +1,8 @@
 use core::ops::BitXor;
 
+mod weighted;
+pub use weighted::WeightedBundle;
+
 /// 10,240-bit binary hypervector stored as 160 `u64` words (1,280 bytes),
 /// 64-byte aligned for cache-line and SIMD efficiency.
 #[repr(C, align(64))]

@@ -16,6 +16,17 @@ pub struct CatalogEntry {
     pub authors: String,
     /// Date Gutenberg released the eBook (not the original publication date).
     pub issued: String,
+    /// Library of Congress classes, e.g. `QH` or `PR; PS`.
+    pub locc: String,
+}
+
+impl CatalogEntry {
+    /// Classified, and in no Library of Congress "P" class (language and literature, which
+    /// holds fiction, poetry and drama).
+    pub fn is_nonfiction(&self) -> bool {
+        let codes: Vec<&str> = self.locc.split(';').map(str::trim).filter(|c| !c.is_empty()).collect();
+        !codes.is_empty() && codes.iter().all(|c| !c.starts_with('P'))
+    }
 }
 
 /// Rights status string the RDF catalog uses for the books we are allowed to read.
@@ -38,6 +49,7 @@ pub fn read_catalog<R: Read>(reader: R, public_domain_ids: &HashSet<u32>) -> io:
     };
     let (c_id, c_type, c_issued, c_title, c_lang, c_auth) =
         (col("Text#")?, col("Type")?, col("Issued")?, col("Title")?, col("Language")?, col("Authors")?);
+    let c_locc = headers.iter().position(|h| h.trim() == "LoCC");
 
     let mut out = Vec::new();
     for record in csv.records() {
@@ -52,6 +64,7 @@ pub fn read_catalog<R: Read>(reader: R, public_domain_ids: &HashSet<u32>) -> io:
             title: field(c_title).split_whitespace().collect::<Vec<_>>().join(" "),
             authors: field(c_auth).to_string(),
             issued: field(c_issued).to_string(),
+            locc: c_locc.map_or("", field).to_string(),
         });
     }
     out.sort_by_key(|e| e.id);
@@ -76,5 +89,9 @@ mod tests {
         assert_eq!(entries[0].id, 2009);
         assert_eq!(entries[0].title, "On the Origin of Species By Means of Natural Selection");
         assert_eq!(entries[0].authors, "Darwin, Charles, 1809-1882");
+        assert!(entries[0].is_nonfiction());
+        let novel = CatalogEntry { locc: "PR; QH".into(), ..entries[0].clone() };
+        assert!(!novel.is_nonfiction());
+        assert!(!CatalogEntry { locc: String::new(), ..entries[0].clone() }.is_nonfiction());
     }
 }

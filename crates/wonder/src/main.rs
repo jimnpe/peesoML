@@ -8,7 +8,8 @@ use wonder::fetch::manifest::{BookStatus, Manifest};
 use wonder::fetch::source::{
     BookSource, DEFAULT_MIN_INTERVAL, DEFAULT_MIRROR, DEFAULT_USER_AGENT, HttpClient, HttpMirror, LocalMirror,
 };
-use wonder::encode::memory::{ConceptMemory, DEFAULT_FUZZY_THRESHOLD};
+use wonder::encode::memory::{ConceptMemory, DEFAULT_FUZZY_THRESHOLD, VectorKind};
+use wonder::eval::report::{EvalOptions, Family, compare, format_report};
 use wonder::encode_pending;
 use wonder::fetch::{DataPaths, FetchConfig, ensure_catalogs, fetch_books, load_eligible};
 
@@ -16,8 +17,10 @@ fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  wonder fetch [--data-dir wonder_data] [--limit 50] [--seed N]");
     eprintln!("               [--mirror https://gutenberg.pglaf.org/ | --local-mirror <rsync dir>]");
-    eprintln!("               [--user-agent <text>] [--interval-secs 2] [--refresh-catalog]");
+    eprintln!("               [--user-agent <text>] [--interval-secs 2] [--refresh-catalog] [--nonfiction]");
     eprintln!("  wonder encode [--data-dir wonder_data] [--concepts base.hdc]... [--fuzzy-threshold 0.70] [--limit N]");
+    eprintln!("  wonder eval [--data-dir wonder_data] --concepts conceptnet.hdc [--indexed label=conceptnet.indexed.hdc]...");
+    eprintln!("              [--per-book 40] [--held-out-percent 50] [--seed N]");
 }
 
 fn value<'a>(args: &'a [String], i: usize, flag: &str) -> &'a str {
@@ -42,12 +45,14 @@ fn run_fetch(args: &[String]) -> io::Result<()> {
     let mut user_agent = DEFAULT_USER_AGENT.to_string();
     let mut interval = DEFAULT_MIN_INTERVAL;
     let mut refresh = false;
+    let mut nonfiction = false;
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
         match flag {
-            "--refresh-catalog" => {
-                refresh = true;
+            "--refresh-catalog" | "--nonfiction" => {
+                refresh |= flag == "--refresh-catalog";
+                nonfiction |= flag == "--nonfiction";
                 i += 1;
                 continue;
             }
@@ -74,7 +79,10 @@ fn run_fetch(args: &[String]) -> io::Result<()> {
     let paths = DataPaths::new(&data_dir);
     let mut client = HttpClient::new(&user_agent, interval);
     ensure_catalogs(&paths, &mut client, refresh)?;
-    let entries = load_eligible(&paths)?;
+    let mut entries = load_eligible(&paths)?;
+    if nonfiction {
+        entries.retain(|e| e.is_nonfiction());
+    }
     let mut manifest = Manifest::open(&paths.manifest)?;
     let mut source: Box<dyn BookSource> = match local_mirror {
         Some(root) => Box::new(LocalMirror { root }),
@@ -137,11 +145,58 @@ fn run_encode(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+fn run_eval(args: &[String]) -> io::Result<()> {
+    let mut data_dir = PathBuf::from("wonder_data");
+    let mut concepts = PathBuf::from("base.hdc");
+    let mut indexed: Vec<(String, PathBuf)> = Vec::new();
+    let mut opts = EvalOptions::default();
+    let mut i = 0;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        let v = value(args, i, flag);
+        match flag {
+            "--data-dir" => data_dir = PathBuf::from(v),
+            "--concepts" => concepts = PathBuf::from(v),
+            "--indexed" => {
+                let (label, path) = v.split_once('=').unwrap_or(("indexed", v));
+                indexed.push((label.to_string(), PathBuf::from(path)));
+            }
+            "--per-book" => opts.per_book = parse_num(v, flag),
+            "--held-out-percent" => opts.held_out_percent = parse_num(v, flag),
+            "--seed" => opts.seed = parse_num(v, flag),
+            other => {
+                eprintln!("Unknown option: {other}");
+                print_usage();
+                process::exit(2);
+            }
+        }
+        i += 2;
+    }
+    let paths = DataPaths::new(&data_dir);
+    let manifest = Manifest::open(&paths.manifest)?;
+    let atomic = ConceptMemory::open(&[concepts.as_path()], DEFAULT_FUZZY_THRESHOLD)?;
+    let mut memories = Vec::new();
+    for (label, path) in &indexed {
+        let mut m = ConceptMemory::open(&[concepts.as_path()], DEFAULT_FUZZY_THRESHOLD)?;
+        m.attach_indexed(&[path.as_path()])?;
+        memories.push((label.clone(), m));
+    }
+    let mut families = vec![Family { label: "atomic".into(), memory: &atomic, kind: VectorKind::Atomic }];
+    for (label, m) in &memories {
+        families.push(Family { label: label.clone(), memory: m, kind: VectorKind::Indexed });
+    }
+    let report = format_report(&compare(&paths, &manifest, &families, &opts)?);
+    std::fs::write(paths.root.join("eval_report.md"), &report)?;
+    print!("{report}");
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("fetch") => run_fetch(&args[1..]),
         Some("encode") => run_encode(&args[1..]),
+        Some("eval") => run_eval(&args[1..]),
         _ => {
             print_usage();
             process::exit(2);

@@ -9,8 +9,9 @@
 - `HyperVector10k` values with 64-byte alignment (`#[repr(C, align(64))]`).
 - Exact bit-match counts (`u32`) via XNOR + `count_ones()`.
 - Normalized similarity scores (`f32` in `0.0..=1.0`).
+- `WeightedBundle`: integer-weighted majority votes (inline 40 KiB counters) thresholded into a `HyperVector10k`.
 
 ## Forbidden Operations
 - **NO file I/O** (`std::fs`, `std::io`, paths, or sockets).
 - **NO network or OS syscalls**.
-- **NO heap allocations** (`Vec`, `Box`, `String`, `HashMap`, etc.) in `bind`, `similarity`, `matching_bits`, `from_seed`, `from_label`, `permute`, or `bundle` paths.
+- **NO heap allocations** (`Vec`, `Box`, `String`, `HashMap`, etc.) in `bind`, `similarity`, `matching_bits`, `from_seed`, `from_label`, `permute`, `bundle`, or `WeightedBundle` paths.

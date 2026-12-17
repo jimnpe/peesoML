@@ -33,8 +33,18 @@ struct Slot {
     idx: u32,
 }
 
+/// Which vector to use for a concept.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VectorKind {
+    /// The compiled phrase vector: a random ID, similar only to identical phrases.
+    Atomic,
+    /// The random-indexing vector from `<image>.indexed.hdc`: similar for related concepts.
+    Indexed,
+}
+
 pub struct ConceptMemory {
     images: Vec<HdcMmap>,
+    indexed: Vec<HdcMmap>,
     by_fingerprint: Vec<Slot>,
     by_id: Vec<Slot>,
     fuzzy_threshold: f32,
@@ -67,7 +77,7 @@ impl ConceptMemory {
         by_id.sort_unstable_by_key(|s| s.key);
         // The first image listed wins when two images carry the same concept id.
         by_id.dedup_by_key(|s| s.key);
-        Self { images, by_fingerprint, by_id, fuzzy_threshold, fuzzy_cache: HashMap::new(), vocab }
+        Self { images, indexed: Vec::new(), by_fingerprint, by_id, fuzzy_threshold, fuzzy_cache: HashMap::new(), vocab }
     }
 
     pub fn len(&self) -> usize {
@@ -86,10 +96,46 @@ impl ConceptMemory {
         self.images[slot.image as usize].metas()[slot.idx as usize].concept_id
     }
 
-    /// The stored hypervector of a concept.
+    /// Attaches one indexed companion image per atomic image, in the same order. Each must
+    /// have the same nodes in the same order (it is built from the atomic image).
+    pub fn attach_indexed(&mut self, paths: &[&Path]) -> io::Result<()> {
+        if paths.len() != self.images.len() {
+            return Err(io::Error::other("need exactly one indexed image per concept image"));
+        }
+        let mut indexed = Vec::with_capacity(paths.len());
+        for (atomic, path) in self.images.iter().zip(paths) {
+            let mmap = HdcMmap::open(path)?;
+            let same = mmap.metas().len() == atomic.metas().len()
+                && mmap.metas().iter().zip(atomic.metas()).all(|(a, b)| a.concept_id == b.concept_id);
+            if !same {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("{} does not match its concept image; rebuild it with peeso-cli index-concepts", path.display()),
+                ));
+            }
+            indexed.push(mmap);
+        }
+        self.indexed = indexed;
+        Ok(())
+    }
+
+    pub fn has_indexed(&self) -> bool {
+        !self.indexed.is_empty()
+    }
+
+    /// The stored atomic hypervector of a concept.
     pub fn vector(&self, concept_id: u64) -> Option<&HyperVector10k> {
+        self.vector_of(concept_id, VectorKind::Atomic)
+    }
+
+    /// A concept's vector of the given kind (`None` for `Indexed` without indexed images).
+    pub fn vector_of(&self, concept_id: u64, kind: VectorKind) -> Option<&HyperVector10k> {
         let pos = self.by_id.binary_search_by_key(&concept_id, |s| s.key).ok()?;
-        Some(self.vector_at(self.by_id[pos]))
+        let slot = self.by_id[pos];
+        match kind {
+            VectorKind::Atomic => Some(self.vector_at(slot)),
+            VectorKind::Indexed => self.indexed.get(slot.image as usize).map(|m| &m.vectors()[slot.idx as usize]),
+        }
     }
 
     /// Up to `k` strongest excitatory neighbours of a concept in its Cold graph, as

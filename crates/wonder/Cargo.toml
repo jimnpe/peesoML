@@ -24,3 +24,7 @@ path = "../../tests/golden_wonder_fetch.rs"
 [[test]]
 name = "golden_wonder_encode"
 path = "../../tests/golden_wonder_encode.rs"
+
+[[test]]
+name = "golden_wonder_eval"
+path = "../../tests/golden_wonder_eval.rs"

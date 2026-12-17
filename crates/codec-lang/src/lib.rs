@@ -1,5 +1,6 @@
 mod phrase;
 pub mod seed;
+pub mod semantic;
 
 use std::collections::HashMap;
 use std::fs;

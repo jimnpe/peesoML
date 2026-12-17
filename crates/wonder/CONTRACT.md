@@ -11,6 +11,8 @@ contract grows with each phase.
   at a time, fixed User-Agent) or from a local directory filled by `rsync` from one.
 - Read-only Cold concept images (`base.hdc`, `conceptnet.hdc`, ...) mapped through
   `storage-mmap`, plus their optional `<image>.lang` sidecars as the fuzzy-match vocabulary.
+- Optional `<image>.indexed.hdc` companions (same node order) for similarity-preserving vectors.
+- CLI flags for `wonder eval` (`--concepts`, repeatable `--indexed label=path`, `--per-book`, `--held-out-percent`, `--seed`).
 - CLI flags for `wonder encode` (`--data-dir`, `--concepts` (repeatable), `--fuzzy-threshold`, `--limit`).
 - CLI flags for `wonder fetch` (`--data-dir`, `--limit`, `--seed`, `--mirror`,
   `--local-mirror`, `--user-agent`, `--interval-secs`, `--refresh-catalog`).
@@ -25,8 +27,11 @@ contract grows with each phase.
   encoder, which deletes each file once the book is encoded.
 - `wonder_data/encoded/<id>.wenc`: per paragraph only its index, detected chapter and the
   bag of matched concept ids with counts (sorted by id, no word order, no text).
-- Paragraph hypervectors: majority bundle of the matched concepts' stored vectors and their
-  3 strongest excitatory graph neighbours, computed on demand from the concept images.
+- Paragraph hypervectors: weighted majority bundle of the matched concepts' vectors (atomic or
+  indexed), optionally plus each concept's strongest graph neighbours and IDF weights,
+  computed on demand from the concept images.
+- `wonder_data/eval_report.md`: same-chapter vs different-book similarity and nearest-neighbour
+  accuracy, tune set vs held-out set, for every vector configuration.
 
 ## Forbidden Operations
 - **NEVER crawl gutenberg.org pages.** Only the offline catalog files and official mirrors.
