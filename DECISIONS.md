@@ -28,3 +28,7 @@ Don't reopen a logged decision unless new evidence comes up, and say what the ev
 - 2026-12-17 — Phase 2.5: random indexing gave no gain over atomic vectors (held-out NN accuracy 0.29–0.31 for all three setups); IDF helped (+0.05–0.07). Decision: atomic vectors plus IDF, then go to Phase 3 — the simpler setup did as well.
 - 2026-12-17 — Builds are portable (x86-64-v2 / aarch64 baseline) with runtime CPU feature detection for faster paths — `target-cpu=native` binaries crashed when moved to another CPU, and low-end machines must run them.
 - 2026-12-17 — Affect is a small set of global modulators, built after dreaming — keeps it simple, inspectable and switchable.
+- 2026-12-17 — License: AGPL-3.0 (full text in LICENSE) — modified versions, including ones shipped on partner hardware, must share their source.
+- 2026-12-17 — Installation: distributed as a bootable appliance image that hardware partners can flash; Rust and the terminal are for developers only — end users never build or configure anything.
+- 2026-12-17 — Encryption at rest: full-disk encryption (LUKS) set up on first boot, with the key sealed to the device's TPM. Individual brain files are not encrypted; public base files don't need encrypting; personal data always is — per-file encryption would break memory-mapping, and disk encryption covers personal data without it.
+- 2026-12-17 — Encryption in transit: every device-to-device link is encrypted, including on the home network, starting with WireGuard — the home network is not trusted.
