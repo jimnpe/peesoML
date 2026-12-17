@@ -92,6 +92,23 @@ impl ConceptMemory {
         Some(self.vector_at(self.by_id[pos]))
     }
 
+    /// Up to `k` strongest excitatory neighbours of a concept in its Cold graph, as
+    /// `(concept_id, weight)` (the graph's own synapses, e.g. ConceptNet relations).
+    pub fn neighbours(&self, concept_id: u64, k: usize) -> Vec<(u64, f32)> {
+        let Ok(pos) = self.by_id.binary_search_by_key(&concept_id, |s| s.key) else { return Vec::new() };
+        let slot = self.by_id[pos];
+        let mmap = &self.images[slot.image as usize];
+        let mut out: Vec<(u64, f32)> = mmap
+            .edges_for_node(slot.idx as usize)
+            .iter()
+            .filter(|e| e.weight_q15 > 0)
+            .filter_map(|e| mmap.metas().get(e.target_idx as usize).map(|m| (m.concept_id, f32::from(e.weight_q15) / 32_767.0)))
+            .collect();
+        out.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        out.truncate(k);
+        out
+    }
+
     /// All concept ids, ascending (used by the random-concept baseline).
     pub fn concept_ids(&self) -> impl Iterator<Item = u64> + '_ {
         self.by_id.iter().map(|s| s.key)

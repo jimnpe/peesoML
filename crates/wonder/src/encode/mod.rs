@@ -5,7 +5,7 @@
 //! Matching uses codec-lang's n-gram phrase encoder: runs of content words are tried
 //! longest-first as exact 3-, 2- and 1-word concept phrases, then simple singular forms,
 //! then a fuzzy single-word match above a similarity threshold. A paragraph's vector is the
-//! majority bundle of its concepts' stored hypervectors.
+//! majority bundle of its concepts' stored hypervectors and their strongest graph neighbours.
 
 pub mod memory;
 pub mod store;
@@ -59,10 +59,35 @@ pub fn encode_paragraph(memory: &mut ConceptMemory, text: &str) -> Vec<(u64, u16
     counts.into_iter().collect()
 }
 
-/// The paragraph's hypervector: majority bundle of its distinct concepts' stored vectors.
-/// `None` when no concept matched.
+/// Strongest graph neighbours added per matched concept when building a paragraph vector.
+/// Distinct words (fish, crab, gull) have orthogonal vectors, so without one hop of spreading
+/// activation through the concept graph (fish → sea, crab → sea) two paragraphs on the same
+/// topic look unrelated unless they repeat the same words.
+pub const DEFAULT_NEIGHBOURS: usize = 3;
+
+/// The paragraph's hypervector: majority bundle of its distinct concepts' stored vectors plus
+/// each concept's `DEFAULT_NEIGHBOURS` strongest excitatory neighbours. `None` when no
+/// concept matched.
 pub fn paragraph_vector(memory: &ConceptMemory, concepts: &[(u64, u16)]) -> Option<HyperVector10k> {
-    let vecs: Vec<HyperVector10k> = concepts.iter().filter_map(|(id, _)| memory.vector(*id).copied()).collect();
+    paragraph_vector_with(memory, concepts, DEFAULT_NEIGHBOURS)
+}
+
+/// [`paragraph_vector`] with an explicit neighbour count (`0` = matched concepts only).
+pub fn paragraph_vector_with(
+    memory: &ConceptMemory,
+    concepts: &[(u64, u16)],
+    neighbours: usize,
+) -> Option<HyperVector10k> {
+    let mut vecs: Vec<HyperVector10k> = Vec::new();
+    for (id, _) in concepts {
+        let Some(v) = memory.vector(*id) else { continue };
+        vecs.push(*v);
+        for (n, _) in memory.neighbours(*id, neighbours) {
+            if let Some(nv) = memory.vector(n) {
+                vecs.push(*nv);
+            }
+        }
+    }
     (!vecs.is_empty()).then(|| HyperVector10k::bundle(&vecs))
 }
 

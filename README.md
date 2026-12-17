@@ -150,7 +150,12 @@ cargo run --release -p wonder -- encode --data-dir wonder_data --concepts concep
   `encode_phrase_with_ngrams` vectors the compilers store, then simple singular forms, then
   codec-lang's 3-character n-gram fuzzy match (0.70) against the image's `.lang` vocabulary.
 - Each paragraph keeps only its index, chapter and concept bag in
-  `wonder_data/encoded/<id>.wenc`; its hypervector is the bundle of those concepts' vectors.
+  `wonder_data/encoded/<id>.wenc`. Its hypervector bundles those concepts' vectors plus each
+  concept's 3 strongest excitatory graph neighbours (one hop of spreading activation, so
+  "fish" and "crab" paragraphs meet at "sea"). On the real ConceptNet 5.7 image (153k nodes) and
+  nine hand-written test paragraphs on three topics, same-topic pairs averaged 0.524 Hamming
+  similarity against 0.509 across topics, and 7 of 9 paragraphs' nearest neighbour shared
+  their topic. Without the neighbours it was 0.508 against 0.506 (3 of 9): a weak signal either way.
   The spool file is deleted and the manifest marks the book `encoded`.
 - Concept images are memory-mapped read-only and never written.
 

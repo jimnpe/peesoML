@@ -25,8 +25,8 @@ contract grows with each phase.
   encoder, which deletes each file once the book is encoded.
 - `wonder_data/encoded/<id>.wenc`: per paragraph only its index, detected chapter and the
   bag of matched concept ids with counts (sorted by id, no word order, no text).
-- Paragraph hypervectors: majority bundle of the matched concepts' stored vectors, computed
-  on demand from the concept images.
+- Paragraph hypervectors: majority bundle of the matched concepts' stored vectors and their
+  3 strongest excitatory graph neighbours, computed on demand from the concept images.
 
 ## Forbidden Operations
 - **NEVER crawl gutenberg.org pages.** Only the offline catalog files and official mirrors.

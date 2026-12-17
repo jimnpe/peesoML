@@ -8,5 +8,5 @@ pub mod encode;
 pub mod fetch;
 
 pub use encode::memory::ConceptMemory;
-pub use encode::{EncodeStats, encode_paragraph, encode_pending, paragraph_vector};
+pub use encode::{EncodeStats, encode_paragraph, encode_pending, paragraph_vector, paragraph_vector_with};
 pub use fetch::{DataPaths, FetchConfig, FetchStats, fetch_books, load_eligible};

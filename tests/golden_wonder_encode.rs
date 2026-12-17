@@ -3,14 +3,14 @@ use std::path::{Path, PathBuf};
 
 use codec_lang::encode_phrase_with_ngrams;
 use storage_mmap::{
-    NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, SUPERBLOCK_FLAG_READ_ONLY_BASE, write_hdc_file_with_flags,
+    NodeMeta, SynapseEdge, RESTING_SALIENCE_Q16, ReadOnlyBase, SUPERBLOCK_FLAG_READ_ONLY_BASE, write_hdc_file_with_flags,
 };
 use wonder::encode::memory::DEFAULT_FUZZY_THRESHOLD;
 use wonder::encode::store::read_encoded;
 use wonder::fetch::manifest::{BookStatus, Manifest, ManifestRecord};
 use wonder::fetch::paragraphs::Paragraph;
 use wonder::fetch::spool::{spool_path, write_book};
-use wonder::{ConceptMemory, DataPaths, encode_paragraph, encode_pending, paragraph_vector};
+use wonder::{ConceptMemory, DataPaths, encode_paragraph, encode_pending, paragraph_vector, paragraph_vector_with};
 
 const CONCEPTS: &[&str] = &[
     "sea", "wave", "tide", "shore", "fish", "boat", "salt water", "storm", "sailor", "deck",
@@ -95,6 +95,52 @@ fn same_topic_paragraphs_are_more_similar_than_unrelated_ones() {
     }
     let none = encode_paragraph(&mut memory, "Nothing here matches anything.");
     assert!(paragraph_vector(&memory, &none).is_none());
+}
+
+/// Same topic, no shared words: only the concept graph (fish → sea, soldier → army) can tell.
+#[test]
+fn graph_neighbours_link_same_topic_paragraphs_without_shared_words() {
+    const WORDS: &[&str] = &["sea", "fish", "gull", "crab", "shell", "army", "soldier", "rifle", "cannon", "general"];
+    let hub = |w: &str| if WORDS[..5].contains(&w) { 0u32 } else { 5 };
+    let root = root("peesoml_golden_wonder_encode_graph");
+    let image = root.join("graph.hdc");
+    let vectors: Vec<_> = WORDS.iter().map(|w| encode_phrase_with_ngrams(w)).collect();
+    let mut edges = Vec::new();
+    let mut metas = Vec::new();
+    for (i, w) in WORDS.iter().enumerate() {
+        let start = edges.len() as u32;
+        if hub(w) != i as u32 {
+            edges.push(SynapseEdge { target_idx: hub(w), weight_q15: 16_000, delay_ticks: 1, plasticity_flags: 0 });
+        }
+        metas.push(NodeMeta {
+            concept_id: 500 + i as u64,
+            edge_start: start,
+            edge_len: (edges.len() as u32 - start) as u16,
+            flags: ReadOnlyBase as u16,
+            base_potential: 0.10,
+            base_salience_q16: RESTING_SALIENCE_Q16,
+            plasticity_flags: 0,
+            tag: 0,
+            last_spike_tick: 0,
+        });
+    }
+    write_hdc_file_with_flags(&image, SUPERBLOCK_FLAG_READ_ONLY_BASE, &vectors, &metas, &edges).unwrap();
+    let mut memory = ConceptMemory::open(&[image.as_path()], DEFAULT_FUZZY_THRESHOLD).unwrap();
+    assert_eq!(memory.neighbours(501, 3), vec![(500, 16_000.0 / 32_767.0)]);
+
+    let texts = ["The fish swam under the gull.", "A crab hid in the shell.", "The soldier cleaned his rifle.", "The general fired the cannon."];
+    let bags: Vec<_> = texts.iter().map(|t| encode_paragraph(&mut memory, t)).collect();
+    for k in [0, 3] {
+        let v: Vec<_> = bags.iter().map(|b| paragraph_vector_with(&memory, b, k).unwrap()).collect();
+        let same = (v[0].similarity(&v[1]) + v[2].similarity(&v[3])) / 2.0;
+        let cross = (v[0].similarity(&v[2]) + v[1].similarity(&v[3])) / 2.0;
+        println!("neighbours={k}: same-topic {same:.3} cross-topic {cross:.3}");
+        if k == 0 {
+            assert!((same - cross).abs() < 0.03, "without the graph the topics are indistinguishable");
+        } else {
+            assert!(same > cross + 0.05, "graph neighbours should pull same-topic paragraphs together");
+        }
+    }
 }
 
 #[test]
