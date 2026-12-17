@@ -193,4 +193,10 @@ impl ConceptMemory {
         self.fuzzy_cache.insert(word.to_string(), hit);
         hit
     }
+
+    /// Diagnostic form of `fuzzy`: the vocabulary word it would pick and its trigram
+    /// similarity (the fuzzy confidence). Not cached.
+    pub fn fuzzy_detail(&self, word: &str) -> Option<(String, f32)> {
+        self.vocab.best_match_scored(word, self.fuzzy_threshold).map(|(w, sim)| (w.to_string(), sim))
+    }
 }

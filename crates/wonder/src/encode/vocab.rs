@@ -66,6 +66,11 @@ impl FuzzyVocab {
 
     /// Canonical word whose trigram vector is most similar to `word`, if at least `threshold`.
     pub fn best_match(&self, word: &str, threshold: f32) -> Option<&str> {
+        self.best_match_scored(word, threshold).map(|(w, _)| w)
+    }
+
+    /// Like `best_match`, with the trigram similarity of the winner.
+    pub fn best_match_scored(&self, word: &str, threshold: f32) -> Option<(&str, f32)> {
         let grams = extract_trigrams(word);
         if grams.len() < 2 {
             return None;
@@ -91,7 +96,7 @@ impl FuzzyVocab {
                 best = Some((sim, id));
             }
         }
-        best.map(|(_, id)| self.canonical[id as usize].as_str())
+        best.map(|(sim, id)| (self.canonical[id as usize].as_str(), sim))
     }
 }
 

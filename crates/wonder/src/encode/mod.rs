@@ -25,10 +25,53 @@ use crate::fetch::spool;
 use memory::ConceptMemory;
 use store::{EncodedBook, EncodedParagraph, encoded_path, write_encoded};
 
-/// Maps one paragraph to `(concept_id, count)` pairs, ascending by id.
-pub fn encode_paragraph(memory: &mut ConceptMemory, text: &str) -> Vec<(u64, u16)> {
-    let mut counts: BTreeMap<u64, u16> = BTreeMap::new();
+/// How a run of content words was matched to a concept.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MatchKind {
+    /// Exact multi-word concept phrase (2 or 3 words).
+    Phrase,
+    /// Exact single word.
+    Exact,
+    /// A simple singular form of the word is a concept.
+    Singular,
+    /// Closest vocabulary word by trigram similarity, at or above the fuzzy threshold.
+    Fuzzy,
+}
+
+/// One concept match inside a paragraph: the surface words it covers and how it matched.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ConceptMatch {
+    pub surface: String,
+    pub words: usize,
+    pub concept: u64,
+    pub kind: MatchKind,
+}
+
+/// Every content word of the paragraph, and the matches found among them, in order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ParagraphMatches {
+    pub content_words: usize,
+    pub unmatched: Vec<String>,
+    pub matches: Vec<ConceptMatch>,
+}
+
+impl ParagraphMatches {
+    /// Share of content words covered by a concept match.
+    pub fn match_rate(&self) -> f32 {
+        if self.content_words == 0 {
+            return 0.0;
+        }
+        let covered: usize = self.matches.iter().map(|m| m.words).sum();
+        covered as f32 / self.content_words as f32
+    }
+}
+
+/// Matches one paragraph: runs of content words are tried longest-first as exact 3- and
+/// 2-word phrases, then the single word, its singular forms, and a fuzzy match.
+pub fn match_paragraph(memory: &mut ConceptMemory, text: &str) -> ParagraphMatches {
+    let mut out = ParagraphMatches::default();
     for run in tokens::content_runs(text) {
+        out.content_words += run.len();
         let mut i = 0;
         while i < run.len() {
             let mut matched = None;
@@ -36,27 +79,49 @@ pub fn encode_paragraph(memory: &mut ConceptMemory, text: &str) -> Vec<(u64, u16
                 if i + n <= run.len()
                     && let Some(id) = memory.exact(&run[i..i + n].join(" "))
                 {
-                    matched = Some((id, n));
+                    matched = Some((id, n, MatchKind::Phrase));
                     break;
                 }
             }
-            let (id, step) = match matched {
-                Some((id, n)) => (Some(id), n),
-                None => {
-                    let word = &run[i];
-                    let id = memory
-                        .exact(word)
-                        .or_else(|| tokens::singular_variants(word).iter().find_map(|w| memory.exact(w)))
-                        .or_else(|| (word.chars().count() >= 4).then(|| memory.fuzzy(word)).flatten());
-                    (id, 1)
-                }
-            };
-            if let Some(id) = id {
-                let c = counts.entry(id).or_insert(0);
-                *c = c.saturating_add(1);
+            if matched.is_none() {
+                let word = &run[i];
+                matched = memory
+                    .exact(word)
+                    .map(|id| (id, 1, MatchKind::Exact))
+                    .or_else(|| {
+                        tokens::singular_variants(word)
+                            .iter()
+                            .find_map(|w| memory.exact(w))
+                            .map(|id| (id, 1, MatchKind::Singular))
+                    })
+                    .or_else(|| {
+                        (word.chars().count() >= 4)
+                            .then(|| memory.fuzzy(word))
+                            .flatten()
+                            .map(|id| (id, 1, MatchKind::Fuzzy))
+                    });
             }
-            i += step;
+            match matched {
+                Some((concept, n, kind)) => {
+                    out.matches.push(ConceptMatch { surface: run[i..i + n].join(" "), words: n, concept, kind });
+                    i += n;
+                }
+                None => {
+                    out.unmatched.push(run[i].clone());
+                    i += 1;
+                }
+            }
         }
+    }
+    out
+}
+
+/// Maps one paragraph to `(concept_id, count)` pairs, ascending by id.
+pub fn encode_paragraph(memory: &mut ConceptMemory, text: &str) -> Vec<(u64, u16)> {
+    let mut counts: BTreeMap<u64, u16> = BTreeMap::new();
+    for m in match_paragraph(memory, text).matches {
+        let c = counts.entry(m.concept).or_insert(0);
+        *c = c.saturating_add(1);
     }
     counts.into_iter().collect()
 }

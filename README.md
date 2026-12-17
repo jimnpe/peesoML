@@ -51,7 +51,7 @@ All concepts, entities, and queries are represented as **`HyperVector10k`**: a 6
 - **Bind (`bind` / `^`):** Word-wise XOR (`a ^ b`), creating an invertible associative binding (`a.bind(b).bind(b) == a`) orthogonal to both operands.
 - **Permute (`permute`):** Circular word and bit rotation used to distinguish structural roles (for example, separating a triple's `cause` node from its `effect` node).
 - **Bundle (`bundle`):** Stack-only (`[0u32; 64]` counters, zero heap allocations) majority-vote superposition across slices of hypervectors with a deterministic tie-breaker.
-- **Hardware-Accelerated Similarity (`matching_bits`, `similarity`):** Computes `(!(a[i] ^ b[i])).count_ones()` across all 160 words—compiling directly to CPU `POPCNT` / SIMD instructions when built with `-C target-cpu=native`.
+- **Hardware-Accelerated Similarity (`matching_bits`, `similarity`):** Computes `(!(a[i] ^ b[i])).count_ones()` across all 160 words—compiled for a portable baseline (x86-64-v2 with `POPCNT`, or generic aarch64), with an AVX2 path picked at runtime when the CPU has it (`hdc_math::simd`).
 
 ### 2. Three-Tier Memory Architecture (`storage-mmap` & `snn-kernel`)
 
@@ -203,6 +203,13 @@ books, scores atomic and each indexed image with and without encode-time neighbo
 picks the best per family on the tune set, and reports held-out mean similarity for
 same-chapter, same-book-other-chapter and different-book pairs, their gap, and nearest-neighbour
 accuracy (with its chance level). The table is also saved to `wonder_data/eval_report.md`.
+A second table checks topic by catalog subject: among held-out paragraphs from *different*
+books, it compares pairs whose books share a Gutenberg subject heading (main heading only, the
+part before ` -- `) with pairs that share none, plus a nearest-other-book accuracy.
+
+`wonder inspect-matching --concepts conceptnet.hdc` re-reads 20 random held-out paragraphs from
+the mirror into memory only (nothing is written), and prints each with the concepts it matched,
+its match rate (share of content words matched) and its fuzzy matches below 0.8 similarity.
 
 ---
 
@@ -225,12 +232,12 @@ Every crate enforces strict separation of concerns documented in its `CONTRACT.m
 
 ### Prerequisites
 - Linux (uses `libc::mmap`, `libc::madvise`, and `libc::mlock`)
-- Rust toolchain (Edition 2024; `target-cpu=native` configured in [`.cargo/config.toml`](.cargo/config.toml))
+- Rust toolchain (Edition 2024). Builds target a portable baseline CPU (x86-64-v2 or generic aarch64, set in [`.cargo/config.toml`](.cargo/config.toml)); never `target-cpu=native`, whose binaries crash on other CPUs. `scripts/check-baseline-cpu.sh` runs the release binaries on an emulated baseline CPU (QEMU), and CI does the same for x86_64 and aarch64.
 
 ### 1. Build & Run the Test Suite
 
 ```bash
-RUSTFLAGS="-D warnings -C target-cpu=native" cargo test --workspace
+RUSTFLAGS="-D warnings -C target-cpu=x86-64-v2" cargo test --workspace
 ```
 
 The workspace suite verifies:

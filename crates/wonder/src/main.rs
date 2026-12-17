@@ -11,10 +11,8 @@ use wonder::fetch::source::{
 };
 use wonder::encode::memory::{ConceptMemory, DEFAULT_FUZZY_THRESHOLD, VectorKind};
 use wonder::eval::report::{EvalOptions, Family, compare, format_report};
-use storage_mmap::Relation;
 use wonder::encode::encode_preview;
 use wonder::encode_pending;
-use wonder::relate::{format_what, format_why, load_names, load_sources, what, why};
 use wonder::fetch::{DataPaths, FetchConfig, ensure_catalogs, fetch_books, load_eligible};
 
 fn print_usage() {
@@ -26,6 +24,8 @@ fn print_usage() {
     eprintln!("                [--preview-into <dir>]   (encode into <dir>, keep text and manifest as they are; for comparisons)");
     eprintln!("  wonder eval [--data-dir wonder_data] --family name=atomic,concepts=cn.hdc[,indexed=cn.indexed.hdc][,encoded=dir]...");
     eprintln!("              [--per-book 40] [--held-out-percent 50] [--seed N]");
+    eprintln!("  wonder inspect-matching [--data-dir wonder_data] [--concepts base.hdc]... [--count 20]");
+    eprintln!("              [--held-out-percent 50] [--seed N] [--mirror URL | --local-mirror DIR]   (prints only, stores nothing)");
     eprintln!("  wonder why <concept> [--concepts conceptnet.hdc] [--hops 2]");
     eprintln!("  wonder what <concept> <Relation> [--concepts conceptnet.hdc]   e.g. wonder what fire Causes");
 }
@@ -204,56 +204,20 @@ fn run_eval(args: &[String]) -> io::Result<()> {
         .iter()
         .map(|(label, memory, kind, dir)| Family { label: label.clone(), memory, kind: *kind, encoded_dir: dir })
         .collect();
-    let report = format_report(&compare(&families, &opts)?);
+    let subjects = match std::fs::File::open(&paths.catalog_csv) {
+        Ok(f) => Some(wonder::eval::subjects::read_subjects(std::io::BufReader::new(f))?),
+        Err(_) => {
+            eprintln!("wonder eval: no catalog at {}, skipping the subject evaluation", paths.catalog_csv.display());
+            None
+        }
+    };
+    let report = format_report(&compare(&families, &opts, subjects.as_ref())?);
     std::fs::write(paths.root.join("eval_report.md"), &report)?;
     print!("{report}");
     Ok(())
 }
 
-/// `wonder why <concept>` and `wonder what <concept> <Relation>`.
-fn run_relate(command: &str, args: &[String]) -> io::Result<()> {
-    let mut images: Vec<PathBuf> = Vec::new();
-    let mut hops = 2usize;
-    let mut words: Vec<&str> = Vec::new();
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--concepts" => images.push(PathBuf::from(value(args, i, "--concepts"))),
-            "--hops" => hops = parse_num(value(args, i, "--hops"), "--hops"),
-            word => {
-                words.push(word);
-                i += 1;
-                continue;
-            }
-        }
-        i += 2;
-    }
-    if images.is_empty() {
-        images.push(PathBuf::from("base.hdc"));
-    }
-    let relation = if command == "what" {
-        let last = words.pop().unwrap_or_default();
-        Some(Relation::from_name(last).unwrap_or_else(|| {
-            eprintln!("Unknown relation: {last}");
-            process::exit(2);
-        }))
-    } else {
-        None
-    };
-    let phrase = words.join(" ").to_lowercase();
-    let refs: Vec<&std::path::Path> = images.iter().map(PathBuf::as_path).collect();
-    let mut memory = ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?;
-    let Some(concept) = memory.exact(&phrase).or_else(|| memory.fuzzy(&phrase)) else {
-        println!("\"{phrase}\" is not a concept in the base graph.");
-        return Ok(());
-    };
-    let (sources, names) = (load_sources(&refs), load_names(&refs)?);
-    match relation {
-        Some(r) => print!("{}", format_what(&names, concept, r, &what(&memory, concept, r, &sources))),
-        None => print!("{}", format_why(&names, concept, &why(&memory, concept, hops, 5, &sources))),
-    }
-    Ok(())
-}
+mod readonly_cmds;
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -261,7 +225,8 @@ fn main() {
         Some("fetch") => run_fetch(&args[1..]),
         Some("encode") => run_encode(&args[1..]),
         Some("eval") => run_eval(&args[1..]),
-        Some(cmd @ ("why" | "what")) => run_relate(cmd, &args[1..]),
+        Some("inspect-matching") => readonly_cmds::run_inspect(&args[1..]),
+        Some(cmd @ ("why" | "what")) => readonly_cmds::run_relate(cmd, &args[1..]),
         _ => {
             print_usage();
             process::exit(2);

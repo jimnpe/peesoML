@@ -41,14 +41,7 @@ impl WeightedBundle {
             return;
         }
         self.operands += 1;
-        for (w, word) in hv.0.iter().enumerate() {
-            let base = w * 64;
-            for bit in 0..64 {
-                let vote = if (word >> bit) & 1 == 1 { weight } else { -weight };
-                let slot = &mut self.sums[base + bit];
-                *slot = slot.saturating_add(vote);
-            }
-        }
+        crate::simd::weighted_add(&mut self.sums, hv, weight);
     }
 
     /// Bits with a positive total are set; exact ties use the same deterministic tie-breaker

@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test-x86_64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tests (zero warnings)
+        run: RUSTFLAGS="-D warnings -C target-cpu=x86-64-v2" cargo test --workspace
+      - name: Release build (x86-64-v2 baseline)
+        run: cargo build --release --workspace
+      - name: Release binaries run on a baseline CPU (emulated Nehalem, no AVX)
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-user
+          scripts/check-baseline-cpu.sh target/release
+
+  build-aarch64:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+      CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
+      QEMU_LD_PREFIX: /usr/aarch64-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - run: sudo apt-get update && sudo apt-get install -y qemu-user gcc-aarch64-linux-gnu
+      - name: Cross build (generic aarch64)
+        run: cargo build --release --target aarch64-unknown-linux-gnu -p peeso-cli -p wonder
+      - name: Release binaries run on a baseline ARM CPU (emulated Cortex-A53)
+        run: scripts/check-baseline-cpu.sh target/aarch64-unknown-linux-gnu/release

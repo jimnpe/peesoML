@@ -5,7 +5,7 @@ From the repository root:
 ```bash
 docker build -f docker/Dockerfile -t peesoml:latest .
 ```
-The multi-stage build compiles `peeso-cli` in `--release` mode (`-C target-cpu=native` via `.cargo/config.toml`) and pre-compiles:
+The multi-stage build compiles `peeso-cli` in `--release` mode (portable `-C target-cpu=x86-64-v2` via `.cargo/config.toml`) and pre-compiles:
 - `/app/base/common_sense.hdc` (from `data/common_sense_seed.toml`)
 - `/app/base/lod_base.hdc` + `/app/base/lod_base.hdc.lang` (from `lod_bootstrap/`)
 

@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use super::subjects::{BookSubjects, SubjectMetrics, SubjectSample, evaluate_subjects, sample_with_subjects};
 use super::{Metrics, Sample, evaluate, is_held_out, sample_paragraphs};
 use crate::encode::idf::ConceptIdf;
 use crate::encode::memory::{ConceptMemory, VectorKind};
@@ -39,6 +40,8 @@ pub struct Row {
     pub idf: bool,
     pub tune: Metrics,
     pub held_out: Metrics,
+    /// Held-out topic-by-subject numbers, when the catalog's subjects were given.
+    pub held_out_subjects: Option<SubjectMetrics>,
     /// Best of its family on the tune set (by nearest-neighbour accuracy, then gap).
     pub selected: bool,
 }
@@ -62,11 +65,12 @@ struct Split {
     idf: ConceptIdf,
     tune: Vec<Sample>,
     held: Vec<Sample>,
+    held_subjects: Vec<SubjectSample>,
 }
 
 /// Splits one encoded directory into tune / held-out books (by id hash, so every directory
 /// holding the same books splits them the same way) and fits IDF on the tune books only.
-fn load_split(dir: &Path, opts: &EvalOptions) -> io::Result<(Split, usize, usize)> {
+fn load_split(dir: &Path, opts: &EvalOptions, subjects: Option<&BookSubjects>) -> io::Result<(Split, usize, usize)> {
     let (mut tune_books, mut held_books): (Vec<EncodedBook>, Vec<EncodedBook>) = (Vec::new(), Vec::new());
     for id in encoded_ids(dir)? {
         let book = read_encoded(dir, id)?;
@@ -82,17 +86,19 @@ fn load_split(dir: &Path, opts: &EvalOptions) -> io::Result<(Split, usize, usize
     }
     let tune = sample_paragraphs(&tune_books, opts.per_book, opts.seed);
     let held = sample_paragraphs(&held_books, opts.per_book, opts.seed);
-    Ok((Split { idf, tune, held }, tune_books.len(), held_books.len()))
+    let held_subjects =
+        subjects.map_or_else(Vec::new, |s| sample_with_subjects(&held_books, s, opts.per_book, opts.seed));
+    Ok((Split { idf, tune, held, held_subjects }, tune_books.len(), held_books.len()))
 }
 
 /// Scores each family with neighbours ∈ {0, 3} × IDF ∈ {off, on} on its own encoded books,
 /// and marks the best configuration per family on the tune set.
-pub fn compare(families: &[Family<'_>], opts: &EvalOptions) -> io::Result<Report> {
+pub fn compare(families: &[Family<'_>], opts: &EvalOptions, subjects: Option<&BookSubjects>) -> io::Result<Report> {
     let mut splits: Vec<(PathBuf, Split)> = Vec::new();
     let mut report = Report { splits: Vec::new(), rows: Vec::new() };
     for fam in families {
         if !splits.iter().any(|(d, _)| d == fam.encoded_dir) {
-            let (split, tb, hb) = load_split(fam.encoded_dir, opts)?;
+            let (split, tb, hb) = load_split(fam.encoded_dir, opts, subjects)?;
             report.splits.push((fam.encoded_dir.to_path_buf(), tb, hb, split.tune.len(), split.held.len()));
             splits.push((fam.encoded_dir.to_path_buf(), split));
         }
@@ -107,6 +113,7 @@ pub fn compare(families: &[Family<'_>], opts: &EvalOptions) -> io::Result<Report
                     idf: use_idf,
                     tune: evaluate(fam.memory, &split.tune, &cfg),
                     held_out: evaluate(fam.memory, &split.held, &cfg),
+                    held_out_subjects: subjects.map(|_| evaluate_subjects(fam.memory, &split.held_subjects, &cfg)),
                     selected: false,
                 });
             }
@@ -152,6 +159,31 @@ pub fn format_report(r: &Report) -> String {
             h.nn_accuracy,
             h.nn_chance,
         );
+    }
+    if let Some(first) = r.rows.iter().find_map(|row| row.held_out_subjects.as_ref()) {
+        let _ = writeln!(
+            s,
+            "\nTopic by catalog subject (held-out books, different-book pairs only): {} books with subjects, {} of them share a main heading with another held-out book; {} paragraphs.\n",
+            first.books, first.books_sharing, first.paragraphs
+        );
+        let _ = writeln!(s, "| vectors | +neighbours | IDF | same-subject pairs | same-subject mean | different-subject mean | subject gap | subject NN acc | NN chance |");
+        let _ = writeln!(s, "|---|---|---|---|---|---|---|---|---|");
+        for row in &r.rows {
+            let Some(m) = &row.held_out_subjects else { continue };
+            let _ = writeln!(
+                s,
+                "| {} | {} | {} | {} | {:.4} | {:.4} | {:+.4} | {:.3} | {:.3} |",
+                row.family,
+                row.neighbours,
+                if row.idf { "yes" } else { "no" },
+                m.same_subject_pairs,
+                m.same_subject_mean,
+                m.different_subject_mean,
+                m.gap,
+                m.nn_accuracy,
+                m.nn_chance,
+            );
+        }
     }
     s
 }

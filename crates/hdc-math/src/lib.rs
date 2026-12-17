@@ -1,5 +1,6 @@
 use core::ops::BitXor;
 
+pub mod simd;
 mod weighted;
 pub use weighted::WeightedBundle;
 
@@ -118,14 +119,11 @@ impl HyperVector10k {
         Self(out)
     }
 
-    /// Counts matching bits via hardware-accelerated XNOR + `count_ones()`.
+    /// Counts matching bits via XNOR + `count_ones()` (AVX2 path picked at runtime when
+    /// the CPU has it; see `simd`).
     #[inline]
     pub fn matching_bits(&self, other: &Self) -> u32 {
-        let mut total = 0u32;
-        for i in 0..Self::WORDS {
-            total += (!(self.0[i] ^ other.0[i])).count_ones();
-        }
-        total
+        simd::matching_bits(self, other)
     }
 
     /// Computes normalized Hamming similarity in `0.0..=1.0` via XNOR + `count_ones()`.

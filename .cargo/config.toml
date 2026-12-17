@@ -1,2 +1,8 @@
-[build]
-rustflags = ["-C", "target-cpu=native"]
+# Portable builds: target a baseline CPU, never the build machine's own (`target-cpu=native`
+# binaries crash with "Illegal instruction" on older or different CPUs). Faster paths such as
+# AVX2 are picked at runtime by `hdc_math::simd`.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v2"]
+
+[target.'cfg(target_arch = "aarch64")']
+rustflags = ["-C", "target-cpu=generic"]

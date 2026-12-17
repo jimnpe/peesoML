@@ -6,6 +6,7 @@
 //! counts) is decided on the tune set only; the held-out numbers are reported untouched.
 
 pub mod report;
+pub mod subjects;
 
 use hdc_math::HyperVector10k;
 
@@ -38,7 +39,7 @@ pub struct Metrics {
     pub nn_chance: f64,
 }
 
-fn splitmix(mut z: u64) -> u64 {
+pub(crate) fn splitmix(mut z: u64) -> u64 {
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);

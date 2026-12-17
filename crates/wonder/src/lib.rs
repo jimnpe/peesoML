@@ -7,6 +7,7 @@
 pub mod encode;
 pub mod eval;
 pub mod fetch;
+pub mod inspect;
 pub mod relate;
 
 pub use encode::memory::ConceptMemory;

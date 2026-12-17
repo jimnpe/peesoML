@@ -10,7 +10,8 @@ use wonder::encode::memory::DEFAULT_FUZZY_THRESHOLD;
 use wonder::encode::store::{EncodedBook, EncodedParagraph, write_encoded};
 use wonder::eval::report::{EvalOptions, Family, compare, format_report};
 use wonder::fetch::manifest::{BookStatus, Manifest, ManifestRecord};
-use wonder::{ConceptMemory, DataPaths, VectorKind};
+use wonder::eval::subjects::{SubjectSample, evaluate_subjects};
+use wonder::{ConceptMemory, DataPaths, VectorConfig, VectorKind};
 
 const TOPICS: u64 = 60;
 const LEAVES: u64 = 300;
@@ -115,7 +116,7 @@ fn indexed_vectors_beat_atomic_on_same_chapter_detection() {
         Family { label: "indexed".into(), memory: &with_indexed, kind: VectorKind::Indexed, encoded_dir: &paths.encoded_dir },
         Family { label: "untyped".into(), memory: &with_untyped, kind: VectorKind::Indexed, encoded_dir: &paths.encoded_dir },
     ];
-    let report = compare(&families, &EvalOptions::default()).unwrap();
+    let report = compare(&families, &EvalOptions::default(), None).unwrap();
     println!("{}", format_report(&report));
     assert!(report.splits[0].1 > 0 && report.splits[0].2 > 0);
     let row = |fam: &str, k: usize| report.rows.iter().find(|r| r.family == fam && r.neighbours == k && !r.idf).unwrap();
@@ -127,6 +128,25 @@ fn indexed_vectors_beat_atomic_on_same_chapter_detection() {
     let u = &row("untyped", 0).held_out;
     assert!(x.gap >= u.gap - 0.005, "typed gap {:.4} vs untyped {:.4}", x.gap, u.gap);
     assert!(x.nn_accuracy >= u.nn_accuracy - 0.01, "typed NN {:.3} vs untyped {:.3}", x.nn_accuracy, u.nn_accuracy);
+
+    // Topic by subject: books 1-4 share subject 0 and draw from topic 0; books 5-8 share
+    // subject 1 and draw from topic 1. Different-book, same-subject pairs must look closer.
+    let mut subject_samples = Vec::new();
+    for book in 1..=8u32 {
+        let subject = (book - 1) / 4;
+        for _ in 0..6 {
+            let mut concepts: Vec<(u64, u16)> =
+                (0..3).map(|_| (TOPICS + u64::from(subject) * LEAVES + rng(&mut state) % LEAVES + 1, 1)).collect();
+            concepts.sort_unstable();
+            concepts.dedup_by_key(|c| c.0);
+            subject_samples.push(SubjectSample { book, subjects: vec![subject], concepts });
+        }
+    }
+    let cfg = VectorConfig { kind: VectorKind::Indexed, neighbours: 0, idf: None };
+    let m = evaluate_subjects(&with_indexed, &subject_samples, &cfg);
+    assert_eq!((m.books, m.books_sharing, m.paragraphs), (8, 8, 48));
+    assert!(m.gap > 0.02, "subject gap {:.4}", m.gap);
+    assert!(m.nn_accuracy > m.nn_chance + 0.3, "subject NN {:.3} vs chance {:.3}", m.nn_accuracy, m.nn_chance);
 
     // A mismatched indexed image is refused.
     let mut wrong = ConceptMemory::open(&[atomic_path.as_path()], DEFAULT_FUZZY_THRESHOLD).unwrap();
