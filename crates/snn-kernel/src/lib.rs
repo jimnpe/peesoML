@@ -180,7 +180,9 @@ impl SnnKernel {
                 if let Some((cold, target_idx, base_pot)) = Self::find_cold_meta(colds, post_concept) {
                     let w_idx = self.ensure_warm_node(post_concept, target_idx, base_pot);
                     self.register_cold_edges(post_concept, target_idx, cold);
-                    self.warm.nodes[w_idx].potential += weight.max(0.0) * self.synaptic_gain;
+                    // Negative (inhibitory) synapses hyperpolarize the target, floored at 0.
+                    let pot = &mut self.warm.nodes[w_idx].potential;
+                    *pot = (*pot + weight * self.synaptic_gain).max(0.0);
                 }
             }
             self.apply_stdp_for_spike(concept_id);

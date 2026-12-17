@@ -3,7 +3,7 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process;
 
-use peeso_cli::{Feedback, PeesoSession, compile_base, compile_lod};
+use peeso_cli::{ConceptNetOptions, Feedback, PeesoSession, compile_base, compile_conceptnet, compile_lod};
 
 const DEFAULT_SEED: &str = "data/common_sense_seed.toml";
 
@@ -11,8 +11,9 @@ fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  peeso-cli compile-base [--seed <toml>] [--out <base.hdc>]");
     eprintln!("  peeso-cli compile-lod --catalog <lod-data.json> --rdf-dir <dir> --out <lod_base.hdc> [--max-nodes <N>]");
+    eprintln!("  peeso-cli compile-conceptnet --input <assertions.csv[.gz]> --out <conceptnet.hdc> [--lang en] [--min-weight 1.5] [--max-nodes 250000]");
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
-    eprintln!("  peeso-cli run --base <base.hdc> [--lod <lod_base.hdc>] --personal <personal.hdc> [--seed <toml>] [--trace]");
+    eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
 }
 
 fn run_compile(args: &[String]) -> io::Result<()> {
@@ -101,6 +102,45 @@ fn run_compile_lod(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+fn parse_or_exit<T: std::str::FromStr>(flag: &str, raw: &str) -> T {
+    raw.parse().unwrap_or_else(|_| {
+        eprintln!("Invalid {flag} value: {raw}");
+        process::exit(2);
+    })
+}
+
+fn run_compile_conceptnet(args: &[String]) -> io::Result<()> {
+    let mut input = PathBuf::from("data/conceptnet/conceptnet-assertions-5.7.0.csv.gz");
+    let mut out = PathBuf::from("conceptnet.hdc");
+    let mut opts = ConceptNetOptions::default();
+    let mut i = 0;
+    while i + 1 < args.len() {
+        let val = &args[i + 1];
+        match args[i].as_str() {
+            "--input" => input = PathBuf::from(val),
+            "--out" => out = PathBuf::from(val),
+            "--lang" => opts.lang = val.clone(),
+            "--min-weight" => opts.min_weight = parse_or_exit("--min-weight", val),
+            "--max-nodes" => opts.max_nodes = parse_or_exit("--max-nodes", val),
+            other => {
+                eprintln!("Unknown option: {other}");
+                process::exit(2);
+            }
+        }
+        i += 2;
+    }
+    if i < args.len() {
+        eprintln!("Missing value for {}", args[i]);
+        process::exit(2);
+    }
+    let s = compile_conceptnet(&input, &out, &opts)?;
+    println!(
+        "Compiled ConceptNet: {} lines -> {} assertions kept ({} dropped by --max-nodes) -> {} nodes, {} edges ({} inhibitory) -> {} (+ .lang)",
+        s.lines_read, s.assertions_kept, s.dropped_by_node_cap, s.nodes, s.edges, s.inhibitory_edges, out.display()
+    );
+    Ok(())
+}
+
 fn run_teach_cmd(args: &[String]) -> io::Result<()> {
     let mut base = PathBuf::from("base.hdc");
     let mut personal = PathBuf::from("personal.hdc");
@@ -123,7 +163,7 @@ fn run_teach_cmd(args: &[String]) -> io::Result<()> {
 
 fn run_repl(args: &[String]) -> io::Result<()> {
     let mut base = PathBuf::from("base.hdc");
-    let mut lod: Option<PathBuf> = None;
+    let mut lods: Vec<PathBuf> = Vec::new();
     let mut personal = PathBuf::from("personal.hdc");
     let mut seed = PathBuf::from(DEFAULT_SEED);
     let mut trace = false;
@@ -132,7 +172,7 @@ fn run_repl(args: &[String]) -> io::Result<()> {
     while i < args.len() {
         match args[i].as_str() {
             "--base" if i + 1 < args.len() => { base = PathBuf::from(&args[i + 1]); i += 2; }
-            "--lod" if i + 1 < args.len() => { lod = Some(PathBuf::from(&args[i + 1])); i += 2; }
+            "--lod" if i + 1 < args.len() => { lods.push(PathBuf::from(&args[i + 1])); i += 2; }
             "--personal" if i + 1 < args.len() => { personal = PathBuf::from(&args[i + 1]); i += 2; }
             "--seed" if i + 1 < args.len() => { seed = PathBuf::from(&args[i + 1]); i += 2; }
             "--trace" => { trace = true; i += 1; }
@@ -143,11 +183,13 @@ fn run_repl(args: &[String]) -> io::Result<()> {
         }
     }
 
-    let mut session = PeesoSession::open_with_lod(&base, lod.as_deref(), &personal, &seed, trace)?;
-    let lod_nodes = session.lod_mmap().map_or(0, |m| m.superblock().node_count);
+    let lod_refs: Vec<&std::path::Path> = lods.iter().map(PathBuf::as_path).collect();
+    let mut session = PeesoSession::open_with_lods(&base, &lod_refs, &personal, &seed, trace)?;
+    let lod_nodes: u64 = session.lod_mmaps().iter().map(|m| m.superblock().node_count).sum();
     println!(
-        "peesoML REPL ready (base_nodes={}, lod_nodes={}, bridges={}, trace={trace}). Type `/teach <cause> -> <action>: <explanation>` or `exit`.",
+        "peesoML REPL ready (base_nodes={}, lod_images={}, lod_nodes={}, bridges={}, trace={trace}). Type `/teach <cause> -> <action>: <explanation>` or `exit`.",
         session.base_mmap().superblock().node_count,
+        session.lod_mmaps().len(),
         lod_nodes,
         session.kernel().warm.bridges.len()
     );
@@ -209,6 +251,7 @@ fn main() {
     let res = match args[1].as_str() {
         "compile-base" => run_compile(&args[2..]),
         "compile-lod" => run_compile_lod(&args[2..]),
+        "compile-conceptnet" => run_compile_conceptnet(&args[2..]),
         "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
         _ => {

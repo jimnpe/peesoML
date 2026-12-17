@@ -1,0 +1,193 @@
+//! Streaming ConceptNet 5.7 assertions (`.csv` / `.csv.gz` TSV) -> `.hdc` + `.lang` compiler.
+
+mod graph;
+
+use std::fs::File;
+use std::io::{self, BufRead, BufReader, Read};
+use std::path::Path;
+
+use flate2::read::MultiGzDecoder;
+
+use graph::ConceptGraph;
+
+/// High-signal semantic relations kept by the compiler. `true` marks inhibitory relations.
+const RELATIONS: [(&str, bool); 12] = [
+    ("/r/Causes", false),
+    ("/r/UsedFor", false),
+    ("/r/IsA", false),
+    ("/r/PartOf", false),
+    ("/r/HasProperty", false),
+    ("/r/CapableOf", false),
+    ("/r/HasPrerequisite", false),
+    ("/r/MotivatedByGoal", false),
+    ("/r/RelatedTo", false),
+    ("/r/Synonym", false),
+    ("/r/Antonym", true),
+    ("/r/DistinctFrom", true),
+];
+
+/// Relations ConceptNet defines as symmetric; they are wired in both directions.
+const SYMMETRIC: [&str; 4] = ["/r/RelatedTo", "/r/Synonym", "/r/Antonym", "/r/DistinctFrom"];
+
+#[derive(Clone, Debug)]
+pub struct ConceptNetOptions {
+    pub lang: String,
+    pub min_weight: f32,
+    pub max_nodes: usize,
+}
+
+impl Default for ConceptNetOptions {
+    fn default() -> Self {
+        Self { lang: "en".to_string(), min_weight: 1.5, max_nodes: 250_000 }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ConceptNetStats {
+    pub lines_read: usize,
+    pub assertions_kept: usize,
+    pub nodes: usize,
+    pub edges: usize,
+    pub inhibitory_edges: usize,
+    pub dropped_by_node_cap: usize,
+}
+
+/// One kept assertion, borrowing from the reused line buffer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Assertion<'a> {
+    pub relation: &'a str,
+    pub start_term: &'a str,
+    pub end_term: &'a str,
+    pub weight: f32,
+    pub inhibitory: bool,
+    pub surface_text: Option<String>,
+}
+
+/// Returns the bare term of `/c/{lang}/{term}[/pos[/...]]`, or `None` for other languages.
+pub fn concept_term<'a>(uri: &'a str, lang: &str) -> Option<&'a str> {
+    let rest = uri.strip_prefix("/c/")?.strip_prefix(lang)?.strip_prefix('/')?;
+    let term = rest.split('/').next()?;
+    (!term.is_empty()).then_some(term)
+}
+
+/// Normalizes a ConceptNet term (`bank_card`) into a lowercase phrase (`bank card`).
+pub fn normalize_phrase(term: &str) -> String {
+    term.split('_').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ").to_lowercase()
+}
+
+/// Extracts the numeric `"weight"` field from a ConceptNet `meta_json` column.
+fn json_number(json: &str, key: &str) -> Option<f32> {
+    let after = &json[json.find(&format!("\"{key}\""))? + key.len() + 2..];
+    let val = after.trim_start().strip_prefix(':')?.trim_start();
+    let end = val.find(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E'))).unwrap_or(val.len());
+    val[..end].parse().ok()
+}
+
+/// Extracts and unescapes a string field (e.g. `"surfaceText"`) from `meta_json`.
+fn json_string(json: &str, key: &str) -> Option<String> {
+    let after = &json[json.find(&format!("\"{key}\""))? + key.len() + 2..];
+    let body = after.trim_start().strip_prefix(':')?.trim_start().strip_prefix('"')?;
+    let (mut out, mut chars) = (String::new(), body.chars());
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => return Some(out),
+            '\\' => match chars.next()? {
+                'n' | 'r' | 't' => out.push(' '),
+                'u' => {
+                    let hex: String = chars.by_ref().take(4).collect();
+                    out.push(u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32).unwrap_or('?'));
+                }
+                other => out.push(other),
+            },
+            c => out.push(c),
+        }
+    }
+    None
+}
+
+/// Parses one tab-separated assertion line and applies language, relation, and weight filters.
+pub fn parse_assertion<'a>(line: &'a str, opts: &ConceptNetOptions) -> Option<Assertion<'a>> {
+    let mut cols = line.trim_end_matches(['\n', '\r']).splitn(5, '\t');
+    let (_edge_uri, relation) = (cols.next()?, cols.next()?);
+    let (start_node, end_node, meta_json) = (cols.next()?, cols.next()?, cols.next()?);
+    let &(_, inhibitory) = RELATIONS.iter().find(|(r, _)| *r == relation)?;
+    let start_term = concept_term(start_node, &opts.lang)?;
+    let end_term = concept_term(end_node, &opts.lang)?;
+    let weight = json_number(meta_json, "weight").unwrap_or(1.0);
+    if weight.is_nan() || weight < opts.min_weight || start_term == end_term {
+        return None;
+    }
+    let surface_text = json_string(meta_json, "surfaceText")
+        .map(|s| s.replace("[[", "").replace("]]", "").trim().to_string())
+        .filter(|s| !s.is_empty());
+    Some(Assertion { relation, start_term, end_term, weight, inhibitory, surface_text })
+}
+
+/// Maps an assertion weight to a Q15 synapse weight of `0.1 * weight` (saturating at weight 10).
+/// Typical assertions (weight 1.5-4) prime neighbours below threshold instead of flooding Hot;
+/// inhibitory relations (`/r/Antonym`, `/r/DistinctFrom`) produce the negated weight.
+pub fn weight_q15(weight: f32, inhibitory: bool) -> i16 {
+    let magnitude = (weight * 3_276.8).round().clamp(1.0, 32_767.0) as i16;
+    if inhibitory { -magnitude } else { magnitude }
+}
+
+/// Opens `path` as a buffered line reader, transparently gunzipping `.gz` inputs.
+fn open_reader(path: &Path) -> io::Result<Box<dyn BufRead>> {
+    let file = File::open(path)?;
+    let gz = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("gz"));
+    let inner: Box<dyn Read> = if gz { Box::new(MultiGzDecoder::new(file)) } else { Box::new(file) };
+    Ok(Box::new(BufReader::with_capacity(1 << 20, inner)))
+}
+
+/// Streams ConceptNet assertions from `input` (plain or gzipped TSV) into an immutable
+/// `ReadOnlyBase` `.hdc` image at `out_hdc_path` plus its `<out>.lang` realization pack.
+pub fn compile_conceptnet(
+    input: &Path,
+    out_hdc_path: &Path,
+    opts: &ConceptNetOptions,
+) -> io::Result<ConceptNetStats> {
+    let mut reader = open_reader(input)?;
+    let mut graph = ConceptGraph::new(opts.max_nodes);
+    let mut stats = ConceptNetStats::default();
+    let mut line_buf = String::with_capacity(1024);
+
+    while reader.read_line(&mut line_buf)? > 0 {
+        stats.lines_read += 1;
+        if let Some(a) = parse_assertion(&line_buf, opts) {
+            let symmetric = SYMMETRIC.contains(&a.relation);
+            if graph.add_assertion(&a, &opts.lang, symmetric) {
+                stats.assertions_kept += 1;
+            } else {
+                stats.dropped_by_node_cap += 1;
+            }
+        }
+        line_buf.clear();
+    }
+
+    let (nodes, edges, inhibitory) = graph.write(out_hdc_path, &opts.lang)?;
+    stats.nodes = nodes;
+    stats.edges = edges;
+    stats.inhibitory_edges = inhibitory;
+    Ok(stats)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_filters_and_maps_weights() {
+        let opts = ConceptNetOptions::default();
+        let line = "/a/[x]\t/r/Antonym\t/c/en/rich/a\t/c/en/poor/a\t{\"surfaceText\": \"[[rich]] is the opposite of [[poor]]\", \"weight\": 2.5}\n";
+        let a = parse_assertion(line, &opts).expect("kept");
+        assert_eq!((a.start_term, a.end_term, a.inhibitory), ("rich", "poor", true));
+        assert_eq!(a.surface_text.as_deref(), Some("rich is the opposite of poor"));
+        assert!(weight_q15(a.weight, a.inhibitory) < 0);
+        assert!(parse_assertion(&line.replace("2.5", "0.5"), &opts).is_none());
+        assert!(parse_assertion(&line.replace("/c/en/poor", "/c/fr/pauvre"), &opts).is_none());
+        assert!(parse_assertion(&line.replace("/r/Antonym", "/r/AtLocation"), &opts).is_none());
+        assert_eq!(normalize_phrase("bank_card"), "bank card");
+        assert_eq!(concept_term("/c/en/bank_card/n/wn/artifact", "en"), Some("bank_card"));
+        assert_eq!(weight_q15(10.0, false), 32_767);
+    }
+}
