@@ -1,0 +1,402 @@
+# peesoML Common-Sense Base Graph Seed (44 Triples across 4 Foundational Layers)
+
+[bindings]
+# Layer 1 & 4 casual language / inflection normalizations
+"dropping" = "drop"
+"drops" = "drop"
+"dropped" = "drop"
+"froze" = "freeze"
+"frozen" = "freeze"
+"freezing" = "freeze"
+"hangs" = "freeze"
+"hanging" = "freeze"
+"hung" = "hang"
+"lockup" = "lockup"
+"locked" = "lockup"
+"hot" = "thermal"
+"overheating" = "thermal"
+"throttling" = "throttle"
+"slow" = "slow"
+"sluggish" = "slow"
+"filling" = "overflow"
+"logs" = "log"
+"files" = "file"
+"retries" = "retry"
+"failing" = "fail"
+"fails" = "fail"
+"disconnected" = "drop"
+"wireless" = "wifi"
+"2.4ghz" = "24ghz"
+"cleanup" = "clean"
+"clean" = "clean"
+"vacuum" = "clean"
+"why" = "why"
+"diagnose" = "why"
+
+# =====================================================================
+# Layer 1: Physics & Cause-Effect (12 Triples)
+# =====================================================================
+
+[[triple]]
+id = 1
+layer = 1
+cause = "full_disk"
+effect = "system_freeze"
+tokens = ["disk", "full", "system", "freeze"]
+response = "Filesystem reached 100% capacity, stalling writes and locking daemons. Inspect with `df -h` and reclaim blocks."
+
+[[triple]]
+id = 2
+layer = 1
+cause = "high_cpu_load"
+effect = "thermal_throttling"
+tokens = ["cpu", "load", "thermal", "throttle"]
+response = "Sustained CPU load pushed die temperature to TjMax, triggering frequency throttling. Check top processes and cooling airflow."
+
+[[triple]]
+id = 3
+layer = 1
+cause = "microwave_24ghz"
+effect = "wifi_drop"
+tokens = ["microwave", "24ghz", "wifi", "drop"]
+response = "2.4 GHz microwave leakage saturates 802.11 ISM channels, causing packet loss and Wi-Fi drops. Switch clients to 5 GHz or 6 GHz."
+
+[[triple]]
+id = 4
+layer = 1
+cause = "ram_exhaustion"
+effect = "oom_killer_invocation"
+tokens = ["ram", "memory", "exhausted", "oom"]
+response = "Physical RAM and swap exhausted; Linux OOM killer terminates highest-RSS processes. Inspect `dmesg -T | grep -i oom`."
+
+[[triple]]
+id = 5
+layer = 1
+cause = "bad_sata_cable"
+effect = "crc_dma_reset"
+tokens = ["sata", "cable", "crc", "reset"]
+response = "UDMA CRC errors indicate a loose or degraded SATA cable causing bus resets. Reseat or replace the SATA data cable."
+
+[[triple]]
+id = 6
+layer = 1
+cause = "failing_cmos_battery"
+effect = "clock_drift_tls_fail"
+tokens = ["cmos", "battery", "clock", "tls"]
+response = "Depleted CMOS cell resets RTC clock on boot, invalidating TLS certificate time windows. Replace CR2032 and sync NTP."
+
+[[triple]]
+id = 7
+layer = 1
+cause = "dust_clogged_heatsink"
+effect = "fan_rpm_spike_shutdown"
+tokens = ["dust", "heatsink", "fan", "shutdown"]
+response = "Blocked heatsink fins trap heat, driving fans to 100% RPM before thermal trip shutdown. Clear radiator fins with compressed air."
+
+[[triple]]
+id = 8
+layer = 1
+cause = "power_brownout"
+effect = "unclean_fs_journal_replay"
+tokens = ["brownout", "power", "journal", "replay"]
+response = "Voltage sag caused sudden power loss requiring filesystem journal replay on boot. Place host and NAS behind an online UPS."
+
+[[triple]]
+id = 9
+layer = 1
+cause = "weak_cellular_signal"
+effect = "modem_tx_battery_drain"
+tokens = ["cellular", "signal", "modem", "battery"]
+response = "Low RSSI forces cellular radio to maximum TX power, rapidly draining battery and heating the chassis."
+
+[[triple]]
+id = 10
+layer = 1
+cause = "usb3_unshielded_cable"
+effect = "wireless_dongle_jitter"
+tokens = ["usb3", "shielding", "dongle", "jitter"]
+response = "Unshielded USB 3.0 super-speed lines radiate broadband 2.4 GHz noise into nearby input dongles. Add a short USB 2.0 extension."
+
+[[triple]]
+id = 11
+layer = 1
+cause = "ssd_wear_level_exhausted"
+effect = "read_only_namespace"
+tokens = ["ssd", "wear", "spare", "readonly"]
+response = "Flash spare blocks exhausted; controller locked NVMe namespace read-only to protect existing data. Back up immediately."
+
+[[triple]]
+id = 12
+layer = 1
+cause = "split_routing_asymmetry"
+effect = "stateful_firewall_drop"
+tokens = ["asymmetric", "routing", "firewall", "syn"]
+response = "Ingress and egress packets traverse different interfaces, causing stateful firewall state tracking to drop return ACKs."
+
+# =====================================================================
+# Layer 2: Structural Analogy Shapes (11 Triples)
+# =====================================================================
+
+[[triple]]
+id = 13
+layer = 2
+cause = "unbounded_queue"
+effect = "backpressure_rate_limit"
+tokens = ["unbounded", "queue", "backpressure", "limit"]
+response = "Unbounded queues absorb producer bursts until memory collapses. Replace with a bounded channel and explicit backpressure."
+
+[[triple]]
+id = 14
+layer = 2
+cause = "resource_leak"
+effect = "periodic_reclaim"
+tokens = ["resource", "leak", "reclaim", "descriptor"]
+response = "Unclosed handles accumulate linearly across uptime. Enforce RAII ownership and periodic idle handle reclamation."
+
+[[triple]]
+id = 15
+layer = 2
+cause = "thundering_herd"
+effect = "jittered_exponential_backoff"
+tokens = ["thundering", "herd", "jitter", "backoff"]
+response = "Synchronized client retries amplify outages on recovery. Add randomized jitter to exponential backoff intervals."
+
+[[triple]]
+id = 16
+layer = 2
+cause = "cache_stampede"
+effect = "singleflight_coalescing"
+tokens = ["cache", "stampede", "singleflight", "coalesce"]
+response = "Hot key expiration triggers parallel identical origin fetches. Deduplicate concurrent misses with singleflight request coalescing."
+
+[[triple]]
+id = 17
+layer = 2
+cause = "head_of_line_blocking"
+effect = "sharded_worker_lanes"
+tokens = ["blocking", "lane", "sharded", "worker"]
+response = "Long-running jobs stall small interactive items in a single FIFO. Partition work into isolated fast/slow worker lanes."
+
+[[triple]]
+id = 18
+layer = 2
+cause = "cascading_failure"
+effect = "circuit_breaker_bulkhead"
+tokens = ["cascading", "failure", "circuit", "bulkhead"]
+response = "Slow downstream dependency exhausts upstream thread pools. Isolate blast radius using timeouts, bulkheads, and a circuit breaker."
+
+[[triple]]
+id = 19
+layer = 2
+cause = "lock_contention_convoy"
+effect = "lock_free_ring_sharding"
+tokens = ["mutex", "contention", "convoy", "sharding"]
+response = "Global mutex serialization creates a thread convoy on multicore CPUs. Shard state by key or move to lock-free ring buffers."
+
+[[triple]]
+id = 20
+layer = 2
+cause = "split_brain_consensus"
+effect = "quorum_fencing_token"
+tokens = ["split", "brain", "quorum", "fencing"]
+response = "Network partition allows two leaders to mutate shared state. Require strict majority quorum and monotonic fencing tokens."
+
+[[triple]]
+id = 21
+layer = 2
+cause = "polling_busy_wait"
+effect = "edge_triggered_epoll_wakeup"
+tokens = ["polling", "busywait", "epoll", "wakeup"]
+response = "Tight spin loops waste 100% of a core checking readiness. Sleep on eventfds/epoll notifications instead."
+
+[[triple]]
+id = 22
+layer = 2
+cause = "monolithic_blast_radius"
+effect = "process_privilege_isolation"
+tokens = ["monolith", "privilege", "isolation", "sandbox"]
+response = "Running untrusted parsers inside privileged daemon memory risks total compromise. Isolate workers under seccomp/namespaces."
+
+[[triple]]
+id = 23
+layer = 2
+cause = "unindexed_full_scan"
+effect = "prefix_btree_bloom_filter"
+tokens = ["full", "scan", "btree", "bloom"]
+response = "Sequential scans degrade linearly with dataset size. Add a B-tree index or Bloom filter to prune non-matching lookups."
+
+# =====================================================================
+# Layer 3: Computing & NAS Idioms (11 Triples)
+# =====================================================================
+
+[[triple]]
+id = 24
+layer = 3
+cause = "docker_log_overflow"
+effect = "logrotate_max_size"
+tokens = ["docker", "log", "overflow", "logrotate"]
+response = "Unbounded JSON container logs fill `/var/lib/docker`. Configure `json-file` driver with `max-size=10m` and `max-file=3`."
+
+[[triple]]
+id = 25
+layer = 3
+cause = "nvme_io_saturation"
+effect = "ionice_bwlimit"
+tokens = ["nvme", "saturation", "ionice", "bwlimit"]
+response = "Bulk rsync/backup jobs saturate NVMe queue depth and starve interactive I/O. Wrap jobs with `ionice -c3` and `--bwlimit`."
+
+[[triple]]
+id = 26
+layer = 3
+cause = "zfs_arc_memory_pressure"
+effect = "arc_max_tuning"
+tokens = ["zfs", "arc", "pressure", "tuning"]
+response = "ZFS ARC grows to starve hypervisor guests on sudden allocations. Cap `zfs_arc_max` in `/etc/modprobe.d/zfs.conf`."
+
+[[triple]]
+id = 27
+layer = 3
+cause = "raid_resilver_slowdown"
+effect = "stripe_cache_idle_priority"
+tokens = ["raid", "resilver", "stripe", "priority"]
+response = "Array rebuild competes with NAS SMB/NFS traffic. Tune `speed_limit_min` / `stripe_cache_size` or schedule scrub off-hours."
+
+[[triple]]
+id = 28
+layer = 3
+cause = "inode_table_exhaustion"
+effect = "find_delete_small_cache_files"
+tokens = ["inode", "exhausted", "cache", "delete"]
+response = "Millions of tiny cache files consume 100% of inodes despite free gigabytes (`df -i`). Prune stale spool/cache directories."
+
+[[triple]]
+id = 29
+layer = 3
+cause = "smb_small_file_latency"
+effect = "vfs_fruit_async_io"
+tokens = ["smb", "latency", "vfs", "asyncio"]
+response = "Chatty SMB metadata lookups stall Finder/Explorer folder listings. Enable Samba `aio read size = 1` and `vfs_fruit` caching."
+
+[[triple]]
+id = 30
+layer = 3
+cause = "systemd_journal_bloat"
+effect = "journalctl_vacuum_size"
+tokens = ["systemd", "journal", "bloat", "clean"]
+response = "Persistent journald binary logs grow to gigabytes. Reclaim with `journalctl --vacuum-size=200M` and set `SystemMaxUse`."
+
+[[triple]]
+id = 31
+layer = 3
+cause = "nfs_stale_file_handle"
+effect = "lazy_unmount_remount"
+tokens = ["nfs", "stale", "handle", "remount"]
+response = "Server reboot or export replacement left an orphaned NFS inode reference. Run `umount -lf` and remount the export."
+
+[[triple]]
+id = 32
+layer = 3
+cause = "btrfs_metadata_enospc"
+effect = "btrfs_balance_dusage"
+tokens = ["btrfs", "metadata", "enospc", "balance"]
+response = "Data chunks allocated all unallocated space leaving metadata unable to grow. Run `btrfs balance start -dusage=10`."
+
+[[triple]]
+id = 33
+layer = 3
+cause = "apt_unattended_lock_held"
+effect = "inspect_dpkg_lock_process"
+tokens = ["apt", "dpkg", "lock", "unattended"]
+response = "Background `unattended-upgrades` holds `/var/lib/dpkg/lock-frontend`. Wait for it to exit (`ps aux | grep apt`) before upgrading."
+
+[[triple]]
+id = 34
+layer = 3
+cause = "swap_thrashing_freeze"
+effect = "zram_swappiness_tuning"
+tokens = ["swap", "thrash", "zram", "swappiness"]
+response = "Heavy page faults to slow disk swap freeze desktop responsiveness. Enable compressed `zram` and lower `vm.swappiness`."
+
+# =====================================================================
+# Layer 4: Intent Rules (10 Triples)
+# =====================================================================
+
+[[triple]]
+id = 35
+layer = 4
+cause = "intent_why_slow"
+effect = "diagnose_latency_bottleneck"
+tokens = ["why", "slow", "bottleneck", "latency"]
+response = "Diagnostic intent (why slow): inspect CPU saturation (`mpstat`), I/O wait (`iostat -xz`), memory pressure (`vmstat`), and thermal state."
+
+[[triple]]
+id = 36
+layer = 4
+cause = "intent_clean_up"
+effect = "reclaim_disk_caches"
+tokens = ["clean", "reclaim", "space", "prune"]
+response = "Cleanup intent: inspect top directories (`du -sh /*`), prune Docker build cache, vacuum systemd journals, and rotate logs."
+
+[[triple]]
+id = 37
+layer = 4
+cause = "intent_wifi_flaky"
+effect = "audit_rf_channel_interference"
+tokens = ["flaky", "channel", "interference", "rssi"]
+response = "Connectivity intent: check 2.4 GHz microwave/USB3 interference, RSSI signal floor, and switch SSID band to 5 GHz."
+
+[[triple]]
+id = 38
+layer = 4
+cause = "intent_running_hot"
+effect = "inspect_fan_thermals"
+tokens = ["why", "thermal", "fan", "hot"]
+response = "Thermal intent: read `sensors`, identify runaway CPU processes, clear heatsink dust, and verify fan curve."
+
+[[triple]]
+id = 39
+layer = 4
+cause = "intent_out_of_memory"
+effect = "profile_rss_and_zram"
+tokens = ["why", "oom", "memory", "crash"]
+response = "Memory intent: inspect `dmesg` for OOM events, check `ps --sort=-%mem`, cap ZFS ARC, and enable zram swap."
+
+[[triple]]
+id = 40
+layer = 4
+cause = "intent_queue_overload"
+effect = "apply_backpressure_and_shed"
+tokens = ["queue", "overload", "shed", "backpressure"]
+response = "Load-shedding intent: bound queue depth, enforce backpressure, and add jittered exponential backoff on retries."
+
+[[triple]]
+id = 41
+layer = 4
+cause = "intent_nas_backup_slow"
+effect = "throttle_sync_preserve_nas"
+tokens = ["nas", "backup", "slow", "throttle"]
+response = "NAS backup intent: throttle background rsync with `ionice -c3 --bwlimit` and verify RAID scrub/resilver priority."
+
+[[triple]]
+id = 42
+layer = 4
+cause = "intent_docker_disk"
+effect = "prune_containers_and_logs"
+tokens = ["docker", "clean", "overflow", "prune"]
+response = "Docker cleanup intent: cap json-file `max-size` and run `docker system prune` to reclaim orphaned layers and logs."
+
+[[triple]]
+id = 43
+layer = 4
+cause = "intent_system_froze"
+effect = "check_disk_swap_and_crc"
+tokens = ["why", "triage", "hang", "lockup"]
+response = "Freeze triage intent: verify root disk isn't 100% full, check swap thrashing, and scan `dmesg` for SATA/NVMe timeouts."
+
+[[triple]]
+id = 44
+layer = 4
+cause = "intent_retry_storm"
+effect = "enable_singleflight_circuit_breaker"
+tokens = ["retry", "storm", "stampede", "circuit"]
+response = "Stability intent: add jittered backoff, coalesce duplicate cache misses with singleflight, and open circuit breakers."

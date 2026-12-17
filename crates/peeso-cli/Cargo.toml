@@ -1,0 +1,14 @@
+[package]
+name = "peeso-cli"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+snn-kernel = { path = "../snn-kernel" }
+codec-lang = { path = "../codec-lang" }
+
+[[test]]
+name = "golden_phase2"
+path = "../../tests/golden_phase2.rs"

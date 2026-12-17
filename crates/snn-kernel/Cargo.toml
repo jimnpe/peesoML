@@ -1,0 +1,9 @@
+[package]
+name = "snn-kernel"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+libc = "0.2"

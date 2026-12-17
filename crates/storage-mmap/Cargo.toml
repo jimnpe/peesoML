@@ -1,0 +1,8 @@
+[package]
+name = "storage-mmap"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+libc = "0.2"

@@ -1,0 +1,4 @@
+[package]
+name = "hdc-math"
+version.workspace = true
+edition.workspace = true

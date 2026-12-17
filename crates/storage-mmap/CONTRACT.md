@@ -1,0 +1,14 @@
+# `storage-mmap` Crate Contract
+
+## Inputs
+- File paths (`&Path`) and slices of `#[repr(C)]` records (`&[HyperVector10k]`, `&[NodeMeta]`, `&[SynapseEdge]`) for writing 4 KB-aligned `.hdc` binary images.
+- Existing `.hdc` binary image paths for zero-copy memory mapping.
+
+## Outputs
+- Zero-copy memory-mapped views (`HdcMmap`) backed by `mmap` + `madvise` (`MADV_WILLNEED`).
+- Typed zero-copy references and slices: `&HdcSuperblock`, `&[HyperVector10k]`, `&[NodeMeta]`, and `&[SynapseEdge]`.
+
+## Forbidden Operations
+- **NEVER deserialize** node vectors, metadata, or synapse edges from mapped `.hdc` files into heap-allocated `Vec` or `HashMap` collections.
+- All reads from mapped `.hdc` storage must remain zero-copy slices directly backed by the `mmap` region.
+- Must NEVER import SNN execution logic or language rule-pack parsers.

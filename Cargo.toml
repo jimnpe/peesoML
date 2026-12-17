@@ -5,6 +5,7 @@ members = [
     "crates/storage-mmap",
     "crates/snn-kernel",
     "crates/codec-lang",
+    "crates/peeso-cli",
 ]
 
 [workspace.package]
@@ -14,4 +15,3 @@ edition = "2024"
 [profile.release]
 opt-level = 3
 lto = "thin"
-target-cpu = "native" # Enables hardware POPCNT, AVX2, or ARM NEON automatically
