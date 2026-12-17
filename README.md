@@ -112,6 +112,33 @@ Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) thro
 - **Phrase vectors:** URIs are normalized (`/c/en/bank_card/n` → `bank card`, senses merged) and encoded with `codec_lang::encode_phrase_with_ngrams` (whole words bundled with overlapping 3-character n-grams).
 - **Outputs:** `conceptnet.hdc` (`ReadOnlyBase`, `plasticity_flags = 0`, capped by `--max-nodes`) plus the `conceptnet.hdc.lang` sidecar: identity `bind` lines for every word and one `realize` line per concept, using the assertion's `surfaceText` when present.
 
+### 7. Reading Public-Domain Books (`wonder`, in progress)
+
+`wonder` teaches peesoML ideas from Project Gutenberg books. It stores no book text: only
+concept vectors, counts and source ids end up in its own deletable `wonder.hdc` overlay.
+
+**Phase 1, `wonder fetch`**, builds a local corpus:
+
+```bash
+# Fetch 50 English public-domain books in a fixed shuffled order (resumable)
+cargo run --release -p wonder -- fetch --data-dir wonder_data --limit 50
+```
+
+- Uses only Gutenberg's offline catalogs (`pg_catalog.csv` for type, language, title and
+  author; `rdf-files.tar.bz2`, streamed once, for the "Public domain in the USA." rights
+  status) and an official mirror (`--mirror`, default `https://gutenberg.pglaf.org/`). It never
+  crawls gutenberg.org pages. Requests go one at a time, at least 2 s apart, with a clear
+  User-Agent (`--user-agent` to add your contact details).
+- To avoid HTTP entirely, `rsync` from an official mirror and point at the copy:
+  `rsync -av --include='*/' --include='*.txt' --exclude='*' gutenberg.pglaf.org::gutenberg ./gutenberg`
+  then `wonder fetch --local-mirror ./gutenberg`.
+- Strips the Gutenberg header, footer, license and transcriber credits (modern, 2000s and
+  1990s "small print" styles), splits paragraphs, and notes chapter headings for later
+  source credit.
+- `wonder_data/manifest.tsv` records every book's outcome (`fetched`, `missing`, `rejected`,
+  or `failed`, which is retried). Re-running skips everything already done. Paragraphs wait
+  in `wonder_data/spool/` only until the encoder reads them, then are deleted.
+
 ---
 
 ## Architecture & Module Boundaries
@@ -124,6 +151,7 @@ Every crate enforces strict separation of concerns documented in its `CONTRACT.m
 | [`storage-mmap`](crates/storage-mmap/CONTRACT.md) | Zero-copy I/O | `HdcSuperblock`, `NodeMeta`, `SynapseEdge`, `.hdc` writer, `mmap` + `madvise` reader | Deserializing Cold `.hdc` files into `Vec` or `HashMap` |
 | [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `personal.hdc` bridges, `--trace` | UI frameworks, HTTP/networking, language parsers |
 | [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, Hot realization | Mutating Cold storage directly, hardcoded translations |
+| [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, boilerplate stripping, resumable manifest (later: concept encoding, sequence prediction, training daemon) | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
 | [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `compile-base`, `compile-lod`, `compile-conceptnet`, multi-file `run` REPL (repeatable `--lod`), interactive `1`/`0` feedback | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 ---
@@ -147,6 +175,7 @@ The workspace suite verifies:
 - [`tests/golden_phase1.rs`](tests/golden_phase1.rs): Spanish `.lang` query matching an English concept in Cold `.hdc` disk, promoting to Hot, triggering STDP, and outputting Python code.
 - [`tests/golden_phase2.rs`](tests/golden_phase2.rs): Compiling `data/common_sense_seed.toml` (44 triples / 88 nodes), testing Day-1 diagnostics, and verifying `1` (positive) boosts and `0` (negative) suppresses/evicts resonance across `personal.hdc` reloads.
 - [`tests/golden_lod.rs`](tests/golden_lod.rs): Streaming multi-domain N-Triples compilation, `"domain": "user-generated"` filtering, and cross-domain `owl:sameAs` retrieval across composed `common_sense.hdc` + `lod_base.hdc`.
+- [`tests/golden_wonder_fetch.rs`](tests/golden_wonder_fetch.rs): Boilerplate stripping and chapter detection on three sample books (modern UTF-8, 2000s CRLF, 1990s Latin-1 small print) and a manifest that resumes after a torn write and a failed download without refetching.
 - [`tests/golden_conceptnet.rs`](tests/golden_conceptnet.rs): Streaming a gzipped ConceptNet TSV fixture, weight / language / relation filtering, `--max-nodes` capping, antonym inhibition, and REPL recall across `common_sense.hdc` + `lod_base.hdc` + `conceptnet.hdc` + `personal.hdc`.
 
 ### 2. Compile Base & LOD Knowledge Graphs

@@ -1,0 +1,55 @@
+The Project Gutenberg EBook of Notes on Clockwork, by B. Sample
+
+This eBook is for the use of anyone anywhere at no cost and with
+almost no restrictions whatsoever.  You may copy it, give it away or
+re-use it under the terms of the Project Gutenberg License included
+with this eBook or online at www.gutenberg.org
+
+
+Title: Notes on Clockwork
+
+Author: B. Sample
+
+Release Date: June 5, 2008 [EBook #90002]
+
+Language: English
+
+Character set encoding: ASCII
+
+*** START OF THIS PROJECT GUTENBERG EBOOK NOTES ON CLOCKWORK ***
+
+
+
+
+E-text prepared by a team of volunteers.
+
+
+
+NOTES ON CLOCKWORK
+
+Chapter 1
+
+A spring stores the energy of the hand that winds it and gives it back
+slowly through the gear train, one tooth at a time.
+
+The escapement lets the wheel advance by a fixed step, and the
+pendulum decides how often that step may happen.
+
+Chapter 2
+
+Oil thickens in the cold, and a clock that kept good time all summer
+may lose minutes every day once winter comes.
+
+
+
+
+
+End of the Project Gutenberg EBook of Notes on Clockwork, by B. Sample
+
+*** END OF THIS PROJECT GUTENBERG EBOOK NOTES ON CLOCKWORK ***
+
+***** This file should be named 90002.txt or 90002.zip *****
+
+Creating the works from public domain print editions means that no
+one owns a United States copyright in these works, so the Foundation
+can copy and distribute it in the United States without permission.

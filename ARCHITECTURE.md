@@ -13,6 +13,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 3. `snn-kernel`: Implements Leaky Integrate-and-Fire (LIF) decay, tier promotion/eviction, and STDP updates. Must NEVER import UI, HTTP, or language parsers.
 4. `codec-lang`: Translates external text/AST into `HyperVector10k` queries and realizes Hot concepts via declarative `.lang` rule packs.
 5. `peeso-cli`: Thin CLI binary (`compile-base` and interactive REPL). Calls `codec-lang`, `storage-mmap`, and `snn-kernel` only through their public contracts; contains zero HDC bitwise math or raw pointer logic.
+6. `wonder`: Reads public-domain books (Gutenberg offline catalog + official mirrors only) and learns concept sequences into a separate, deletable `wonder.hdc` overlay. Never stores book text, never writes `base.hdc` / `personal.hdc`, and uses no neural-net weights or gradient descent.
 
 ## Coding & Verification Standards
 - Keep every source file under **300 lines**.
