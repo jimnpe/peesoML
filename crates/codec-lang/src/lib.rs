@@ -1,3 +1,4 @@
+mod phrase;
 pub mod seed;
 
 use std::collections::HashMap;
@@ -7,6 +8,8 @@ use std::path::Path;
 
 use hdc_math::HyperVector10k;
 use snn_kernel::SnnKernel;
+
+pub use phrase::encode_phrase_with_ngrams;
 
 /// Encodes a slice of canonical concept tokens into a bundled 10k-bit hypervector.
 pub fn encode_concept_tokens(tokens: &[&str]) -> HyperVector10k {

@@ -104,6 +104,14 @@ Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) thro
 - **Signed Ontology Edges:** Maps `rdf:type` (`+0.75`), `rdfs:subClassOf` (`+0.75`), `skos:broader` (`+0.75`), bidirectional `owl:sameAs` (`+1.00`), bidirectional `rdfs:label` (`+0.80` linked to a bundled label node + companion `.hdc.lang` pack), and inhibitory `owl:disjointWith` / `owl:differentFrom` (`-0.75`).
 - Includes bootstrap W3C schemas in [`lod_bootstrap/`](lod_bootstrap/lod-data.json) (`rdf.ttl`, `rdfs.ttl`, `owl.ttl`).
 
+### 6. Streaming ConceptNet 5.7 Compiler (`peeso-cli compile-conceptnet`)
+
+`compile-conceptnet` streams the ConceptNet 5.7 assertions dump (`.csv.gz` is gunzipped on the fly with `flate2`, so the multi-GB TSV never touches disk) through a single reused `String` line buffer:
+- **Filters:** keeps assertions whose start and end nodes are both `/c/{--lang}/...`, whose `meta_json` weight is `>= --min-weight`, and whose relation is one of `Causes`, `UsedFor`, `IsA`, `PartOf`, `HasProperty`, `CapableOf`, `HasPrerequisite`, `MotivatedByGoal`, `RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`.
+- **Signed synapses:** excitatory relations get `weight_q15 = +0.1 × assertion weight` (saturating at weight 10), so typical assertions prime neighbours below threshold rather than flooding Hot; `Antonym` and `DistinctFrom` get the negated (inhibitory) weight. Symmetric relations (`RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`) are wired both ways; parallel edges keep the strongest.
+- **Phrase vectors:** URIs are normalized (`/c/en/bank_card/n` → `bank card`, senses merged) and encoded with `codec_lang::encode_phrase_with_ngrams` (whole words bundled with overlapping 3-character n-grams).
+- **Outputs:** `conceptnet.hdc` (`ReadOnlyBase`, `plasticity_flags = 0`, capped by `--max-nodes`) plus the `conceptnet.hdc.lang` sidecar: identity `bind` lines for every word and one `realize` line per concept, using the assertion's `surfaceText` when present.
+
 ---
 
 ## Architecture & Module Boundaries
@@ -116,7 +124,7 @@ Every crate enforces strict separation of concerns documented in its `CONTRACT.m
 | [`storage-mmap`](crates/storage-mmap/CONTRACT.md) | Zero-copy I/O | `HdcSuperblock`, `NodeMeta`, `SynapseEdge`, `.hdc` writer, `mmap` + `madvise` reader | Deserializing Cold `.hdc` files into `Vec` or `HashMap` |
 | [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `personal.hdc` bridges, `--trace` | UI frameworks, HTTP/networking, language parsers |
 | [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, Hot realization | Mutating Cold storage directly, hardcoded translations |
-| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `compile-base`, `compile-lod`, multi-file `run` REPL, interactive `1`/`0` feedback | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
+| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `compile-base`, `compile-lod`, `compile-conceptnet`, multi-file `run` REPL (repeatable `--lod`), interactive `1`/`0` feedback | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 ---
 
@@ -139,6 +147,7 @@ The workspace suite verifies:
 - [`tests/golden_phase1.rs`](tests/golden_phase1.rs): Spanish `.lang` query matching an English concept in Cold `.hdc` disk, promoting to Hot, triggering STDP, and outputting Python code.
 - [`tests/golden_phase2.rs`](tests/golden_phase2.rs): Compiling `data/common_sense_seed.toml` (44 triples / 88 nodes), testing Day-1 diagnostics, and verifying `1` (positive) boosts and `0` (negative) suppresses/evicts resonance across `personal.hdc` reloads.
 - [`tests/golden_lod.rs`](tests/golden_lod.rs): Streaming multi-domain N-Triples compilation, `"domain": "user-generated"` filtering, and cross-domain `owl:sameAs` retrieval across composed `common_sense.hdc` + `lod_base.hdc`.
+- [`tests/golden_conceptnet.rs`](tests/golden_conceptnet.rs): Streaming a gzipped ConceptNet TSV fixture, weight / language / relation filtering, `--max-nodes` capping, antonym inhibition, and REPL recall across `common_sense.hdc` + `lod_base.hdc` + `conceptnet.hdc` + `personal.hdc`.
 
 ### 2. Compile Base & LOD Knowledge Graphs
 
@@ -154,6 +163,12 @@ cargo run --release -p peeso-cli -- compile-lod \
   --rdf-dir lod_bootstrap/rdf \
   --out lod_base.hdc \
   --max-nodes 1000000
+
+# Stream the ConceptNet 5.7 dump (kept under the gitignored data/conceptnet/) into conceptnet.hdc
+cargo run --release -p peeso-cli -- compile-conceptnet \
+  --input data/conceptnet/conceptnet-assertions-5.7.0.csv.gz \
+  --out conceptnet.hdc \
+  --lang en --min-weight 1.5 --max-nodes 250000
 ```
 
 ### 3. Run the Interactive REPL (`--trace`)
@@ -162,6 +177,7 @@ cargo run --release -p peeso-cli -- compile-lod \
 cargo run --release -p peeso-cli -- run \
   --base common_sense.hdc \
   --lod lod_base.hdc \
+  --lod conceptnet.hdc \
   --personal personal.hdc \
   --seed data/common_sense_seed.toml \
   --trace

@@ -7,6 +7,7 @@
 
 ## Outputs
 - Encoded `HyperVector10k` query vectors built via `.lang` cross-lingual lexical bindings.
+- Deterministic phrase vectors (`encode_phrase_with_ngrams`) bundling whole words with overlapping 3-character n-grams, for compilers that emit Cold `.hdc` concept nodes.
 - Realized target-language snippets (e.g., Python code) matched from active Hot concepts via declarative `.lang` rules.
 
 ## Forbidden Operations
