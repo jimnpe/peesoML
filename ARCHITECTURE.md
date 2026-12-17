@@ -15,6 +15,29 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 5. `peeso-cli`: Thin CLI binary (`compile-base` and interactive REPL). Calls `codec-lang`, `storage-mmap`, and `snn-kernel` only through their public contracts; contains zero HDC bitwise math or raw pointer logic.
 6. `wonder`: Reads public-domain books (Gutenberg offline catalog + official mirrors only) and learns concept sequences into a separate, deletable `wonder.hdc` overlay. Never stores book text, never writes `base.hdc` / `personal.hdc`, and uses no neural-net weights or gradient descent.
 
+## Two-system design
+peesoML has two systems with separate jobs. Only the first exists today; the second is planned and **must not be built yet**.
+
+1. **HDC memory (fast, authoritative).** `hdc-math`, `storage-mmap`, `snn-kernel`, `codec-lang` and `wonder`. Holds facts, concept associations, sources and confidence. It has the final say on what is true: any answer's facts and its source credit come from here.
+2. **Neural phrasing network (later, small, CPU-only).** Learns phrasing and patterns only. It never stores facts or sources and is never consulted for truth or credit.
+
+Rules that bind both systems:
+- **Learning direction.** The network learns only from replays that the HDC memory selects during idle "dreaming". It never learns from live input (user queries, feedback or freshly read books).
+- **Read-only shipped weights.** Shipped network weights are immutable, like `base.hdc`. Per-user learning goes into a separate, removable layer, like `personal.hdc`.
+- **Separate files.** Each system and layer owns its own files, so any one can be rolled back or deleted without harming the others:
+
+| Owner | Files | Writable at runtime | Safe to delete |
+| :--- | :--- | :--- | :--- |
+| HDC base | `base.hdc`, `lod_base.hdc`, `conceptnet.hdc` (+ `.lang`) | No | Rebuild with `peeso-cli compile-*` |
+| HDC personal | `personal.hdc` (+ `.lang`) | Yes (feedback) | Yes |
+| HDC reading | `wonder.hdc`, its book registry and source-credit files, `wonder_data/` | Yes (`wonder`) | Yes |
+| Network base (future) | shipped weights | No | Reinstall |
+| Network personal (future) | per-user weight layer, replay queue | Yes (dreaming only) | Yes |
+
+- **One-way dependency.** HDC crates never import the network. The network crate (future) may read HDC outputs through public contracts, and writes only its own files.
+- **No book text for the network either.** Replays are drawn from what the HDC memory holds (concept vectors, sequences, sources, counts), never from stored passages.
+- The "no neural-net weights / gradient descent" rule in `wonder` and the HDC crates stays in force; it scopes those crates, not the whole project.
+
 ## Coding & Verification Standards
 - Keep every source file under **300 lines**.
 - Every crate must include a `CONTRACT.md` defining Inputs, Outputs, and Forbidden Operations.
