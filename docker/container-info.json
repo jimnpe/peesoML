@@ -1,0 +1,36 @@
+{
+  "name": "peesoml",
+  "image": "peesoml:latest",
+  "binary": "/usr/local/bin/peeso-cli",
+  "entrypoint": "/usr/local/bin/docker-entrypoint.sh",
+  "user": "peeso (uid 10001)",
+  "architecture": {
+    "hot_tier": {
+      "description": "64-slot x 1280B = 80 KiB HyperVector10k ring buffer pinned via libc::mlock",
+      "required_capability": "IPC_LOCK",
+      "recommended_ulimit_memlock": "unlimited (-1)"
+    },
+    "warm_tier": {
+      "description": "Active nodes + STDP plastic bridge overlay persisted to personal.hdc",
+      "path": "/data/personal.hdc"
+    },
+    "cold_tier": {
+      "description": "Immutable 4 KB-aligned ReadOnlyBase .hdc binary images mapped via mmap + madvise",
+      "files": [
+        "/app/base/common_sense.hdc",
+        "/app/base/lod_base.hdc",
+        "/app/base/lod_base.hdc.lang"
+      ]
+    }
+  },
+  "volumes": {
+    "/data": "Persistent personal.hdc plastic STDP overlay"
+  },
+  "environment": {
+    "PEESO_BASE": "/app/base/common_sense.hdc",
+    "PEESO_LOD": "/app/base/lod_base.hdc",
+    "PEESO_PERSONAL": "/data/personal.hdc",
+    "PEESO_SEED": "/app/data/common_sense_seed.toml",
+    "PEESO_TRACE": "0"
+  }
+}

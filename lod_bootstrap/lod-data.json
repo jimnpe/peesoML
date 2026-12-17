@@ -1,0 +1,5 @@
+{
+  "w3c-rdf":  { "domain": "cross-domain", "file": "rdf.ttl" },
+  "w3c-rdfs": { "domain": "cross-domain", "file": "rdfs.ttl" },
+  "w3c-owl":  { "domain": "cross-domain", "file": "owl.ttl" }
+}

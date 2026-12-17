@@ -3,14 +3,15 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process;
 
-use peeso_cli::{Feedback, PeesoSession, compile_base};
+use peeso_cli::{Feedback, PeesoSession, compile_base, compile_lod};
 
 const DEFAULT_SEED: &str = "data/common_sense_seed.toml";
 
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  peeso-cli compile-base [--seed <toml>] [--out <base.hdc>]");
-    eprintln!("  peeso-cli run --base <base.hdc> --personal <personal.hdc> [--seed <toml>] [--trace]");
+    eprintln!("  peeso-cli compile-lod --catalog <lod-data.json> --rdf-dir <dir> --out <lod_base.hdc> [--max-nodes <N>]");
+    eprintln!("  peeso-cli run --base <base.hdc> [--lod <lod_base.hdc>] --personal <personal.hdc> [--seed <toml>] [--trace]");
 }
 
 fn run_compile(args: &[String]) -> io::Result<()> {
@@ -52,8 +53,56 @@ fn run_compile(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+fn run_compile_lod(args: &[String]) -> io::Result<()> {
+    let mut catalog = PathBuf::from("lod-data.json");
+    let mut rdf_dir = PathBuf::from("./rdf_dumps");
+    let mut out = PathBuf::from("lod_base.hdc");
+    let mut max_nodes: usize = 1_000_000;
+    let mut i = 0;
+
+    while i < args.len() {
+        match args[i].as_str() {
+            "--catalog" if i + 1 < args.len() => {
+                catalog = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--rdf-dir" if i + 1 < args.len() => {
+                rdf_dir = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--out" if i + 1 < args.len() => {
+                out = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--max-nodes" if i + 1 < args.len() => {
+                max_nodes = args[i + 1].parse().unwrap_or_else(|_| {
+                    eprintln!("Invalid --max-nodes value: {}", args[i + 1]);
+                    process::exit(2);
+                });
+                i += 2;
+            }
+            other => {
+                eprintln!("Unknown option: {other}");
+                process::exit(2);
+            }
+        }
+    }
+
+    let stats = compile_lod(&catalog, &rdf_dir, &out, max_nodes)?;
+    println!(
+        "Compiled LOD: {} datasets loaded ({} filtered) -> {} nodes, {} edges -> {}",
+        stats.datasets_loaded,
+        stats.datasets_filtered,
+        stats.nodes,
+        stats.edges,
+        out.display()
+    );
+    Ok(())
+}
+
 fn run_repl(args: &[String]) -> io::Result<()> {
     let mut base = PathBuf::from("base.hdc");
+    let mut lod: Option<PathBuf> = None;
     let mut personal = PathBuf::from("personal.hdc");
     let mut seed = PathBuf::from(DEFAULT_SEED);
     let mut trace = false;
@@ -63,6 +112,10 @@ fn run_repl(args: &[String]) -> io::Result<()> {
         match args[i].as_str() {
             "--base" if i + 1 < args.len() => {
                 base = PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            "--lod" if i + 1 < args.len() => {
+                lod = Some(PathBuf::from(&args[i + 1]));
                 i += 2;
             }
             "--personal" if i + 1 < args.len() => {
@@ -84,10 +137,12 @@ fn run_repl(args: &[String]) -> io::Result<()> {
         }
     }
 
-    let mut session = PeesoSession::open(&base, &personal, &seed, trace)?;
+    let mut session = PeesoSession::open_with_lod(&base, lod.as_deref(), &personal, &seed, trace)?;
+    let lod_nodes = session.lod_mmap().map_or(0, |m| m.superblock().node_count);
     println!(
-        "peesoML REPL ready (nodes={}, bridges={}, trace={trace}). Type `exit` to quit.",
+        "peesoML REPL ready (base_nodes={}, lod_nodes={}, bridges={}, trace={trace}). Type `exit` to quit.",
         session.base_mmap().superblock().node_count,
+        lod_nodes,
         session.kernel().warm.bridges.len()
     );
 
@@ -114,7 +169,7 @@ fn run_repl(args: &[String]) -> io::Result<()> {
                     "[concept={} resonance={:.3}] {}",
                     resp.concept_id, resp.resonance, resp.text
                 );
-                print!("Feedback [1 = 👍, 0 = 👎, Enter = skip]: ");
+                print!("Feedback [1 = up, 0 = down, Enter = skip]: ");
                 io::stdout().flush()?;
                 let fb_line = lines.next().transpose()?.unwrap_or_default();
                 let fb = Feedback::parse_input(&fb_line).unwrap_or(Feedback::Skip);
@@ -140,6 +195,7 @@ fn main() {
 
     let res = match args[1].as_str() {
         "compile-base" => run_compile(&args[2..]),
+        "compile-lod" => run_compile_lod(&args[2..]),
         "run" => run_repl(&args[2..]),
         _ => {
             print_usage();

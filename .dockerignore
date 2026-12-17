@@ -1,0 +1,5 @@
+target/
+.git/
+*.hdc
+*.hdc.lang
+.DS_Store

@@ -12,3 +12,7 @@ codec-lang = { path = "../codec-lang" }
 [[test]]
 name = "golden_phase2"
 path = "../../tests/golden_phase2.rs"
+
+[[test]]
+name = "golden_lod"
+path = "../../tests/golden_lod.rs"

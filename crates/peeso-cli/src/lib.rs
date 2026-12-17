@@ -1,6 +1,10 @@
+pub mod catalog;
+pub mod lod;
+
 use std::io::{self, Error, ErrorKind};
 use std::path::{Path, PathBuf};
 
+use codec_lang::LangRulePack;
 use codec_lang::seed::SeedGraphSpec;
 use hdc_math::HyperVector10k;
 use snn_kernel::SnnKernel;
@@ -8,6 +12,8 @@ use storage_mmap::{
     HdcMmap, NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, SUPERBLOCK_FLAG_READ_ONLY_BASE,
     SynapseEdge, write_hdc_file,
 };
+
+pub use lod::{LodCompileStats, compile_lod, hash_uri};
 
 /// Compiles `seed_path` (TOML seed triples) into an immutable `base.hdc` image on disk.
 /// Sets `flags = ReadOnlyBase`, `base_salience_q16` to resting floor (0.10), and `plasticity_flags = 0`.
@@ -88,9 +94,11 @@ pub struct QueryResponse {
     pub query_hv: HyperVector10k,
 }
 
-/// Interactive runtime session pairing immutable `base.hdc` with plastic `personal.hdc`.
+/// Interactive runtime session composing immutable `base.hdc`, optional `lod_base.hdc`,
+/// and plastic `personal.hdc`.
 pub struct PeesoSession {
     base_mmap: HdcMmap,
+    lod_mmap: Option<HdcMmap>,
     personal_path: PathBuf,
     seed: SeedGraphSpec,
     kernel: SnnKernel,
@@ -104,6 +112,16 @@ impl PeesoSession {
         seed_path: &Path,
         trace: bool,
     ) -> io::Result<Self> {
+        Self::open_with_lod(base_path, None, personal_path, seed_path, trace)
+    }
+
+    pub fn open_with_lod(
+        base_path: &Path,
+        lod_path: Option<&Path>,
+        personal_path: &Path,
+        seed_path: &Path,
+        trace: bool,
+    ) -> io::Result<Self> {
         let base_mmap = HdcMmap::open(base_path)?;
         if (base_mmap.superblock().flags & SUPERBLOCK_FLAG_READ_ONLY_BASE) == 0 {
             return Err(Error::new(
@@ -112,8 +130,44 @@ impl PeesoSession {
             ));
         }
 
-        let seed = SeedGraphSpec::from_file(seed_path)?;
+        let mut seed = if seed_path.exists() {
+            SeedGraphSpec::from_file(seed_path)?
+        } else if lod_path.is_some() {
+            SeedGraphSpec::default()
+        } else {
+            return SeedGraphSpec::from_file(seed_path).map(|_| unreachable!());
+        };
+
+        let lod_mmap = match lod_path {
+            Some(lp) => {
+                let mmap = HdcMmap::open(lp)?;
+                if (mmap.superblock().flags & SUPERBLOCK_FLAG_READ_ONLY_BASE) == 0 {
+                    return Err(Error::new(
+                        ErrorKind::InvalidData,
+                        "lod_base.hdc missing ReadOnlyBase superblock flag",
+                    ));
+                }
+                let sidecar = PathBuf::from(format!("{}.lang", lp.display()));
+                let alt_sidecar = lp.with_extension("lang");
+                let pack_path = if sidecar.exists() {
+                    Some(sidecar)
+                } else if alt_sidecar.exists() {
+                    Some(alt_sidecar)
+                } else {
+                    None
+                };
+                if let Some(p) = pack_path {
+                    seed.pack.merge(LangRulePack::from_file(&p)?);
+                }
+                Some(mmap)
+            }
+            None => None,
+        };
+
         let mut kernel = SnnKernel::new(trace);
+        if lod_mmap.is_some() {
+            kernel.synaptic_gain = 1.5;
+        }
 
         if personal_path.exists() {
             let personal_mmap = HdcMmap::open(personal_path)?;
@@ -124,6 +178,7 @@ impl PeesoSession {
 
         Ok(Self {
             base_mmap,
+            lod_mmap,
             personal_path: personal_path.to_path_buf(),
             seed,
             kernel,
@@ -132,15 +187,36 @@ impl PeesoSession {
     }
 
     pub fn query(&mut self, input: &str) -> Option<QueryResponse> {
+        let start_tick = self.kernel.current_tick + 1;
         let query_hv = self.seed.pack.encode_query(input);
         self.kernel.stimulate(&query_hv, &self.base_mmap);
-        self.kernel.apply_personal_bridges(&query_hv, &self.base_mmap);
-        self.kernel.tick(&self.base_mmap);
+
+        if let Some(ref lod) = self.lod_mmap {
+            self.kernel.stimulate(&query_hv, lod);
+            let colds = [&self.base_mmap, lod];
+            self.kernel.apply_personal_bridges_multi(&query_hv, &colds);
+            self.kernel.tick_multi(&colds);
+            for _ in 0..2 {
+                let has_pending = self
+                    .kernel
+                    .warm
+                    .nodes
+                    .iter()
+                    .any(|n| n.potential >= self.kernel.firing_threshold && n.last_spike_tick < start_tick);
+                if !has_pending {
+                    break;
+                }
+                self.kernel.tick_multi(&colds);
+            }
+        } else {
+            self.kernel.apply_personal_bridges(&query_hv, &self.base_mmap);
+            self.kernel.tick(&self.base_mmap);
+        }
 
         let realized = self
             .seed
             .pack
-            .realize_hot_for_query(&self.kernel, &query_hv, "text")
+            .realize_hot_since(&self.kernel, &query_hv, "text", start_tick)
             .map(|(concept_id, resonance, text)| QueryResponse {
                 concept_id,
                 resonance,
@@ -177,6 +253,10 @@ impl PeesoSession {
 
     pub fn base_mmap(&self) -> &HdcMmap {
         &self.base_mmap
+    }
+
+    pub fn lod_mmap(&self) -> Option<&HdcMmap> {
+        self.lod_mmap.as_ref()
     }
 
     pub fn concept_resonance(&self, concept_id: u64) -> f32 {

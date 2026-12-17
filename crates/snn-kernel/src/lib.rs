@@ -22,6 +22,7 @@ pub struct SnnKernel {
     pub stdp_ltp_rate: f32,
     pub stdp_ltd_rate: f32,
     pub stdp_window: u64,
+    pub synaptic_gain: f32,
     pub trace_enabled: bool,
     trace_log: Vec<String>,
 }
@@ -39,6 +40,7 @@ impl SnnKernel {
             stdp_ltp_rate: 0.15,
             stdp_ltd_rate: 0.10,
             stdp_window: 5,
+            synaptic_gain: 1.0,
             trace_enabled,
             trace_log: Vec::new(),
         }
@@ -81,7 +83,7 @@ impl SnnKernel {
         idx
     }
 
-    fn register_cold_edges(&mut self, pre_concept: u64, cold_idx: usize, cold: &HdcMmap) {
+    pub(crate) fn register_cold_edges(&mut self, pre_concept: u64, cold_idx: usize, cold: &HdcMmap) {
         let metas = cold.metas();
         for edge in cold.edges_for_node(cold_idx) {
             if let Some(target_meta) = metas.get(edge.target_idx as usize) {
@@ -122,15 +124,19 @@ impl SnnKernel {
         matched
     }
 
-    /// Advances one LIF tick: decays potentials, fires spikes, promotes to Hot,
-    /// propagates synaptic current, and performs STDP updates.
+    /// Advances one LIF tick across a single Cold `.hdc` mmap.
     pub fn tick(&mut self, cold: &HdcMmap) -> usize {
+        self.tick_multi(&[cold])
+    }
+
+    /// Advances one LIF tick across multiple Cold `.hdc` mmaps, promoting spikes to Hot,
+    /// propagating cross-mmap synaptic current, and updating STDP weights.
+    pub fn tick_multi(&mut self, colds: &[&HdcMmap]) -> usize {
         self.current_tick += 1;
         self.hot.decay(self.decay_factor);
         for node in &mut self.warm.nodes {
             node.potential *= self.decay_factor;
         }
-
         let mut spiked = Vec::new();
         for node in &mut self.warm.nodes {
             if node.potential >= self.firing_threshold {
@@ -140,12 +146,9 @@ impl SnnKernel {
                 spiked.push((node.concept_id, node.cold_idx, firing_pot));
             }
         }
-
-        let vectors = cold.vectors();
-        let metas = cold.metas();
         for &(concept_id, cold_idx, firing_pot) in &spiked {
             self.log_trace(format!("SPIKE concept={concept_id} potential={firing_pot:.3}"));
-            if let Some(&vec) = vectors.get(cold_idx) {
+            if let Some(vec) = Self::find_cold_vector(colds, concept_id, cold_idx) {
                 let evicted = self.hot.promote(concept_id, vec, firing_pot, self.current_tick);
                 self.log_trace(format!("PROMOTE_HOT concept={concept_id} evicted={evicted:?}"));
             }
@@ -157,10 +160,10 @@ impl SnnKernel {
                 .map(|s| (s.post_concept, s.weight))
                 .collect();
             for (post_concept, weight) in outgoing {
-                if let Some(target_idx) = metas.iter().position(|m| m.concept_id == post_concept) {
-                    let w_idx =
-                        self.ensure_warm_node(post_concept, target_idx, metas[target_idx].base_potential);
-                    self.warm.nodes[w_idx].potential += weight.max(0.0);
+                if let Some((cold, target_idx, base_pot)) = Self::find_cold_meta(colds, post_concept) {
+                    let w_idx = self.ensure_warm_node(post_concept, target_idx, base_pot);
+                    self.register_cold_edges(post_concept, target_idx, cold);
+                    self.warm.nodes[w_idx].potential += weight.max(0.0) * self.synaptic_gain;
                 }
             }
             self.apply_stdp_for_spike(concept_id);
@@ -171,14 +174,13 @@ impl SnnKernel {
     fn apply_stdp_for_spike(&mut self, spiking_concept: u64) {
         let mut updates = Vec::new();
         for (syn_idx, syn) in self.warm.synapses.iter().enumerate() {
-            if syn.post_concept == spiking_concept {
-                if let Some(pre) = self.warm.nodes.iter().find(|n| n.concept_id == syn.pre_concept)
-                    && pre.last_spike_tick > 0
-                    && pre.last_spike_tick < self.current_tick
-                    && self.current_tick - pre.last_spike_tick <= self.stdp_window
-                {
-                    updates.push((syn_idx, (syn.weight + self.stdp_ltp_rate).min(2.0), "LTP"));
-                }
+            if syn.post_concept == spiking_concept
+                && let Some(pre) = self.warm.nodes.iter().find(|n| n.concept_id == syn.pre_concept)
+                && pre.last_spike_tick > 0
+                && pre.last_spike_tick < self.current_tick
+                && self.current_tick - pre.last_spike_tick <= self.stdp_window
+            {
+                updates.push((syn_idx, (syn.weight + self.stdp_ltp_rate).min(2.0), "LTP"));
             } else if syn.pre_concept == spiking_concept
                 && let Some(post) = self.warm.nodes.iter().find(|n| n.concept_id == syn.post_concept)
                 && post.last_spike_tick > 0

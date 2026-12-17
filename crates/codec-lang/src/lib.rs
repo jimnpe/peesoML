@@ -118,9 +118,28 @@ impl LangRulePack {
         Ok(pack)
     }
 
-    /// Translates external natural-language text or AST tokens into a `HyperVector10k`
-    /// query using the `.lang` lexical bindings.
+    /// Merges another rule pack's bindings, concepts, and realizations into `self`.
+    pub fn merge(&mut self, other: LangRulePack) {
+        self.bindings.extend(other.bindings);
+        self.concepts.extend(other.concepts);
+        self.realizations.extend(other.realizations);
+    }
+
+    /// Translates external natural-language text, AST tokens, or canonical URIs into a `HyperVector10k`.
     pub fn encode_query(&self, text: &str) -> HyperVector10k {
+        let trimmed = text.trim();
+        let unbracketed = trimmed
+            .strip_prefix('<')
+            .and_then(|s| s.strip_suffix('>'))
+            .unwrap_or(trimmed);
+        if !unbracketed.contains(char::is_whitespace)
+            && (unbracketed.starts_with("http://")
+                || unbracketed.starts_with("https://")
+                || unbracketed.starts_with("urn:"))
+        {
+            return HyperVector10k::from_label(unbracketed);
+        }
+
         let mut bound_vecs = Vec::new();
         for raw_token in text.split(|c: char| !c.is_alphanumeric() && c != '_') {
             if raw_token.is_empty() {
@@ -168,11 +187,22 @@ impl LangRulePack {
         query_hv: &HyperVector10k,
         target_lang: &str,
     ) -> Option<(u64, f32, String)> {
+        self.realize_hot_since(kernel, query_hv, target_lang, kernel.current_tick)
+    }
+
+    /// Realizes the highest-scoring Hot concept fired at or after `min_tick` for `query_hv`.
+    pub fn realize_hot_since(
+        &self,
+        kernel: &SnnKernel,
+        query_hv: &HyperVector10k,
+        target_lang: &str,
+        min_tick: u64,
+    ) -> Option<(u64, f32, String)> {
         let target = target_lang.to_ascii_lowercase();
         let mut best: Option<(u64, f32, f32, &str)> = None;
 
         for (concept_id, hot_vec, potential, spike_tick) in kernel.hot.iter_active_with_vectors() {
-            if spike_tick != kernel.current_tick {
+            if spike_tick < min_tick {
                 continue;
             }
             if let Some(rule) = self

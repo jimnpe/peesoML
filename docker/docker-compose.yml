@@ -1,0 +1,26 @@
+services:
+  peesoml:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: peesoml:latest
+    container_name: peesoml-engine
+    stdin_open: true
+    tty: true
+    cap_add:
+      - IPC_LOCK
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    environment:
+      PEESO_BASE: /app/base/common_sense.hdc
+      PEESO_LOD: /app/base/lod_base.hdc
+      PEESO_PERSONAL: /data/personal.hdc
+      PEESO_SEED: /app/data/common_sense_seed.toml
+      PEESO_TRACE: "0"
+    volumes:
+      - peeso_personal:/data
+
+volumes:
+  peeso_personal:

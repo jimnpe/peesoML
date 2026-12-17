@@ -12,11 +12,48 @@ use crate::{PlasticBridge, SnnKernel};
 const BRIDGE_WEIGHT_SCALE: f32 = 8_192.0;
 
 impl SnnKernel {
+    pub(crate) fn find_cold_vector(
+        colds: &[&HdcMmap],
+        concept_id: u64,
+        cold_idx: usize,
+    ) -> Option<HyperVector10k> {
+        for &cold in colds {
+            if cold.metas().get(cold_idx).is_some_and(|m| m.concept_id == concept_id) {
+                return cold.vectors().get(cold_idx).copied();
+            }
+        }
+        for &cold in colds {
+            if let Some(pos) = cold.metas().iter().position(|m| m.concept_id == concept_id) {
+                return cold.vectors().get(pos).copied();
+            }
+        }
+        None
+    }
+
+    pub(crate) fn find_cold_meta<'a>(
+        colds: &'a [&'a HdcMmap],
+        concept_id: u64,
+    ) -> Option<(&'a HdcMmap, usize, f32)> {
+        for &cold in colds {
+            if let Some(pos) = cold.metas().iter().position(|m| m.concept_id == concept_id) {
+                return Some((cold, pos, cold.metas()[pos].base_potential));
+            }
+        }
+        None
+    }
+
     /// Applies plastic bridges from the personal overlay matching `query` onto Warm/Hot nodes.
     pub fn apply_personal_bridges(&mut self, query: &HyperVector10k, base_cold: &HdcMmap) -> usize {
-        let metas = base_cold.metas();
-        let mut applied = 0usize;
+        self.apply_personal_bridges_multi(query, &[base_cold])
+    }
 
+    /// Applies plastic bridges matching `query` across multiple Cold `.hdc` mmaps.
+    pub fn apply_personal_bridges_multi(
+        &mut self,
+        query: &HyperVector10k,
+        colds: &[&HdcMmap],
+    ) -> usize {
+        let mut applied = 0usize;
         let matches: Vec<(u64, f32, f32)> = self
             .warm
             .bridges
@@ -32,9 +69,9 @@ impl SnnKernel {
             .collect();
 
         for (target_concept, sim, weight) in matches {
-            if let Some(cold_idx) = metas.iter().position(|m| m.concept_id == target_concept) {
-                let w_idx =
-                    self.ensure_warm_node(target_concept, cold_idx, metas[cold_idx].base_potential);
+            if let Some((cold, cold_idx, base_pot)) = Self::find_cold_meta(colds, target_concept) {
+                let w_idx = self.ensure_warm_node(target_concept, cold_idx, base_pot);
+                self.register_cold_edges(target_concept, cold_idx, cold);
                 let delta = sim * weight;
                 self.warm.nodes[w_idx].potential = (self.warm.nodes[w_idx].potential + delta).max(0.0);
                 if let Some(slot) = self.hot.find_slot(target_concept) {
@@ -49,7 +86,7 @@ impl SnnKernel {
         applied
     }
 
-    /// Fires a positive dopamine / STDP LTP reward spike (`1` = 👍), strengthening or wiring
+    /// Fires a positive dopamine / STDP LTP reward spike (`1` = positive), strengthening or wiring
     /// a plastic bridge between `query_vector` and `target_concept`.
     pub fn reward_ltp(&mut self, query_vector: HyperVector10k, target_concept: u64) -> f32 {
         let new_weight = if let Some(bridge) = self.warm.bridges.iter_mut().find(|b| {
@@ -87,7 +124,7 @@ impl SnnKernel {
         new_weight
     }
 
-    /// Fires a negative STDP LTD penalty spike (`0` = 👎), depressing the active synapse weight
+    /// Fires a negative STDP LTD penalty spike (`0` = negative), depressing the active synapse weight
     /// and evicting `target_concept` from Hot/Warm back to Cold.
     pub fn penalize_ltd(&mut self, query_vector: HyperVector10k, target_concept: u64) -> f32 {
         let new_weight = if let Some(bridge) = self.warm.bridges.iter_mut().find(|b| {

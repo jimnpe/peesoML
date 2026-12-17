@@ -1,0 +1,200 @@
+# peesoML
+
+> **Private, brain-inspired local AI that learns your habits—zero subscriptions or harvesting.**
+
+**peesoML** is a deterministic, CPU-first, 3-tier hyperdimensional memory and spiking associative reasoning engine written in Rust. Instead of relying on massive cloud-hosted neural weights, GPU clusters, or opaque vector databases, peesoML stores knowledge as 10,240-bit binary hypervectors inside 4 KB-aligned memory-mapped images (`.hdc`) and reasons over them with a Leaky Integrate-and-Fire (LIF) spiking neural network equipped with online Spike-Timing-Dependent Plasticity (STDP).
+
+---
+
+## Intended Goal
+
+Modern AI assistants typically force a trade-off between capability and privacy: either send your queries and habits to subscription cloud APIs, or dedicate gigabytes of VRAM to static local weights that never adapt to how *you* actually work.
+
+peesoML is built around three core goals:
+
+1. **100% Local, Private, and Subscription-Free:** Everything—knowledge compilation, associative recall, habit learning, and output realization—executes deterministically on your local CPU with zero network calls or telemetry.
+2. **Hardware-Friendly, Zero-Copy Execution:** Rather than loading billions of parameters into RAM, peesoML maps immutable Cold knowledge graphs directly from NVMe/SSD storage via `mmap` + `madvise` (`MADV_WILLNEED`), filters active concepts in System RAM (Warm), and pins the 64 hottest active concepts in an **80 KiB** `mlock`-pinned ring buffer sized for CPU L2/L3 cache.
+3. **Lifelong Habit Learning Without Catastrophic Forgetting:** Your foundational common-sense and Linked Open Data graphs remain **read-only and frozen** (`ReadOnlyBase`, `plasticity_flags = 0`). Your personal preferences, corrections, and shortcuts live in a separate plastic overlay (`personal.hdc`) shaped interactively by `1` (positive dopamine LTP reward) and `0` (negative LTD penalty + eviction) feedback.
+
+---
+
+## How peesoML Works
+
+At runtime, every query flows through four deterministic stages across five strictly isolated crates:
+
+```mermaid
+flowchart TD
+    Input["User Query or URI"] --> Codec["codec-lang: Encode Query to HyperVector10k"]
+    Codec --> ColdBase["Cold Base Graph: common_sense.hdc via mmap"]
+    Codec --> ColdLod["Cold LOD Graph: lod_base.hdc via mmap"]
+    Codec --> Personal["Personal Plastic Bridges: personal.hdc"]
+    ColdBase --> Stim["snn-kernel: XNOR + POPCNT Similarity Scan"]
+    ColdLod --> Stim
+    Personal --> Stim
+    Stim --> Warm["Warm Tier: LIF Membrane Potentials + STDP Overlay"]
+    Warm -->|"Potential >= 1.0 Spike"| Hot["Hot Tier: 80 KiB mlock Ring Buffer (64 slots)"]
+    Warm -->|"Multi-hop SynapseEdge Propagation"| Warm
+    Hot --> Realize["codec-lang: Realize Output via .lang Rules"]
+    Realize --> Output["Terminal Response"]
+    Output -->|"Feedback 1 (Thumbs Up)"| LTP["Reward LTP: Strengthen/Wire personal.hdc Bridge"]
+    Output -->|"Feedback 0 (Thumbs Down)"| LTD["Penalty LTD: Depress Bridge & Evict to Cold"]
+    LTP --> Personal
+    LTD --> Personal
+```
+
+### 1. Hyperdimensional Computing Core (`hdc-math`)
+
+All concepts, entities, and queries are represented as **`HyperVector10k`**: a 64-byte-aligned `[u64; 160]` bit array (`10,240` bits = `1,280` bytes). Because random 10,240-bit vectors sit near 50% Hamming similarity (~5,120 matching bits), millions of distinct concepts are nearly orthogonal in high-dimensional space.
+
+`hdc-math` provides pure, stateless, zero-allocation primitives:
+- **Deterministic Generation (`from_seed`, `from_label`):** Expands a 64-bit seed (or FNV-1a hashed UTF-8 label) into 160 `u64` words via SplitMix64.
+- **Bind (`bind` / `^`):** Word-wise XOR (`a ^ b`), creating an invertible associative binding (`a.bind(b).bind(b) == a`) orthogonal to both operands.
+- **Permute (`permute`):** Circular word and bit rotation used to distinguish structural roles (for example, separating a triple's `cause` node from its `effect` node).
+- **Bundle (`bundle`):** Stack-only (`[0u32; 64]` counters, zero heap allocations) majority-vote superposition across slices of hypervectors with a deterministic tie-breaker.
+- **Hardware-Accelerated Similarity (`matching_bits`, `similarity`):** Computes `(!(a[i] ^ b[i])).count_ones()` across all 160 words—compiling directly to CPU `POPCNT` / SIMD instructions when built with `-C target-cpu=native`.
+
+### 2. Three-Tier Memory Architecture (`storage-mmap` & `snn-kernel`)
+
+peesoML organizes memory like a tiered cache hierarchy so large Cold graphs can reside on disk without deserializing into heap `Vec` or `HashMap` tables:
+
+| Tier | Backing Store | Capacity / Layout | Purpose |
+| :--- | :--- | :--- | :--- |
+| **HOT** | CPU L2/L3 Cache (`HotRingBuffer`) | 64 slots × 1,280 B = **80 KiB**, `libc::mlock`-pinned | Holds the most recently spiked active concepts for instant recall and realization. |
+| **WARM** | System RAM (`WarmOverlay`) | Dynamic active `WarmNode`s, `PlasticSynapse`s, and `PlasticBridge`s | Integrates incoming current, applies LIF decay, runs STDP updates, and saves personal feedback. |
+| **COLD** | NVMe/SSD Disk (`HdcMmap`) | 4 KB page-aligned `.hdc` binary image via `mmap` + `madvise` | Zero-copy read-only storage for `common_sense.hdc` and `lod_base.hdc`. |
+
+#### Binary `.hdc` File Layout (`storage-mmap`)
+Every `.hdc` file uses `#[repr(C)]` POD records validated at compile time with `const` size/alignment assertions:
+- **`HdcSuperblock` (`#[repr(C, align(4096))]`, 4,096 B):** Magic bytes `"PEESOHDC"`, format version `1`, superblock flags (`ReadOnlyBase = 1`, `PersonalOverlay = 2`), node/edge counts, 64-byte-aligned section offsets, page-aligned total size, and FNV-1a checksum.
+- **`HyperVector10k` (`#[repr(C, align(64))]`, 1,280 B/node):** Contiguous array of 10,240-bit concept vectors.
+- **`NodeMeta` (`#[repr(C, align(32))]`, 32 B/node):** `concept_id`, outgoing edge slice `(edge_start, edge_len)`, `flags` (`ReadOnlyBase` / `PlasticPersonal`), `base_potential`, `base_salience_q16` (`RESTING_SALIENCE_Q16 = 6_554`, ~0.10 resting floor), `plasticity_flags`, `tag`, and `last_spike_tick`.
+- **`SynapseEdge` (`#[repr(C, align(8))]`, 8 B/edge):** `target_idx`, signed Q15 weight (`weight_q15: i16`, enabling both excitatory `+` and inhibitory `-` edges), `delay_ticks`, and `plasticity_flags`.
+
+### 3. LIF Spiking Dynamics & Interactive STDP (`snn-kernel`)
+
+Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) through a deterministic sequence:
+
+1. **Cold Resonance Scan (`stimulate`):** Computes `query.similarity(vec)` directly against the `mmap`-backed Cold hypervectors. Any node meeting `cold_match_threshold` (`0.65`) is promoted to Warm with `potential += sim * 1.5`, and its Cold `SynapseEdge` links are staged into Warm.
+2. **Personal Bridge Injection (`apply_personal_bridges_multi`):** Compares `query` against learned `PlasticBridge` entries loaded from `personal.hdc`. Matching bridges add `sim * weight` (positive for rewarded habits, negative for penalized misfires) to the target node's Warm/Hot potential.
+3. **Membrane Decay & Spike Firing (`tick_multi`):**
+   - Applies exponential decay (`decay_factor = 0.85`) to Hot and Warm potentials.
+   - Any Warm node with `potential >= firing_threshold` (`1.0`) fires a spike: its Warm potential resets to `reset_potential` (`0.1`), it is promoted into the 80 KiB `HotRingBuffer` (evicting the oldest ring slot once all 64 slots fill), and it propagates weighted current (`weight.max(0.0) * synaptic_gain`) to connected neighbors.
+   - In multi-graph mode (with `--lod`), `synaptic_gain` is `1.5` and up to two additional propagation ticks advance so cross-domain links (such as `rdfs:label` or `owl:sameAs`) fire into Hot.
+4. **Temporal STDP Learning (`apply_stdp_for_spike`):** When connected nodes spike within `stdp_window` (`5` ticks), causal pre-before-post spikes trigger **LTP** (`+0.15`, capped at `2.0`), while anti-causal post-before-pre spikes trigger **LTD** (`-0.10`, floored at `-1.0`).
+5. **Interactive Dopamine / Penalty Feedback (`reward_ltp` & `penalize_ltd`):**
+   - **`1` (Thumbs Up / Positive):** Fires a dopamine LTP reward spike, creating (`+0.50`) or strengthening (`+0.45`, up to `2.0`) a `PlasticBridge` from the query hypervector to the active Hot concept and saving it to `personal.hdc`.
+   - **`0` (Thumbs Down / Negative):** Fires an LTD penalty (`-0.85`, down to `-1.5`), immediately evicts the misfired concept from `HotRingBuffer` and `WarmOverlay` back to Cold, and saves the inhibitory bridge to `personal.hdc` so subsequent similar queries stay below firing threshold.
+
+### 4. Language Encoding & Realization (`codec-lang`)
+
+`codec-lang` bridges human language, URIs, and target outputs without hardcoding logic inside the SNN kernel:
+- **Declarative `.lang` Rule Packs (`LangRulePack`):** Maps surface words across languages (e.g., Spanish `"filtrar" -> "filter"`, `"pares" -> "even"`, `"lista" -> "list"`) to canonical concept tokens, bundles them into query hypervectors, and realizes the highest-scoring Hot concept into target snippets (Python, CLI text, etc.).
+- **URI Passthrough:** Queries beginning with `http://`, `https://`, or `urn:` map deterministically to `HyperVector10k::from_label(uri)`.
+- **4-Layer Common-Sense Seed (`data/common_sense_seed.toml`):** Ships **44 practical seed triples** (88 frozen `ReadOnlyBase` nodes) spanning:
+  - **Layer 1 — Physics & Cause-Effect (12 triples):** e.g., `full_disk -> system_freeze`, `high_cpu_load -> thermal_throttling`, `microwave_24ghz -> wifi_drop`, `ram_exhaustion -> oom_killer_invocation`.
+  - **Layer 2 — Structural Analogy Shapes (11 triples):** e.g., `unbounded_queue -> backpressure_rate_limit`, `resource_leak -> periodic_reclaim`, `thundering_herd -> jittered_exponential_backoff`.
+  - **Layer 3 — Computing & NAS Idioms (11 triples):** e.g., `docker_log_overflow -> logrotate_max_size`, `nvme_io_saturation -> ionice_bwlimit`, `zfs_arc_memory_pressure -> arc_max_tuning`.
+  - **Layer 4 — Intent Rules (10 triples):** Maps casual triage questions (`why slow`, `clean up`, `wifi flaky`, `running hot`, `out of memory`, etc.) to diagnostic concepts.
+
+### 5. Streaming Linked Open Data Compiler (`peeso-cli compile-lod`)
+
+`compile-lod` streams large N-Triples (`.nt`) and Turtle (`.ttl`) knowledge dumps directly into a 4 KB-aligned `ReadOnlyBase` `.hdc` image using constant-memory `BufRead` line buffering (zero full-file heap loads):
+- **Catalog Hygiene (`catalog.rs`):** Streams `lod-data.json` and automatically filters out any dataset marked `"domain": "user-generated"`.
+- **Bounded Deduplication (`lod.rs`):** Interns entity URIs via a deterministic 64-bit FNV-1a hash (`u64 -> u32`) strictly capped by `--max-nodes`.
+- **Signed Ontology Edges:** Maps `rdf:type` (`+0.75`), `rdfs:subClassOf` (`+0.75`), `skos:broader` (`+0.75`), bidirectional `owl:sameAs` (`+1.00`), bidirectional `rdfs:label` (`+0.80` linked to a bundled label node + companion `.hdc.lang` pack), and inhibitory `owl:disjointWith` / `owl:differentFrom` (`-0.75`).
+- Includes bootstrap W3C schemas in [`lod_bootstrap/`](lod_bootstrap/lod-data.json) (`rdf.ttl`, `rdfs.ttl`, `owl.ttl`).
+
+---
+
+## Architecture & Module Boundaries
+
+Every crate enforces strict separation of concerns documented in its `CONTRACT.md` and keeps every Rust source file under **300 lines**:
+
+| Crate | Contract | Responsibilities | Strictly Forbidden |
+| :--- | :--- | :--- | :--- |
+| [`hdc-math`](crates/hdc-math/CONTRACT.md) | Pure math | `HyperVector10k([u64; 160])`, seeding, XOR bind, stack-only bundle, XNOR+popcnt similarity | File I/O, syscalls, heap allocations in math paths |
+| [`storage-mmap`](crates/storage-mmap/CONTRACT.md) | Zero-copy I/O | `HdcSuperblock`, `NodeMeta`, `SynapseEdge`, `.hdc` writer, `mmap` + `madvise` reader | Deserializing Cold `.hdc` files into `Vec` or `HashMap` |
+| [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `personal.hdc` bridges, `--trace` | UI frameworks, HTTP/networking, language parsers |
+| [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, Hot realization | Mutating Cold storage directly, hardcoded translations |
+| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `compile-base`, `compile-lod`, multi-file `run` REPL, interactive `1`/`0` feedback | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Linux (uses `libc::mmap`, `libc::madvise`, and `libc::mlock`)
+- Rust toolchain (Edition 2024; `target-cpu=native` configured in [`.cargo/config.toml`](.cargo/config.toml))
+
+### 1. Build & Run the Test Suite
+
+```bash
+RUSTFLAGS="-D warnings -C target-cpu=native" cargo test --workspace
+```
+
+The workspace suite verifies:
+- `hdc-math`: 100% self-similarity, ~50.0% orthogonality across random 10k-bit vectors, XOR invertibility, and majority-vote bundling.
+- `storage-mmap`: `#[repr(C)]` struct sizes/alignments and zero-copy write + `mmap` round-trips.
+- `snn-kernel`: 64-slot ring eviction, LIF decay, Cold→Warm→Hot promotion, and STDP LTP/LTD.
+- [`tests/golden_phase1.rs`](tests/golden_phase1.rs): Spanish `.lang` query matching an English concept in Cold `.hdc` disk, promoting to Hot, triggering STDP, and outputting Python code.
+- [`tests/golden_phase2.rs`](tests/golden_phase2.rs): Compiling `data/common_sense_seed.toml` (44 triples / 88 nodes), testing Day-1 diagnostics, and verifying `1` (positive) boosts and `0` (negative) suppresses/evicts resonance across `personal.hdc` reloads.
+- [`tests/golden_lod.rs`](tests/golden_lod.rs): Streaming multi-domain N-Triples compilation, `"domain": "user-generated"` filtering, and cross-domain `owl:sameAs` retrieval across composed `common_sense.hdc` + `lod_base.hdc`.
+
+### 2. Compile Base & LOD Knowledge Graphs
+
+```bash
+# Compile the 44-triple Common-Sense graph into immutable base.hdc
+cargo run --release -p peeso-cli -- compile-base \
+  --seed data/common_sense_seed.toml \
+  --out common_sense.hdc
+
+# Compile the bootstrap W3C schemas (or any LOD .nt/.ttl dump directory) into lod_base.hdc
+cargo run --release -p peeso-cli -- compile-lod \
+  --catalog lod_bootstrap/lod-data.json \
+  --rdf-dir lod_bootstrap/rdf \
+  --out lod_base.hdc \
+  --max-nodes 1000000
+```
+
+### 3. Run the Interactive REPL (`--trace`)
+
+```bash
+cargo run --release -p peeso-cli -- run \
+  --base common_sense.hdc \
+  --lod lod_base.hdc \
+  --personal personal.hdc \
+  --seed data/common_sense_seed.toml \
+  --trace
+```
+
+Example session:
+
+```text
+peesoML REPL ready (base_nodes=88, lod_nodes=231, bridges=0, trace=true). Type `exit` to quit.
+peeso> why is my wifi dropping when the 24ghz microwave runs
+[TRACE tick=0] COLD_MATCH concept=30 idx=4 sim=0.8161
+[TRACE tick=0] PROMOTE_WARM concept=30 cold_idx=4
+[TRACE tick=1] SPIKE concept=30 potential=1.126
+[TRACE tick=1] PROMOTE_HOT concept=30 evicted=None
+[concept=30 resonance=1.126] [L1] microwave_24ghz -> wifi_drop: 2.4 GHz microwave leakage saturates 802.11 ISM channels, causing packet loss and Wi-Fi drops. Switch clients to 5 GHz or 6 GHz.
+Feedback [1 = up, 0 = down, Enter = skip]: 1
+[TRACE tick=1] DOPAMINE_LTP target=30 new_weight=0.500
+Updated personal.hdc synapse weight -> 0.500
+peeso>
+```
+
+---
+
+## Docker & Container Usage
+
+Container definitions live in [`docker/`](docker/README.md):
+
+```bash
+# Build image (pre-compiles common_sense.hdc and lod_base.hdc inside the image)
+docker build -f docker/Dockerfile -t peesoml:latest .
+
+# Run interactive REPL with IPC_LOCK (for 80 KiB mlock Hot ring) and persistent /data volume
+docker compose -f docker/docker-compose.yml run --rm peesoml
+```
+
+To export the image as a portable archive for another Docker host, run `docker save peesoml:latest | gzip -9 > peesoml-image.tar.gz`, run with interactive TTY (`-it`), mount a persistent volume at `/data` for `personal.hdc`, and optionally grant `IPC_LOCK` (`memlock` unlimited) for `HotRingBuffer` memory locking.
