@@ -16,8 +16,8 @@ contract grows with each phase.
 - CLI for `wonder why <concept>` and `wonder what <concept> <Relation>` (typed base-graph edges,
   `<image>.source` dataset credit).
 - CLI flags for `wonder eval` (`--concepts`, repeatable `--indexed label=path`, `--per-book`, `--held-out-percent`, `--seed`).
-- CLI flags for `wonder learn` (`--data-dir`, `--concepts`, `--held-out-percent`, `--context`, `--top-k`,
-  `--checkpoint-books`, `--max-books`, `--seed`) and `wonder inspect-matching` (prints only).
+- CLI flags for `wonder learn` (`--data-dir`, `--concepts`, `--held-out-percent`, `--dev-percent`,
+  `--context`, `--top-k`, `--top-n`, `--decay`, `--memory-budget-mb`, `--checkpoint-books`, `--max-books`, `--seed`) and `wonder inspect-matching` (prints only).
 - CLI flags for `wonder encode` (`--data-dir`, `--concepts` (repeatable), `--fuzzy-threshold`, `--limit`).
 - `anti_cheat/pool.txt` (compiled in): books that fetch skips and learn refuses. CLI for
   `wonder anticheat-fetch` (pool ids only, into a scratch `--data-dir`) and
@@ -42,15 +42,17 @@ contract grows with each phase.
 - `wonder_data/eval_report.md`: same-chapter vs different-book similarity and nearest-neighbour
   accuracy, tune set vs held-out set, for every vector configuration.
   Also topic by catalog subject (different books, same vs different main subject heading).
-- `wonder_data/wonder.hdc` (+ `.counters`): the Phase 3 sequence overlay, one node holding the
-  thresholded associative memory of `bind(context, next)`; the counters keep its vote totals.
-  Written through temp file + rename. Never `base.hdc` or `personal.hdc`.
+- `wonder_data/wonder.hdc`: the Phase 3 neuron overlay, one node per neuron holding its
+  thresholded transition memory; `wonder.hdc.neurons`: neuron centroids, concept routes and
+  settings. Written through temp file + rename. Never `base.hdc` or `personal.hdc`.
+- `wonder_data/transitions.bin`: the comparison arm (per-concept transition counts).
+- `wonder_data/carry.tsv`: carryover weights chosen on the dev split, written before held-out scoring.
 - `wonder_data/replay.bin`: bounded replay reservoir (concept bags + book/paragraph ids).
-- `wonder_data/learn_log.tsv`, `learn_report.md`: held-out prediction vs random and
-  most-frequent baselines per checkpoint. `concept_errors.tsv`: per-concept prediction error.
-
+- `wonder_data/learn_log.tsv`, `learn_report.md`: neurons, splits, merges and peak memory per
+  checkpoint; held-out similarity, recall@K and new-concept recall@K for the neurons, the counts
+  arm and the baselines. `concept_errors.tsv`: per-concept prediction error.
 - `wonder anticheat-score`: one JSON line per held-out paragraph (concept ids and similarity
-  for the model and each baseline) on stdout; writes no file.
+  for the model, the counts arm and each baseline) on stdout; writes no file.
 
 ## Forbidden Operations
 - **NEVER train on an anti-cheat pool book** (`anti_cheat/pool.txt`).
@@ -59,6 +61,7 @@ contract grows with each phase.
   vectors, counts and source ids (book number, paragraph index, chapter).
 - **NEVER write `base.hdc`, `personal.hdc`** or any other existing `.hdc` image; all learning
   goes into the separate, deletable `wonder.hdc` overlay.
+- **Training fails above its memory budget** (1 GB peak resident memory by default).
 - **NO transformers, neural-net weights, LLMs or gradient descent.** Only HDC operations
   from `hdc-math` and the existing `snn-kernel` SNN/STDP code.
 - Must NEVER duplicate HDC bit-level math or mmap layout logic owned by `hdc-math` and

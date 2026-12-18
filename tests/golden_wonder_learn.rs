@@ -1,6 +1,7 @@
 //! Phase 3 end to end on synthetic books whose paragraphs follow a fixed cycle of topics:
-//! the sequence memory must learn the cycle and beat both baselines on held-out books,
-//! while writing only its own overlay files and never touching the concept image.
+//! the neuron memory must learn the cycle and beat the baselines on held-out books, stay under
+//! its neuron cap, choose its carryover weight on dev books, and write only its own overlay
+//! files, never touching the concept image.
 
 use std::fs;
 
@@ -10,7 +11,8 @@ use wonder::ConceptMemory;
 use wonder::encode::memory::DEFAULT_FUZZY_THRESHOLD;
 use wonder::encode::store::{EncodedBook, EncodedParagraph, write_encoded};
 use wonder::eval::is_held_out;
-use wonder::sequence::SequenceMemory;
+use wonder::sequence::neurons::Frozen;
+use wonder::sequence::train::read_carry;
 use wonder::sequence::reservoir::Reservoir;
 use wonder::sequence::train::{LearnOptions, LearnPaths, learn};
 
@@ -71,18 +73,31 @@ fn learns_a_topic_cycle_and_beats_both_baselines() {
     let memory = ConceptMemory::open(&[image.as_path()], DEFAULT_FUZZY_THRESHOLD).unwrap();
     let paths = LearnPaths::new(&root.join("data"));
     let opts = LearnOptions { held_out_percent: 25, top_k: 3, checkpoint_books: 5, reservoir_capacity: 64, ..LearnOptions::default() };
-    let report = learn(&memory, &encoded, &paths, &opts, |_| {}).unwrap();
+    let mut carry_logged = false;
+    let report = learn(&memory, &encoded, &paths, &opts, |_| {}, |_| carry_logged = true).unwrap();
 
-    assert!(!report.held_out_books.is_empty() && report.train_books + report.held_out_books.len() == 40);
-    let last = &report.checkpoints.last().unwrap().scores;
-    assert!(last.vs_random.beats() && last.vs_frequent.beats(), "{last:?}");
-    assert!(last.model.recall() > 0.5, "model recall {:.3}", last.model.recall());
-    assert!(last.model.recall() > last.frequent.recall() + 0.3);
+    assert!(carry_logged && !report.dev_books.is_empty() && !report.held_out_books.is_empty());
+    assert_eq!(report.train_books + report.dev_books.len() + report.held_out_books.len(), 40);
+    let get = |name: &str| report.summary.iter().find(|p| p.name == name).unwrap();
+    let (model, frequent) = (get("model"), get("most_frequent"));
+    for base in ["random", "most_frequent", "repeat_previous"] {
+        let d = get(base).model_minus;
+        assert!(d.mean > 2.0 * d.se, "model vs {base}: {d:?}");
+    }
+    assert!(model.recall.mean > 0.5, "model recall {:?}", model.recall);
+    assert!(model.recall.mean > frequent.recall.mean + 0.3);
+    assert!(model.new_recall.mean > 0.5, "new-concept recall {:?}", model.new_recall);
+    assert_eq!(get("repeat_previous").new_recall.mean, 0.0);
+    // 124 concepts seen: at most 5% of them (6) neurons, ever.
+    assert!(report.neuron_cap <= 6 && report.neurons_peak <= report.neuron_cap, "{report:?}");
+    assert!(report.peak_rss_mb < 1024.0);
 
     // Only its own files were written; the concept image is byte-for-byte unchanged.
     assert_eq!(fs::read(&image).unwrap(), image_before);
     assert!(HdcMmap::open(&paths.overlay).is_ok());
-    assert_eq!(SequenceMemory::load(&paths.overlay).unwrap().pairs, report.checkpoints.last().unwrap().pairs);
+    assert_eq!(Frozen::load(&paths.overlay).unwrap().memories.len(), report.neurons);
+    let (wn, wc) = read_carry(&paths.carry).unwrap();
+    assert!((0.0..=1.0).contains(&wn) && (0.0..=1.0).contains(&wc));
     let reservoir = Reservoir::load(&paths.replay).unwrap();
     assert_eq!(reservoir.entries.len(), 64);
     assert!(reservoir.entries.iter().all(|e| !is_held_out(e.book, opts.seed, opts.held_out_percent)));

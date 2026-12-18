@@ -5,11 +5,11 @@ use std::io;
 use std::path::PathBuf;
 use std::process;
 
-use wonder::encode::memory::{ConceptMemory, DEFAULT_FUZZY_THRESHOLD};
 use wonder::fetch::manifest::Manifest;
 use wonder::fetch::source::{BookSource, DEFAULT_MIN_INTERVAL, DEFAULT_MIRROR, DEFAULT_USER_AGENT, HttpClient, HttpMirror, LocalMirror};
 use wonder::fetch::{DataPaths, FetchConfig, ensure_catalogs, fetch_pool_books, load_eligible};
 use wonder::sequence::score::{load_trained, score_items, train_fresh};
+use wonder::sequence::open_concepts;
 use wonder::sequence::train::LearnOptions;
 
 use crate::{parse_num, print_usage, value};
@@ -81,7 +81,6 @@ pub fn run_score(args: &[String]) -> io::Result<()> {
             "--test-encoded" => test_encoded = Some(PathBuf::from(v)),
             "--seed" => seed = parse_num(v, flag),
             "--top-k" => opts.top_k = parse_num(v, flag),
-            "--context" => opts.context_len = parse_num(v, flag),
             "--held-out-percent" => opts.held_out_percent = parse_num(v, flag),
             "--learn-seed" => opts.seed = parse_num(v, flag),
             other => unknown(other),
@@ -92,15 +91,14 @@ pub fn run_score(args: &[String]) -> io::Result<()> {
         eprintln!("anticheat-score needs --test-encoded");
         process::exit(2);
     };
-    if images.is_empty() || opts.top_k == 0 || opts.context_len == 0 {
-        eprintln!("anticheat-score needs --concepts, and --top-k/--context above 0");
+    if images.is_empty() || opts.top_k == 0 {
+        eprintln!("anticheat-score needs --concepts, and --top-k above 0");
         process::exit(2);
     }
-    let refs: Vec<&std::path::Path> = images.iter().map(PathBuf::as_path).collect();
-    let concepts = ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?;
+    let concepts = open_concepts(&images)?;
     let model = match (model_data, train_encoded) {
-        (Some(data), None) => load_trained(&data, &opts)?,
-        (None, Some(dir)) => train_fresh(&concepts, &dir, opts.context_len)?,
+        (Some(data), None) => load_trained(&concepts, &data, &opts)?,
+        (None, Some(dir)) => train_fresh(&concepts, &dir, &opts)?,
         _ => {
             eprintln!("anticheat-score needs exactly one of --model-data or --train-encoded");
             process::exit(2);

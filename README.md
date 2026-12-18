@@ -220,27 +220,38 @@ part before ` -- `) with pairs that share none, plus a nearest-other-book accura
 the mirror into memory only (nothing is written), and prints each with the concepts it matched,
 its match rate (share of content words matched) and its fuzzy matches below 0.8 similarity.
 
-**Phase 3, sequence prediction.** `wonder learn` reads the encoded books (95% of them; 5% are
-held out by id hash and never learned from) in a fixed shuffled order. Each paragraph vector is
-an IDF-weighted bundle of atomic concept vectors (IDF from the training books only). The
-context is the bundle of the last 3 paragraph vectors, each permuted by its position. One
-associative memory accumulates `bind(context, next)` for every pair as vote totals; its
-thresholded vector is the overlay `wonder_data/wonder.hdc` (vote totals in
-`wonder.hdc.counters`). Predicting unbinds the memory with the current context and cleans the
-result up against the concepts seen in training (top K = 10).
+**Phase 3, sequence prediction (neuron transition memory).** `wonder learn` reads the encoded
+books in a fixed shuffled order: 5% are held out by id hash and never learned from, and 10% of
+the rest form a dev split that is only used to choose the carryover weight. For each pair of
+consecutive paragraphs, the current paragraph's 8 highest-IDF concepts are keys. Each key is
+routed to its 3 nearest "neurons" by similarity: the concept's random-indexing vector against
+each neuron's centroid. Each of those neurons stores `bind(key, next)`, where `next` is the
+IDF-weighted vector of the next paragraph's 16 strongest concepts. A neuron keeps its last 256
+writes as vote totals. Every 32 writes it measures crosstalk (how close the readouts for its own
+newest keys are to noise). Above 0.94 it splits: its members are sorted into two groups by
+similarity and each half is rebuilt from its own writes. A neuron not written for 20,000 pairs
+merges into its nearest neighbour. It starts with 24 neurons and may never exceed 5% of the
+concepts seen in training. No minimum, no gradients, nothing compared all against all.
+
+A prediction is the current paragraph's concepts plus the neurons' predicted transitions:
+`w · current + (1 − w) · transitions`. The weight `w` is chosen from 0, 0.1, ..., 1 on the dev
+split by mean similarity and logged to `carry.tsv` before any held-out scoring. The comparison
+arm uses per-concept transition counts (top 32 per concept, decay 0.999) with the same
+carryover, trained on the same books. Training fails if its peak memory goes over 1 GB
+(`--memory-budget-mb`).
 
 ```bash
 wonder learn --data-dir wonder_data --concepts conceptnet.hdc     # writes learn_report.md
 ```
 
-At every 10 books it scores all held-out next-paragraph predictions against two baselines,
-K random concepts and the K most frequent concepts (plus "repeat the previous paragraph" for
-context), by Hamming similarity to the real next paragraph vector and by concept recall, and
-appends the numbers to `learn_log.tsv`. Per-concept prediction error (seen, missed, moving
-average of the miss rate) from predictions made before learning each pair goes to
-`concept_errors.tsv`. A bounded replay reservoir (`replay.bin`, 4,096 pairs by default, concept
-bags and book/paragraph ids only) is kept for later dreaming. Every file it writes lives in
-`wonder_data/` and can be deleted.
+The held-out report gives similarity, recall@10 and recall@10 on new concepts only (concepts of
+the next paragraph that are not in the current one) for the neurons, the counts arm and the
+baselines (random, most frequent, repeat previous), each with standard errors. Files:
+`wonder.hdc` (one node per neuron: its memory vector), `wonder.hdc.neurons` (centroids, routes,
+settings), `transitions.bin` (counts arm), `carry.tsv`, `learn_log.tsv` (neurons, splits, merges
+and peak memory per checkpoint), `concept_errors.tsv` (per-concept prediction error) and the
+bounded replay reservoir `replay.bin` for later dreaming. All of them live in `wonder_data/` and
+can be deleted.
 
 **Anti-cheat test.** `anti_cheat/pool.txt` lists 48 Gutenberg books that peesoML never trains
 on: `wonder fetch` skips them and `wonder learn` refuses a data directory that holds one (the

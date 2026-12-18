@@ -90,6 +90,33 @@ impl TransitionMemory {
         ranked.into_iter().take(k).map(|(_, id)| id).collect()
     }
 
+    /// Summed transitions of `current`'s concepts (IDF-weighted, no carryover), the `m`
+    /// highest, scores summing to 1.
+    pub fn transition_scores(&self, current: &Bag, idf: &ConceptIdf, m: usize) -> Vec<(u64, f64)> {
+        let mut score: HashMap<u64, f64> = HashMap::new();
+        for (a, _) in current {
+            let w = f64::from(idf.weight(*a));
+            if let Some(list) = self.next.get(a) {
+                let total: f64 = list.iter().map(|e| f64::from(e.1)).sum();
+                if total > 0.0 && w > 0.0 {
+                    for (b, c) in list {
+                        *score.entry(*b).or_insert(0.0) += w * f64::from(*c) / total;
+                    }
+                }
+            }
+        }
+        let mut ranked: Vec<(u64, f64)> = score.into_iter().collect();
+        ranked.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(&y.0)));
+        ranked.truncate(m);
+        let sum: f64 = ranked.iter().map(|r| r.1).sum();
+        if sum > 0.0 {
+            for r in &mut ranked {
+                r.1 /= sum;
+            }
+        }
+        ranked
+    }
+
     pub fn entries(&self) -> usize {
         self.next.values().map(Vec::len).sum()
     }

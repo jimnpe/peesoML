@@ -1,14 +1,15 @@
-//! Held-out scoring of next-paragraph prediction against two baselines (K random concepts,
-//! and the K most frequent concepts), plus "repeat the previous paragraph" for context.
+//! Held-out scoring of next-paragraph prediction. On the same items it scores the neuron model
+//! (neurons + carryover), the comparison arm (per-concept transition counts + carryover) and
+//! the baselines: K random concepts, the K most frequent concepts and repeat-previous-paragraph.
 //!
-//! Every predictor is scored the same two ways: Hamming similarity of its paragraph vector
-//! to the real next paragraph's vector, and precision/recall of its K concepts against the
-//! next paragraph's concepts. The model's raw unbound vector is reported too.
+//! Every predictor is scored by Hamming similarity of its paragraph vector to the real next
+//! paragraph's vector, by recall@K of its K concepts, and by recall@K on the next paragraph's
+//! new concepts only (those not in the current paragraph).
 
 use hdc_math::HyperVector10k;
 
-use super::SequenceMemory;
-use super::context_vector;
+use super::carry;
+use super::neurons::{Ctx, Frozen};
 use super::reservoir::Bag;
 use super::transition::TransitionMemory;
 use crate::encode::idf::ConceptIdf;
@@ -42,6 +43,18 @@ impl<'a> Cleanup<'a> {
         }
         best.into_iter().map(|(_, id)| id).collect()
     }
+
+    /// Like [`top`](Self::top), with each candidate's matching bits.
+    pub fn top_scored(&self, query: &HyperVector10k, k: usize) -> Vec<(u64, u32)> {
+        let mut out: Vec<(u64, u32)> =
+            self.top(query, k).into_iter().filter_map(|id| self.vector(id).map(|v| (id, query.matching_bits(v)))).collect();
+        out.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        out
+    }
+
+    fn vector(&self, id: u64) -> Option<&HyperVector10k> {
+        self.items.binary_search_by_key(&id, |x| x.0).ok().map(|i| self.items[i].1)
+    }
 }
 
 /// Atomic vectors with IDF weights: the paragraph-vector setup chosen for Phase 3.
@@ -70,45 +83,17 @@ pub fn sequence_of(memory: &ConceptMemory, idf: &ConceptIdf, book: &EncodedBook)
     s
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Score {
-    pub steps: usize,
-    pub similarity_sum: f64,
-    pub hits: usize,
-    pub predicted: usize,
-    pub actual: usize,
-}
-
-impl Score {
-    fn add(&mut self, similarity: f32, predicted: &[u64], actual: &Bag) {
-        self.steps += 1;
-        self.similarity_sum += f64::from(similarity);
-        self.predicted += predicted.len();
-        self.actual += actual.len();
-        self.hits += predicted.iter().filter(|id| actual.binary_search_by_key(*id, |c| c.0).is_ok()).count();
-    }
-    pub fn similarity(&self) -> f64 {
-        self.similarity_sum / self.steps.max(1) as f64
-    }
-    pub fn precision(&self) -> f64 {
-        self.hits as f64 / self.predicted.max(1) as f64
-    }
-    pub fn recall(&self) -> f64 {
-        self.hits as f64 / self.actual.max(1) as f64
-    }
-}
-
 /// Paired per-step difference in similarity (model minus baseline).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Paired {
-    n: usize,
+    pub n: usize,
     sum: f64,
     sum_sq: f64,
     pub wins: usize,
 }
 
 impl Paired {
-    fn add(&mut self, d: f64) {
+    pub fn add(&mut self, d: f64) {
         self.n += 1;
         self.sum += d;
         self.sum_sq += d * d;
@@ -134,88 +119,152 @@ impl Paired {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Scores {
-    pub model_raw: Score,
-    pub model: Score,
-    pub random: Score,
-    pub frequent: Score,
-    pub previous: Score,
-    /// Previous paragraph's 10 (K) highest-IDF concepts, for recall@K on equal terms.
-    pub previous_k: Score,
-    /// Phase 3b: per-concept transitions plus carryover.
-    pub transition: Score,
-    pub vs_random: Paired,
-    pub vs_frequent: Paired,
-    pub vs_previous: Paired,
-    pub transition_vs_random: Paired,
-    pub transition_vs_frequent: Paired,
-    pub transition_vs_previous: Paired,
+
+/// Predictors, in the order of [`Item::preds`].
+pub const NAMES: [&str; 6] = ["model", "counts", "random", "most_frequent", "repeat_previous", "repeat_previous_top10"];
+const MODEL: usize = 0;
+const PREVIOUS: usize = 4;
+const PREVIOUS_TOP: usize = 5;
+
+/// A trained model: neurons and the comparison arm, each with its carryover weight.
+pub struct Fitted {
+    pub neurons: Frozen,
+    pub counts: TransitionMemory,
+    pub idf: ConceptIdf,
+    pub carry_neurons: f64,
+    pub carry_counts: f64,
 }
 
-pub struct Predictors<'a> {
-    pub memory: &'a ConceptMemory,
-    pub idf: &'a ConceptIdf,
-    pub cleanup: &'a Cleanup<'a>,
-    pub frequent: &'a [u64],
-    pub transitions: &'a TransitionMemory,
-    pub context_len: usize,
-    pub top_k: usize,
-    pub seed: u64,
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pred {
+    pub ids: Vec<u64>,
+    pub sim: f32,
 }
 
-impl Predictors<'_> {
-    fn bag_vector(&self, ids: &[u64]) -> Option<HyperVector10k> {
+/// One next-paragraph prediction by every predictor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item {
+    pub book: u32,
+    pub index: u32,
+    pub previous_index: u32,
+    pub actual: Vec<u64>,
+    pub previous: Vec<u64>,
+    pub preds: Vec<Pred>,
+}
+
+/// Concepts kept from the comparison arm's summed transitions.
+pub const COUNTS_READOUT: usize = 50;
+
+pub fn score_sequences(
+    concepts: &ConceptMemory,
+    fitted: &Fitted,
+    cleanup: &Cleanup<'_>,
+    sequences: &[Sequence],
+    top_k: usize,
+    seed: u64,
+) -> Vec<Item> {
+    let idf = &fitted.idf;
+    let cfg = vector_config(idf);
+    let ctx = Ctx { concepts, idf, routing: fitted.neurons.routing };
+    let bag_vec = |ids: &[u64]| -> Option<HyperVector10k> {
         let bag: Bag = ids.iter().map(|&id| (id, 1)).collect();
-        paragraph_vector_with(self.memory, &bag, &vector_config(self.idf))
-    }
-
-    /// Scores every next-paragraph prediction in `sequences` with the memory vector `mv`.
-    pub fn score(&self, mv: &HyperVector10k, sequences: &[Sequence]) -> Scores {
-        let mut out = Scores::default();
-        let frequent_vec = self.bag_vector(self.frequent).unwrap_or_else(HyperVector10k::zero);
-        let mut step = 0u64;
-        for seq in sequences {
-            for t in 1..seq.vectors.len() {
-                step += 1;
-                let (actual, actual_bag) = (&seq.vectors[t], &seq.bags[t]);
-                let ctx = context_vector(&seq.vectors[t.saturating_sub(self.context_len)..t]).expect("t >= 1");
-                let raw = SequenceMemory::predict(mv, &ctx);
-                out.model_raw.add(raw.similarity(actual), &[], actual_bag);
-                let concepts = self.cleanup.top(&raw, self.top_k);
-                let model_sim = self.bag_vector(&concepts).map_or(0.5, |v| v.similarity(actual));
-                out.model.add(model_sim, &concepts, actual_bag);
-
-                let n = self.cleanup.items.len() as u64;
-                let random: Vec<u64> = (0..self.top_k as u64)
-                    .map(|i| self.cleanup.items[(splitmix(self.seed ^ (step << 8) ^ i) % n) as usize].0)
-                    .collect();
-                let random_sim = self.bag_vector(&random).map_or(0.5, |v| v.similarity(actual));
-                out.random.add(random_sim, &random, actual_bag);
-                let frequent_sim = frequent_vec.similarity(actual);
-                out.frequent.add(frequent_sim, self.frequent, actual_bag);
-                let prev: Vec<u64> = seq.bags[t - 1].iter().map(|c| c.0).collect();
-                let previous_sim = seq.vectors[t - 1].similarity(actual);
-                out.previous.add(previous_sim, &prev, actual_bag);
-                let mut by_idf = prev.clone();
-                by_idf.sort_by(|a, b| self.idf.weight(*b).total_cmp(&self.idf.weight(*a)).then(a.cmp(b)));
-                by_idf.truncate(self.top_k);
-                let prev_k_sim = self.bag_vector(&by_idf).map_or(0.5, |v| v.similarity(actual));
-                out.previous_k.add(prev_k_sim, &by_idf, actual_bag);
-
-                let trans = self.transitions.predict(&seq.bags[t - 1], self.idf, self.top_k);
-                let trans_sim = self.bag_vector(&trans).map_or(0.5, |v| v.similarity(actual));
-                out.transition.add(trans_sim, &trans, actual_bag);
-
-                let d = |a: f32, b: f32| f64::from(a) - f64::from(b);
-                out.vs_random.add(d(model_sim, random_sim));
-                out.vs_frequent.add(d(model_sim, frequent_sim));
-                out.vs_previous.add(d(model_sim, previous_sim));
-                out.transition_vs_random.add(d(trans_sim, random_sim));
-                out.transition_vs_frequent.add(d(trans_sim, frequent_sim));
-                out.transition_vs_previous.add(d(trans_sim, previous_sim));
+        paragraph_vector_with(concepts, &bag, &cfg)
+    };
+    let sim = |v: Option<HyperVector10k>, actual: &HyperVector10k| v.map_or(0.5, |v| v.similarity(actual));
+    let frequent = idf.most_frequent(top_k);
+    let frequent_vec = bag_vec(&frequent);
+    let n = cleanup.items.len().max(1) as u64;
+    let mut out = Vec::new();
+    let mut step = 0u64;
+    for seq in sequences {
+        for t in 1..seq.vectors.len() {
+            step += 1;
+            let actual = &seq.vectors[t];
+            let current = &seq.bags[t - 1];
+            let mut preds = Vec::with_capacity(NAMES.len());
+            let neuron_scores = fitted.neurons.transition_scores(&ctx, cleanup, current);
+            let count_scores = fitted.counts.transition_scores(current, idf, COUNTS_READOUT);
+            for (scores, w) in [(&neuron_scores, fitted.carry_neurons), (&count_scores, fitted.carry_counts)] {
+                let (ids, v) = carry::predict(concepts, current, idf, scores, w, top_k);
+                preds.push(Pred { ids, sim: sim(v, actual) });
             }
+            let random: Vec<u64> =
+                (0..top_k as u64).map(|i| cleanup.items[(splitmix(seed ^ (step << 8) ^ i) % n) as usize].0).collect();
+            let random_sim = sim(bag_vec(&random), actual);
+            preds.push(Pred { ids: random, sim: random_sim });
+            preds.push(Pred { ids: frequent.clone(), sim: sim(frequent_vec, actual) });
+            let prev: Vec<u64> = current.iter().map(|c| c.0).collect();
+            preds.push(Pred { ids: prev.clone(), sim: seq.vectors[t - 1].similarity(actual) });
+            let mut prev_top = prev.clone();
+            prev_top.sort_by(|a, b| idf.weight(*b).total_cmp(&idf.weight(*a)).then(a.cmp(b)));
+            prev_top.truncate(top_k);
+            let prev_top_sim = sim(bag_vec(&prev_top), actual);
+            preds.push(Pred { ids: prev_top, sim: prev_top_sim });
+            out.push(Item {
+                book: seq.book,
+                index: seq.indices[t],
+                previous_index: seq.indices[t - 1],
+                actual: seq.bags[t].iter().map(|c| c.0).collect(),
+                previous: prev,
+                preds,
+            });
         }
-        out
     }
+    out
+}
+
+/// Mean and standard error.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct MeanSe {
+    pub n: usize,
+    pub mean: f64,
+    pub se: f64,
+}
+
+impl MeanSe {
+    pub fn of(xs: impl Iterator<Item = f64>) -> Self {
+        let mut p = Paired::default();
+        for x in xs {
+            p.add(x);
+        }
+        Self { n: p.n, mean: p.mean(), se: p.std_err() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PredictorSummary {
+    pub name: &'static str,
+    pub similarity: MeanSe,
+    /// recall@K (repeat-previous uses its K highest-IDF concepts).
+    pub recall: MeanSe,
+    /// recall@K on the next paragraph's concepts that were not in the current one.
+    pub new_recall: MeanSe,
+    /// Paired similarity difference: the neuron model minus this predictor.
+    pub model_minus: MeanSe,
+}
+
+fn recall(pred: &[u64], actual: &[u64]) -> f64 {
+    if actual.is_empty() {
+        return 0.0;
+    }
+    actual.iter().filter(|a| pred.contains(a)).count() as f64 / actual.len() as f64
+}
+
+pub fn summarize(items: &[Item], top_k: usize) -> Vec<PredictorSummary> {
+    let k_ids = |it: &Item, p: usize| -> Vec<u64> {
+        let src = if p == PREVIOUS { PREVIOUS_TOP } else { p };
+        it.preds[src].ids.iter().take(top_k).copied().collect()
+    };
+    (0..NAMES.len())
+        .map(|p| PredictorSummary {
+            name: NAMES[p],
+            similarity: MeanSe::of(items.iter().map(|it| f64::from(it.preds[p].sim))),
+            recall: MeanSe::of(items.iter().map(|it| recall(&k_ids(it, p), &it.actual))),
+            new_recall: MeanSe::of(items.iter().filter_map(|it| {
+                let new: Vec<u64> = it.actual.iter().filter(|a| !it.previous.contains(a)).copied().collect();
+                (!new.is_empty()).then(|| recall(&k_ids(it, p), &new))
+            })),
+            model_minus: MeanSe::of(items.iter().map(|it| f64::from(it.preds[MODEL].sim) - f64::from(it.preds[p].sim))),
+        })
+        .collect()
 }
