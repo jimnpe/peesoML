@@ -1,0 +1,16 @@
+[package]
+name = "peeso-memory"
+version.workspace = true
+edition.workspace = true
+description = "Permanent hot/warm/cold memory for LLM apps, served over MCP (stdio)"
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+snn-kernel = { path = "../snn-kernel" }
+codec-lang = { path = "../codec-lang" }
+serde_json = "1"
+
+[[bin]]
+name = "peeso-memory"
+path = "src/main.rs"

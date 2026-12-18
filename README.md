@@ -128,6 +128,16 @@ Every crate enforces strict separation of concerns documented in its `CONTRACT.m
 
 ---
 
+## Permanent memory for LLM apps (`peeso-memory`)
+
+[`crates/peeso-memory`](crates/peeso-memory/README.md) exposes the hot / warm / cold tiers as an
+[MCP](https://modelcontextprotocol.io) server, so an ordinary chat model (Claude, GPT, a local
+model) can `remember` and `recall` facts across conversations. No LLM runs inside peesoML; the
+model is only a client, and every memory stays in a folder on your machine. Try
+`crates/peeso-memory/demo.sh`.
+
+---
+
 ## Getting Started
 
 ### Prerequisites
