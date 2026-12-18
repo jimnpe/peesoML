@@ -9,6 +9,7 @@
 pub mod errors;
 pub mod evaluate;
 pub mod reservoir;
+pub mod score;
 pub mod train;
 pub mod transition;
 

@@ -28,6 +28,9 @@ fn print_usage() {
     eprintln!("               [--top-k 10] [--with-3b] [--top-n 32] [--decay 0.999] [--carry 0.5] [--checkpoint-books 10] [--max-books N] [--seed N]   (writes wonder_data/wonder.hdc)");
     eprintln!("  wonder inspect-matching [--data-dir wonder_data] [--concepts base.hdc]... [--count 20]");
     eprintln!("              [--held-out-percent 50] [--seed N] [--mirror URL | --local-mirror DIR]   (prints only, stores nothing)");
+    eprintln!("  wonder anticheat-fetch --data-dir <scratch> --ids 1,2,3 [--want 5] [--mirror URL | --local-mirror DIR]   (anti-cheat pool only)");
+    eprintln!("  wonder anticheat-score --concepts cn.hdc (--model-data wonder_data | --train-encoded DIR) --test-encoded DIR");
+    eprintln!("               [--seed N] [--top-k 10] [--context 3]   (one JSON line per prediction; see anti_cheat/run.py)");
     eprintln!("  wonder why <concept> [--concepts conceptnet.hdc] [--hops 2]");
     eprintln!("  wonder what <concept> <Relation> [--concepts conceptnet.hdc]   e.g. wonder what fire Causes");
 }
@@ -221,6 +224,7 @@ fn run_eval(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+mod anticheat_cmd;
 mod learn_cmd;
 mod readonly_cmds;
 
@@ -231,6 +235,8 @@ fn main() {
         Some("encode") => run_encode(&args[1..]),
         Some("eval") => run_eval(&args[1..]),
         Some("learn") => learn_cmd::run_learn(&args[1..]),
+        Some("anticheat-fetch") => anticheat_cmd::run_fetch(&args[1..]),
+        Some("anticheat-score") => anticheat_cmd::run_score(&args[1..]),
         Some("inspect-matching") => readonly_cmds::run_inspect(&args[1..]),
         Some(cmd @ ("why" | "what")) => readonly_cmds::run_relate(cmd, &args[1..]),
         _ => {

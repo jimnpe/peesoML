@@ -4,6 +4,7 @@
 //! concept encoding ([`encode`]). See `CONTRACT.md` for the crate's inputs, outputs and
 //! forbidden operations.
 
+pub mod anticheat;
 pub mod encode;
 pub mod eval;
 pub mod fetch;

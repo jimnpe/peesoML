@@ -242,6 +242,18 @@ average of the miss rate) from predictions made before learning each pair goes t
 bags and book/paragraph ids only) is kept for later dreaming. Every file it writes lives in
 `wonder_data/` and can be deleted.
 
+**Anti-cheat test.** `anti_cheat/pool.txt` lists 48 Gutenberg books that peesoML never trains
+on: `wonder fetch` skips them and `wonder learn` refuses a data directory that holds one (the
+list is compiled into the binary). Each run of `anti_cheat/run.py` draws a fresh seed, fetches a
+random handful of pool books into a scratch directory, also invents a small "language" from
+random rules, and scores the model against random, most-frequent and repeat-previous on the
+same items (recall@10, similarity, standard errors, CPU time, peak memory). It ends with SHA-256
+hashes of `anti_cheat/` and one PASS/FAIL line. See `anti_cheat/README.md`.
+
+```bash
+python3 anti_cheat/run.py --concepts conceptnet.hdc --train-data wonder_data
+```
+
 ---
 
 ## Architecture & Module Boundaries

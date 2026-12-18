@@ -19,6 +19,9 @@ contract grows with each phase.
 - CLI flags for `wonder learn` (`--data-dir`, `--concepts`, `--held-out-percent`, `--context`, `--top-k`,
   `--checkpoint-books`, `--max-books`, `--seed`) and `wonder inspect-matching` (prints only).
 - CLI flags for `wonder encode` (`--data-dir`, `--concepts` (repeatable), `--fuzzy-threshold`, `--limit`).
+- `anti_cheat/pool.txt` (compiled in): books that fetch skips and learn refuses. CLI for
+  `wonder anticheat-fetch` (pool ids only, into a scratch `--data-dir`) and
+  `wonder anticheat-score` (`--concepts`, `--model-data` or `--train-encoded`, `--test-encoded`).
 - CLI flags for `wonder fetch` (`--data-dir`, `--limit`, `--seed`, `--mirror`,
   `--local-mirror`, `--user-agent`, `--interval-secs`, `--refresh-catalog`).
 
@@ -46,7 +49,11 @@ contract grows with each phase.
 - `wonder_data/learn_log.tsv`, `learn_report.md`: held-out prediction vs random and
   most-frequent baselines per checkpoint. `concept_errors.tsv`: per-concept prediction error.
 
+- `wonder anticheat-score`: one JSON line per held-out paragraph (concept ids and similarity
+  for the model and each baseline) on stdout; writes no file.
+
 ## Forbidden Operations
+- **NEVER train on an anti-cheat pool book** (`anti_cheat/pool.txt`).
 - **NEVER crawl gutenberg.org pages.** Only the offline catalog files and official mirrors.
 - **NEVER keep book text** beyond the transient spool. Trained memory stores only concept
   vectors, counts and source ids (book number, paragraph index, chapter).

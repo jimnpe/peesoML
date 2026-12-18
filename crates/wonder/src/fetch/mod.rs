@@ -73,6 +73,8 @@ pub struct FetchStats {
     pub missing: usize,
     pub rejected: usize,
     pub failed: usize,
+    /// Anti-cheat pool books skipped (never fetched for training).
+    pub held_for_anti_cheat: usize,
 }
 
 fn now() -> u64 {
@@ -142,6 +144,10 @@ pub fn fetch_books(
     let mut stats = FetchStats { eligible: entries.len(), ..FetchStats::default() };
     let mut processed = 0;
     for entry in shuffled(entries, cfg.seed) {
+        if crate::anticheat::is_pool(entry.id) {
+            stats.held_for_anti_cheat += 1;
+            continue;
+        }
         if manifest.is_done(entry.id) {
             stats.already_done += 1;
             continue;
@@ -150,46 +156,85 @@ pub fn fetch_books(
             break;
         }
         processed += 1;
-        let mut record = ManifestRecord {
-            id: entry.id,
-            status: BookStatus::Failed,
-            paragraphs: 0,
-            chapters: 0,
-            bytes: 0,
-            unix_time: now(),
-            title: entry.title.clone(),
-            authors: entry.authors.clone(),
-            issued: entry.issued.clone(),
-            rights: PUBLIC_DOMAIN_USA.to_string(),
-        };
-        match source.fetch_text(entry.id, cfg.max_book_bytes) {
-            Err(e) => {
-                eprintln!("wonder fetch: book {} failed, will retry next run: {e}", entry.id);
-                stats.failed += 1;
-            }
-            Ok(None) => {
-                record.status = BookStatus::Missing;
-                stats.missing += 1;
-            }
-            Ok(Some(text)) => {
-                record.bytes = text.len() as u64;
-                let paras = strip::strip_boilerplate(&text)
-                    .map(|body| paragraphs::split_paragraphs(&body, cfg.min_words))
-                    .unwrap_or_default();
-                drop(text);
-                if paras.is_empty() {
-                    record.status = BookStatus::Rejected;
-                    stats.rejected += 1;
-                } else {
-                    spool::write_book(&paths.spool_dir, entry.id, &paras)?;
-                    record.status = BookStatus::Fetched;
-                    record.paragraphs = paras.len() as u32;
-                    record.chapters = spool::chapter_count(&paras);
-                    stats.fetched += 1;
-                }
+        fetch_entry(entry, paths, manifest, source, cfg, &mut stats)?;
+    }
+    Ok(stats)
+}
+
+/// Fetches one book into the spool and records it in the manifest.
+fn fetch_entry(
+    entry: &CatalogEntry,
+    paths: &DataPaths,
+    manifest: &mut Manifest,
+    source: &mut dyn BookSource,
+    cfg: &FetchConfig,
+    stats: &mut FetchStats,
+) -> io::Result<()> {
+    let mut record = ManifestRecord {
+        id: entry.id,
+        status: BookStatus::Failed,
+        paragraphs: 0,
+        chapters: 0,
+        bytes: 0,
+        unix_time: now(),
+        title: entry.title.clone(),
+        authors: entry.authors.clone(),
+        issued: entry.issued.clone(),
+        rights: PUBLIC_DOMAIN_USA.to_string(),
+    };
+    match source.fetch_text(entry.id, cfg.max_book_bytes) {
+        Err(e) => {
+            eprintln!("wonder fetch: book {} failed, will retry next run: {e}", entry.id);
+            stats.failed += 1;
+        }
+        Ok(None) => {
+            record.status = BookStatus::Missing;
+            stats.missing += 1;
+        }
+        Ok(Some(text)) => {
+            record.bytes = text.len() as u64;
+            let paras = strip::strip_boilerplate(&text)
+                .map(|body| paragraphs::split_paragraphs(&body, cfg.min_words))
+                .unwrap_or_default();
+            drop(text);
+            if paras.is_empty() {
+                record.status = BookStatus::Rejected;
+                stats.rejected += 1;
+            } else {
+                spool::write_book(&paths.spool_dir, entry.id, &paras)?;
+                record.status = BookStatus::Fetched;
+                record.paragraphs = paras.len() as u32;
+                record.chapters = spool::chapter_count(&paras);
+                stats.fetched += 1;
             }
         }
-        manifest.append(record)?;
+    }    manifest.append(record)
+}
+
+/// Anti-cheat only: fetches the listed pool books, in the given order, until `want` were
+/// fetched. Pool books go to a separate data directory that `wonder learn` refuses.
+pub fn fetch_pool_books(
+    ids: &[u32],
+    want: usize,
+    entries: &[CatalogEntry],
+    paths: &DataPaths,
+    manifest: &mut Manifest,
+    source: &mut dyn BookSource,
+    cfg: &FetchConfig,
+) -> io::Result<FetchStats> {
+    let mut stats = FetchStats { eligible: ids.len(), ..FetchStats::default() };
+    for id in ids {
+        if stats.fetched >= want {
+            break;
+        }
+        if !crate::anticheat::is_pool(*id) {
+            return Err(io::Error::other(format!("book {id} is not in the anti-cheat pool")));
+        }
+        let Some(entry) = entries.iter().find(|e| e.id == *id) else {
+            stats.missing += 1;
+            continue;
+        };
+        fetch_entry(entry, paths, manifest, source, cfg, &mut stats)?;
     }
     Ok(stats)
 }

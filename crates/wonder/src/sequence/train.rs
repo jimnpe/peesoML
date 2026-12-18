@@ -114,6 +114,17 @@ fn log_line(c: &Checkpoint) -> String {
     l
 }
 
+/// Training never reads an anti-cheat pool book.
+pub fn refuse_pool(ids: &[u32]) -> io::Result<()> {
+    match ids.iter().find(|&&id| crate::anticheat::is_pool(id)) {
+        Some(id) => Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("book {id} is in the anti-cheat pool (anti_cheat/pool.txt) and must never be trained on"),
+        )),
+        None => Ok(()),
+    }
+}
+
 pub fn learn(
     memory: &ConceptMemory,
     encoded_dir: &Path,
@@ -121,8 +132,10 @@ pub fn learn(
     opts: &LearnOptions,
     mut on_checkpoint: impl FnMut(&Checkpoint),
 ) -> io::Result<LearnReport> {
+    let ids = encoded_ids(encoded_dir)?;
+    refuse_pool(&ids)?;
     let (held, mut train): (Vec<u32>, Vec<u32>) =
-        encoded_ids(encoded_dir)?.into_iter().partition(|&id| is_held_out(id, opts.seed, opts.held_out_percent));
+        ids.into_iter().partition(|&id| is_held_out(id, opts.seed, opts.held_out_percent));
     train.sort_by_key(|&id| splitmix(opts.seed ^ 0xB00C ^ u64::from(id)));
     train.truncate(opts.max_books);
 
