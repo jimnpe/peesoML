@@ -21,17 +21,31 @@ use crate::eval::splitmix;
 /// Candidate concepts for cleanup and the random baseline, with their atomic vectors.
 pub struct Cleanup<'a> {
     pub items: Vec<(u64, &'a HyperVector10k)>,
+    /// The FlyHash switch: when set, `top` re-ranks a FlyHash shortlist instead of scanning.
+    fly: Option<crate::flyhash::vectors::FlyVectors>,
 }
 
 impl<'a> Cleanup<'a> {
     pub fn new(memory: &'a ConceptMemory, mut ids: Vec<u64>) -> Self {
         ids.sort_unstable();
         ids.dedup();
-        Self { items: ids.into_iter().filter_map(|id| memory.vector_of(id, VectorKind::Atomic).map(|v| (id, v))).collect() }
+        let items = ids.into_iter().filter_map(|id| memory.vector_of(id, VectorKind::Atomic).map(|v| (id, v))).collect();
+        Self { items, fly: None }
+    }
+
+    /// Turns the FlyHash shortlist on (`vectors.*` settings; projection and index stored in `dir`).
+    pub fn with_flyhash(mut self, file: &crate::flyhash::config::FlyFile, dir: &std::path::Path) -> std::io::Result<Self> {
+        let vectors: Vec<&HyperVector10k> = self.items.iter().map(|x| x.1).collect();
+        let fly = crate::flyhash::vectors::FlyVectors::build_stored(file.vectors, &vectors, file.vector_shortlist, dir, "cleanup")?;
+        self.fly = Some(fly);
+        Ok(self)
     }
 
     /// The `k` candidates most similar to `query` (ties: lower id first).
     pub fn top(&self, query: &HyperVector10k, k: usize) -> Vec<u64> {
+        if let Some(fly) = &self.fly {
+            return fly.nearest(query, |i| self.items[i as usize].1, k).into_iter().map(|(i, _)| self.items[i as usize].0).collect();
+        }
         let mut best: Vec<(u32, u64)> = Vec::with_capacity(k + 1);
         for (id, v) in &self.items {
             let s = query.matching_bits(v);

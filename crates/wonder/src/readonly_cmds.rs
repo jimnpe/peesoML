@@ -25,10 +25,20 @@ pub fn run_inspect(args: &[String]) -> io::Result<()> {
     let mut mirror = DEFAULT_MIRROR.to_string();
     let mut local_mirror: Option<PathBuf> = None;
     let mut tsv: Option<PathBuf> = None;
+    let mut fly = FlySwitch::default();
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
+        if flag == "--flyhash" {
+            fly.on = true;
+            i += 1;
+            continue;
+        }
         let v = value(args, i, flag);
+        if fly.take(flag, v) {
+            i += 2;
+            continue;
+        }
         match flag {
             "--data-dir" => data_dir = PathBuf::from(v),
             "--concepts" => images.push(PathBuf::from(v)),
@@ -52,6 +62,10 @@ pub fn run_inspect(args: &[String]) -> io::Result<()> {
     }
     let refs: Vec<&std::path::Path> = images.iter().map(PathBuf::as_path).collect();
     let mut memory = ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?;
+    if fly.on {
+        // "after" in the report and the TSV is then the FlyHash matcher.
+        fly.enable(&mut memory)?;
+    }
     let mut legacy = ConceptMemory::open_legacy(&refs)?;
     let paths = DataPaths::new(&data_dir);
     let manifest = Manifest::open(&paths.manifest)?;
@@ -80,7 +94,41 @@ pub fn run_inspect(args: &[String]) -> io::Result<()> {
     if let Some(path) = tsv {
         std::fs::write(path, wonder::inspect::matches_tsv(&items, &memory))?;
     }
+    if fly.on {
+        // Fresh memories so both start from a cold fuzzy cache.
+        let texts: Vec<&str> = items.iter().map(|x| x.text.as_str()).collect();
+        let old = wonder::flyhash::check::run(&mut ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?, &texts);
+        let mut flymem = ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?;
+        fly.enable(&mut flymem)?;
+        let new = wonder::flyhash::check::run(&mut flymem, &texts);
+        print!("{}", wonder::flyhash::check::format(&old, &new));
+        println!("Peak memory {:.0} MB.", wonder::sequence::peak_rss_mb());
+    }
     Ok(())
+}
+
+/// `--flyhash [--flyhash-config FILE] [--flyhash-dir DIR]`: FlyHash candidates for fuzzy matching.
+#[derive(Default)]
+pub struct FlySwitch {
+    pub on: bool,
+    pub config: Option<PathBuf>,
+    pub dir: Option<PathBuf>,
+}
+
+impl FlySwitch {
+    pub fn take(&mut self, flag: &str, v: &str) -> bool {
+        match flag {
+            "--flyhash-config" => self.config = Some(PathBuf::from(v)),
+            "--flyhash-dir" => self.dir = Some(PathBuf::from(v)),
+            _ => return false,
+        }
+        true
+    }
+
+    pub fn enable(&self, memory: &mut ConceptMemory) -> io::Result<()> {
+        let file = wonder::flyhash::config::FlyFile::load(self.config.as_deref())?;
+        memory.enable_flyhash(&file, self.dir.as_deref())
+    }
 }
 
 /// `wonder why <concept>` and `wonder what <concept> <Relation>`.
@@ -88,8 +136,18 @@ pub fn run_relate(command: &str, args: &[String]) -> io::Result<()> {
     let mut images: Vec<PathBuf> = Vec::new();
     let mut hops = 2usize;
     let mut words: Vec<&str> = Vec::new();
+    let mut fly = FlySwitch::default();
     let mut i = 0;
     while i < args.len() {
+        if args[i] == "--flyhash" {
+            fly.on = true;
+            i += 1;
+            continue;
+        }
+        if args.get(i + 1).is_some() && fly.take(&args[i], &args[i + 1]) {
+            i += 2;
+            continue;
+        }
         match args[i].as_str() {
             "--concepts" => images.push(PathBuf::from(value(args, i, "--concepts"))),
             "--hops" => hops = parse_num(value(args, i, "--hops"), "--hops"),
@@ -116,6 +174,9 @@ pub fn run_relate(command: &str, args: &[String]) -> io::Result<()> {
     let phrase = words.join(" ").to_lowercase();
     let refs: Vec<&std::path::Path> = images.iter().map(PathBuf::as_path).collect();
     let mut memory = ConceptMemory::open(&refs, DEFAULT_FUZZY_THRESHOLD)?;
+    if fly.on {
+        fly.enable(&mut memory)?;
+    }
     let Some(concept) = memory.exact(&phrase).or_else(|| memory.fuzzy(&phrase)) else {
         println!("\"{phrase}\" is not a concept in the base graph.");
         return Ok(());

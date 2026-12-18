@@ -257,6 +257,24 @@ impl ConceptMemory {
         hit
     }
 
+    /// The FlyHash switch for fuzzy candidates (see `flyhash::words`); clears the fuzzy cache.
+    pub fn enable_flyhash(&mut self, file: &crate::flyhash::config::FlyFile, dir: Option<&Path>) -> io::Result<()> {
+        self.fuzzy_cache.clear();
+        self.vocab.enable_flyhash(file, dir)
+    }
+
+    pub fn vocab(&self) -> &FuzzyVocab {
+        &self.vocab
+    }
+
+    pub fn fuzzy_threshold(&self) -> f32 {
+        self.fuzzy_threshold
+    }
+
+    pub fn is_legacy(&self) -> bool {
+        self.legacy
+    }
+
     /// Diagnostic form of `fuzzy`: the vocabulary word it would pick and its trigram
     /// similarity (the fuzzy confidence). Not cached.
     pub fn fuzzy_detail(&self, word: &str) -> Option<(String, f32)> {

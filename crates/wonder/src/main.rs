@@ -31,6 +31,9 @@ fn print_usage() {
     eprintln!("  wonder anticheat-fetch --data-dir <scratch> --ids 1,2,3 [--want 5] [--mirror URL | --local-mirror DIR]   (anti-cheat pool only)");
     eprintln!("  wonder anticheat-score --concepts cn.hdc (--model-data wonder_data | --train-encoded DIR) --test-encoded DIR");
     eprintln!("               [--seed N] [--top-k 10]   (one JSON line per prediction; see anti_cheat/run.py)");
+    eprintln!("  wonder flyhash-bench words --concepts cn.hdc [--words 2500] [--grid] [--config data/flyhash.conf]");
+    eprintln!("  wonder flyhash-bench vectors --concepts cn.hdc --data-dir D [--split dev|held] [--queries 300] [--grid] [--store DIR]");
+    eprintln!("               (FlyHash experiment; --flyhash [--flyhash-config F] [--flyhash-dir D] switches it on in inspect-matching/why/what)");
     eprintln!("  wonder why <concept> [--concepts conceptnet.hdc] [--hops 2]");
     eprintln!("  wonder what <concept> <Relation> [--concepts conceptnet.hdc]   e.g. wonder what fire Causes");
 }
@@ -225,6 +228,7 @@ fn run_eval(args: &[String]) -> io::Result<()> {
 }
 
 mod anticheat_cmd;
+mod flyhash_cmd;
 mod learn_cmd;
 mod readonly_cmds;
 
@@ -237,6 +241,7 @@ fn main() {
         Some("learn") => learn_cmd::run_learn(&args[1..]),
         Some("anticheat-fetch") => anticheat_cmd::run_fetch(&args[1..]),
         Some("anticheat-score") => anticheat_cmd::run_score(&args[1..]),
+        Some("flyhash-bench") => flyhash_cmd::run(&args[1..]),
         Some("inspect-matching") => readonly_cmds::run_inspect(&args[1..]),
         Some(cmd @ ("why" | "what")) => readonly_cmds::run_relate(cmd, &args[1..]),
         _ => {

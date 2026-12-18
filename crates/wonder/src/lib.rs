@@ -8,6 +8,7 @@ pub mod anticheat;
 pub mod encode;
 pub mod eval;
 pub mod fetch;
+pub mod flyhash;
 pub mod inspect;
 pub mod relate;
 pub mod sequence;

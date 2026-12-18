@@ -12,6 +12,9 @@ use std::path::Path;
 
 use codec_lang::{LangRulePack, encode_trigrams, extract_trigrams};
 
+use crate::flyhash::config::FlyFile;
+use crate::flyhash::words::FlyWords;
+
 /// Most candidates verified with hypervectors per lookup.
 const MAX_CANDIDATES: usize = 32;
 
@@ -21,6 +24,9 @@ pub struct FuzzyVocab {
     canonical: Vec<String>,
     keys: Vec<String>,
     postings: HashMap<String, Vec<u32>>,
+    /// The FlyHash switch: when set, candidates come from FlyHash codes instead of the
+    /// trigram postings (the scorer and its rules are the same).
+    fly: Option<FlyWords>,
 }
 
 impl FuzzyVocab {
@@ -56,6 +62,28 @@ impl FuzzyVocab {
         self.canonical.push(canonical);
     }
 
+    /// Turns the FlyHash candidate list on (projection and index stored in `dir`, when given).
+    pub fn enable_flyhash(&mut self, file: &FlyFile, dir: Option<&Path>) -> io::Result<()> {
+        self.fly = Some(match dir {
+            Some(d) => FlyWords::load_or_build(file, &self.keys, d)?,
+            None => FlyWords::build(file, &self.keys),
+        });
+        Ok(())
+    }
+
+    pub fn flyhash(&self) -> Option<&FlyWords> {
+        self.fly.as_ref()
+    }
+
+    /// Approximate bytes of the trigram postings (ids plus trigram keys).
+    pub fn postings_bytes(&self) -> usize {
+        self.postings.iter().map(|(g, v)| 4 * v.len() + g.len() + 48).sum()
+    }
+
+    pub fn keys(&self) -> &[String] {
+        &self.keys
+    }
+
     pub fn len(&self) -> usize {
         self.keys.len()
     }
@@ -72,9 +100,39 @@ impl FuzzyVocab {
     /// Like `best_match`, with the trigram similarity of the winner. With `strict`, only
     /// candidates that pass [`fuzzy_compatible`] are considered.
     pub fn best_match_scored(&self, word: &str, threshold: f32, strict: bool) -> Option<(&str, f32)> {
+        let candidates = self.candidates(word)?;
+        self.score(word, candidates, threshold, strict).map(|(w, sim, _)| (w, sim))
+    }
+
+    /// The fuzzy scorer on a given shortlist: the candidate whose trigram vector is most
+    /// similar to `word`, at least `threshold` (ties: lower id), with its similarity and id.
+    pub fn score(&self, word: &str, candidates: Vec<u32>, threshold: f32, strict: bool) -> Option<(&str, f32, u32)> {
+        let word_hv = encode_trigrams(word)?;
+        let mut best: Option<(f32, u32)> = None;
+        for id in candidates {
+            if strict && !fuzzy_compatible(word, &self.keys[id as usize]) {
+                continue;
+            }
+            let Some(hv) = encode_trigrams(&self.keys[id as usize]) else { continue };
+            let sim = word_hv.similarity(&hv);
+            if sim >= threshold && best.is_none_or(|(b, bid)| sim > b || (sim == b && id < bid)) {
+                best = Some((sim, id));
+            }
+        }
+        best.map(|(sim, id)| (self.canonical[id as usize].as_str(), sim, id))
+    }
+}
+
+impl FuzzyVocab {
+    /// The shortlist the scorer sees: from FlyHash when switched on, otherwise the words
+    /// sharing at least half of `word`'s trigrams (most shared first, at most 32).
+    pub fn candidates(&self, word: &str) -> Option<Vec<u32>> {
         let grams = extract_trigrams(word);
         if grams.len() < 2 {
             return None;
+        }
+        if let Some(fly) = &self.fly {
+            return Some(fly.candidates(word));
         }
         let mut overlap: HashMap<u32, u16> = HashMap::new();
         for gram in &grams {
@@ -87,20 +145,7 @@ impl FuzzyVocab {
             overlap.into_iter().filter(|(_, n)| *n >= min_overlap).map(|(id, n)| (n, id)).collect();
         candidates.sort_unstable_by(|a, b| b.cmp(a));
         candidates.truncate(MAX_CANDIDATES);
-
-        let word_hv = encode_trigrams(word)?;
-        let mut best: Option<(f32, u32)> = None;
-        for (_, id) in candidates {
-            if strict && !fuzzy_compatible(word, &self.keys[id as usize]) {
-                continue;
-            }
-            let Some(hv) = encode_trigrams(&self.keys[id as usize]) else { continue };
-            let sim = word_hv.similarity(&hv);
-            if sim >= threshold && best.is_none_or(|(b, bid)| sim > b || (sim == b && id < bid)) {
-                best = Some((sim, id));
-            }
-        }
-        best.map(|(sim, id)| (self.canonical[id as usize].as_str(), sim))
+        Some(candidates.into_iter().map(|(_, id)| id).collect())
     }
 }
 
