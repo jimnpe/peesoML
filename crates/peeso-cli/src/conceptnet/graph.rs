@@ -110,9 +110,10 @@ impl ConceptGraph {
         let mut metas = Vec::with_capacity(self.vectors.len());
         let mut flat_edges = Vec::new();
         for (idx, adj) in self.adj.iter_mut().enumerate() {
-            // Deduplicate parallel edges (keep the strongest), then keep the strongest u16::MAX.
-            adj.sort_by_key(|e| (e.target_idx, std::cmp::Reverse(e.weight_q15.unsigned_abs())));
-            adj.dedup_by_key(|e| e.target_idx);
+            // Deduplicate parallel edges of the same relation (keep the strongest; different
+            // relations to one target are different facts), then keep the strongest u16::MAX.
+            adj.sort_by_key(|e| (e.target_idx, e.relation(), std::cmp::Reverse(e.weight_q15.unsigned_abs())));
+            adj.dedup_by_key(|e| (e.target_idx, e.relation()));
             adj.sort_by_key(|e| (std::cmp::Reverse(e.weight_q15.unsigned_abs()), e.target_idx));
             let edge_len = u16::try_from(adj.len()).unwrap_or(u16::MAX);
             let edge_start = u32::try_from(flat_edges.len())

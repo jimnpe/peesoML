@@ -1,0 +1,139 @@
+//! Question types, recognised with fixed rules (no learning). Anything the rules don't
+//! cover is `Unknown`, which the answerer turns into "I don't know".
+
+/// What the user asked for. Strings are the normalised phrase the question is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Intent {
+    Greeting,
+    /// "ugh, ... frustrated": a gentle line and one question.
+    Frustration,
+    /// "what is X" → IsA.
+    WhatIs(String),
+    /// "what is X used for" → UsedFor.
+    UsedFor(String),
+    /// "where is/are/do/does X ..." → AtLocation.
+    Where(String),
+    /// "what does X cause" → Causes, forward.
+    Effects(String),
+    /// "what could cause X", "X, what could cause that" → Causes, backward.
+    CausesOf(String),
+    /// "why X" → Causes backward and HasPrerequisite.
+    Why(String),
+    /// "opposite of X" → Antonym.
+    Opposite(String),
+    /// "is X Y" → HasProperty / IsA from X to Y (Antonym to Y means no).
+    IsProperty(String, String),
+    /// "where did you learn that": credit for the last answer.
+    Credit,
+    /// "remember that ...": the fact to keep, as said.
+    Remember(String),
+    /// Any other question: answered from personal memory if it matches, else "I don't know".
+    Unknown(String),
+}
+
+const FRUSTRATION: [&str; 9] = ["ugh", "argh", "frustrated", "frustrating", "annoyed", "annoying", "fed up", "so mad", "hate this"];
+const GREETINGS: [&str; 10] = ["hi", "hello", "hey", "hiya", "howdy", "yo", "good morning", "good afternoon", "good evening", "greetings"];
+const DETERMINERS: [&str; 9] = ["a", "an", "the", "my", "your", "our", "some", "any", "this"];
+/// Verbs that end a "where do X live" question (the location is asked of X, not the verb).
+const WHERE_VERBS: [&str; 10] = ["live", "lives", "go", "goes", "grow", "grows", "come from", "comes from", "stay", "stays"];
+
+/// Lowercase, contractions expanded, punctuation dropped (apostrophes inside words kept).
+pub fn normalise(line: &str) -> String {
+    let lower = line.trim().to_lowercase().replace('’', "'");
+    let expanded = lower.replace("what's", "what is").replace("where's", "where is").replace("who's", "who is").replace("won't", "will not");
+    let cleaned: String = expanded.chars().map(|c| if c.is_alphanumeric() || c == '\'' || c == ',' { c } else { ' ' }).collect();
+    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Drops leading determiners and trailing commas: "a microwave" → "microwave".
+pub fn phrase(raw: &str) -> String {
+    let mut words: Vec<&str> = raw.split(' ').map(|w| w.trim_matches(',')).filter(|w| !w.is_empty()).collect();
+    while words.first().is_some_and(|w| DETERMINERS.contains(w)) {
+        words.remove(0);
+    }
+    words.join(" ")
+}
+
+fn after<'a>(text: &'a str, prefixes: &[&str]) -> Option<&'a str> {
+    prefixes.iter().find_map(|p| text.strip_prefix(p).filter(|r| r.is_empty() || r.starts_with(' ')).map(str::trim))
+}
+
+pub fn classify(line: &str) -> Intent {
+    let t = normalise(line);
+    let words: Vec<&str> = t.split(' ').collect();
+    if let Some(rest) = after(&t, &["remember that", "please remember that", "remember"]) {
+        return Intent::Remember(line.trim().split_once(char::is_whitespace).map_or(rest.to_string(), |(_, r)| {
+            r.trim().strip_prefix("that ").unwrap_or(r.trim()).trim_end_matches(['.', '!']).to_string()
+        }));
+    }
+    if ["where did you learn", "where did you get", "how do you know", "what is your source", "source for that"].iter().any(|p| t.contains(p)) {
+        return Intent::Credit;
+    }
+    let bare = t.trim_end_matches(" there").trim_end_matches(',');
+    if GREETINGS.contains(&bare) {
+        return Intent::Greeting;
+    }
+    if FRUSTRATION.iter().any(|f| words.contains(f) || (f.contains(' ') && t.contains(f))) {
+        return Intent::Frustration;
+    }
+    if let Some(pos) = t.find("opposite of ").or_else(|| t.find("antonym of ")) {
+        let rest = &t[pos..];
+        return Intent::Opposite(phrase(rest.split_once(" of ").map_or("", |x| x.1)));
+    }
+    for marker in [", what could cause that", ", what can cause that", ", what causes that", ", why"] {
+        if let Some(pos) = t.find(marker) {
+            return Intent::CausesOf(phrase(&t[..pos]));
+        }
+    }
+    if let Some(rest) = after(&t, &["what could cause", "what can cause", "what causes", "what might cause"]) {
+        return Intent::CausesOf(phrase(rest));
+    }
+    if let Some(rest) = after(&t, &["what does", "what do", "what can", "what will"])
+        && let Some(x) = rest.strip_suffix(" cause").or_else(|| rest.strip_suffix(" lead to"))
+    {
+        return Intent::Effects(phrase(x));
+    }
+    if let Some(rest) = after(&t, &["why does", "why do", "why is", "why are", "why did", "why"]) {
+        return Intent::Why(phrase(rest));
+    }
+    if let Some(rest) = after(&t, &["what is", "what are"])
+        && let Some(x) = rest.strip_suffix(" used for").or_else(|| rest.strip_suffix(" for"))
+    {
+        return Intent::UsedFor(phrase(x));
+    }
+    if let Some(rest) = after(&t, &["where do", "where does", "where is", "where are", "where can i find", "where would i find"]) {
+        let x = WHERE_VERBS.iter().find_map(|v| rest.strip_suffix(&format!(" {v}"))).unwrap_or(rest);
+        return Intent::Where(phrase(x));
+    }
+    if let Some(rest) = after(&t, &["what is", "what are", "define"]) {
+        return Intent::WhatIs(phrase(rest));
+    }
+    if let Some(rest) = after(&t, &["is", "are"])
+        && let Some((x, y)) = rest.rsplit_once(' ')
+    {
+        return Intent::IsProperty(phrase(x), y.to_string());
+    }
+    Intent::Unknown(t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recognises_each_type() {
+        assert_eq!(classify("Hello!"), Intent::Greeting);
+        assert_eq!(classify("What is a dog?"), Intent::WhatIs("dog".into()));
+        assert_eq!(classify("what's a toaster used for?"), Intent::UsedFor("toaster".into()));
+        assert_eq!(classify("where do birds live?"), Intent::Where("birds".into()));
+        assert_eq!(classify("what does smoking cause?"), Intent::Effects("smoking".into()));
+        assert_eq!(classify("my car is noisy, what could cause that?"), Intent::CausesOf("car is noisy".into()));
+        assert_eq!(classify("why is the sky blue"), Intent::Why("sky blue".into()));
+        assert_eq!(classify("what's the opposite of big?"), Intent::Opposite("big".into()));
+        assert_eq!(classify("is ice cold?"), Intent::IsProperty("ice".into(), "cold".into()));
+        assert_eq!(classify("Where did you learn that?"), Intent::Credit);
+        assert_eq!(classify("remember that my dentist is on Elm St."), Intent::Remember("my dentist is on Elm St".into()));
+        assert_eq!(classify("argh my printer jammed again"), Intent::Frustration);
+        assert!(matches!(classify("who won the game?"), Intent::Unknown(_)));
+    }
+}

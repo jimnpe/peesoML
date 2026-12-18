@@ -7,6 +7,7 @@ members = [
     "crates/codec-lang",
     "crates/peeso-cli",
     "crates/wonder",
+    "crates/answer",
 ]
 
 [workspace.package]

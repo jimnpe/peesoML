@@ -1,0 +1,15 @@
+[package]
+name = "answer"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+snn-kernel = { path = "../snn-kernel" }
+codec-lang = { path = "../codec-lang" }
+wonder = { path = "../wonder" }
+
+[[test]]
+name = "golden_answer"
+path = "../../tests/golden_answer.rs"

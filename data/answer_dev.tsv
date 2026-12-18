@@ -1,0 +1,49 @@
+# Dev list for the answering thresholds (never EVAL_QUESTIONS.md). kind<TAB>question<TAB>expected keywords (| separated) or - for "I don't know".
+# Written before looking at any answers; topics avoid the eval questions' concepts.
+graph	what is a dog?	animal|pet|mammal|canine
+graph	what is a rose?	flower|plant|shrub
+graph	what is a hammer?	tool
+graph	what is an apple?	fruit|food
+graph	what is a piano?	instrument
+graph	what is a car?	vehicle|machine|transport
+graph	what is a chair?	furniture|seat
+graph	what is a violin?	instrument
+graph	where do birds live?	nest|tree|sky|forest
+graph	where is a book?	library|shelf|bookstore|desk
+graph	where do cows live?	farm|field|barn|pasture
+graph	where is a pillow?	bed|bedroom|couch
+graph	where are shoes?	foot|feet|closet|store
+graph	what is a knife used for?	cut|slic
+graph	what is a pen used for?	writ|sign
+graph	what is a bed used for?	sleep|rest
+graph	what is a key used for?	lock|open|door
+graph	what does smoking cause?	cancer|disease|death|cough
+graph	what does exercise cause?	fit|health|sweat|tired
+graph	what does lightning cause?	fire|thunder|death
+graph	what does eating cause?	full|weight|satisf
+graph	what is the opposite of big?	small|little
+graph	what is the opposite of up?	down
+graph	what is the opposite of happy?	sad|unhappy
+graph	what is the opposite of light?	dark|heavy
+graph	is ice cold?	yes
+graph	is snow white?	yes
+graph	what could cause a headache?	stress|noise|alcohol|loud|tension|drink
+graph	what could cause a fire?	match|cigarette|lightning|spark|heat
+graph	what is a glorbix?	-
+graph	what is a zentrafoo used for?	-
+graph	where do snorvels live?	-
+graph	what does a teaspoon cause?	-
+graph	what is the opposite of a sandwich?	-
+graph	what is the opposite of tuesday?	-
+remember	remember that my dentist appointment is on Thursday at 3	-
+remember	remember that my sister's birthday is in March	-
+remember	remember that the wifi password is on the fridge	-
+recall	when is my dentist appointment?	dentist
+recall	when is my sister's birthday?	birthday
+recall	where is the wifi password?	password
+recall	what time is the dentist?	dentist
+recall	who is the president of france?	-
+recall	what is the weather today?	-
+recall	when does the library open?	-
+recall	how tall is my brother?	-
+recall	what is my favourite colour?	-

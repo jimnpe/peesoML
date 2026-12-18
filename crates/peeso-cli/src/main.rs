@@ -19,7 +19,9 @@ fn print_usage() {
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]");
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
+    eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv]");
 }
+mod chat;
 
 fn run_compile(args: &[String]) -> io::Result<()> {
     let mut seed = PathBuf::from(DEFAULT_SEED);
@@ -283,6 +285,8 @@ fn main() {
         "compile-conceptnet" | "index-concepts" => run_compile_conceptnet(&args[1..]),
         "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
+        "chat" => chat::run_chat(&args[2..]),
+        "answer-dev" => chat::run_dev(&args[2..]),
         _ => {
             print_usage();
             process::exit(2);

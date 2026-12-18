@@ -1,0 +1,82 @@
+//! Answering end to end on a tiny typed graph: rule intents, strongest facts first, the
+//! honesty threshold, dataset credit, and personal memory that survives a new session, while
+//! the base image stays byte-for-byte unchanged.
+
+use std::fs;
+
+use answer::{Answerer, Config};
+use hdc_math::HyperVector10k;
+use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, Relation, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
+
+const NAMES: [&str; 9] = ["cat", "pet", "animal", "toy", "hot", "cold", "fire", "rain", "flooding"];
+
+fn edge(to: usize, rel: Relation, weight: f32) -> SynapseEdge {
+    let q = (weight * 3_276.8).round() as i16;
+    let q = if rel == Relation::Antonym { -q } else { q };
+    SynapseEdge { target_idx: to as u32, weight_q15: q, delay_ticks: 1, plasticity_flags: 0 }.with_relation(rel)
+}
+
+#[test]
+fn answers_credits_says_it_does_not_know_and_remembers() {
+    let root = std::env::temp_dir().join("peesoml_golden_answer");
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    // cat IsA pet (4.0), animal (2.0), toy (1.0: below the threshold); hot Antonym cold;
+    // fire HasProperty hot; rain Causes flooding.
+    let adj: Vec<Vec<SynapseEdge>> = vec![
+        vec![edge(1, Relation::IsA, 4.0), edge(2, Relation::IsA, 2.0), edge(3, Relation::IsA, 1.0)],
+        vec![], vec![], vec![],
+        vec![edge(5, Relation::Antonym, 1.6)],
+        vec![edge(4, Relation::Antonym, 1.6)],
+        vec![edge(4, Relation::HasProperty, 2.0)],
+        vec![edge(8, Relation::Causes, 5.0)],
+        vec![],
+    ];
+    let ids: Vec<u64> = (0..NAMES.len() as u64).map(|i| 100 + i).collect();
+    let vectors: Vec<HyperVector10k> = ids.iter().map(|&i| HyperVector10k::from_seed(i)).collect();
+    let (mut metas, mut edges) = (Vec::new(), Vec::new());
+    for (i, a) in adj.iter().enumerate() {
+        metas.push(NodeMeta {
+            concept_id: ids[i],
+            edge_start: edges.len() as u32,
+            edge_len: a.len() as u16,
+            flags: ReadOnlyBase as u16,
+            base_potential: 0.1,
+            base_salience_q16: RESTING_SALIENCE_Q16,
+            plasticity_flags: 0,
+            tag: 0,
+            last_spike_tick: 0,
+        });
+        edges.extend_from_slice(a);
+    }
+    let image = root.join("cn.hdc");
+    write_hdc_file_with_flags(&image, SUPERBLOCK_FLAG_READ_ONLY_BASE, &vectors, &metas, &edges).unwrap();
+    let names: String = ids.iter().zip(NAMES).map(|(i, n)| format!("{i}\t{n}\n")).collect();
+    fs::write(root.join("cn.hdc.names"), names).unwrap();
+    fs::write(root.join("cn.hdc.source"), "dataset = TestNet\nlicense = CC0\n").unwrap();
+    let before = fs::read(&image).unwrap();
+    let templates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/answer.lang");
+    let personal = root.join("personal.hdc");
+
+    let mut a = Answerer::open(&image, &templates, &personal, Config::default()).unwrap();
+    let mut ask = |q: &str| a.answer(q).unwrap().text;
+    assert_eq!(ask("hi"), "Hi! What would you like to know?");
+    assert_eq!(ask("what is a cat?"), "Cat is pet and animal.", "strongest first; toy is below the threshold");
+    assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
+    assert_eq!(ask("what's the opposite of hot?"), "The opposite of hot is cold.");
+    assert_eq!(ask("is fire hot?"), "Yes, fire is hot.");
+    assert_eq!(ask("is fire cold?"), "I don't know.");
+    assert_eq!(ask("what does rain cause?"), "Rain can cause flooding.");
+    assert_eq!(ask("who won the cup in 1966?"), "I don't know.");
+    assert_eq!(ask("where did you learn that?"), "That didn't come from any source: I didn't know the answer.");
+    assert_eq!(ask("remember that my bike is in the blue shed."), "OK, I'll remember that your bike is in the blue shed.");
+    drop(a);
+
+    // A new session reads personal.hdc back.
+    let mut b = Answerer::open(&image, &templates, &personal, Config::default()).unwrap();
+    assert_eq!(b.answer("where is my bike?").unwrap().text, "You told me that your bike is in the blue shed.");
+    assert_eq!(b.answer("where did you learn that?").unwrap().text, "You told me that yourself. It's in your personal memory.");
+    assert_eq!(b.answer("what is my favourite song?").unwrap().text, "I don't know.");
+    assert_eq!(fs::read(&image).unwrap(), before, "the base image is never written");
+    assert!(storage_mmap::HdcMmap::open(&personal).is_ok());
+}

@@ -204,4 +204,25 @@ mod tests {
         assert_eq!(concept_term("/c/en/bank_card/n/wn/artifact", "en"), Some("bank_card"));
         assert_eq!(weight_q15(10.0, false), 32_767);
     }
+
+    #[test]
+    fn keeps_every_relation_to_the_same_target() {
+        let dir = std::env::temp_dir().join(format!("peeso_cn_dedup_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let input = dir.join("a.csv");
+        std::fs::write(
+            &input,
+            "/a/1\t/r/RelatedTo\t/c/en/hot\t/c/en/cold\t{\"weight\": 3.0}\n/a/2\t/r/Antonym\t/c/en/hot\t/c/en/cold\t{\"weight\": 1.6}\n/a/3\t/r/RelatedTo\t/c/en/hot\t/c/en/cold\t{\"weight\": 2.0}\n",
+        )
+        .unwrap();
+        let out = dir.join("cn.hdc");
+        compile_conceptnet(&input, &out, &ConceptNetOptions::default()).unwrap();
+        let mmap = storage_mmap::HdcMmap::open(&out).unwrap();
+        let hot = mmap.metas().iter().position(|m| m.concept_id == crate::hash_uri("/c/en/hot")).unwrap();
+        let mut rels: Vec<(Relation, i16)> = mmap.edges_for_node(hot).iter().map(|e| (e.relation(), e.weight_q15)).collect();
+        rels.sort();
+        // One RelatedTo (the strongest of the two) and the Antonym: two facts, not one.
+        assert_eq!(rels, vec![(Relation::RelatedTo, weight_q15(3.0, false)), (Relation::Antonym, weight_q15(1.6, true))]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

@@ -54,4 +54,4 @@ Write the date, the scores and the total (out of 40) in the log at the bottom. M
 
 | Date | Scores (1–20) | Total /40 | Notes |
 |---|---|---|---|
-| | | | |
+| 2026-12-18 | 2 0 1 0 2 0 2 0 1 2 2 2 2 0 0 0 0 0 0 0 | 16 | First Answering run (`peeso-cli chat`, ConceptNet 5.7 rebuilt with weight ≥ 1.0, fact threshold 1.5, recall 0.66 from the dev list). #2 lists WordNet's "woman, gossip" senses of cat first; #4 and #8 have no fact above the threshold; #6 and #14–20 say "I don't know". |

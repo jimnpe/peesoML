@@ -267,6 +267,24 @@ python3 anti_cheat/run.py --concepts conceptnet.hdc --train-data wonder_data
 
 ---
 
+### 8. Answering questions (`peeso-cli chat`)
+
+`peeso-cli chat` answers a small set of question types recognised by fixed rules: greetings,
+"what is X", "what is X used for", "where is/do X", "what does X cause", "what could cause X",
+"why X", "opposite of X", "is X Y", "where did you learn that", "remember that ..." and questions
+about what was remembered. Everything else gets "I don't know". Answers come from the base
+graph's typed relations (IsA, UsedFor, AtLocation, Causes, HasPrerequisite, Antonym,
+HasProperty), with at most three facts, strongest edge weight first. A fact needs weight 1.5 or
+more and a remembered sentence needs similarity 0.66 or more; both thresholds were set on
+`data/answer_dev.tsv` with `peeso-cli answer-dev`. Replies use the templates in
+`data/answer.lang`. "Where did you learn that?" names the dataset of the last answer's facts.
+"Remember that ..." is saved to `personal.hdc` and comes back in a new session.
+
+```bash
+peeso-cli compile-conceptnet --input conceptnet-assertions-5.7.0.csv.gz --out conceptnet.hdc --min-weight 1.0 --max-nodes 2000000 --index-rounds 0
+peeso-cli chat --concepts conceptnet.hdc --personal personal.hdc
+```
+
 ## Architecture & Module Boundaries
 
 Every crate enforces strict separation of concerns documented in its `CONTRACT.md` and keeps every Rust source file under **300 lines**:

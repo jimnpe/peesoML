@@ -8,6 +8,8 @@ hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 snn-kernel = { path = "../snn-kernel" }
 codec-lang = { path = "../codec-lang" }
+answer = { path = "../answer" }
+wonder = { path = "../wonder" }
 flate2 = "1.1.11"
 
 [[test]]

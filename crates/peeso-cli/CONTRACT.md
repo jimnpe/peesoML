@@ -1,7 +1,7 @@
 # `peeso-cli` Crate Contract
 
 ## Inputs
-- CLI subcommands and flags (`compile-base`, `compile-lod`, `compile-conceptnet --input ... --out ... [--lang] [--min-weight] [--max-nodes]`, `run --base ... [--lod ...]... --personal ... --trace`).
+- CLI subcommands and flags (`compile-base`, `compile-lod`, `compile-conceptnet --input ... --out ... [--lang] [--min-weight] [--max-nodes]`, `run --base ... [--lod ...]... --personal ... --trace`, `chat` / `answer-dev --concepts ... --personal ... [--templates] [--dev]`, which call the `answer` crate).
 - Seed knowledge file path (`data/common_sense_seed.toml`) and LOD catalog (`lod-data.json`) + RDF dump directory (`.nt` / `.ttl`), and ConceptNet 5.7 assertion dumps (`.csv` or streamed `.csv.gz`).
 - User terminal queries and interactive feedback signals (`1` = up/LTP, `0` = down/LTD, `Enter` = skip).
 
