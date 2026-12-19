@@ -18,11 +18,12 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 |---|---|---|
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
 | ConceptNet 5.7 | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
-| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`) |
+| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`) |
 | W3C RDF, RDFS and OWL vocabularies (`lod_bootstrap/rdf`) | W3C Document/Software licence; recorded as "unknown" in the image's `.source` because the LOD catalog names none | `lod_base.hdc` |
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |
 | English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
 | ArchWiki pages (online facts and saved test pages) | GNU FDL 1.3 or later | as above |
+| NixOS Wiki and Node.js "Learn" pages (held-out test pages) | as each page states; the pages name none in their metadata, so facts record "unknown" | held-out test set only, kept outside the repository |
 
 **ConceptNet** — "This work includes data from ConceptNet 5, which was compiled by the
 Commonsense Computing Initiative. ConceptNet 5 is freely available under the Creative Commons

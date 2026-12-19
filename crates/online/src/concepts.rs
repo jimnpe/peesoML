@@ -1,25 +1,37 @@
 //! Maps a rule's word spans to concepts with the existing matcher and all its rules (exact
 //! names, multiword phrases only whole, the lemmatizer, strict fuzzy matching, name tokens
-//! kept out): the longest concept name inside the span wins; between equals, the subject takes
-//! the rightmost (English noun phrases end in their head) and the object the leftmost (it is
-//! cut at the first preposition). A span with no concept gives no fact.
+//! kept out). Each side must be a noun phrase with a noun head (word classes from WordNet):
+//! - the subject's head is the last word before the cue; a filler word, verb, adjective or
+//!   adverb there drops the fact ("you will need …", "etc can cause …");
+//! - the object's phrase runs from its first word (after an infinitive verb for "used to") to
+//!   the first verb, adverb or filler word, and its head is the phrase's last noun; an object
+//!   with no noun drops the fact ("is a modern …", "is used to specify …").
+//!
+//! The concept is the longest concept name in the phrase that ends at the head (up to 4
+//! words; lemma on the last word), else the matcher's fuzzy rules on the head word alone.
 
 use wonder::encode::lemma::lemma_candidates;
 use wonder::encode::matcher::match_paragraph;
 use wonder::encode::memory::ConceptMemory;
 
+use crate::words::{FILLER, WordClasses};
+
 /// Longest concept name tried inside a span, in words.
 const MAX_WORDS: usize = 4;
 
-const SKIP: &[&str] = &[
-    "a", "an", "the", "this", "that", "these", "those", "it", "its", "they", "them", "their", "some", "any", "many", "most", "more", "much",
-    "such", "other", "each", "every", "all", "both", "one", "can", "may", "be", "is", "are", "was", "were", "has", "have", "had", "do", "does",
-    "also", "often", "usually", "very", "only", "just", "not", "you", "your", "we", "our", "i", "he", "she", "his", "her", "used", "use",
-];
+/// Which side of the cue a span is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    /// Words before the cue; the head is the last word.
+    Subject,
+    /// Words after the cue.
+    Object,
+    /// Words after "used to": the first word is the infinitive verb and is skipped.
+    AfterInfinitive,
+}
 
 fn exact_with_lemma(memory: &ConceptMemory, words: &[String]) -> Option<u64> {
-    let phrase = words.join(" ");
-    if let Some(id) = memory.exact(&phrase) {
+    if let Some(id) = memory.exact(&words.join(" ")) {
         return Some(id);
     }
     let (last, head) = words.split_last()?;
@@ -29,40 +41,45 @@ fn exact_with_lemma(memory: &ConceptMemory, words: &[String]) -> Option<u64> {
     })
 }
 
-/// The concept a span names, as its exact name, or `None`.
-pub fn concept(memory: &mut ConceptMemory, span: &[String], subject: bool) -> Option<String> {
-    let words: Vec<String> = span.iter().map(|w| w.to_lowercase()).collect();
-    let mut best: Option<(usize, usize, u64)> = None; // (length, start, id)
-    for len in (1..=MAX_WORDS.min(words.len())).rev() {
-        for start in 0..=words.len() - len {
-            let part = &words[start..start + len];
-            if len == 1 && (SKIP.contains(&part[0].as_str()) || part[0].chars().all(|c| c.is_ascii_digit())) {
-                continue;
+/// The noun phrase of a span and its head: (phrase start, head index), indexes into `words`.
+fn phrase(words: &[String], classes: &WordClasses, side: Side) -> Option<(usize, usize)> {
+    match side {
+        Side::Subject => {
+            let head = words.len().checked_sub(1)?;
+            if !classes.noun_head(&words[head]) {
+                return None;
             }
-            if part.first().is_some_and(|w| SKIP.contains(&w.as_str())) {
-                continue;
+            let mut start = head;
+            while start > 0 && classes.in_phrase(&words[start - 1]) {
+                start -= 1;
             }
-            let Some(id) = exact_with_lemma(memory, part) else { continue };
-            let better = match best {
-                None => true,
-                Some((l, s, _)) => len > l || (len == l && if subject { start > s } else { start < s }),
-            };
-            if better {
-                best = Some((len, start, id));
-            }
+            Some((start, head))
         }
-        if best.is_some() {
-            break;
+        Side::Object | Side::AfterInfinitive => {
+            let mut start = usize::from(side == Side::AfterInfinitive);
+            while start < words.len() && FILLER.contains(&words[start].as_str()) {
+                start += 1; // determiners and other filler before the phrase
+            }
+            let mut end = start;
+            while end < words.len() && classes.in_phrase(&words[end]) {
+                end += 1;
+            }
+            let head = (start..end).rev().find(|&i| classes.noun_head(&words[i]))?;
+            Some((start, head))
         }
     }
-    let id = match best {
-        Some((_, _, id)) => id,
-        None => {
-            // The matcher's further rules (fuzzy within its limits); name tokens are never used.
-            let m = match_paragraph(memory, &span.join(" "));
-            let hit = if subject { m.matches.last() } else { m.matches.first() };
-            hit.filter(|h| !SKIP.contains(&h.surface.to_lowercase().as_str()))?.concept
-        }
-    };
+}
+
+/// The concept a span names, as its exact name, or `None`.
+pub fn concept(memory: &mut ConceptMemory, classes: &WordClasses, span: &[String], side: Side) -> Option<String> {
+    let words: Vec<String> = span.iter().map(|w| w.to_lowercase()).collect();
+    let (start, head) = phrase(&words, classes, side)?;
+    let first = start.max((head + 1).saturating_sub(MAX_WORDS));
+    let id = (first..=head).find_map(|s| exact_with_lemma(memory, &words[s..=head])).or_else(|| {
+        // The matcher's further rules (fuzzy within its limits) on the head word; name tokens
+        // are never used.
+        let m = match_paragraph(memory, &words[head]);
+        m.matches.first().map(|h| h.concept)
+    })?;
     memory.name_of(id).map(str::to_string)
 }

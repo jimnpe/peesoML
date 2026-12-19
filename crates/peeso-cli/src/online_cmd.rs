@@ -3,6 +3,7 @@
 //!   online read <url>...            fetch politely, extract, keep facts in online.hdc
 //!   online test-pages --dir <dir>   the same over saved pages (no network): facts, time
 //!   online save-page <url> <file>   saves one page for the offline test set (tests only)
+//!   online word-classes             WordNet word classes for the concept rules
 
 use std::fs;
 use std::io;
@@ -13,9 +14,10 @@ use online::fetch::{Fetcher, HttpFetcher, Page};
 use online::read::{PageResult, read_page};
 use online::store::Store;
 use online::today;
+use online::words::{WordClasses, build_from_wordnet};
 use wonder::encode::memory::ConceptMemory;
 
-pub const USAGE: &str = "  peeso-cli online read <url>... [--online online.hdc] [--concepts conceptnet.hdc]... [--wikidata wikidata.hdc]...\n  peeso-cli online test-pages --dir <saved pages> [--online <overlay>] [--facts <facts.tsv>] [--concepts …] [--wikidata …]\n  peeso-cli online save-page <url> <file.html>";
+pub const USAGE: &str = "  peeso-cli online read <url>... [--online online.hdc] [--concepts conceptnet.hdc]... [--wikidata wikidata.hdc]...\n  peeso-cli online test-pages --dir <saved pages> [--online <overlay>] [--facts <facts.tsv>] [--concepts …] [--wikidata …]\n  peeso-cli online save-page <url> <file.html>\n  peeso-cli online word-classes --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.wordclasses\n  (read and test-pages use --word-classes <file>, default: the first image's .wordclasses)";
 
 /// Fuzzy threshold of the matcher (DECISIONS: strict fuzzy ≥ 0.85).
 const FUZZY: f32 = 0.85;
@@ -25,11 +27,14 @@ struct Opts {
     images: Vec<PathBuf>,
     dir: Option<PathBuf>,
     facts: Option<PathBuf>,
+    classes: Option<PathBuf>,
+    wordnet: Option<PathBuf>,
+    out: Option<PathBuf>,
     rest: Vec<String>,
 }
 
 fn parse(args: &[String]) -> Opts {
-    let mut o = Opts { online: PathBuf::from("online.hdc"), images: Vec::new(), dir: None, facts: None, rest: Vec::new() };
+    let mut o = Opts { online: PathBuf::from("online.hdc"), images: Vec::new(), dir: None, facts: None, classes: None, wordnet: None, out: None, rest: Vec::new() };
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).map(PathBuf::from);
@@ -38,6 +43,9 @@ fn parse(args: &[String]) -> Opts {
             ("--concepts" | "--wikidata", Some(v)) => o.images.push(v),
             ("--dir", Some(v)) => o.dir = Some(v),
             ("--facts", Some(v)) => o.facts = Some(v),
+            ("--word-classes", Some(v)) => o.classes = Some(v),
+            ("--wordnet", Some(v)) => o.wordnet = Some(v),
+            ("--out", Some(v)) => o.out = Some(v),
             _ => {
                 o.rest.push(args[i].clone());
                 i += 1;
@@ -57,6 +65,12 @@ fn memory(o: &Opts) -> io::Result<ConceptMemory> {
     ConceptMemory::open(&refs, FUZZY)
 }
 
+/// WordNet word classes for the concept rules (`online word-classes` builds the file).
+fn classes(o: &Opts) -> io::Result<WordClasses> {
+    let path = o.classes.clone().unwrap_or_else(|| PathBuf::from(format!("{}.wordclasses", o.images[0].display())));
+    WordClasses::load(&path).map_err(|e| io::Error::other(format!("{}: {e} (build it with peeso-cli online word-classes)", path.display())))
+}
+
 fn keep(store: &mut Store, r: &PageResult) -> usize {
     r.facts.iter().filter_map(|(rec, ..)| store.add(rec.clone())).count()
 }
@@ -72,11 +86,11 @@ pub fn run(args: &[String]) -> io::Result<()> {
             println!("saved {} bytes from {url} -> {out} (test set only)", page.html.len());
         }
         "read" => {
-            let (mut mem, ex, mut store, mut http) = (memory(&o)?, Trafilatura::new(), Store::open(&o.online)?, HttpFetcher::new());
+            let (mut mem, words, ex, mut store, mut http) = (memory(&o)?, classes(&o)?, Trafilatura::new(), Store::open(&o.online)?, HttpFetcher::new());
             for url in &o.rest[1..] {
                 match http.fetch(url) {
                     Ok(page) => {
-                        let r = read_page(&page, &ex, &mut mem, &today());
+                        let r = read_page(&page, &ex, &mut mem, &words, &today());
                         drop(page);
                         let added = keep(&mut store, &r);
                         println!("{url}: \"{}\" on {} ({}): {} facts ({added} new), {:.0} ms", r.title, r.site, r.licence, r.facts.len(), r.millis);
@@ -87,6 +101,12 @@ pub fn run(args: &[String]) -> io::Result<()> {
             store.save()?;
         }
         "test-pages" => test_pages(&o)?,
+        "word-classes" => {
+            let (Some(dir), Some(out)) = (&o.wordnet, &o.out) else { return Err(io::Error::other("word-classes --wordnet <dir> --out <file>")) };
+            let tsv = build_from_wordnet(dir)?;
+            fs::write(out, &tsv)?;
+            println!("{} words -> {}", tsv.lines().count(), out.display());
+        }
         _ => return Err(io::Error::other(format!("online commands:\n{USAGE}"))),
     }
     Ok(())
@@ -96,7 +116,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
 fn test_pages(o: &Opts) -> io::Result<()> {
     let dir = o.dir.clone().ok_or_else(|| io::Error::other("--dir <saved pages> is needed"))?;
     let manifest = fs::read_to_string(dir.join("manifest.tsv"))?;
-    let (mut mem, ex) = (memory(o)?, Trafilatura::new());
+    let (mut mem, words, ex) = (memory(o)?, classes(o)?, Trafilatura::new());
     let mut store = Store::open(&o.online)?;
     // Facts only (no page words) in the file; `--show-words` prints the matched words to the
     // terminal for checking, never to a file.
@@ -108,7 +128,7 @@ fn test_pages(o: &Opts) -> io::Result<()> {
         let c: Vec<&str> = line.split('\t').collect();
         let (Some(file), Some(url)) = (c.first(), c.get(1)) else { continue };
         let page = Page { url: url.to_string(), html: fs::read(dir.join(file))? };
-        let r = read_page(&page, &ex as &dyn MainText, &mut mem, c.get(2).copied().unwrap_or("unknown"));
+        let r = read_page(&page, &ex as &dyn MainText, &mut mem, &words, c.get(2).copied().unwrap_or("unknown"));
         pages += 1;
         empty += usize::from(!r.extracted || r.text_chars < 500);
         facts += r.facts.len();

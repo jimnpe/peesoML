@@ -6,6 +6,7 @@ use std::time::Instant;
 use wonder::encode::memory::ConceptMemory;
 
 use crate::concepts::concept;
+use crate::words::WordClasses;
 use crate::extract::MainText;
 use crate::fetch::{Page, split_url};
 use crate::patterns::{raw_facts, sentences};
@@ -40,7 +41,7 @@ pub struct PageResult {
     pub millis: f64,
 }
 
-pub fn read_page(page: &Page, ex: &dyn MainText, memory: &mut ConceptMemory, fetched: &str) -> PageResult {
+pub fn read_page(page: &Page, ex: &dyn MainText, memory: &mut ConceptMemory, classes: &WordClasses, fetched: &str) -> PageResult {
     let start = Instant::now();
     let mut r = PageResult { url: page.url.clone(), ..PageResult::default() };
     let Some(doc) = ex.extract(&page.html, &page.url) else {
@@ -57,7 +58,7 @@ pub fn read_page(page: &Page, ex: &dyn MainText, memory: &mut ConceptMemory, fet
     for s in &all {
         for f in raw_facts(s) {
             r.rule_hits += 1;
-            let (Some(from), Some(to)) = (concept(memory, &f.x, true), concept(memory, &f.y, false)) else { continue };
+            let (Some(from), Some(to)) = (concept(memory, classes, &f.x, f.x_side), concept(memory, classes, &f.y, f.y_side)) else { continue };
             if from == to {
                 continue;
             }

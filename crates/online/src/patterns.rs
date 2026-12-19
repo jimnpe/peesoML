@@ -1,9 +1,13 @@
 //! Fact extraction v1: fixed pattern rules over sentences, no model. Each rule finds a cue
-//! ("causes", "can cause", "is caused by", "requires"/"needs", "is a/an", "is used for/to",
-//! "if …, (then) …") and takes the words on either side up to a clause boundary as the two
-//! spans; `concepts` then maps the spans to concepts. A negation just before the cue drops it.
+//! ("causes", "can cause", "is caused by", "requires"/"needs", "is a/an", "is used for/to")
+//! and takes the words on either side up to a clause boundary as the two spans; `concepts`
+//! then maps the spans to concepts. A negation just before the cue drops it. The "if X, (then)
+//! Y" rule was dropped after the first 30 pages (0 of 266 facts right: on ArchWiki it is
+//! almost always "if symptom, try fix" advice; see IDEAS.md).
 
 use storage_mmap::Relation;
+
+use crate::concepts::Side;
 
 /// A rule hit before concept mapping: subject span, relation, object span (words as written).
 #[derive(Clone, Debug, PartialEq)]
@@ -12,6 +16,9 @@ pub struct RawFact {
     pub relation: Relation,
     pub y: Vec<String>,
     pub rule: &'static str,
+    /// How each span's noun phrase is found (see `concepts`).
+    pub x_side: Side,
+    pub y_side: Side,
 }
 
 /// Longest span taken on either side of a cue.
@@ -97,36 +104,31 @@ pub fn raw_facts(sentence: &str) -> Vec<RawFact> {
     let w = |i: usize| low.get(i).map_or("", String::as_str);
     let negated = |i: usize| i > 0 && NEG.contains(&w(i - 1));
     let mut out = Vec::new();
-    let mut push = |x: Vec<String>, relation, y: Vec<String>, rule| {
+    let mut push = |x: Vec<String>, x_side, relation, y: Vec<String>, y_side, rule| {
         if !x.is_empty() && !y.is_empty() {
-            out.push(RawFact { x, relation, y, rule });
+            out.push(RawFact { x, relation, y, rule, x_side, y_side });
         }
     };
+    let (s, o) = (Side::Subject, Side::Object);
     for i in 0..t.len() {
         match w(i) {
-            "if" if i == 0 || !is_word(&t[i - 1]) => {
-                if let Some(comma) = (i + 1..t.len()).find(|&j| t[j] == ",") {
-                    let x = t[i + 1..comma].iter().rev().take(SPAN).rev().cloned().collect::<Vec<_>>();
-                    let y_start = if w(comma + 1) == "then" { comma + 2 } else { comma + 1 };
-                    push(x, Relation::Causes, right(&t, &low, y_start), "if X, (then) Y");
-                }
-            }
-            "causes" if !negated(i) => push(left(&t, &low, i), Relation::Causes, right(&t, &low, i + 1), "X causes Y"),
+            "causes" if !negated(i) => push(left(&t, &low, i), s, Relation::Causes, right(&t, &low, i + 1), o, "X causes Y"),
             "cause" if i > 0 && MODAL.contains(&w(i - 1)) && !negated(i - 1) => {
-                push(left(&t, &low, i - 1), Relation::Causes, right(&t, &low, i + 1), "X can cause Y")
+                push(left(&t, &low, i - 1), s, Relation::Causes, right(&t, &low, i + 1), o, "X can cause Y")
             }
             "caused" if w(i + 1) == "by" && i > 0 && (BE.contains(&w(i - 1)) || w(i - 1) == "be") => {
                 let verb = if w(i - 1) == "be" && i > 1 && MODAL.contains(&w(i - 2)) { i - 2 } else { i - 1 };
                 if !negated(verb) {
-                    push(right(&t, &low, i + 2), Relation::Causes, left(&t, &low, verb), "X is caused by Y");
+                    push(right(&t, &low, i + 2), o, Relation::Causes, left(&t, &low, verb), s, "X is caused by Y");
                 }
             }
             "requires" | "needs" | "require" | "need" if !negated(i) && w(i + 1) != "to" && w(i + 1) != "not" => {
-                push(left(&t, &low, i), Relation::HasPrerequisite, right(&t, &low, i + 1), "X requires/needs Y")
+                push(left(&t, &low, i), s, Relation::HasPrerequisite, right(&t, &low, i + 1), o, "X requires/needs Y")
             }
-            "is" if matches!(w(i + 1), "a" | "an") && !negated(i) => push(left(&t, &low, i), Relation::IsA, right(&t, &low, i + 2), "X is a/an Y"),
+            "is" if matches!(w(i + 1), "a" | "an") && !negated(i) => push(left(&t, &low, i), s, Relation::IsA, right(&t, &low, i + 2), o, "X is a/an Y"),
             "used" if i > 0 && BE.contains(&w(i - 1)) && matches!(w(i + 1), "for" | "to") && !negated(i - 1) => {
-                push(left(&t, &low, i - 1), Relation::UsedFor, right(&t, &low, i + 2), "X is used for/to Y")
+                let y_side = if w(i + 1) == "to" { Side::AfterInfinitive } else { o };
+                push(left(&t, &low, i - 1), s, Relation::UsedFor, right(&t, &low, i + 2), y_side, "X is used for/to Y")
             }
             _ => {}
         }
@@ -152,7 +154,7 @@ mod tests {
         assert_eq!(one("Booting requires a bootloader."), ("Booting".into(), Relation::HasPrerequisite, "a bootloader".into()));
         assert_eq!(one("Btrfs is a copy-on-write file system for Linux."), ("Btrfs".into(), Relation::IsA, "copy-on-write file system".into()));
         assert_eq!(one("A swap file is used to extend memory."), ("A swap file".into(), Relation::UsedFor, "extend memory".into()));
-        assert_eq!(one("If the disk is full, then the system freezes."), ("the disk is full".into(), Relation::Causes, "the system freezes".into()));
+        assert!(raw_facts("If the disk is full, then the system freezes.").is_empty());
         assert!(raw_facts("Rain does not cause fires. Btrfs is not a toy. It needs to be fast.").is_empty());
         assert_eq!(sentences("One two three. Four five six!\nSeven eight nine"), ["One two three.", "Four five six!", "Seven eight nine"]);
     }

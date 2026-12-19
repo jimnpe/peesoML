@@ -1,7 +1,7 @@
 //! Reading online, as a bonus: peesoML works exactly the same with the network off. A polite
 //! fetcher (`fetch`, `robots`), main-text extraction behind our own interface (`extract`),
 //! fact extraction v1 by fixed pattern rules (`patterns`) mapped to concepts with the existing
-//! matcher (`concepts`), and a quarantine overlay for what was read (`store`). Page text is
+//! matcher (`concepts`, with WordNet word classes from `words`), and a quarantine overlay for what was read (`store`). Page text is
 //! never stored: only facts, each with its URL, page title, site, date fetched and licence.
 
 pub mod concepts;
@@ -11,6 +11,7 @@ pub mod patterns;
 pub mod read;
 pub mod robots;
 pub mod store;
+pub mod words;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 

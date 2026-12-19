@@ -344,8 +344,9 @@ Online is a bonus: with the network off, or without `online.hdc`, peesoML answer
 before. `peeso-cli online read <url>` fetches one page politely (robots.txt obeyed, one request
 per site every 5 s, clear User-Agent, timeouts, 2 MB limit, HTML only), extracts its main text
 with trafilatura-rust, finds facts with fixed pattern rules ("X causes Y", "X can cause Y",
-"X is caused by Y", "X requires/needs Y", "X is a/an Y", "X is used for/to Y", "if X, then Y"),
-maps the words to concepts with the existing matcher and throws the text away. Facts go into
+"X is caused by Y", "X requires/needs Y", "X is a/an Y", "X is used for/to Y"), keeps only
+noun phrases with a noun head on both sides (WordNet word classes, built once with
+`peeso-cli online word-classes --wordnet <dict dir> --out conceptnet.hdc.wordclasses`), maps them to concepts with the existing matcher and throws the text away. Facts go into
 the quarantine overlay `online.hdc`, each with URL, page title, site, date and licence, labelled
 "read online". An answer uses one only with its credit; it becomes trusted when two independent
 sites agree or you approve it (`peeso-cli memory approve o<id>`). `peeso-cli memory list`

@@ -2,13 +2,16 @@
 //! and `conceptnet.hdc`), matched with codec-lang's fuzzy n-gram phrase encoder.
 //!
 //! Images are memory-mapped and never written. Two small sorted lookup tables (16 bytes
-//! per node) are built once at open: one keyed by a vector fingerprint for exact phrase hits,
-//! one keyed by concept id. Vectors themselves stay in the mapping.
+//! per node): one keyed by concept id, built at open from the node table only, and one keyed
+//! by a vector fingerprint for exact phrase hits, built on first use only for images without a
+//! `.names` sidecar (building it reads every vector, so the whole image would become resident).
+//! Vectors themselves stay in the mapping.
 //! Fuzzy matching uses the images' `.lang` sidecar vocabulary (see `vocab.rs`).
 
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use codec_lang::encode_phrase_with_ngrams;
 use hdc_math::HyperVector10k;
@@ -48,7 +51,8 @@ pub enum VectorKind {
 pub struct ConceptMemory {
     images: Vec<HdcMmap>,
     indexed: Vec<HdcMmap>,
-    by_fingerprint: Vec<Slot>,
+    /// Built on the first vector-equality lookup (never when exact matching goes by name).
+    by_fingerprint: OnceLock<Vec<Slot>>,
     by_id: Vec<Slot>,
     fuzzy_threshold: f32,
     fuzzy_cache: HashMap<String, Option<u64>>,
@@ -121,21 +125,17 @@ impl ConceptMemory {
     }
 
     pub fn from_images(images: Vec<HdcMmap>, vocab: FuzzyVocab, fuzzy_threshold: f32) -> Self {
-        let mut by_fingerprint = Vec::new();
         let mut by_id = Vec::new();
         for (image, mmap) in images.iter().enumerate() {
-            for (idx, (vec, meta)) in mmap.vectors().iter().zip(mmap.metas()).enumerate() {
-                let (image, idx) = (image as u32, idx as u32);
-                by_fingerprint.push(Slot { key: fingerprint(vec), image, idx });
-                by_id.push(Slot { key: meta.concept_id, image, idx });
+            for (idx, meta) in mmap.metas().iter().enumerate() {
+                by_id.push(Slot { key: meta.concept_id, image: image as u32, idx: idx as u32 });
             }
         }
-        by_fingerprint.sort_unstable_by_key(|s| s.key);
         by_id.sort_unstable_by_key(|s| s.key);
         // The first image listed wins when two images carry the same concept id.
         by_id.dedup_by_key(|s| s.key);
         Self {
-            images, indexed: Vec::new(), by_fingerprint, by_id, fuzzy_threshold, fuzzy_cache: HashMap::new(), vocab,
+            images, indexed: Vec::new(), by_fingerprint: OnceLock::new(), by_id, fuzzy_threshold, fuzzy_cache: HashMap::new(), vocab,
             names: HashMap::new(), id_names: HashMap::new(), legacy: false,
         }
     }
@@ -236,12 +236,26 @@ impl ConceptMemory {
         }
         let hv = encode_phrase_with_ngrams(phrase);
         let key = fingerprint(&hv);
-        let start = self.by_fingerprint.partition_point(|s| s.key < key);
-        self.by_fingerprint[start..]
+        let table = self.fingerprints();
+        let start = table.partition_point(|s| s.key < key);
+        table[start..]
             .iter()
             .take_while(|s| s.key == key)
             .find(|s| self.vector_at(**s) == &hv)
             .map(|s| self.concept_id_at(*s))
+    }
+
+    fn fingerprints(&self) -> &[Slot] {
+        self.by_fingerprint.get_or_init(|| {
+            let mut t = Vec::new();
+            for (image, mmap) in self.images.iter().enumerate() {
+                for (idx, vec) in mmap.vectors().iter().enumerate() {
+                    t.push(Slot { key: fingerprint(vec), image: image as u32, idx: idx as u32 });
+                }
+            }
+            t.sort_unstable_by_key(|s| s.key);
+            t
+        })
     }
 
     /// Concept for a word that has no exact match: codec-lang's n-gram matcher finds the
