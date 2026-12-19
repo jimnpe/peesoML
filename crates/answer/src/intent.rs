@@ -21,6 +21,11 @@ pub enum Intent {
     Why(String),
     /// "opposite of X" → Antonym.
     Opposite(String),
+    /// "what do X and Y have in common?" → facts both share.
+    CommonGround(String, String),
+    /// "if X stops / is removed, what happens?" → what depends on X, directly and through
+    /// something else.
+    WhatIf(String),
     /// "is X Y" → HasProperty / IsA from X to Y (Antonym to Y means no).
     IsProperty(String, String),
     /// "where did you learn that": credit for the last answer.
@@ -36,6 +41,10 @@ pub enum Intent {
 const FRUSTRATION: [&str; 9] = ["ugh", "argh", "frustrated", "frustrating", "annoyed", "annoying", "fed up", "so mad", "hate this"];
 const GREETINGS: [&str; 10] = ["hi", "hello", "hey", "hiya", "howdy", "yo", "good morning", "good afternoon", "good evening", "greetings"];
 const DETERMINERS: [&str; 9] = ["a", "an", "the", "my", "your", "our", "some", "any", "this"];
+/// "if I <verb> X": taking X away.
+const REMOVE_VERBS: [&str; 12] = ["unplug", "remove", "turn off", "switch off", "take away", "take out", "lose", "break", "delete", "disconnect", "shut down", "get rid of"];
+/// "if X <verb>": X going away.
+const GONE_VERBS: [&str; 14] = ["stops working", "stopped working", "stops", "breaks", "fails", "dies", "goes down", "goes out", "runs out", "is removed", "is gone", "is unplugged", "is turned off", "disappears"];
 /// Verbs that end a "where do X live" question (the location is asked of X, not the verb).
 const WHERE_VERBS: [&str; 10] = ["live", "lives", "go", "goes", "grow", "grows", "come from", "comes from", "stay", "stays"];
 
@@ -58,6 +67,35 @@ pub fn phrase(raw: &str) -> String {
 
 fn after<'a>(text: &'a str, prefixes: &[&str]) -> Option<&'a str> {
     prefixes.iter().find_map(|p| text.strip_prefix(p).filter(|r| r.is_empty() || r.starts_with(' ')).map(str::trim))
+}
+
+/// "what do X and Y have in common", "what does X have in common with Y", "how are X and Y alike".
+fn common_ground(t: &str) -> Option<Intent> {
+    let pair = |a: &str, b: &str| Some(Intent::CommonGround(phrase(a), phrase(b)));
+    if let Some(rest) = after(t, &["what do", "what does"]) {
+        if let Some(both) = rest.strip_suffix(" have in common").or_else(|| rest.strip_suffix(" have in common with each other")) {
+            let (a, b) = both.split_once(" and ")?;
+            return pair(a, b);
+        }
+        let (a, b) = rest.split_once(" have in common with ").or_else(|| rest.split_once(" has in common with "))?;
+        return pair(a, b);
+    }
+    let rest = after(t, &["how are", "how is"])?;
+    let both = rest.strip_suffix(" alike").or_else(|| rest.strip_suffix(" similar"))?;
+    let (a, b) = both.split_once(" and ")?;
+    pair(a, b)
+}
+
+/// "if I unplug the router, what stops working?", "what happens if the fridge breaks?".
+fn what_if(t: &str) -> Option<Intent> {
+    let clause = after(t, &["if", "what happens if", "what would happen if", "what happens when", "when"])?;
+    let clause = clause.split(',').next()?.split(" what ").next()?.trim();
+    if let Some(rest) = after(clause, &["i", "you", "we", "someone"])
+        && let Some(x) = REMOVE_VERBS.iter().find_map(|v| after(rest, &[v]))
+    {
+        return Some(Intent::WhatIf(phrase(x)));
+    }
+    GONE_VERBS.iter().find_map(|v| clause.strip_suffix(&format!(" {v}"))).map(|x| Intent::WhatIf(phrase(x)))
 }
 
 pub fn classify(line: &str) -> Intent {
@@ -85,10 +123,16 @@ pub fn classify(line: &str) -> Intent {
         let rest = &t[pos..];
         return Intent::Opposite(phrase(rest.split_once(" of ").map_or("", |x| x.1)));
     }
-    for marker in [", what could cause that", ", what can cause that", ", what causes that", ", why"] {
+    for marker in [", what could cause that", ", what can cause that", ", what causes that"] {
         if let Some(pos) = t.find(marker) {
             return Intent::CausesOf(phrase(&t[..pos]));
         }
+    }
+    if let Some(x) = t.strip_suffix(", why") {
+        return Intent::Why(phrase(x));
+    }
+    if let Some(i) = common_ground(&t).or_else(|| what_if(&t)) {
+        return i;
     }
     if let Some(rest) = after(&t, &["what could cause", "what can cause", "what causes", "what might cause"]) {
         return Intent::CausesOf(phrase(rest));
@@ -98,8 +142,9 @@ pub fn classify(line: &str) -> Intent {
     {
         return Intent::Effects(phrase(x));
     }
-    if let Some(rest) = after(&t, &["why does", "why do", "why is", "why are", "why did", "why"]) {
-        return Intent::Why(phrase(rest));
+    if let Some(rest) = after(&t, &["why does", "why do", "why is", "why are", "why did", "why", "explain why", "can you explain why", "tell me why"]) {
+        // The cause asked about ends at the first comma ("ice floats, in simple words").
+        return Intent::Why(phrase(rest.split(',').next().unwrap_or(rest)));
     }
     if let Some(rest) = after(&t, &["what is", "what are"])
         && let Some(x) = rest.strip_suffix(" used for").or_else(|| rest.strip_suffix(" for"))
@@ -133,6 +178,12 @@ mod tests {
         assert_eq!(classify("where do birds live?"), Intent::Where("birds".into()));
         assert_eq!(classify("what does smoking cause?"), Intent::Effects("smoking".into()));
         assert_eq!(classify("my car is noisy, what could cause that?"), Intent::CausesOf("car is noisy".into()));
+        assert_eq!(classify("my car is noisy, why?"), Intent::Why("car is noisy".into()));
+        assert_eq!(classify("explain why ice melts, briefly"), Intent::Why("ice melts".into()));
+        assert_eq!(classify("what do a cow and a horse have in common?"), Intent::CommonGround("cow".into(), "horse".into()));
+        assert_eq!(classify("what does milk have in common with cheese?"), Intent::CommonGround("milk".into(), "cheese".into()));
+        assert_eq!(classify("if I unplug the fridge, what stops working?"), Intent::WhatIf("fridge".into()));
+        assert_eq!(classify("what happens if the engine stops?"), Intent::WhatIf("engine".into()));
         assert_eq!(classify("why is the sky blue"), Intent::Why("sky blue".into()));
         assert_eq!(classify("what's the opposite of big?"), Intent::Opposite("big".into()));
         assert_eq!(classify("is ice cold?"), Intent::IsProperty("ice".into(), "cold".into()));

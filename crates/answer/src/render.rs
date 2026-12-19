@@ -7,8 +7,9 @@ use crate::fact::Fact;
 use crate::intent::Intent;
 use crate::templates::Templates;
 
-fn template_name(f: &Fact) -> String {
+fn template_name(f: &Fact, common: bool) -> String {
     match (f.relation, f.incoming) {
+        (r, _) if common => format!("Common{r:?}"),
         (Relation::Causes, true) => "CausedBy".to_string(),
         (r, _) => format!("{r:?}"),
     }
@@ -19,7 +20,12 @@ pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact]) -> String {
         let yes = facts.iter().any(|f| f.relation != Relation::Antonym);
         return t.yes_no(yes, x, y, &[]);
     }
+    let pair;
     let subject = match intent {
+        Intent::CommonGround(x, y) => {
+            pair = format!("{x} and {y}");
+            pair.as_str()
+        }
         Intent::WhatIs(x) | Intent::UsedFor(x) | Intent::Where(x) | Intent::Effects(x) | Intent::CausesOf(x) | Intent::Why(x) | Intent::Opposite(x) => x.as_str(),
         _ => "",
     };
@@ -30,7 +36,7 @@ pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact]) -> String {
             sentences.push(text.clone());
             continue;
         }
-        let name = template_name(f);
+        let name = template_name(f, matches!(intent, Intent::CommonGround(..)));
         match groups.iter_mut().find(|g| g.0 == name) {
             Some(g) => g.1.push(f.answer().to_string()),
             None => groups.push((name, vec![f.answer().to_string()])),

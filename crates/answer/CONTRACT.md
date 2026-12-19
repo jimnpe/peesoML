@@ -10,6 +10,8 @@ what the user tells it as structured records the user can list, search, edit and
   required), `<image>.source` (dataset credit) and, when present, `<image>.edgeinfo` +
   `<image>.datasets` (per-edge agreeing sources, dataset and licence, and WordNet sense bits
   of both ends; format `PEEDGEI2`, `PEEDGEI1` without senses is still read). Only edges are read.
+- Optional `<image>.senseranks`: WordNet 3.0's sense order per word and sense tag (with the
+  WordNet licence notice), for sense ties.
 - Read-only Linked Open Data images (`lod_base.hdc`) with their `.lang` labels and `.source`.
 - The seed pack `data/common_sense_seed.toml` (cause → effect triples, tokens, explanations).
 - `data/answer.lang`: reply templates (`template <Relation> => "..."`, `say <name> => "..."`).
@@ -19,6 +21,8 @@ what the user tells it as structured records the user can list, search, edit and
   seed match share and the recall threshold.
 
 ## Outputs
+- Common ground, what-if and why replies built from stored edges only; why replies label every
+  step "read" with its source (the `wonder` crate's cause search).
 - One reply per line: a template filled with at most 3 facts (by the question type's relation
   priority, then agreeing sources, then weight), a seed-pack explanation, a remembered
   sentence, a hand-written line, or "I don't know".

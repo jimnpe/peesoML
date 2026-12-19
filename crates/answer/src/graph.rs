@@ -13,6 +13,7 @@ use wonder::encode::lemma::lemma_candidates;
 
 use crate::fact::Fact;
 use crate::provenance::Provenance;
+use crate::senses::SenseRanks;
 
 /// ConceptNet weight units per Q15 step (the compiler stores `weight * 3276.8`).
 const Q15_PER_WEIGHT: f32 = 3_276.8;
@@ -27,6 +28,7 @@ pub struct Graph {
     /// The image's dataset name alone (for per-fact credit).
     dataset: String,
     provenance: Provenance,
+    ranks: SenseRanks,
 }
 
 /// `(dataset, license)` fields of `<image>.source`.
@@ -65,7 +67,7 @@ impl Graph {
         let mut index: Vec<(u64, u32)> = mmap.metas().iter().enumerate().map(|(i, m)| (m.concept_id, i as u32)).collect();
         index.sort_unstable();
         let dataset = source_fields(image).0.unwrap_or_else(|| "unknown dataset".to_string());
-        Ok(Self { mmap, by_name, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)? })
+        Ok(Self { mmap, by_name, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)? })
     }
 
     pub fn name(&self, id: u64) -> String {
@@ -118,7 +120,13 @@ impl Graph {
             text: None,
             matched: 1.0,
             sense,
+            ids: (from, to),
         }
+    }
+
+    /// WordNet's sense number for sense bit `bit` of concept `id`, if `<image>.senseranks` has it.
+    pub fn sense_rank(&self, id: u64, bit: usize) -> Option<u32> {
+        self.ranks.rank(self.names.get(&id)?, self.sense_names().get(bit)?)
     }
 
     /// The image's WordNet sense tags, by bit (`n/wn/animal`).

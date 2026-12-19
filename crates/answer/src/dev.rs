@@ -14,7 +14,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use crate::{Answerer, Config, Fact, Intent, Tier, classify, select};
+use crate::{Answerer, Config, Fact, Intent, Tier, choose, classify};
 use storage_mmap::Relation;
 
 pub const PLAIN_GRID: [f32; 9] = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0];
@@ -93,7 +93,10 @@ pub fn judge(intent: &Intent, facts: &[Fact], tier: Tier, expected: &[String]) -
     let hits = facts
         .iter()
         .filter(|f| {
-            let shown = format!("{} {}", f.answer(), f.text.as_deref().unwrap_or("")).to_lowercase();
+            // The subject's own name in an explanation is not an answer.
+            let subject = if f.incoming { &f.to } else { &f.from };
+            let text = f.text.as_deref().unwrap_or("").to_lowercase().replace(&subject.to_lowercase(), "");
+            let shown = format!("{} {text}", f.answer().to_lowercase());
             expected.iter().any(|k| shown.contains(k.as_str()))
         })
         .count();
@@ -124,7 +127,7 @@ pub fn prepare<'a>(a: &Answerer, items: &'a [DevItem]) -> Prepared<'a> {
         .filter(|i| i.kind == "graph")
         .map(|i| {
             let intent = classify(&i.question);
-            let facts = a.knowledge.candidates(&intent, &i.question);
+            let facts = a.candidates(&intent, &i.question);
             (i, intent, facts)
         })
         .collect();
@@ -134,7 +137,7 @@ pub fn prepare<'a>(a: &Answerer, items: &'a [DevItem]) -> Prepared<'a> {
 pub fn evaluate(p: &Prepared<'_>, cfg: &Config) -> Counts {
     let mut c = Counts::default();
     for (item, intent, facts) in &p.items {
-        let (shown, tier) = select(facts, cfg);
+        let (shown, tier) = choose(intent, facts, cfg);
         tally(&mut c, judge(intent, &shown, tier, &item.expected));
     }
     c

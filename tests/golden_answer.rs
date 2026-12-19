@@ -10,7 +10,7 @@ use answer::{Answerer, Config, Sources};
 use hdc_math::HyperVector10k;
 use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, Relation, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
 
-const NAMES: [&str; 9] = ["cat", "pet", "animal", "toy", "hot", "cold", "fire", "rain", "flooding"];
+const NAMES: [&str; 12] = ["cat", "pet", "animal", "toy", "hot", "cold", "fire", "rain", "flooding", "dog", "garden", "vegetables"];
 
 fn edge(to: usize, rel: Relation, weight: f32) -> SynapseEdge {
     let q = (weight * 3_276.8).round() as i16;
@@ -24,7 +24,8 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).unwrap();
     // cat IsA pet (4.0), animal (2.0), toy (1.0: below the threshold); hot Antonym cold;
-    // fire HasProperty hot; rain Causes flooding.
+    // fire HasProperty hot; rain Causes flooding; dog IsA pet; garden needs rain; vegetables
+    // need the garden.
     let adj: Vec<Vec<SynapseEdge>> = vec![
         vec![edge(1, Relation::IsA, 4.0), edge(2, Relation::IsA, 2.0), edge(3, Relation::IsA, 1.0)],
         vec![], vec![], vec![],
@@ -33,6 +34,9 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
         vec![edge(4, Relation::HasProperty, 2.0)],
         vec![edge(8, Relation::Causes, 5.0)],
         vec![],
+        vec![edge(1, Relation::IsA, 3.0)],
+        vec![edge(7, Relation::HasPrerequisite, 2.0)],
+        vec![edge(10, Relation::HasPrerequisite, 2.0)],
     ];
     let ids: Vec<u64> = (0..NAMES.len() as u64).map(|i| 100 + i).collect();
     let vectors: Vec<HyperVector10k> = ids.iter().map(|&i| HyperVector10k::from_seed(i)).collect();
@@ -73,7 +77,14 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     assert_eq!(ask("is fire hot?"), "Yes, fire is hot.");
     assert_eq!(ask("is fire cold?"), "I don't know.");
     assert_eq!(ask("what does rain cause?"), "Rain can cause flooding.");
-    assert_eq!(ask("my disk is full and the system froze, why?"), "A full disk stalls writes.");
+    assert_eq!(ask("what do a cat and a dog have in common?"), "Cat and dog are both pet.");
+    assert_eq!(
+        ask("if the rain stops, what happens?"),
+        "Without rain, these depend on it directly: garden. And through something else: vegetables (through garden)."
+    );
+    assert_eq!(ask("why flooding?"), "Flooding can be caused by rain. [read: TestNet, CC0]");
+    assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
+    assert_eq!(ask("my disk is full and the system froze, why?"), "A full disk stalls writes. [read: the peesoML common-sense seed pack, data/common_sense_seed.toml]");
     assert!(ask("where did you learn that?").contains("seed pack"));
     assert_eq!(ask("who won the cup in 1966?"), "I don't know.");
     assert_eq!(ask("where did you learn that?"), "That didn't come from any source: I didn't know the answer.");

@@ -19,9 +19,11 @@ pub mod knowledge;
 pub mod lod;
 pub mod parse;
 pub mod personal;
+pub mod reason;
 pub mod provenance;
 mod render;
 pub mod seed;
+pub mod senses;
 pub mod templates;
 
 use std::io;
@@ -52,7 +54,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { plain: 1.0, ratio: 0.5, seed_match: 0.5, recall: 0.5 }
+        Self { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5 }
     }
 }
 
@@ -75,6 +77,23 @@ pub fn select(ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
     let mut shown = vec![best.clone()];
     shown.extend(usable.filter(same_kind).filter(|f| f.support() >= floor).take(MAX_FACTS - 1).cloned());
     (shown, Tier::Plain)
+}
+
+/// The facts a reply shows for any question type: causes ("why") and dependents ("what if")
+/// take every candidate above the confidence cut-off, up to [`MAX_FACTS`] (for "what if", up to
+/// that many direct and that many indirect ones); the rest use [`select`].
+pub fn choose(intent: &Intent, ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
+    let usable = |f: &&Fact| f.matched >= cfg.seed_match && f.confidence() >= cfg.plain;
+    let shown: Vec<Fact> = match intent {
+        Intent::Why(_) => ranked.iter().filter(usable).take(MAX_FACTS).cloned().collect(),
+        Intent::WhatIf(_) => {
+            let direct = ranked.iter().filter(usable).filter(|f| f.text.is_none()).take(MAX_FACTS);
+            direct.chain(ranked.iter().filter(usable).filter(|f| f.text.is_some()).take(MAX_FACTS)).cloned().collect()
+        }
+        _ => return select(ranked, cfg),
+    };
+    let tier = if shown.is_empty() { Tier::DontKnow } else { Tier::Plain };
+    (shown, tier)
 }
 
 /// Where the last answer came from, for "where did you learn that?".
@@ -140,9 +159,19 @@ impl Answerer {
         Ok(self.plain("forgotten", &[("fact", &personal::second_person(&r.sentence))], intent))
     }
 
+    /// Every candidate for a question, ranked (no cut-off yet).
+    pub fn candidates(&self, intent: &Intent, line: &str) -> Vec<Fact> {
+        match intent {
+            Intent::CommonGround(x, y) => reason::common_ground(&self.knowledge, x, y, line),
+            Intent::WhatIf(x) => reason::what_if(&self.knowledge, x),
+            Intent::Why(x) => reason::why(&self.knowledge, &self.templates, x, line),
+            _ => self.knowledge.candidates(intent, line),
+        }
+    }
+
     fn answer_from_facts(&mut self, line: &str, intent: Intent) -> Reply {
-        let ranked = self.knowledge.candidates(&intent, line);
-        let (facts, tier) = select(&ranked, &self.cfg);
+        let ranked = self.candidates(&intent, line);
+        let (facts, tier) = choose(&intent, &ranked, &self.cfg);
         if tier == Tier::DontKnow {
             return self.dont_know(intent);
         }
@@ -153,7 +182,11 @@ impl Answerer {
             }
         }
         self.last = Credit::Sources(credits);
-        let text = render::reply(&self.templates, &intent, &facts);
+        let text = match &intent {
+            Intent::WhatIf(x) => reason::what_if_reply(&self.templates, x, &facts),
+            Intent::Why(_) => reason::why_reply(&self.templates, &facts),
+            _ => render::reply(&self.templates, &intent, &facts),
+        };
         Reply { text, facts, intent, tier }
     }
 

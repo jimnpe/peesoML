@@ -24,6 +24,8 @@ pub struct Fact {
     pub matched: f32,
     /// WordNet senses of the subject in this fact (bits of its graph's sense table; 0 = untagged).
     pub sense: u64,
+    /// (from, to) concept ids in their graph image (0 for facts from other sources).
+    pub ids: (u64, u64),
 }
 
 impl Fact {
@@ -103,7 +105,7 @@ mod tests {
     use super::*;
 
     fn f(to: &str, r: Relation, sources: u32, w: f32) -> Fact {
-        Fact { from: "cat".into(), relation: r, to: to.into(), incoming: false, weight: w, sources, credits: vec![format!("d{sources}")], text: None, matched: 1.0, sense: 0 }
+        Fact { from: "cat".into(), relation: r, to: to.into(), incoming: false, weight: w, sources, credits: vec![format!("d{sources}")], text: None, matched: 1.0, sense: 0, ids: (0, 0) }
     }
 
     #[test]

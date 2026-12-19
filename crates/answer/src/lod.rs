@@ -73,6 +73,7 @@ impl Lod {
             text: None,
             matched: 1.0,
             sense: 0,
+            ids: (0, 0),
         }
     }
 

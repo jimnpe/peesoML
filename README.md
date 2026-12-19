@@ -289,6 +289,15 @@ EVAL_QUESTIONS.md) with `peeso-cli answer-dev`. "Where did you learn that?" name
 dataset and licence (ConceptNet's per-edge provenance in `<image>.edgeinfo`), the LOD dumps, or
 the seed pack.
 
+Three reasoning questions follow stored edges only. "What do X and Y have in common?" lists
+facts both share (same relation, same target). "If X stops / is removed, what happens?" lists what
+depends on X directly (`HasPrerequisite` X, X `UsedFor`) and, through those, what depends on it
+indirectly (two hops). "Why ...?" runs the same cause search as `wonder why` (`Causes` backwards and
+`HasPrerequisite`, two hops) plus matching seed-pack explanations, labels every step "read" with
+its source, and with several candidates says it can't be sure which one applies. Sense ties go to
+the sense WordNet lists first: `peeso-cli sense-ranks --wordnet <WordNet 3.0 dict> --out
+conceptnet.hdc.senseranks` reads WordNet's sense order (WordNet 3.0 licence, Princeton University).
+
 "Remember that ..." stores a record in `personal.hdc.records`: subject, relation, slot (when,
 where, who, what), value, the sentence, the date and the source ("told by user"). Recall matches
 the question's words against the subject and relation and the slot asked for. "Forget that ..."

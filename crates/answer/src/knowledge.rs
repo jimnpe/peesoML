@@ -6,7 +6,7 @@
 //! Word senses: where ConceptNet tags a concept's facts with WordNet senses (`cat` the animal,
 //! `cat` the person), facts are counted per sense over all of the concept's edges, and only
 //! the dominant sense's facts (and untagged ones) are used, unless the question names another
-//! sense ("cat, the person").
+//! sense ("cat, the person"); a tie goes to the sense WordNet lists first (see `senses`).
 
 use std::io;
 use std::path::PathBuf;
@@ -18,6 +18,7 @@ use crate::graph::Graph;
 use crate::intent::Intent;
 use crate::lod::Lod;
 use crate::seed::SeedPack;
+use crate::senses::sense_choice;
 
 /// Paths of the sources to open.
 #[derive(Clone, Debug, Default)]
@@ -57,7 +58,7 @@ pub fn priority(intent: &Intent) -> Vec<(Relation, bool)> {
 }
 
 /// The phrase, and the phrase without "is"/"are" ("computer is slow" → "computer slow").
-fn phrase_forms(x: &str) -> Vec<String> {
+pub fn phrase_forms(x: &str) -> Vec<String> {
     let mut v = vec![x.to_string()];
     for verb in [" is ", " are ", " was "] {
         if x.contains(verb) {
@@ -65,23 +66,6 @@ fn phrase_forms(x: &str) -> Vec<String> {
         }
     }
     v
-}
-
-/// The sense to answer from: one the question names (its tag's last part, "person" for
-/// `n/wn/person`), else the one with the most facts. `None` (use every fact) when the concept
-/// has fewer than two tagged senses or the top two tie.
-pub fn sense_choice(counts: &[u32; 64], names: &[String], line: &str) -> Option<usize> {
-    let tagged: Vec<usize> = (0..64).filter(|&b| counts[b] > 0).collect();
-    if tagged.len() < 2 {
-        return None;
-    }
-    let words: Vec<String> = line.to_lowercase().split(|c: char| !c.is_alphanumeric()).map(str::to_string).collect();
-    if let Some(&b) = tagged.iter().find(|&&b| names.get(b).and_then(|n| n.rsplit('/').next()).is_some_and(|last| words.iter().any(|w| w == last))) {
-        return Some(b);
-    }
-    let mut by_count = tagged.clone();
-    by_count.sort_by(|a, b| counts[*b].cmp(&counts[*a]).then(a.cmp(b)));
-    (counts[by_count[0]] > counts[by_count[1]]).then_some(by_count[0])
 }
 
 impl Knowledge {
@@ -95,7 +79,7 @@ impl Knowledge {
     }
 
     /// Facts about `x` for each (relation, direction) of `plan`, from every graph image.
-    fn graph_facts(&self, x: &str, plan: &[(Relation, bool)], line: &str) -> Vec<Fact> {
+    pub(crate) fn graph_facts(&self, x: &str, plan: &[(Relation, bool)], line: &str) -> Vec<Fact> {
         let out: Vec<Relation> = plan.iter().filter(|p| !p.1).map(|p| p.0).collect();
         let inc: Vec<Relation> = plan.iter().filter(|p| p.1).map(|p| p.0).collect();
         let mut facts = Vec::new();
@@ -105,7 +89,7 @@ impl Knowledge {
                 if !inc.is_empty() {
                     found.extend(g.incoming(id, &inc));
                 }
-                if self.senses && let Some(bit) = sense_choice(&g.sense_counts(id), g.sense_names(), line) {
+                if self.senses && let Some(bit) = sense_choice(&g.sense_counts(id), g.sense_names(), line, |b| g.sense_rank(id, b)) {
                     found.retain(|f| f.sense == 0 || f.sense & (1 << bit) != 0);
                 }
                 facts.extend(found);
@@ -149,23 +133,5 @@ impl Knowledge {
             }
         }
         rank(merge(facts), &plan)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn picks_the_dominant_or_the_named_sense() {
-        let names = vec!["n/wn/animal".to_string(), "n/wn/person".to_string()];
-        let mut counts = [0u32; 64];
-        (counts[0], counts[1]) = (5, 2);
-        assert_eq!(sense_choice(&counts, &names, "what is a cat?"), Some(0));
-        assert_eq!(sense_choice(&counts, &names, "what is a cat, the person?"), Some(1));
-        counts[1] = 5;
-        assert_eq!(sense_choice(&counts, &names, "what is a cat?"), None, "a tie keeps both");
-        counts[1] = 0;
-        assert_eq!(sense_choice(&counts, &names, "what is a cat?"), None, "one sense: nothing to choose");
     }
 }

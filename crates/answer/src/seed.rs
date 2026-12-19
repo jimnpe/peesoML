@@ -62,6 +62,7 @@ impl SeedPack {
             text: Some(t.response.clone()),
             matched,
             sense: 0,
+            ids: (0, 0),
         }
     }
 

@@ -172,18 +172,47 @@ pub fn what_by_probe_only(memory: &ConceptMemory, concept: u64, relation: Relati
         .collect()
 }
 
+/// What the cause search needs from a graph, so the same search runs over a
+/// [`ConceptMemory`] (`wonder why`) and over other readers of a concept image (answering).
+pub trait CauseGraph {
+    /// Edges `y --Causes--> at`.
+    fn causes_of(&self, at: u64) -> Vec<Edge>;
+    /// Edges `at --HasPrerequisite--> y`.
+    fn prerequisites(&self, at: u64) -> Vec<Edge>;
+}
+
+struct MemoryGraph<'a> {
+    memory: &'a ConceptMemory,
+    sources: &'a [String],
+}
+
+impl CauseGraph for MemoryGraph<'_> {
+    fn causes_of(&self, at: u64) -> Vec<Edge> {
+        incoming(self.memory, at, Relation::Causes, self.sources)
+    }
+
+    fn prerequisites(&self, at: u64) -> Vec<Edge> {
+        outgoing(self.memory, at, self.sources).into_iter().filter(|e| e.relation == Relation::HasPrerequisite).collect()
+    }
+}
+
 /// Causal predecessors of X: concepts that `Causes` X, and X's `HasPrerequisite` targets,
 /// followed back up to `max_hops`. Each chain lists its edges from X outward; at most
 /// `per_hop` strongest predecessors are followed per concept.
 pub fn why(memory: &ConceptMemory, concept: u64, max_hops: usize, per_hop: usize, sources: &[String]) -> Vec<Vec<Edge>> {
+    why_in(&MemoryGraph { memory, sources }, concept, max_hops, per_hop)
+}
+
+/// [`why`] over any [`CauseGraph`].
+pub fn why_in<G: CauseGraph>(graph: &G, concept: u64, max_hops: usize, per_hop: usize) -> Vec<Vec<Edge>> {
     let mut chains: Vec<Vec<Edge>> = Vec::new();
     let mut frontier: Vec<Vec<Edge>> = vec![Vec::new()];
     for _ in 0..max_hops {
         let mut next = Vec::new();
         for chain in &frontier {
             let at = chain.last().map_or(concept, |e| if e.relation == Relation::Causes { e.from } else { e.to });
-            let mut preds = incoming(memory, at, Relation::Causes, sources);
-            preds.extend(outgoing(memory, at, sources).into_iter().filter(|e| e.relation == Relation::HasPrerequisite));
+            let mut preds = graph.causes_of(at);
+            preds.extend(graph.prerequisites(at));
             preds.sort_by(|a, b| b.weight.total_cmp(&a.weight).then(a.from.cmp(&b.from)).then(a.to.cmp(&b.to)));
             for edge in preds.into_iter().take(per_hop) {
                 let other = if edge.relation == Relation::Causes { edge.from } else { edge.to };

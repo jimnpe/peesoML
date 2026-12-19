@@ -76,6 +76,7 @@ pub fn dispatch(cmd: &str, args: &[String]) -> io::Result<()> {
     match cmd {
         "chat" => run_chat(args),
         "answer-dev" => run_dev(args),
+        "sense-ranks" => run_sense_ranks(args),
         _ => memory::run(args),
     }
 }
@@ -138,7 +139,7 @@ fn run_dev(args: &[String]) -> io::Result<()> {
     println!("\nchosen: plain {:.1}, ratio {:.1}, seed match {:.2}, recall {rt:.2} (ties go to the more careful setting)", best.plain, best.ratio, best.seed_match);
     println!("\nPer question at the chosen setting:");
     for (item, intent, facts) in &prepared.items {
-        let (shown, tier) = answer::select(facts, &best);
+        let (shown, tier) = answer::choose(intent, facts, &best);
         let verdict = dev::judge(intent, &shown, tier, &item.expected).name();
         let names: Vec<String> = shown.iter().map(|f| format!("{} ({:.1}, {} src)", f.answer(), f.confidence(), f.sources)).collect();
         println!("- {} -> {verdict}: {}", item.question, names.join("; "));
@@ -147,5 +148,18 @@ fn run_dev(args: &[String]) -> io::Result<()> {
         let _ = std::fs::remove_file(p);
     }
     eprintln!("peak memory {:.0} MB", peak_mb());
+    Ok(())
+}
+
+/// `sense-ranks --wordnet <dict> --out <image>.senseranks`: WordNet 3.0's sense order.
+fn run_sense_ranks(args: &[String]) -> io::Result<()> {
+    let get = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).map(PathBuf::from);
+    let (Some(dict), Some(out)) = (get("--wordnet"), get("--out")) else {
+        eprintln!("sense-ranks needs --wordnet <dict dir> and --out <image>.senseranks");
+        process::exit(2);
+    };
+    let text = answer::senses::build_ranks(&dict)?;
+    std::fs::write(&out, &text)?;
+    eprintln!("{} sense ranks -> {}", text.lines().filter(|l| !l.starts_with('#')).count(), out.display());
     Ok(())
 }

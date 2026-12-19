@@ -135,3 +135,54 @@ remember	remember that the plumber is coming on Friday morning	-
 recall	where does my sister live?	leeds
 recall	when is the plumber coming?	friday
 recall	where does my uncle work?	-
+# v4 (2026-12-19): common ground, what-if, why and sense-tie questions added, written before running them; no question or topic of EVAL_QUESTIONS.md.
+graph	what do a lion and a tiger have in common?	cat|feline|animal|mammal|predator
+graph	what do an apple and a banana have in common?	fruit
+graph	what do a car and a bus have in common?	vehicle|road|transport|wheel
+graph	what do a piano and a guitar have in common?	instrument|music
+graph	what do a chair and a sofa have in common?	furniture|sit|seat
+graph	what do a shirt and a jacket have in common?	clothing|clothes|garment|wear
+graph	what do a hammer and a saw have in common?	tool
+graph	what do a rose and a tulip have in common?	flower|plant|garden
+graph	what do milk and juice have in common?	drink|beverage|liquid|fridge
+graph	what does a pen have in common with a pencil?	write|writing|tool|instrument
+graph	what do a dog and a wolf have in common?	canine|animal|mammal
+graph	how are a river and a lake alike?	water
+graph	what do a doctor and a nurse have in common?	hospital|medical|health|person|professional
+graph	what do a laptop and a phone have in common?	computer|device|electronic|battery
+graph	if I unplug the computer, what stops working?	internet|game|program|email|typing|work
+graph	what happens if the power goes out?	light|fridge|computer|television|heat|electric
+graph	if the car breaks, what happens?	drive|driving|travel|transport
+graph	what happens if I remove the battery?	phone|clock|remote|power|car|flashlight|torch
+graph	if the water stops, what happens?	drink|wash|shower|cook|swim|plant
+graph	what happens if the sun disappears?	light|day|plant|warm|heat|life|tan
+graph	if I turn off the oven, what stops working?	bake|cook|roast|heat
+graph	if the pump fails, what happens?	water|fluid|inflate|air
+graph	what happens if I delete the file?	data|document|program
+graph	if the bridge is removed, what happens?	cross|river|travel
+graph	what happens if the keyboard breaks?	typing|type|write
+graph	if I lose my key, what happens?	open|lock|door|car|start
+graph	if the teacher is gone, what happens?	teach|class|school|learn
+graph	why do birds fly?	wing|migrate|food|escape|travel
+graph	why do people cry?	sad|pain|hurt|emotion|grief|onion|happy
+graph	why do plants grow?	sun|water|light|soil|seed
+graph	why do dogs bark?	stranger|warn|danger|noise|guard|communicat
+graph	why do people laugh?	joke|funny|humor|humour|happy|tickl
+graph	why does snow melt?	heat|warm|temperature|sun
+graph	why is the road wet?	rain|water|flood|wash
+graph	why do people get fat?	eat|food|overeat|calori|exercise
+graph	why do leaves fall?	autumn|fall|wind|season|winter|dry
+graph	explain why bread goes stale	air|dry|old|time
+graph	why do people yawn?	tired|bore|sleep
+graph	my plant is dying, why?	water|sun|light|soil|disease|pest
+graph	why do people sweat?	heat|hot|exercise|run|work
+graph	why is my coffee cold?	time|left|wait|ice|cool
+graph	what is a seal?	animal|mammal|marine
+graph	what is a jaguar?	cat|animal|feline
+graph	what is a fox?	animal|canine|mammal
+graph	what is a pig?	animal|mammal|swine|hog
+graph	what is a rat?	rodent|animal|mammal
+graph	what is a snake?	reptile|animal|serpent
+graph	what is a chicken?	bird|poultry|fowl|meat|food
+graph	what is a monkey?	primate|animal|mammal
+graph	what is a mouse?	rodent|animal|mammal|device
