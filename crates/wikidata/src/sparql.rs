@@ -7,6 +7,13 @@ use crate::PROPERTIES;
 pub const MEMBER_LIMIT: u32 = 20_000;
 /// Items per statement or label query.
 pub const BATCH: usize = 200;
+/// Cache folders of the batch answers; the name changes whenever their query does, so an old
+/// answer is never read as a new one.
+pub const STATEMENTS_DIR: &str = "statements-v2";
+pub const LABELS_DIR: &str = "labels-v2";
+/// Label languages, best first: English, then Wikidata's language-neutral `mul` labels (many
+/// items, ext4 and Btrfs among them, now carry their name only there).
+const LANGS: &str = "(\"en\", \"mul\")";
 
 const ENTITY: &str = "http://www.wikidata.org/entity/";
 const STATEMENT: &str = "http://www.wikidata.org/entity/statement/";
@@ -34,23 +41,23 @@ fn values(items: &[String]) -> String {
 }
 
 /// Every non-deprecated statement of the imported properties whose value is an item with an
-/// English label: item, property, statement, value, value label.
+/// English or `mul` label: item, property, statement, value, value label, its language.
 pub fn statements(items: &[String]) -> String {
-    let unions: Vec<String> = PROPERTIES
-        .iter()
-        .map(|(p, _, _)| format!("{{ ?item p:{p} ?st . ?st ps:{p} ?value . BIND(\"{p}\" AS ?prop) }}"))
-        .collect();
+    // The properties go in a VALUES table, not a UNION of BIND blocks: the service evaluates
+    // a UNION branch with a BIND before joining it with the item list and times out.
+    let props: Vec<String> = PROPERTIES.iter().map(|(p, _, _)| format!("(\"{p}\" p:{p} ps:{p})")).collect();
     format!(
-        "SELECT ?item ?prop ?st ?value ?vlabel WHERE {{ VALUES ?item {{ {} }} {} ?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER(isIRI(?value)) ?value rdfs:label ?vlabel . FILTER(LANG(?vlabel) = \"en\") }}",
+        "SELECT ?item ?prop ?st ?value ?vlabel ?vlang WHERE {{ VALUES ?item {{ {} }} VALUES (?prop ?p ?ps) {{ {} }} ?item ?p ?st . ?st ?ps ?value . ?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER(isIRI(?value)) ?value rdfs:label ?vlabel . BIND(LANG(?vlabel) AS ?vlang) FILTER(?vlang IN {LANGS}) }}",
         values(items),
-        unions.join(" UNION ")
+        props.join(" ")
     )
 }
 
-/// English labels and aliases of the items: item, kind ("label" or "alias"), text.
+/// English and `mul` labels and aliases of the items: item, kind ("label" or "alias"), text,
+/// language.
 pub fn labels(items: &[String]) -> String {
     format!(
-        "SELECT ?item ?kind ?text WHERE {{ VALUES ?item {{ {} }} {{ ?item rdfs:label ?text . BIND(\"label\" AS ?kind) }} UNION {{ ?item skos:altLabel ?text . BIND(\"alias\" AS ?kind) }} FILTER(LANG(?text) = \"en\") }}",
+        "SELECT ?item ?kind ?text ?lang WHERE {{ VALUES ?item {{ {} }} {{ ?item rdfs:label ?text . BIND(\"label\" AS ?kind) }} UNION {{ ?item skos:altLabel ?text . BIND(\"alias\" AS ?kind) }} BIND(LANG(?text) AS ?lang) FILTER(?lang IN {LANGS}) }}",
         values(items)
     )
 }

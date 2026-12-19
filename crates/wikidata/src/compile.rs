@@ -1,5 +1,5 @@
 //! Compiles the cached query answers into `wikidata.hdc` with no network: one node per item
-//! (its English label as the name), one per English alias, and typed edges with the item ID
+//! (its English label, else its `mul` label, as the name), one per English or `mul` alias, and typed edges with the item ID
 //! and statement ID of every fact in `<image>.edgecredits`.
 //!
 //! Sidecars: `<image>.names` (exact names), `<image>.source` (dataset Wikidata, licence
@@ -13,7 +13,7 @@ use std::path::Path;
 use codec_lang::encode_phrase_with_ngrams;
 use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, Relation, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
 
-use crate::sparql::rows;
+use crate::sparql::{LABELS_DIR, STATEMENTS_DIR, rows};
 use crate::{Root, concept_id, mapping, normalize};
 
 /// Stored weight of every Wikidata fact (ConceptNet units): the weight a single curated
@@ -80,24 +80,34 @@ impl Builder {
 
 /// Reads `cache` and writes `out` and its sidecars.
 pub fn compile(cache: &Path, roots: &[Root], out: &Path) -> io::Result<CompileStats> {
+    compile_with_list(cache, roots, out, None)
+}
+
+/// As [`compile`], and when `facts` is given, also lists every fact there as
+/// `from<TAB>relation<TAB>to<TAB>credit` (for spot checks; not read by anything).
+pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option<&Path>) -> io::Result<CompileStats> {
     let mut st = CompileStats::default();
     let mut excluded: HashSet<String> = HashSet::new();
     for r in roots.iter().filter(|r| r.exclude) {
         let text = fs::read_to_string(cache.join(format!("members/{}.tsv", r.qid))).unwrap_or_default();
         excluded.extend(rows(&text).into_iter().filter_map(|row| row.into_iter().next()));
     }
-    let (mut label, mut aliases): (HashMap<String, String>, Vec<(String, String)>) = (HashMap::new(), Vec::new());
-    for row in read_dir_tsv(&cache.join("labels"))? {
-        let [item, kind, text] = <[String; 3]>::try_from(row).unwrap_or_default();
+    // Labels: English first, else `mul`.
+    let (mut label, mut aliases): (HashMap<String, (String, bool)>, Vec<(String, String)>) = (HashMap::new(), Vec::new());
+    for row in read_dir_tsv(&cache.join(LABELS_DIR))? {
+        let [item, kind, text, lang] = <[String; 4]>::try_from(row).unwrap_or_default();
         match kind.as_str() {
             "label" => {
-                label.entry(item).or_insert(text);
+                let slot = label.entry(item).or_insert((text.clone(), lang == "en"));
+                if lang == "en" && !slot.1 {
+                    *slot = (text, true);
+                }
             }
             "alias" => aliases.push((item, text)),
             _ => {}
         }
     }
-    let statements = read_dir_tsv(&cache.join("statements"))?;
+    let statements = read_dir_tsv(&cache.join(STATEMENTS_DIR))?;
     // Items that are instances of an excluded class (video games …) are left out.
     let mut dropped: HashSet<String> = excluded.clone();
     for row in &statements {
@@ -110,7 +120,7 @@ pub fn compile(cache: &Path, roots: &[Root], out: &Path) -> io::Result<CompileSt
     st.items = label.len();
     let mut b = Builder::default();
     let mut by_name: HashMap<String, String> = HashMap::new();
-    let mut items: Vec<(&String, &String)> = label.iter().collect();
+    let mut items: Vec<(&String, &String)> = label.iter().map(|(q, (l, _))| (q, l)).collect();
     items.sort();
     for (q, l) in items {
         let name = normalize(l);
@@ -120,14 +130,23 @@ pub fn compile(cache: &Path, roots: &[Root], out: &Path) -> io::Result<CompileSt
         by_name.entry(name.clone()).or_insert_with(|| q.clone());
         b.node(q, &name);
     }
+    // Value labels, English first, before any value node is named.
+    let mut vlabels: HashMap<&str, (&str, bool)> = HashMap::new();
+    for row in statements.iter().filter(|r| r.len() >= 6) {
+        let slot = vlabels.entry(&row[3]).or_insert((&row[4], row[5] == "en"));
+        if row[5] == "en" && !slot.1 {
+            *slot = (&row[4], true);
+        }
+    }
     for row in &statements {
-        let [item, prop, stmt, value, vlabel] = <[String; 5]>::try_from(row.clone()).unwrap_or_default();
+        let [item, prop, stmt, value, _, _] = <[String; 6]>::try_from(row.clone()).unwrap_or_default();
         let (Some(&from), Some((rel, forward))) = (b.at.get(&item), mapping(&prop)) else { continue };
+        let vlabel = vlabels.get(value.as_str()).map_or("", |v| v.0);
         if dropped.contains(&value) || vlabel.is_empty() {
             st.statements_without_label += 1;
             continue;
         }
-        let to = b.node(&value, &normalize(&vlabel));
+        let to = b.node(&value, &normalize(vlabel));
         let credit = format!("{item} {prop} statement {stmt}");
         if forward { b.edge(from, to, rel, credit) } else { b.edge(to, from, rel, credit) }
     }
@@ -146,6 +165,13 @@ pub fn compile(cache: &Path, roots: &[Root], out: &Path) -> io::Result<CompileSt
     }
     st.fetched = fetched_dates(cache);
     write(&b, out, &mut st)?;
+    if let Some(path) = facts {
+        let mut w = BufWriter::new(File::create(path)?);
+        for ((from, to, r), credits) in &b.edges {
+            writeln!(w, "{}\t{}\t{}\t{}", b.names[*from], Relation::from_id(*r).name(), b.names[*to], credits.join("; "))?;
+        }
+        w.flush()?;
+    }
     Ok(st)
 }
 

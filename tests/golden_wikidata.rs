@@ -1,7 +1,7 @@
 //! Wikidata import end to end with a fake query service: roots are checked by label, every
 //! answer is cached and never asked again (so the build runs offline), properties map to typed
 //! edges (has cause the other way round), aliases become synonyms, excluded classes are left
-//! out, and answers find the facts with their item and statement IDs as credit.
+//! out, English labels win over `mul` ones and `mul` labels fill in, and answers find the facts with their item and statement IDs as credit.
 
 use std::fs;
 use std::io;
@@ -36,20 +36,21 @@ impl Endpoint for Fake {
         }
         if q.contains("p:P31") {
             let st = |id: &str| format!("{S}{id}>");
-            let mut t = "?item\t?prop\t?st\t?value\t?vlabel\n".to_string();
-            t += &row(&[&ent("Q1"), "\"P31\"", &st("Q1-AAA"), &ent("Q174989"), "\"file system\"@en"]);
-            t += &row(&[&ent("Q1"), "\"P279\"", &st("Q1-BBB"), &ent("Q174989"), "\"file system\"@en"]);
-            t += &row(&[&ent("Q1"), "\"P366\"", &st("Q1-CCC"), &ent("Q9"), "\"storing files\"@en"]);
-            t += &row(&[&ent("Q2"), "\"P828\"", &st("Q2-DDD"), &ent("Q8"), "\"power loss\"@en"]);
-            t += &row(&[&ent("Q3"), "\"P31\"", &st("Q3-EEE"), &ent("Q7889"), "\"video game\"@en"]);
+            let mut t = "?item\t?prop\t?st\t?value\t?vlabel\t?vlang\n".to_string();
+            t += &row(&[&ent("Q1"), "\"P31\"", &st("Q1-AAA"), &ent("Q174989"), "\"file system\"@en", "\"en\""]);
+            t += &row(&[&ent("Q1"), "\"P279\"", &st("Q1-BBB"), &ent("Q174989"), "\"file system\"@en", "\"en\""]);
+            t += &row(&[&ent("Q1"), "\"P366\"", &st("Q1-CCC"), &ent("Q9"), "\"storing files\"@en", "\"en\""]);
+            t += &row(&[&ent("Q2"), "\"P828\"", &st("Q2-DDD"), &ent("Q8"), "\"power loss\"@en", "\"en\""]);
+            t += &row(&[&ent("Q3"), "\"P31\"", &st("Q3-EEE"), &ent("Q7889"), "\"video game\"@en", "\"en\""]);
             return Ok(t);
         }
-        let mut t = "?item\t?kind\t?text\n".to_string();
-        t += &row(&[&ent("Q174989"), "\"label\"", "\"file system\"@en"]);
-        t += &row(&[&ent("Q1"), "\"label\"", "\"ext4\"@en"]);
-        t += &row(&[&ent("Q1"), "\"alias\"", "\"fourth extended filesystem\"@en"]);
-        t += &row(&[&ent("Q2"), "\"label\"", "\"file system corruption\"@en"]);
-        t += &row(&[&ent("Q3"), "\"label\"", "\"Filesystem Quest\"@en"]);
+        let mut t = "?item\t?kind\t?text\t?lang\n".to_string();
+        t += &row(&[&ent("Q174989"), "\"label\"", "\"file system\"@en", "\"en\""]);
+        t += &row(&[&ent("Q1"), "\"label\"", "\"Ext4 (mul)\"@mul", "\"mul\""]);
+        t += &row(&[&ent("Q1"), "\"label\"", "\"ext4\"@en", "\"en\""]);
+        t += &row(&[&ent("Q1"), "\"alias\"", "\"fourth extended filesystem\"@en", "\"en\""]);
+        t += &row(&[&ent("Q2"), "\"label\"", "\"file system corruption\"@mul", "\"mul\""]);
+        t += &row(&[&ent("Q3"), "\"label\"", "\"Filesystem Quest\"@en", "\"en\""]);
         Ok(t)
     }
 }

@@ -15,6 +15,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 5. `peeso-cli`: Thin CLI binary (`compile-base` and interactive REPL). Calls `codec-lang`, `storage-mmap`, and `snn-kernel` only through their public contracts; contains zero HDC bitwise math or raw pointer logic.
 6. `wonder`: Reads public-domain books (Gutenberg offline catalog + official mirrors only) and learns concept sequences into a separate, deletable `wonder.hdc` overlay. Never stores book text, never writes `base.hdc` / `personal.hdc`, and uses no neural-net weights or gradient descent.
 7. `answer`: Answers REPL questions with fixed rules from the base graph's typed edges and `personal.hdc`. Reads edges only (no vectors), never writes base images, never invents facts or sources; thresholds come from a dev list.
+8. `wikidata`: Fetches a bounded IT subset of Wikidata through the Query Service (rate-limited, cached) and compiles the cache offline into a removable `wikidata.hdc`. Only its fetch step uses the network.
 
 ## Two-system design
 peesoML has two systems with separate jobs. Only the first exists today; the second is planned and **must not be built yet**.
@@ -30,6 +31,7 @@ Rules that bind both systems:
 | Owner | Files | Writable at runtime | Safe to delete |
 | :--- | :--- | :--- | :--- |
 | HDC base | `base.hdc`, `lod_base.hdc`, `conceptnet.hdc` (+ `.lang`) | No | Rebuild with `peeso-cli compile-*` |
+| HDC Wikidata | `wikidata.hdc` (+ `.names`, `.source`, `.edgecredits`), `wikidata_cache/` | No | Yes (rebuild with `peeso-cli compile-wikidata`) |
 | HDC personal | `personal.hdc` (+ `.lang`) | Yes (feedback) | Yes |
 | HDC reading | `wonder.hdc`, its book registry and source-credit files, `wonder_data/` | Yes (`wonder`) | Yes |
 | Network base (future) | shipped weights | No | Reinstall |

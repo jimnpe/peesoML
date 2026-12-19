@@ -1,5 +1,5 @@
 //! The only part of the import that uses the network: bounded queries to the Wikidata Query
-//! Service, at most one every two seconds, with a clear User-Agent, timeouts, retries that
+//! Service, at most one every five seconds, with a clear User-Agent, timeouts, retries that
 //! honour `Retry-After`, and a size limit. Every answer is cached as returned; a query already
 //! in the cache is never sent again, so a stopped fetch resumes and the build works offline.
 
@@ -10,13 +10,13 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use crate::sparql::{self, BATCH};
+use crate::sparql::{self, BATCH, LABELS_DIR, STATEMENTS_DIR};
 use crate::{Root, is_qid_list};
 
 pub const ENDPOINT: &str = "https://query.wikidata.org/sparql";
 /// No contact address unless the user gives one (`--contact`): nothing personal is sent.
-pub const USER_AGENT: &str = "peesoML-wikidata-import/0.1 (offline knowledge build; one query every 2 s; https://www.wikidata.org/wiki/Wikidata:Data_access)";
-const MIN_GAP: Duration = Duration::from_secs(2);
+pub const USER_AGENT: &str = "peesoML-wikidata-import/0.1 (offline knowledge build; one query every 5 s; https://www.wikidata.org/wiki/Wikidata:Data_access)";
+const MIN_GAP: Duration = Duration::from_secs(5);
 const MAX_BYTES: u64 = 64 << 20;
 const RETRIES: u32 = 4;
 
@@ -73,8 +73,16 @@ impl Endpoint for Wdqs {
             let code = resp.status().as_u16();
             if code == 200 {
                 let mut body = String::new();
-                resp.body_mut().as_reader().take(MAX_BYTES).read_to_string(&mut body)?;
-                return Ok(body);
+                match resp.body_mut().as_reader().take(MAX_BYTES).read_to_string(&mut body) {
+                    Ok(_) => return Ok(body),
+                    Err(e) if attempt < RETRIES => {
+                        eprintln!("  answer cut off ({e}); retrying in {}s", backoff.as_secs());
+                        thread::sleep(backoff);
+                        backoff *= 2;
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                }
             }
             if matches!(code, 429 | 500 | 502 | 503 | 504) && attempt < RETRIES {
                 let after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse::<u64>().ok());
@@ -183,8 +191,8 @@ pub fn fetch(roots: &[Root], cache: &Cache, ep: &mut dyn Endpoint) -> io::Result
     };
     st.items = items.len();
     for (n, chunk) in items.chunks(BATCH).enumerate() {
-        let (_, a) = cache.get(&format!("statements/{n:05}.tsv"), &sparql::statements(chunk), ep)?;
-        let (_, b) = cache.get(&format!("labels/{n:05}.tsv"), &sparql::labels(chunk), ep)?;
+        let (_, a) = cache.get(&format!("{STATEMENTS_DIR}/{n:05}.tsv"), &sparql::statements(chunk), ep)?;
+        let (_, b) = cache.get(&format!("{LABELS_DIR}/{n:05}.tsv"), &sparql::labels(chunk), ep)?;
         count(a, &mut st);
         count(b, &mut st);
         if a || b {

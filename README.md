@@ -314,6 +314,30 @@ peeso-cli chat --concepts conceptnet.hdc --lod lod_base.hdc --seed data/common_s
 peeso-cli memory list --personal personal.hdc
 ```
 
+### 9. Wikidata IT subset (`peeso-cli wikidata-fetch`, `compile-wikidata`)
+
+An IT and computing subset of Wikidata (hardware, networking, software, protocols, file systems,
+operating systems, storage; roots in `data/wikidata/roots.tsv`, each checked against its
+English label before use) is fetched through the Wikidata Query Service with bounded queries:
+the subclasses of each root and its instances with enough sitelinks (at most 20,000 per root),
+then statements and English labels and aliases for batches of 200 items. One query every 5
+seconds, a clear User-Agent with no personal details (add your own contact with `--contact`),
+90 s timeouts, retries that honour `Retry-After`, 64 MB per answer. Every answer is cached in
+`wikidata_cache/` as returned and never asked for again, so `compile-wikidata` runs offline.
+No full dump is downloaded.
+
+`instance of` (P31) and `subclass of` (P279) become IsA, `part of` (P361) PartOf, `has use`
+(P366) UsedFor, `has effect` (P1542) Causes, and `has cause` (P828) Causes the other way round;
+English aliases become Synonym. The image is its own removable `wikidata.hdc` and answers
+search it with `--wikidata`. Every fact credits its item and statement ID ("Wikidata (CC0 1.0)
+[Q… P31 statement Q…$…]"). Wikidata is CC0 1.0.
+
+```bash
+peeso-cli wikidata-fetch --cache wikidata_cache           # the only step that needs the network
+peeso-cli compile-wikidata --cache wikidata_cache --out wikidata.hdc
+peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --seed data/common_sense_seed.toml
+```
+
 ## Architecture & Module Boundaries
 
 Every crate enforces strict separation of concerns documented in its `CONTRACT.md` and keeps every Rust source file under **300 lines**:
