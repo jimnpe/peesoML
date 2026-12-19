@@ -267,6 +267,20 @@ python3 anti_cheat/run.py --concepts conceptnet.hdc --train-data wonder_data
 
 ---
 
+#### FlyHash experiment (off by default)
+
+`wonder::flyhash` is the fruit-fly hash (fixed seeded sparse projection + winner-take-all +
+inverted index on active units) behind switches; settings live in `data/flyhash.conf`.
+
+```bash
+wonder flyhash-bench words --concepts conceptnet.hdc --grid             # part A dev set
+wonder inspect-matching --concepts conceptnet.hdc --flyhash --flyhash-config data/flyhash.conf
+wonder flyhash-bench vectors --concepts conceptnet.hdc --data-dir wonder_data --split dev --grid
+wonder flyhash-bench vectors --concepts conceptnet.hdc --data-dir wonder_data --split held --config data/flyhash.conf
+```
+
+Results and decisions are in DECISIONS.md (2026-12-19).
+
 ### 8. Answering questions (`peeso-cli chat`)
 
 `peeso-cli chat` answers a small set of question types recognised by fixed rules: greetings,

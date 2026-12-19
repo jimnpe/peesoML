@@ -54,6 +54,10 @@ contract grows with each phase.
 - `wonder anticheat-score`: one JSON line per held-out paragraph (concept ids and similarity
   for the model, the counts arm and each baseline) on stdout; writes no file.
 
+- FlyHash experiment (`flyhash`, off by default): `<dir>/words.flyproj`, `words.flyidx(.key)`,
+  `vectors.flyproj`, `<name>.flyidx` — seeded projections and inverted indexes, only where
+  `--flyhash-dir` / `--store` point. Derived from concept names and vectors; no text.
+
 ## Forbidden Operations
 - **NEVER train on an anti-cheat pool book** (`anti_cheat/pool.txt`).
 - **NEVER crawl gutenberg.org pages.** Only the offline catalog files and official mirrors.
