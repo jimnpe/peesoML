@@ -1,0 +1,304 @@
+# peesoML IT pack v1: home networking, PC health and servers.
+#
+# Hand-written from general IT knowledge (not from EVAL_QUESTIONS.md). Removable: delete this
+# folder and its compiled image and nothing else changes. Every fact is credited
+# "peesoML IT pack v1".
+#
+# One fact per line:   subject | Relation | object
+# Relations (typed only): IsA, PartOf, UsedFor, HasPrerequisite, Causes, AtLocation,
+# HasProperty, CapableOf, Synonym, DistinctFrom. "X provides Y" is written as X | UsedFor | Y.
+# Names are lowercase, singular, as a person would say them.
+
+## Home networking: devices
+router | IsA | network device
+router | UsedFor | sharing an internet connection
+router | UsedFor | connecting devices to a home network
+router | UsedFor | providing wifi
+router | UsedFor | assigning ip addresses
+router | AtLocation | home
+router | HasPrerequisite | power
+router | HasPrerequisite | modem
+modem | IsA | network device
+modem | UsedFor | connecting to an internet provider
+modem | HasPrerequisite | power
+modem | HasPrerequisite | internet provider
+modem | AtLocation | home
+access point | IsA | network device
+access point | UsedFor | providing wifi
+access point | HasPrerequisite | router
+mesh wifi | IsA | wifi system
+mesh wifi | UsedFor | covering a large home with wifi
+network switch | IsA | network device
+network switch | UsedFor | connecting wired devices
+ethernet cable | UsedFor | wired network connection
+ethernet cable | IsA | cable
+network card | PartOf | computer
+network card | UsedFor | connecting a computer to a network
+
+## Home networking: connections
+internet access | HasPrerequisite | router
+internet access | HasPrerequisite | modem
+internet access | HasPrerequisite | internet provider
+internet access | HasPrerequisite | dns
+wifi | IsA | wireless network
+wifi | HasPrerequisite | router
+wifi | HasPrerequisite | power
+wifi | HasProperty | slower than ethernet
+wifi | HasProperty | shared by every device on it
+ethernet | IsA | wired network
+ethernet | HasProperty | more stable than wifi
+ethernet | HasProperty | faster than wifi
+smart tv | HasPrerequisite | internet access
+streaming video | HasPrerequisite | internet access
+streaming video | HasPrerequisite | bandwidth
+video call | HasPrerequisite | internet access
+video call | HasPrerequisite | low latency
+online gaming | HasPrerequisite | internet access
+online gaming | HasPrerequisite | low latency
+email | HasPrerequisite | internet access
+web browsing | HasPrerequisite | internet access
+web browsing | HasPrerequisite | dns
+smart speaker | HasPrerequisite | wifi
+smart home device | HasPrerequisite | wifi
+smart home device | HasPrerequisite | cloud service
+cloud service | HasPrerequisite | internet access
+wireless printer | HasPrerequisite | wifi
+phone | CapableOf | using mobile data without wifi
+wired desktop | HasPrerequisite | network switch
+
+## Home networking: wifi bands
+2.4 ghz band | IsA | wifi band
+2.4 ghz band | HasProperty | longer range
+2.4 ghz band | HasProperty | more crowded
+2.4 ghz band | HasProperty | slower
+5 ghz band | IsA | wifi band
+5 ghz band | HasProperty | faster
+5 ghz band | HasProperty | shorter range
+5 ghz band | HasProperty | less crowded
+6 ghz band | IsA | wifi band
+6 ghz band | HasPrerequisite | wifi 6e device
+wifi channel | PartOf | wifi band
+changing wifi channel | UsedFor | avoiding interference
+switching to 5 ghz | UsedFor | avoiding interference
+
+## Home networking: interference and slowness
+interference | Causes | wifi dropping
+interference | Causes | slow wifi
+interference | Causes | packet loss
+microwave oven | Causes | interference
+microwave oven | CapableOf | interfering with 2.4 ghz wifi
+cordless phone | Causes | interference
+baby monitor | Causes | interference
+bluetooth | Causes | interference
+neighbouring wifi | Causes | interference
+thick wall | Causes | weak wifi signal
+distance from router | Causes | weak wifi signal
+metal object | Causes | weak wifi signal
+weak wifi signal | Causes | slow wifi
+weak wifi signal | Causes | wifi dropping
+too many devices | Causes | slow wifi
+network congestion | Causes | slow internet
+peak hours | Causes | network congestion
+streaming video | Causes | network congestion
+large download | Causes | slow internet
+isp outage | Causes | no internet
+router overheating | Causes | wifi dropping
+old router firmware | Causes | wifi dropping
+loose cable | Causes | no internet
+packet loss | Causes | buffering
+slow internet | Causes | buffering
+high latency | Causes | lag
+restarting the router | UsedFor | fixing a stuck connection
+wired connection | UsedFor | testing whether wifi is the problem
+speed test | UsedFor | measuring internet speed
+
+## Home networking: addresses and names
+dns | IsA | naming system
+dns | UsedFor | turning names into ip addresses
+dns server | UsedFor | answering dns queries
+dns failure | Causes | websites not loading
+wrong dns setting | Causes | dns failure
+dhcp | UsedFor | assigning ip addresses
+dhcp | PartOf | router
+ip address | UsedFor | identifying a device on a network
+ip address conflict | Causes | lost connection
+firewall | UsedFor | blocking unwanted connections
+firewall | CapableOf | blocking a service
+vpn | UsedFor | private connection over the internet
+port forwarding | UsedFor | reaching a home server from outside
+
+## PC health: parts
+cpu | IsA | processor
+cpu | PartOf | computer
+cpu | UsedFor | running programs
+ram | IsA | memory
+ram | PartOf | computer
+ram | UsedFor | holding running programs
+disk | PartOf | computer
+disk | UsedFor | storing files
+ssd | IsA | disk
+ssd | HasProperty | faster than a hard drive
+hard drive | IsA | disk
+hard drive | HasProperty | has moving parts
+gpu | PartOf | computer
+gpu | UsedFor | drawing graphics
+fan | PartOf | computer
+fan | UsedFor | cooling
+heat sink | UsedFor | cooling
+power supply | PartOf | computer
+power supply | UsedFor | powering a computer
+motherboard | PartOf | computer
+operating system | UsedFor | running programs
+computer | HasPrerequisite | power supply
+computer | HasPrerequisite | operating system
+program | HasPrerequisite | operating system
+program | HasPrerequisite | ram
+
+## PC health: slowness
+high cpu usage | Causes | slow computer
+low free ram | Causes | slow computer
+low free ram | Causes | swapping
+swapping | Causes | slow computer
+full disk | Causes | slow computer
+full disk | Causes | failed updates
+full disk | Causes | programs crashing
+failing disk | Causes | slow computer
+failing disk | Causes | lost files
+overheating | Causes | slow computer
+overheating | Causes | thermal throttling
+thermal throttling | Causes | slow computer
+background process | Causes | high cpu usage
+background process | Causes | low free ram
+too many browser tabs | Causes | low free ram
+startup program | Causes | slow startup
+startup program | IsA | background process
+malware | Causes | slow computer
+malware | Causes | high cpu usage
+pending update | Causes | slow startup
+update in progress | Causes | high disk usage
+high disk usage | Causes | slow computer
+antivirus scan | Causes | high disk usage
+old hard drive | Causes | slow computer
+
+## PC health: heat
+dust | Causes | overheating
+blocked vent | Causes | overheating
+failed fan | Causes | overheating
+hot room | Causes | overheating
+heavy load | Causes | overheating
+overheating | Causes | sudden shutdown
+overheating | Causes | loud fan
+cleaning dust | UsedFor | preventing overheating
+thermal paste | UsedFor | cooling a cpu
+
+## PC health: updates and tools
+update | UsedFor | fixing bugs
+update | UsedFor | fixing security holes
+update | HasPrerequisite | free disk space
+update | HasPrerequisite | restart
+skipping updates | Causes | security risk
+task manager | UsedFor | finding what uses cpu and ram
+activity monitor | UsedFor | finding what uses cpu and ram
+disk cleanup | UsedFor | freeing disk space
+restarting | UsedFor | clearing stuck programs
+restarting | UsedFor | finishing updates
+backup | UsedFor | recovering lost files
+antivirus | UsedFor | finding malware
+uninstalling a program | UsedFor | freeing disk space
+disabling startup programs | UsedFor | faster startup
+more ram | UsedFor | fewer slowdowns
+replacing a hard drive with an ssd | UsedFor | faster computer
+
+## PC health: failures
+failed power supply | Causes | computer not turning on
+loose power cable | Causes | computer not turning on
+bad ram | Causes | crashes
+bad ram | Causes | blue screen
+driver problem | Causes | crashes
+driver problem | Causes | blue screen
+corrupt file system | Causes | computer not booting
+failing disk | Causes | computer not booting
+wrong boot order | Causes | computer not booting
+dead cmos battery | Causes | clock resetting
+beep code | UsedFor | telling which part failed at startup
+error message | UsedFor | finding the cause of a failure
+
+## Servers: basics
+server | IsA | computer
+server | UsedFor | running services
+server | HasProperty | runs all the time
+server | HasPrerequisite | power
+server | HasPrerequisite | network
+server | AtLocation | data centre
+home server | AtLocation | home
+service | IsA | program
+service | HasPrerequisite | server
+service | HasPrerequisite | port
+web server | IsA | service
+web server | UsedFor | serving websites
+website | HasPrerequisite | web server
+website | HasPrerequisite | dns
+database | IsA | service
+database | UsedFor | storing data
+web app | HasPrerequisite | database
+web app | HasPrerequisite | web server
+ssh | UsedFor | logging in to a server remotely
+ssh | HasPrerequisite | network
+file share | IsA | service
+file share | UsedFor | sharing files on a network
+nas | IsA | server
+nas | UsedFor | storing files on a home network
+media server | IsA | service
+media streaming at home | HasPrerequisite | media server
+service manager | UsedFor | starting and stopping services
+systemd | IsA | service manager
+crashed service | Causes | website down
+server down | Causes | website down
+server down | Causes | service unavailable
+expired certificate | Causes | website errors
+port already in use | Causes | service not starting
+wrong config file | Causes | service not starting
+
+## Servers: backups
+backup | IsA | copy of data
+backup | HasProperty | should be kept somewhere else
+backup | HasPrerequisite | storage space
+backup job | UsedFor | making backups on a schedule
+scheduled task | UsedFor | running a job at a set time
+cron | IsA | scheduler
+cron | UsedFor | running a job at a set time
+restore | HasPrerequisite | backup
+testing restores | UsedFor | knowing a backup works
+offsite backup | UsedFor | surviving fire or theft
+full disk | Causes | failed backup
+network outage | Causes | failed backup
+failed backup | Causes | data loss risk
+ransomware | Causes | data loss
+raid | UsedFor | surviving a disk failure
+raid | DistinctFrom | backup
+
+## Servers: logs and uptime
+log | UsedFor | finding the cause of a failure
+log | AtLocation | log file
+log file | AtLocation | /var/log
+journal | IsA | log
+journalctl | UsedFor | reading the systemd journal
+log rotation | UsedFor | keeping log files small
+growing log file | Causes | full disk
+uptime | IsA | time since last restart
+uptime | HasPrerequisite | power
+uptime | HasPrerequisite | stable hardware
+monitoring | UsedFor | noticing when a server goes down
+monitoring | UsedFor | watching disk space
+alert | UsedFor | telling someone a server has a problem
+ups | IsA | battery backup
+ups | UsedFor | keeping a server on during a power cut
+power cut | Causes | server down
+power cut | Causes | no internet
+reboot | Causes | downtime
+kernel update | HasPrerequisite | reboot
+memory leak | Causes | low free ram
+out of memory | Causes | process killed
+oom killer | UsedFor | freeing memory by stopping a process
+disk full | Synonym | full disk
+inode exhaustion | Causes | cannot create files
