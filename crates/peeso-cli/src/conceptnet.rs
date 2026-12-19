@@ -74,6 +74,9 @@ pub struct Assertion<'a> {
     pub surface_text: Option<String>,
     /// The raw `meta_json` column (dataset, license, contributors).
     pub meta_json: &'a str,
+    /// WordNet sense tags of the start and end concepts (`n/wn/animal`), when present.
+    pub start_sense: Option<&'a str>,
+    pub end_sense: Option<&'a str>,
 }
 
 /// Returns the bare term of `/c/{lang}/{term}[/pos[/...]]`, or `None` for other languages.
@@ -81,6 +84,13 @@ pub fn concept_term<'a>(uri: &'a str, lang: &str) -> Option<&'a str> {
     let rest = uri.strip_prefix("/c/")?.strip_prefix(lang)?.strip_prefix('/')?;
     let term = rest.split('/').next()?;
     (!term.is_empty()).then_some(term)
+}
+
+/// The WordNet sense tag of a concept URI (`/c/en/cat/n/wn/animal` → `n/wn/animal`), if any.
+pub fn wordnet_sense<'a>(uri: &'a str, lang: &str) -> Option<&'a str> {
+    let rest = uri.strip_prefix("/c/")?.strip_prefix(lang)?.strip_prefix('/')?;
+    let (_, sense) = rest.split_once('/')?;
+    sense.contains("/wn/").then_some(sense)
 }
 
 /// Normalizes a ConceptNet term (`bank_card`) into a lowercase phrase (`bank card`).
@@ -136,7 +146,8 @@ pub fn parse_assertion<'a>(line: &'a str, opts: &ConceptNetOptions) -> Option<As
     let surface_text = json_string(meta_json, "surfaceText")
         .map(|s| s.replace("[[", "").replace("]]", "").trim().to_string())
         .filter(|s| !s.is_empty());
-    Some(Assertion { relation, kind, start_term, end_term, weight, inhibitory, surface_text, meta_json })
+    let (start_sense, end_sense) = (wordnet_sense(start_node, &opts.lang), wordnet_sense(end_node, &opts.lang));
+    Some(Assertion { relation, kind, start_term, end_term, weight, inhibitory, surface_text, meta_json, start_sense, end_sense })
 }
 
 /// Maps an assertion weight to a Q15 synapse weight of `0.1 * weight` (saturating at weight 10).
@@ -215,7 +226,7 @@ mod tests {
         let input = dir.join("a.csv");
         std::fs::write(
             &input,
-            "/a/1\t/r/RelatedTo\t/c/en/hot\t/c/en/cold\t{\"dataset\": \"/d/verbosity\", \"license\": \"cc:by/4.0\", \"sources\": [{\"contributor\": \"/s/a\"}], \"weight\": 3.0}\n/a/2\t/r/Antonym\t/c/en/hot\t/c/en/cold\t{\"weight\": 1.6}\n/a/3\t/r/RelatedTo\t/c/en/hot/a\t/c/en/cold\t{\"dataset\": \"/d/wordnet/3.1\", \"license\": \"cc:by-sa/4.0\", \"sources\": [{\"contributor\": \"/s/a\"}, {\"contributor\": \"/s/b\"}], \"weight\": 2.0}\n",
+            "/a/1\t/r/RelatedTo\t/c/en/hot\t/c/en/cold\t{\"dataset\": \"/d/verbosity\", \"license\": \"cc:by/4.0\", \"sources\": [{\"contributor\": \"/s/a\"}], \"weight\": 3.0}\n/a/2\t/r/Antonym\t/c/en/hot\t/c/en/cold\t{\"weight\": 1.6}\n/a/3\t/r/RelatedTo\t/c/en/hot/a/wn/all\t/c/en/cold\t{\"dataset\": \"/d/wordnet/3.1\", \"license\": \"cc:by-sa/4.0\", \"sources\": [{\"contributor\": \"/s/a\"}, {\"contributor\": \"/s/b\"}], \"weight\": 2.0}\n",
         )
         .unwrap();
         let out = dir.join("cn.hdc");
@@ -230,13 +241,16 @@ mod tests {
         // datasets, two licences.
         let info = std::fs::read(format!("{}.edgeinfo", out.display())).unwrap();
         assert_eq!(&info[..8], provenance::EDGEINFO_MAGIC);
-        let at = 16 + 8 * mmap.edges_for_node(hot).iter().position(|e| e.relation() == Relation::RelatedTo).unwrap()
-            + 8 * mmap.metas()[hot].edge_start as usize;
+        let at = 16 + 24 * mmap.edges_for_node(hot).iter().position(|e| e.relation() == Relation::RelatedTo).unwrap()
+            + 24 * mmap.metas()[hot].edge_start as usize;
         assert_eq!(u16::from_le_bytes([info[at], info[at + 1]]), 2);
         assert_eq!(u32::from_le_bytes(info[at + 2..at + 6].try_into().unwrap()).count_ones(), 2);
         assert_eq!(u16::from_le_bytes([info[at + 6], info[at + 7]]).count_ones(), 2);
         let tables = std::fs::read_to_string(format!("{}.datasets", out.display())).unwrap();
-        assert!(tables.contains("/d/wordnet/3.1") && tables.contains("cc:by-sa/4.0"));
+        assert!(tables.contains("/d/wordnet/3.1") && tables.contains("cc:by-sa/4.0") && tables.contains("sense\t0\ta/wn/all"));
+        assert_eq!(u64::from_le_bytes(info[at + 8..at + 16].try_into().unwrap()), 1, "hot's sense tag is kept");
+        assert_eq!(wordnet_sense("/c/en/cat/n/wn/animal", "en"), Some("n/wn/animal"));
+        assert_eq!(wordnet_sense("/c/en/cat/n", "en"), None);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -61,6 +61,7 @@ impl SeedPack {
             credits: vec![SEED_CREDIT.to_string()],
             text: Some(t.response.clone()),
             matched,
+            sense: 0,
         }
     }
 

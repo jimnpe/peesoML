@@ -278,18 +278,31 @@ about what was remembered. Answers come from every knowledge source given: Conce
 
 Each question type has a relation priority ("what is": IsA, then HasProperty, then UsedFor, then
 the rest); within it facts rank by how many sources agree (ConceptNet contributors, plus one per
-other source saying the same thing), then by weight. At most three facts are shown. Confidence
-tiers: facts at or above `--plain` are stated plainly, those between `--hedge` and `--plain` start
-with "I think", and below that it says "I don't know". The cut-offs, the seed-pack match share and
+other source saying the same thing), then by weight. Facts below `--plain` are never shown ("I
+don't know" when nothing is left). Of the rest it shows the best answer, plus up to two more of the
+same relation whose support (weight × agreeing sources) is at least `--ratio` of the best's.
+Where ConceptNet tags a concept's facts with WordNet senses (cat: animal, person, ...) it answers
+only from the sense with the most facts, or the one the question names; untagged facts are kept and
+a tie keeps every sense (`--no-senses` turns this off). The cut-offs, the seed-pack match share and
 the recall threshold are set on `data/answer_dev.tsv` (128 questions, none from
 EVAL_QUESTIONS.md) with `peeso-cli answer-dev`. "Where did you learn that?" names each fact's own
 dataset and licence (ConceptNet's per-edge provenance in `<image>.edgeinfo`), the LOD dumps, or
-the seed pack. "Remember that ..." is saved to `personal.hdc` and comes back in a new session.
+the seed pack.
+
+"Remember that ..." stores a record in `personal.hdc.records`: subject, relation, slot (when,
+where, who, what), value, the sentence, the date and the source ("told by user"). Recall matches
+the question's words against the subject and relation and the slot asked for. "Forget that ..."
+deletes the best-matching record. `peeso-cli memory list | search <text> | show <id> | edit <id>
+field=value | delete <id>` shows and changes everything it knows about you, with where each record
+came from. Deleting removes the record and its bridge in `personal.hdc`; every change is logged
+in `personal.hdc.audit.log` (date, action, record id, never the content). Sentences remembered in
+the old format (`personal.hdc.lang`) are moved into records on first open.
 
 ```bash
 peeso-cli compile-conceptnet --input conceptnet-assertions-5.7.0.csv.gz --out conceptnet.hdc --min-weight 1.0 --max-nodes 2000000
 peeso-cli compile-lod --catalog lod_bootstrap/lod-data.json --rdf-dir lod_bootstrap/rdf --out lod_base.hdc
 peeso-cli chat --concepts conceptnet.hdc --lod lod_base.hdc --seed data/common_sense_seed.toml --personal personal.hdc
+peeso-cli memory list --personal personal.hdc
 ```
 
 ## Architecture & Module Boundaries

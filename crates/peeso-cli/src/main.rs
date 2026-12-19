@@ -19,7 +19,8 @@ fn print_usage() {
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]");
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
-    eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain 1.0 --hedge 1.0 --seed-match 0.5 --recall-threshold 0.75]");
+    eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses]");
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]");
 }
 mod chat;
 
@@ -285,8 +286,7 @@ fn main() {
         "compile-conceptnet" | "index-concepts" => run_compile_conceptnet(&args[1..]),
         "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
-        "chat" => chat::run_chat(&args[2..]),
-        "answer-dev" => chat::run_dev(&args[2..]),
+        "chat" | "answer-dev" | "memory" => chat::dispatch(&args[1], &args[2..]),
         _ => {
             print_usage();
             process::exit(2);

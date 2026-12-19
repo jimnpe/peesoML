@@ -1,9 +1,11 @@
 //! Answering: recognises a small set of question types with rules, gathers facts from every
 //! knowledge source (ConceptNet, Linked Open Data, the seed pack), ranks them by the question
-//! type's relation priority, then agreeing sources, then weight, and answers in confidence
-//! tiers: strong facts plainly, middling ones hedged, weaker ones "I don't know". Credits the
-//! dataset of every fact in the last answer and keeps what the user asks it to remember in
-//! `personal.hdc`.
+//! type's relation priority, then agreeing sources, then weight, keeps only the dominant word
+//! sense, and shows the best answer plus any others whose support is within a set ratio of it
+//! (at most three). Below the confidence cut-off it says "I don't know". Credits the dataset of
+//! every fact in the last answer. What the user asks it to remember is kept as structured
+//! records (subject, relation, slot, value, sentence, date, source) that can be listed,
+//! searched, edited and deleted.
 //!
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's own metadata, and nothing is generated beyond the
@@ -15,6 +17,7 @@ pub mod graph;
 pub mod intent;
 pub mod knowledge;
 pub mod lod;
+pub mod parse;
 pub mod personal;
 pub mod provenance;
 mod render;
@@ -37,39 +40,41 @@ pub const MAX_FACTS: usize = 3;
 /// The cut-offs (all chosen on `data/answer_dev.tsv`, never on EVAL_QUESTIONS.md).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Config {
-    /// Facts at or above this confidence are stated plainly.
+    /// Facts below this confidence are never shown ("I don't know" when none is left).
     pub plain: f32,
-    /// Facts at or above this (and below `plain`) are hedged; below it, "I don't know".
-    pub hedge: f32,
+    /// Other answers are shown only when their support is at least this share of the best's.
+    pub ratio: f32,
     /// Share of a seed triple's tokens the question must contain.
     pub seed_match: f32,
-    /// A remembered sentence answers a question only above this key similarity.
+    /// Share of a remembered record's subject words the question must name.
     pub recall: f32,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { plain: 1.0, hedge: 1.0, seed_match: 0.5, recall: 0.75 }
+        Self { plain: 1.0, ratio: 0.5, seed_match: 0.5, recall: 0.5 }
     }
 }
 
-/// How sure a reply is.
+/// Whether a reply states facts or says it doesn't know.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     Plain,
-    Hedged,
     DontKnow,
 }
 
-/// The facts a reply shows and how it says them.
+/// The facts a reply shows: the best-ranked usable fact, then the next ones of the same kind
+/// (relation and direction) whose support is within `ratio` of it, at most [`MAX_FACTS`].
+/// Other relations are not alternative answers to the same question ("dog is an animal" vs
+/// "dog can bark"), so they never ride along; comparing across them lost on the dev list.
 pub fn select(ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
-    let usable = || ranked.iter().filter(|f| f.matched >= cfg.seed_match);
-    let strong: Vec<Fact> = usable().filter(|f| f.confidence() >= cfg.plain).take(MAX_FACTS).cloned().collect();
-    if !strong.is_empty() {
-        return (strong, Tier::Plain);
-    }
-    let middling: Vec<Fact> = usable().filter(|f| f.confidence() >= cfg.hedge).take(MAX_FACTS).cloned().collect();
-    if middling.is_empty() { (Vec::new(), Tier::DontKnow) } else { (middling, Tier::Hedged) }
+    let mut usable = ranked.iter().filter(|f| f.matched >= cfg.seed_match && f.confidence() >= cfg.plain);
+    let Some(best) = usable.next() else { return (Vec::new(), Tier::DontKnow) };
+    let floor = cfg.ratio * best.support();
+    let same_kind = |f: &&Fact| f.relation == best.relation && f.incoming == best.incoming;
+    let mut shown = vec![best.clone()];
+    shown.extend(usable.filter(same_kind).filter(|f| f.support() >= floor).take(MAX_FACTS - 1).cloned());
+    (shown, Tier::Plain)
 }
 
 /// Where the last answer came from, for "where did you learn that?".
@@ -77,7 +82,8 @@ pub fn select(ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
 pub enum Credit {
     Nothing,
     Sources(Vec<String>),
-    Personal,
+    /// Where the remembered record came from ("told by user on 2026-12-19 (record 3)").
+    Personal(String),
     NoFacts,
 }
 
@@ -117,12 +123,21 @@ impl Answerer {
     }
 
     fn recall(&mut self, line: &str, intent: Intent) -> Option<Reply> {
-        let (sentence, sim) = self.personal.best(line)?;
-        if sim < self.cfg.recall {
+        let (r, score) = self.personal.best(line)?;
+        if score < self.cfg.recall {
             return None;
         }
-        self.last = Credit::Personal;
-        Some(self.plain("recall", &[("fact", &personal::second_person(&sentence))], intent))
+        self.last = Credit::Personal(Personal::origin(r));
+        let fact = personal::second_person(&r.sentence);
+        Some(self.plain("recall", &[("fact", &fact)], intent))
+    }
+
+    fn forget(&mut self, what: &str, intent: Intent) -> io::Result<Reply> {
+        let hit = self.personal.best(what).filter(|h| h.1 >= self.cfg.recall).map(|h| h.0.id);
+        self.last = Credit::NoFacts;
+        let Some(id) = hit else { return Ok(self.plain("forget_none", &[], intent)) };
+        let r = self.personal.delete(id, "forget")?;
+        Ok(self.plain("forgotten", &[("fact", &personal::second_person(&r.sentence))], intent))
     }
 
     fn answer_from_facts(&mut self, line: &str, intent: Intent) -> Reply {
@@ -138,7 +153,7 @@ impl Answerer {
             }
         }
         self.last = Credit::Sources(credits);
-        let text = render::reply(&self.templates, &intent, &facts, tier == Tier::Hedged);
+        let text = render::reply(&self.templates, &intent, &facts);
         Reply { text, facts, intent, tier }
     }
 
@@ -152,13 +167,18 @@ impl Answerer {
             }
             Intent::Remember(ref s) => {
                 let fact = self.personal.remember(s)?;
-                self.last = Credit::Personal;
+                let origin = self.personal.records.last().map(Personal::origin).unwrap_or_default();
+                self.last = Credit::Personal(origin);
                 self.plain("remembered", &[("fact", &fact)], intent.clone())
+            }
+            Intent::Forget(ref s) => {
+                let s = s.clone();
+                self.forget(&s, intent)?
             }
             Intent::Credit => {
                 let (name, sources) = match &self.last {
                     Credit::Sources(s) => ("credit", templates::join(s)),
-                    Credit::Personal => ("credit_personal", String::new()),
+                    Credit::Personal(o) => ("credit_personal", o.clone()),
                     Credit::NoFacts => ("credit_none", String::new()),
                     Credit::Nothing => ("credit_nothing", String::new()),
                 };

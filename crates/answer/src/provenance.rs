@@ -1,27 +1,34 @@
 //! Per-edge provenance written by the ConceptNet compiler (`<image>.edgeinfo` and
 //! `<image>.datasets`): how many distinct sources agree on a fact, and which datasets and
-//! licences it came from. Records are read on demand (8 bytes each); nothing is loaded whole.
+//! licences it came from, and the WordNet senses of its two concepts. Records are read on
+//! demand (24 bytes each; 8 in the first format, without senses); nothing is loaded whole.
 
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::os::unix::fs::FileExt;
 use std::path::Path;
 
-const MAGIC: &[u8; 8] = b"PEEDGEI1";
+const MAGIC_V1: &[u8; 8] = b"PEEDGEI1";
+const MAGIC_V2: &[u8; 8] = b"PEEDGEI2";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct EdgeInfo {
     pub sources: u16,
     pub datasets: u32,
     pub licenses: u16,
+    pub start_senses: u64,
+    pub end_senses: u64,
 }
 
 #[derive(Default)]
 pub struct Provenance {
     file: Option<File>,
     count: u64,
+    record: u64,
     datasets: Vec<String>,
     licenses: Vec<String>,
+    /// WordNet sense tags (`n/wn/animal`), by bit.
+    pub senses: Vec<String>,
 }
 
 /// Readable names for ConceptNet's dataset ids (unknown ids are shown as they are).
@@ -64,20 +71,23 @@ impl Provenance {
         let mut file = File::open(&info)?;
         let mut head = [0u8; 16];
         file.read_exact(&mut head)?;
-        if &head[..8] != MAGIC {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, format!("{info}: not an edge-info file")));
-        }
+        let record = match &head[..8] {
+            m if m == MAGIC_V1 => 8,
+            m if m == MAGIC_V2 => 24,
+            _ => return Err(io::Error::new(io::ErrorKind::InvalidData, format!("{info}: not an edge-info file"))),
+        };
         let count = u64::from_le_bytes(head[8..].try_into().unwrap());
-        let (mut datasets, mut licenses) = (Vec::new(), Vec::new());
+        let (mut datasets, mut licenses, mut senses) = (Vec::new(), Vec::new(), Vec::new());
         for line in fs::read_to_string(&tables)?.lines() {
             let mut c = line.splitn(3, '\t');
             match (c.next(), c.next(), c.next()) {
                 (Some("dataset"), Some(_), Some(n)) => datasets.push(dataset_name(n)),
                 (Some("license"), Some(_), Some(n)) => licenses.push(license_name(n)),
+                (Some("sense"), Some(_), Some(n)) => senses.push(n.to_string()),
                 _ => {}
             }
         }
-        Ok(Self { file: Some(file), count, datasets, licenses })
+        Ok(Self { file: Some(file), count, record, datasets, licenses, senses })
     }
 
     pub fn get(&self, edge: u64) -> Option<EdgeInfo> {
@@ -85,12 +95,16 @@ impl Provenance {
         if edge >= self.count {
             return None;
         }
-        let mut b = [0u8; 8];
-        file.read_exact_at(&mut b, 16 + 8 * edge).ok()?;
+        let mut b = [0u8; 24];
+        let n = self.record as usize;
+        file.read_exact_at(&mut b[..n], 16 + self.record * edge).ok()?;
+        let u64_at = |i: usize| u64::from_le_bytes(b[i..i + 8].try_into().unwrap());
         Some(EdgeInfo {
             sources: u16::from_le_bytes([b[0], b[1]]),
             datasets: u32::from_le_bytes([b[2], b[3], b[4], b[5]]),
             licenses: u16::from_le_bytes([b[6], b[7]]),
+            start_senses: u64_at(8),
+            end_senses: u64_at(16),
         })
     }
 

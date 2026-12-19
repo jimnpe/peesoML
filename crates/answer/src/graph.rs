@@ -99,9 +99,13 @@ impl Graph {
     }
 
     fn fact(&self, from: u64, relation: Relation, to: u64, weight_q15: i16, edge: u64, incoming: bool) -> Fact {
-        let (sources, credit) = match self.provenance.get(edge) {
-            Some(info) => (u32::from(info.sources.max(1)), self.provenance.credit(&self.dataset, &info)),
-            None => (1, self.source.clone()),
+        let (sources, credit, sense) = match self.provenance.get(edge) {
+            Some(info) => (
+                u32::from(info.sources.max(1)),
+                self.provenance.credit(&self.dataset, &info),
+                if incoming { info.end_senses } else { info.start_senses },
+            ),
+            None => (1, self.source.clone(), 0),
         };
         Fact {
             from: self.name(from),
@@ -113,7 +117,28 @@ impl Graph {
             credits: vec![credit],
             text: None,
             matched: 1.0,
+            sense,
         }
+    }
+
+    /// The image's WordNet sense tags, by bit (`n/wn/animal`).
+    pub fn sense_names(&self) -> &[String] {
+        &self.provenance.senses
+    }
+
+    /// Facts per sense over all of `id`'s outgoing edges (any relation): bit → count.
+    pub fn sense_counts(&self, id: u64) -> [u32; 64] {
+        let mut counts = [0u32; 64];
+        let Some(i) = self.node(id) else { return counts };
+        let start = u64::from(self.mmap.metas()[i].edge_start);
+        for j in 0..self.mmap.edges_for_node(i).len() {
+            if let Some(info) = self.provenance.get(start + j as u64) {
+                for (b, c) in counts.iter_mut().enumerate() {
+                    *c += u32::from(info.start_senses & (1 << b) != 0);
+                }
+            }
+        }
+        counts
     }
 
     /// `id`'s outgoing facts of the given relations.

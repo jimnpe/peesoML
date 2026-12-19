@@ -93,9 +93,9 @@ impl ConceptGraph {
         let edge = |target_idx| {
             SynapseEdge { target_idx, weight_q15, delay_ticks: 1, plasticity_flags: 0 }.with_relation(a.kind)
         };
-        let info = self.tables.info(a.meta_json);
+        let info = self.tables.info(a.meta_json, a.start_sense, a.end_sense);
         if symmetric {
-            self.adj[dst as usize].push((edge(src), info.clone()));
+            self.adj[dst as usize].push((edge(src), info.reversed()));
         }
         self.adj[src as usize].push((edge(dst), info));
         let (start, end) = (normalize_phrase(a.start_term), normalize_phrase(a.end_term));

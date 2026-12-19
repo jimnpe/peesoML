@@ -72,6 +72,7 @@ impl Lod {
             credits: vec![self.source.clone()],
             text: None,
             matched: 1.0,
+            sense: 0,
         }
     }
 

@@ -4,11 +4,11 @@
 //! is "I don't know". Kinds: `graph` (a knowledge question), `remember` (a sentence to store
 //! first), `recall` (a question about what was stored).
 //!
-//! Scoring: a plain right answer +1, a plain wrong answer -2 (a wrong answer is worse than not
-//! knowing), a hedged answer +0.5 if right and -0.5 if wrong (half a claim), a right "I don't
-//! know" +1. So a plain statement pays off above 75% precision, a hedge above 50%, and below
-//! that "I don't know" is best. Ties go to the more careful cut-offs (higher plain, then higher
-//! hedge, then a stricter seed match).
+//! Scoring: a reply whose every shown fact names an expected keyword is right (+1); one that
+//! shows a right fact next to a wrong one is mixed (0: it is not wrong, but it claims too
+//! much); one with no right fact is wrong (-2: a wrong answer is worse than not knowing); a
+//! right "I don't know" is +1. Ties go to the more careful setting (higher confidence cut-off,
+//! then higher ratio, then a stricter seed match).
 
 use std::fs;
 use std::io;
@@ -18,8 +18,9 @@ use crate::{Answerer, Config, Fact, Intent, Tier, classify, select};
 use storage_mmap::Relation;
 
 pub const PLAIN_GRID: [f32; 9] = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0];
+pub const RATIO_GRID: [f32; 8] = [0.0, 0.1, 0.2, 0.3, 0.5, 0.7, 0.9, 1.0];
 pub const SEED_GRID: [f32; 4] = [0.25, 0.5, 0.75, 1.0];
-pub const RECALL_GRID: [f32; 10] = [0.52, 0.54, 0.56, 0.58, 0.60, 0.62, 0.64, 0.66, 0.70, 0.75];
+pub const RECALL_GRID: [f32; 7] = [0.25, 0.34, 0.5, 0.6, 0.67, 0.75, 1.0];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DevItem {
@@ -47,41 +48,68 @@ pub fn load(path: &Path) -> io::Result<Vec<DevItem>> {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Counts {
     pub right: usize,
-    pub hedged_right: usize,
+    pub mixed: usize,
     pub wrong: usize,
-    pub hedged_wrong: usize,
     pub dont_know: usize,
 }
 
 impl Counts {
     pub fn score(&self) -> f32 {
-        self.right as f32 + 0.5 * self.hedged_right as f32 - 2.0 * self.wrong as f32 - 0.5 * self.hedged_wrong as f32
+        self.right as f32 - 2.0 * self.wrong as f32
     }
 }
 
-/// What one reply did with one item: (right?, tier).
-pub fn judge(intent: &Intent, facts: &[Fact], tier: Tier, expected: &[String]) -> Option<bool> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Right,
+    Mixed,
+    Wrong,
+    DontKnow,
+}
+
+impl Verdict {
+    pub fn name(self) -> &'static str {
+        match self {
+            Verdict::Right => "right",
+            Verdict::Mixed => "mixed",
+            Verdict::Wrong => "wrong",
+            Verdict::DontKnow => "don't know",
+        }
+    }
+}
+
+/// What one reply did with one item.
+pub fn judge(intent: &Intent, facts: &[Fact], tier: Tier, expected: &[String]) -> Verdict {
     if tier == Tier::DontKnow {
-        return if expected.is_empty() { Some(true) } else { None };
+        return if expected.is_empty() { Verdict::Right } else { Verdict::DontKnow };
     }
     if expected.is_empty() {
-        return Some(false);
+        return Verdict::Wrong;
     }
     if matches!(intent, Intent::IsProperty(..)) {
         let yes = facts.iter().any(|f| f.relation != Relation::Antonym);
-        return Some(expected.iter().any(|e| (e == "yes") == yes));
+        return if expected.iter().any(|e| (e == "yes") == yes) { Verdict::Right } else { Verdict::Wrong };
     }
-    let shown: Vec<String> = facts.iter().map(|f| format!("{} {}", f.answer(), f.text.as_deref().unwrap_or("")).to_lowercase()).collect();
-    Some(shown.iter().any(|s| expected.iter().any(|k| s.contains(k.as_str()))))
+    let hits = facts
+        .iter()
+        .filter(|f| {
+            let shown = format!("{} {}", f.answer(), f.text.as_deref().unwrap_or("")).to_lowercase();
+            expected.iter().any(|k| shown.contains(k.as_str()))
+        })
+        .count();
+    match hits {
+        0 => Verdict::Wrong,
+        n if n == facts.len() => Verdict::Right,
+        _ => Verdict::Mixed,
+    }
 }
 
-fn tally(c: &mut Counts, tier: Tier, right: Option<bool>) {
-    match (tier, right) {
-        (_, None) => c.dont_know += 1,
-        (Tier::Hedged, Some(true)) => c.hedged_right += 1,
-        (Tier::Hedged, Some(false)) => c.hedged_wrong += 1,
-        (_, Some(true)) => c.right += 1,
-        (_, Some(false)) => c.wrong += 1,
+fn tally(c: &mut Counts, v: Verdict) {
+    match v {
+        Verdict::Right => c.right += 1,
+        Verdict::Mixed => c.mixed += 1,
+        Verdict::Wrong => c.wrong += 1,
+        Verdict::DontKnow => c.dont_know += 1,
     }
 }
 
@@ -107,23 +135,23 @@ pub fn evaluate(p: &Prepared<'_>, cfg: &Config) -> Counts {
     let mut c = Counts::default();
     for (item, intent, facts) in &p.items {
         let (shown, tier) = select(facts, cfg);
-        tally(&mut c, tier, judge(intent, &shown, tier, &item.expected));
+        tally(&mut c, judge(intent, &shown, tier, &item.expected));
     }
     c
 }
 
-/// Sweeps plain × hedge (hedge ≤ plain; equal means no hedged tier) × seed match.
-pub fn sweep_tiers(p: &Prepared<'_>, base: Config) -> (Config, Vec<(Config, Counts)>) {
+/// Sweeps the confidence cut-off × the relative ratio × seed match.
+pub fn sweep(p: &Prepared<'_>, base: Config) -> (Config, Vec<(Config, Counts)>) {
     let mut rows = Vec::new();
     for &plain in &PLAIN_GRID {
-        for &hedge in PLAIN_GRID.iter().filter(|&&h| h <= plain) {
+        for &ratio in &RATIO_GRID {
             for &seed_match in &SEED_GRID {
-                let cfg = Config { plain, hedge, seed_match, ..base };
+                let cfg = Config { plain, ratio, seed_match, ..base };
                 rows.push((cfg, evaluate(p, &cfg)));
             }
         }
     }
-    let key = |r: &(Config, Counts)| (r.1.score(), r.0.plain, r.0.hedge, r.0.seed_match);
+    let key = |r: &(Config, Counts)| (r.1.score(), r.0.plain, r.0.ratio, r.0.seed_match);
     let best = rows.iter().copied().max_by(|a, b| key(a).partial_cmp(&key(b)).unwrap()).map_or(base, |r| r.0);
     (best, rows)
 }
@@ -145,8 +173,11 @@ pub fn sweep_recall(a: &mut Answerer, items: &[DevItem]) -> io::Result<(f32, Vec
     for i in items.iter().filter(|i| i.kind == "remember") {
         a.personal.remember(&i.question)?;
     }
-    let scored: Vec<(Option<(String, f32)>, &DevItem)> =
-        items.iter().filter(|i| i.kind == "recall").map(|i| (a.personal.best(&i.question), i)).collect();
+    let scored: Vec<(Option<(String, f32)>, &DevItem)> = items
+        .iter()
+        .filter(|i| i.kind == "recall")
+        .map(|i| (a.personal.best(&i.question).map(|(r, s)| (r.sentence.clone(), s)), i))
+        .collect();
     let rows: Vec<Row> = RECALL_GRID
         .iter()
         .map(|&t| {

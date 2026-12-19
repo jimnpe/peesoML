@@ -27,6 +27,8 @@ pub enum Intent {
     Credit,
     /// "remember that ...": the fact to keep, as said.
     Remember(String),
+    /// "forget that ...": the remembered thing to delete, as said.
+    Forget(String),
     /// Any other question: answered from personal memory if it matches, else "I don't know".
     Unknown(String),
 }
@@ -61,6 +63,9 @@ fn after<'a>(text: &'a str, prefixes: &[&str]) -> Option<&'a str> {
 pub fn classify(line: &str) -> Intent {
     let t = normalise(line);
     let words: Vec<&str> = t.split(' ').collect();
+    if let Some(rest) = after(&t, &["please forget that", "please forget about", "please forget", "forget that", "forget about", "forget"]) {
+        return Intent::Forget(rest.to_string());
+    }
     if let Some(rest) = after(&t, &["remember that", "please remember that", "remember"]) {
         return Intent::Remember(line.trim().split_once(char::is_whitespace).map_or(rest.to_string(), |(_, r)| {
             r.trim().strip_prefix("that ").unwrap_or(r.trim()).trim_end_matches(['.', '!']).to_string()
@@ -134,6 +139,7 @@ mod tests {
         assert_eq!(classify("Where did you learn that?"), Intent::Credit);
         assert_eq!(classify("remember that my dentist is on Elm St."), Intent::Remember("my dentist is on Elm St".into()));
         assert_eq!(classify("argh my printer jammed again"), Intent::Frustration);
+        assert_eq!(classify("Forget that my backup runs on Sundays."), Intent::Forget("my backup runs on sundays".into()));
         assert!(matches!(classify("who won the game?"), Intent::Unknown(_)));
     }
 }

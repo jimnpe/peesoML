@@ -1,15 +1,15 @@
 //! Where each compiled edge came from: ConceptNet's `dataset`, `license` and the distinct
 //! `contributor`s of every assertion merged into it. Written next to the image as
-//! `<out>.edgeinfo` (one 8-byte record per edge, in edge-table order) and `<out>.datasets`
-//! (the dataset and license tables), so answers can rank by agreeing sources and credit each
-//! fact's own dataset and license.
+//! `<out>.edgeinfo` (one 24-byte record per edge, in edge-table order) and `<out>.datasets`
+//! (the dataset, license and WordNet sense tables), so answers can rank by agreeing sources,
+//! credit each fact's own dataset and license, and group a concept's facts by sense.
 
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
-pub const EDGEINFO_MAGIC: &[u8; 8] = b"PEEDGEI1";
+pub const EDGEINFO_MAGIC: &[u8; 8] = b"PEEDGEI2";
 
 /// Per-edge provenance while compiling.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -19,12 +19,17 @@ pub struct EdgeInfo {
     pub licenses: u16,
     /// Hashes of the distinct contributors, sorted.
     pub contributors: Vec<u32>,
+    /// Bit `i` = WordNet sense `i` of the sense table, for the edge's source and target.
+    pub start_senses: u64,
+    pub end_senses: u64,
 }
 
 impl EdgeInfo {
     pub fn merge(&mut self, other: &EdgeInfo) {
         self.datasets |= other.datasets;
         self.licenses |= other.licenses;
+        self.start_senses |= other.start_senses;
+        self.end_senses |= other.end_senses;
         self.contributors.extend_from_slice(&other.contributors);
         self.contributors.sort_unstable();
         self.contributors.dedup();
@@ -33,6 +38,11 @@ impl EdgeInfo {
     /// Agreeing sources: distinct contributors (at least one per assertion).
     pub fn sources(&self) -> u16 {
         u16::try_from(self.contributors.len().max(1)).unwrap_or(u16::MAX)
+    }
+
+    /// The same provenance for the reversed edge of a symmetric relation.
+    pub fn reversed(&self) -> Self {
+        Self { start_senses: self.end_senses, end_senses: self.start_senses, ..self.clone() }
     }
 }
 
@@ -64,7 +74,9 @@ pub fn json_strings<'a>(json: &'a str, key: &str) -> Vec<&'a str> {
 pub struct Tables {
     datasets: Vec<String>,
     licenses: Vec<String>,
+    senses: Vec<String>,
     index: HashMap<(bool, String), u32>,
+    sense_index: HashMap<String, u32>,
 }
 
 impl Tables {
@@ -82,9 +94,24 @@ impl Tables {
         i
     }
 
-    /// Provenance of one assertion from its `meta_json`.
-    pub fn info(&mut self, meta_json: &str) -> EdgeInfo {
-        let mut info = EdgeInfo::default();
+    /// Sense bit for a WordNet tag (0 when absent or when the 64-entry table is full).
+    fn sense(&mut self, tag: Option<&str>) -> u64 {
+        let Some(tag) = tag else { return 0 };
+        if let Some(&i) = self.sense_index.get(tag) {
+            return 1 << i;
+        }
+        if self.senses.len() >= 64 {
+            return 0;
+        }
+        self.senses.push(tag.to_string());
+        let i = (self.senses.len() - 1) as u32;
+        self.sense_index.insert(tag.to_string(), i);
+        1 << i
+    }
+
+    /// Provenance of one assertion from its `meta_json` and its concepts' sense tags.
+    pub fn info(&mut self, meta_json: &str, start_sense: Option<&str>, end_sense: Option<&str>) -> EdgeInfo {
+        let mut info = EdgeInfo { start_senses: self.sense(start_sense), end_senses: self.sense(end_sense), ..EdgeInfo::default() };
         for d in json_strings(meta_json, "dataset") {
             let b = self.bit(false, d, 32);
             if b != u32::MAX {
@@ -112,6 +139,8 @@ impl Tables {
             f.write_all(&e.sources().to_le_bytes())?;
             f.write_all(&e.datasets.to_le_bytes())?;
             f.write_all(&e.licenses.to_le_bytes())?;
+            f.write_all(&e.start_senses.to_le_bytes())?;
+            f.write_all(&e.end_senses.to_le_bytes())?;
         }
         f.flush()?;
         let mut t = BufWriter::new(File::create(format!("{}.datasets", out_hdc_path.display()))?);
@@ -120,6 +149,9 @@ impl Tables {
         }
         for (i, l) in self.licenses.iter().enumerate() {
             writeln!(t, "license\t{i}\t{l}")?;
+        }
+        for (i, s) in self.senses.iter().enumerate() {
+            writeln!(t, "sense\t{i}\t{s}")?;
         }
         t.flush()
     }

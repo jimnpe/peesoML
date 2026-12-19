@@ -1,13 +1,13 @@
 # `peeso-cli` Crate Contract
 
 ## Inputs
-- CLI subcommands and flags (`compile-base`, `compile-lod`, `compile-conceptnet --input ... --out ... [--lang] [--min-weight] [--max-nodes]`, `run --base ... [--lod ...]... --personal ... --trace`, `chat` / `answer-dev --concepts ... --personal ... [--templates] [--dev]`, which call the `answer` crate).
+- CLI subcommands and flags (`compile-base`, `compile-lod`, `compile-conceptnet --input ... --out ... [--lang] [--min-weight] [--max-nodes]`, `run --base ... [--lod ...]... --personal ... --trace`, `chat` / `answer-dev --concepts ... --personal ... [--templates] [--dev] [--no-senses]` and `memory list|search|show|edit|delete [--personal ...]`, which call the `answer` crate).
 - Seed knowledge file path (`data/common_sense_seed.toml`) and LOD catalog (`lod-data.json`) + RDF dump directory (`.nt` / `.ttl`), and ConceptNet 5.7 assertion dumps (`.csv` or streamed `.csv.gz`).
 - User terminal queries and interactive feedback signals (`1` = up/LTP, `0` = down/LTD, `Enter` = skip).
 
 ## Outputs
 - `<image>.indexed.hdc` companion images (`index-concepts`, and by default after `compile-conceptnet`): same nodes, metadata and edges, random-indexing vectors from `codec-lang`. The atomic image is never modified.
-- Compiled immutable 4 KB-aligned `base.hdc`, `lod_base.hdc`, and `conceptnet.hdc` (+ `.hdc.lang` sidecar; ConceptNet also `.hdc.names`, one `concept_id<TAB>name` line per node, `.hdc.source`, and `.hdc.edgeinfo` + `.hdc.datasets`: per edge the number of distinct contributors and the dataset and licence bits of every assertion merged into it; LOD also `.hdc.source` naming its dumps, licence "unknown" because the catalog has none) binary images (`ReadOnlyBase`, resting salience `0.10`, `plasticity_flags = 0`).
+- Compiled immutable 4 KB-aligned `base.hdc`, `lod_base.hdc`, and `conceptnet.hdc` (+ `.hdc.lang` sidecar; ConceptNet also `.hdc.names`, one `concept_id<TAB>name` line per node, `.hdc.source`, and `.hdc.edgeinfo` + `.hdc.datasets`: per edge the number of distinct contributors, the dataset and licence bits of every assertion merged into it, and the WordNet sense bits of both ends (first 64 sense tags); LOD also `.hdc.source` naming its dumps, licence "unknown" because the catalog has none) binary images (`ReadOnlyBase`, resting salience `0.10`, `plasticity_flags = 0`).
 - Persistent plastic personal overlay `personal.hdc` updated via dopamine LTP / penalty LTD feedback.
 - Interactive REPL responses querying the Common-Sense graph and any number of Cold LOD graphs (`--lod` is repeatable), with optional `--trace` diagnostics.
 

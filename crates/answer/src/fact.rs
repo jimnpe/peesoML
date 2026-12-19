@@ -22,6 +22,8 @@ pub struct Fact {
     pub text: Option<String>,
     /// Share of a seed-pack fact's tokens found in the question (1 for graph facts).
     pub matched: f32,
+    /// WordNet senses of the subject in this fact (bits of its graph's sense table; 0 = untagged).
+    pub sense: u64,
 }
 
 impl Fact {
@@ -33,6 +35,11 @@ impl Fact {
     /// How sure the answer is: the stored weight, scaled by how well a seed fact matched.
     pub fn confidence(&self) -> f32 {
         self.weight * self.matched
+    }
+
+    /// Support for the relative cut-off: confidence times agreeing sources.
+    pub fn support(&self) -> f32 {
+        self.confidence() * self.sources as f32
     }
 }
 
@@ -96,7 +103,7 @@ mod tests {
     use super::*;
 
     fn f(to: &str, r: Relation, sources: u32, w: f32) -> Fact {
-        Fact { from: "cat".into(), relation: r, to: to.into(), incoming: false, weight: w, sources, credits: vec![format!("d{sources}")], text: None, matched: 1.0 }
+        Fact { from: "cat".into(), relation: r, to: to.into(), incoming: false, weight: w, sources, credits: vec![format!("d{sources}")], text: None, matched: 1.0, sense: 0 }
     }
 
     #[test]
