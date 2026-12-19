@@ -21,6 +21,10 @@ const Q15_PER_WEIGHT: f32 = 3_276.8;
 pub struct Graph {
     mmap: HdcMmap,
     by_name: HashMap<String, u64>,
+    /// Further concepts with an already-taken name (Wikidata items that share a label).
+    more: HashMap<String, Vec<u64>>,
+    /// Original-case labels (third `.names` column, written by the Wikidata compiler).
+    labels: HashMap<u64, String>,
     names: HashMap<u64, String>,
     /// (concept id, node index), sorted by id.
     index: Vec<(u64, u32)>,
@@ -66,19 +70,26 @@ impl Graph {
         let names_path = PathBuf::from(format!("{}.names", image.display()));
         let text = fs::read_to_string(&names_path)
             .map_err(|e| io::Error::new(e.kind(), format!("{}: {e} (rebuild the image to get it)", names_path.display())))?;
-        let (mut by_name, mut names) = (HashMap::new(), HashMap::new());
+        let (mut by_name, mut names, mut more, mut labels) = (HashMap::new(), HashMap::new(), HashMap::<String, Vec<u64>>::new(), HashMap::new());
         for line in text.lines() {
-            if let Some((id, name)) = line.split_once('\t')
-                && let Ok(id) = id.parse::<u64>()
-            {
-                by_name.entry(name.to_string()).or_insert(id);
-                names.entry(id).or_insert_with(|| name.to_string());
+            let mut cols = line.split('\t');
+            let (Some(id), Some(name)) = (cols.next().and_then(|i| i.parse::<u64>().ok()), cols.next()) else { continue };
+            match by_name.get(name) {
+                Some(&first) if first != id => more.entry(name.to_string()).or_default().push(id),
+                Some(_) => {}
+                None => {
+                    by_name.insert(name.to_string(), id);
+                }
+            }
+            names.entry(id).or_insert_with(|| name.to_string());
+            if let Some(label) = cols.next() {
+                labels.insert(id, label.to_string());
             }
         }
         let mut index: Vec<(u64, u32)> = mmap.metas().iter().enumerate().map(|(i, m)| (m.concept_id, i as u32)).collect();
         index.sort_unstable();
         let dataset = source_fields(image).0.unwrap_or_else(|| "unknown dataset".to_string());
-        Ok(Self { mmap, by_name, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)? })
+        Ok(Self { mmap, by_name, more, labels, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)? })
     }
 
     pub fn name(&self, id: u64) -> String {
@@ -109,6 +120,32 @@ impl Graph {
             let p = if head.is_empty() { l } else { format!("{head} {l}") };
             self.by_name.get(&p).copied()
         })
+    }
+
+    /// Every concept a phrase names (the one [`Graph::resolve`] finds and any others with the
+    /// same name).
+    pub fn resolve_all(&self, phrase: &str) -> Vec<u64> {
+        let Some(id) = self.resolve(phrase) else { return Vec::new() };
+        let mut ids = vec![id];
+        ids.extend(self.more.get(&self.name(id)).into_iter().flatten().copied());
+        ids
+    }
+
+    /// The concept's label as its source writes it ("HAMMER"), when the image records one.
+    pub fn label(&self, id: u64) -> Option<&str> {
+        self.labels.get(&id).map(String::as_str)
+    }
+
+    /// Does this image tag facts with WordNet senses (ConceptNet)?
+    pub fn has_senses(&self) -> bool {
+        !self.provenance.senses.is_empty()
+    }
+
+    /// Outgoing edges of `id` that carry no WordNet sense.
+    pub fn untagged_count(&self, id: u64) -> u32 {
+        let Some(i) = self.node(id) else { return 0 };
+        let start = u64::from(self.mmap.metas()[i].edge_start);
+        (0..self.mmap.edges_for_node(i).len() as u64).filter(|j| self.provenance.get(start + j).is_some_and(|e| e.start_senses == 0)).count() as u32
     }
 
     fn fact(&self, from: u64, relation: Relation, to: u64, weight_q15: i16, edge: u64, incoming: bool) -> Fact {

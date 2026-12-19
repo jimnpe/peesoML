@@ -3,11 +3,11 @@
 //! sources are gathered, merged when they agree, and ranked by that priority, then by
 //! agreeing sources, then by confidence.
 //!
-//! Word senses: where ConceptNet tags a concept's facts with WordNet senses (`cat` the animal,
-//! `cat` the person), facts are counted per sense over all of the concept's edges, and only
-//! the dominant sense's facts (and untagged ones) are used, unless the question names another
-//! sense ("cat, the person"); a tie goes to the sense WordNet lists first (see `senses`).
+//! Word senses: every source's concept for a word is its own sense (ConceptNet's WordNet
+//! senses, each Wikidata item of that name); they compete by name, context, case and
+//! dominance, and only the winner's facts are used (see `sense_pool`).
 
+use std::collections::HashSet;
 use std::io;
 use std::path::PathBuf;
 
@@ -18,7 +18,7 @@ use crate::graph::Graph;
 use crate::intent::Intent;
 use crate::lod::Lod;
 use crate::seed::SeedPack;
-use crate::senses::sense_choice;
+use crate::sense_pool::{self, content_words};
 
 /// Paths of the sources to open.
 #[derive(Clone, Debug, Default)]
@@ -34,8 +34,11 @@ pub struct Knowledge {
     pub graphs: Vec<Graph>,
     pub lods: Vec<Lod>,
     pub seed: Option<SeedPack>,
-    /// Answer only from a concept's dominant (or named) WordNet sense (on by default).
+    /// Answer only from the winning sense of a word across sources (on by default).
     pub senses: bool,
+    /// Content words of recent topics (set by the answerer after each reply; empty for the dev
+    /// list, where every question stands alone).
+    pub recent: Vec<String>,
 }
 
 const OUT: bool = false;
@@ -77,25 +80,39 @@ impl Knowledge {
             lods: s.lod.iter().map(|p| Lod::open(p)).collect::<io::Result<_>>()?,
             seed: s.seed.as_ref().map(|p| SeedPack::open(p)).transpose()?,
             senses: true,
+            recent: Vec::new(),
         })
     }
 
-    /// Facts about `x` for each (relation, direction) of `plan`, from every graph image.
+    /// Facts about `x` for each (relation, direction) of `plan`, from every graph image, from
+    /// the winning sense(s) only (see `sense_pool`).
     pub(crate) fn graph_facts(&self, x: &str, plan: &[(Relation, bool)], line: &str) -> Vec<Fact> {
         let out: Vec<Relation> = plan.iter().filter(|p| !p.1).map(|p| p.0).collect();
         let inc: Vec<Relation> = plan.iter().filter(|p| p.1).map(|p| p.0).collect();
-        let mut facts = Vec::new();
-        for g in &self.graphs {
-            if let Some(id) = phrase_forms(x).iter().find_map(|p| g.resolve(p)) {
-                let mut found = g.outgoing(id, &out);
-                if !inc.is_empty() {
-                    found.extend(g.incoming(id, &inc));
-                }
-                if self.senses && let Some(bit) = sense_choice(&g.sense_counts(id), g.sense_names(), line, |b| g.sense_rank(id, b)) {
-                    found.retain(|f| f.sense == 0 || f.sense & (1 << bit) != 0);
-                }
-                facts.extend(found);
+        let mut ids: Vec<(usize, u64)> = Vec::new();
+        for (gi, g) in self.graphs.iter().enumerate() {
+            if let Some(found) = phrase_forms(x).iter().map(|p| g.resolve_all(p)).find(|v| !v.is_empty()) {
+                ids.extend(found.into_iter().map(|id| (gi, id)));
             }
+        }
+        let chosen = if self.senses {
+            let own: HashSet<String> = content_words(x).into_iter().collect();
+            let context: HashSet<String> = content_words(line).into_iter().chain(self.recent.iter().cloned()).filter(|w| !own.contains(w)).collect();
+            sense_pool::choose(&sense_pool::senses(&self.graphs, &ids, line, &context))
+        } else {
+            Vec::new()
+        };
+        let mut facts = Vec::new();
+        for &(gi, id) in &ids {
+            let g = &self.graphs[gi];
+            let mut found = g.outgoing(id, &out);
+            if !inc.is_empty() {
+                found.extend(g.incoming(id, &inc));
+            }
+            if self.senses {
+                found.retain(|f| sense_pool::keeps(&chosen, gi, id, f.sense));
+            }
+            facts.extend(found);
         }
         for l in &self.lods {
             facts.extend(l.facts(x, &out, false));

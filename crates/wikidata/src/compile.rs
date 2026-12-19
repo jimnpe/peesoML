@@ -2,7 +2,7 @@
 //! (its English label, else its `mul` label, as the name), one per English or `mul` alias, and typed edges with the item ID
 //! and statement ID of every fact in `<image>.edgecredits`.
 //!
-//! Sidecars: `<image>.names` (exact names), `<image>.source` (dataset Wikidata, licence
+//! Sidecars: `<image>.names` (id, exact name, label as Wikidata writes it), `<image>.source` (dataset Wikidata, licence
 //! CC0 1.0, dates fetched) and `<image>.edgecredits` (one line per edge, in edge order).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -52,19 +52,23 @@ fn read_dir_tsv(dir: &Path) -> io::Result<Vec<Vec<String>>> {
 struct Builder {
     keys: Vec<String>,
     names: Vec<String>,
+    /// The label as Wikidata writes it ("HAMMER"), for the answers' case hint.
+    labels: Vec<String>,
     at: HashMap<String, usize>,
     /// (from, to, relation) → credits.
     edges: BTreeMap<(usize, usize, u8), Vec<String>>,
 }
 
 impl Builder {
-    fn node(&mut self, key: &str, name: &str) -> usize {
+    fn node(&mut self, key: &str, label: &str) -> usize {
+        let name = normalize(label);
         if let Some(&i) = self.at.get(key) {
             return i;
         }
         self.at.insert(key.to_string(), self.keys.len());
         self.keys.push(key.to_string());
-        self.names.push(name.to_string());
+        self.names.push(name);
+        self.labels.push(label.split_whitespace().collect::<Vec<_>>().join(" "));
         self.keys.len() - 1
     }
 
@@ -128,7 +132,7 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
             st.name_collisions += 1;
         }
         by_name.entry(name.clone()).or_insert_with(|| q.clone());
-        b.node(q, &name);
+        b.node(q, l);
     }
     // Value labels, English first, before any value node is named.
     let mut vlabels: HashMap<&str, (&str, bool)> = HashMap::new();
@@ -146,7 +150,7 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
             st.statements_without_label += 1;
             continue;
         }
-        let to = b.node(&value, &normalize(vlabel));
+        let to = b.node(&value, vlabel);
         let credit = format!("{item} {prop} statement {stmt}");
         if forward { b.edge(from, to, rel, credit) } else { b.edge(to, from, rel, credit) }
     }
@@ -157,7 +161,7 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
             continue;
         }
         let key = by_name.get(&name).cloned().unwrap_or_else(|| format!("alias:{name}"));
-        let node = b.node(&key, &name);
+        let node = b.node(&key, &alias);
         let credit = format!("{q} alias \"{alias}\"");
         b.edge(item, node, Relation::Synonym, credit.clone());
         b.edge(node, item, Relation::Synonym, credit);
@@ -213,8 +217,9 @@ fn write(b: &Builder, out: &Path, st: &mut CompileStats) -> io::Result<()> {
     let vectors: Vec<_> = b.names.iter().map(|n| encode_phrase_with_ngrams(n)).collect();
     write_hdc_file_with_flags(out, SUPERBLOCK_FLAG_READ_ONLY_BASE, &vectors, &metas, &edges)?;
     let mut names = BufWriter::new(File::create(format!("{}.names", out.display()))?);
-    for (m, n) in metas.iter().zip(&b.names) {
-        writeln!(names, "{}\t{}", m.concept_id, n.replace(|c: char| c.is_control(), " "))?;
+    for ((m, n), l) in metas.iter().zip(&b.names).zip(&b.labels) {
+        let clean = |s: &str| s.replace(|c: char| c.is_control(), " ");
+        writeln!(names, "{}\t{}\t{}", m.concept_id, clean(n), clean(l))?;
     }
     names.flush()?;
     fs::write(

@@ -23,6 +23,7 @@ pub mod reason;
 pub mod provenance;
 mod render;
 pub mod seed;
+pub mod sense_pool;
 pub mod senses;
 pub mod templates;
 
@@ -120,7 +121,12 @@ pub struct Answerer {
     pub personal: Personal,
     pub cfg: Config,
     last: Credit,
+    /// Content words of the last few replies' facts: the recent topics that pick word senses.
+    topics: std::collections::VecDeque<Vec<String>>,
 }
+
+/// Replies whose topics still count as recent.
+pub const RECENT_REPLIES: usize = 3;
 
 impl Answerer {
     /// One ConceptNet image only (tests and simple use).
@@ -129,7 +135,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default() })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -170,10 +176,16 @@ impl Answerer {
     }
 
     fn answer_from_facts(&mut self, line: &str, intent: Intent) -> Reply {
+        self.knowledge.recent = self.topics.iter().flatten().cloned().collect();
         let ranked = self.candidates(&intent, line);
         let (facts, tier) = choose(&intent, &ranked, &self.cfg);
         if tier == Tier::DontKnow {
             return self.dont_know(intent);
+        }
+        let words = facts.iter().flat_map(|f| sense_pool::content_words(&format!("{} {}", f.from, f.to))).collect();
+        self.topics.push_back(words);
+        if self.topics.len() > RECENT_REPLIES {
+            self.topics.pop_front();
         }
         let mut credits: Vec<String> = Vec::new();
         for c in facts.iter().flat_map(|f| &f.credits) {
