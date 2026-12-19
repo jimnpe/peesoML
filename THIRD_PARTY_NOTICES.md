@@ -67,6 +67,12 @@ each online fact names the page, its URL and the date it was read.
 **Wikidata** — CC0 1.0 Universal: no attribution is required. peesoML credits it anyway
 ("Wikidata (CC0 1.0) [Q… P… statement Q…$…]").
 
+## External tools (run, not linked or shipped)
+
+| Tool | Licence | Where it is used |
+|---|---|---|
+| smartmontools (`smartctl`, https://www.smartmontools.org) | GPL-2.0-or-later | `peeso-cli watch drives` runs `smartctl --scan -j` and `smartctl -j -a <device>` as a separate program the user installs; read-only (it only reads SMART data); peesoML parses its JSON output and does not include or link its code |
+
 ## Rust crates (direct dependencies)
 
 | Crate | Version | Licence | Where it is used |
@@ -74,6 +80,7 @@ each online fact names the page, its URL and the date it was read.
 | ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch, `online` fetch |
 | legible | =0.5.1 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE; no NOTICE file) | `online`: Readability fallback (`online::extract::Legible`), used when trafilatura-rust finds under 500 characters |
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
+| serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible) |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |

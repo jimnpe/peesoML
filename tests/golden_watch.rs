@@ -43,7 +43,8 @@ fn pending_sectors_are_learned_and_beat_both_baselines() {
     assert_eq!(st.drives, 600);
     let (_, models) = slice::drives(&base).unwrap();
     let labels = Labels::open(&base).unwrap();
-    let l = learn::learn(&base, &labels, models.len()).unwrap();
+    let spec = learn::Spec { train_models: vec![true; models.len()], pooled: false, merge: true };
+    let l = learn::learn(&base, &labels, spec).unwrap();
     let kept: Vec<String> = l.kept.keys().map(|c| learn::name(c, &models)).collect();
     assert!(kept.iter().any(|k| k == "m1: current pending sectors (smart 197) 2-9"), "{kept:?}");
     assert!(!kept.iter().any(|k| k.contains("smart 5")), "noise must not be kept: {kept:?}");
@@ -53,10 +54,18 @@ fn pending_sectors_are_learned_and_beat_both_baselines() {
     let credits = std::fs::read_to_string(dir.join("watch.hdc.edgecredits")).unwrap();
     assert!(credits.lines().all(|c| c.starts_with("observed: ")), "{credits}");
     assert!(std::fs::read_to_string(dir.join("watch.hdc.source")).unwrap().contains("dataset = synthetic drives"));
-    assert!(report.contains("## Held-out results"));
+    assert!(report.contains("## Held-out results") && report.contains("## Leave one model out"));
+    let facts = std::fs::read_to_string(dir.join("watch.hdc.facts")).unwrap();
+    assert!(facts.lines().any(|l| l.starts_with("M1\t197\t2\t")), "{facts}");
 
-    let (learned, _) = eval::choose(&base, &labels, &l, &eval::learned_candidates(&l)).unwrap();
-    let (test, _) = eval::score(&base, &labels, &l, Part::Test, &[Rule::Never, Rule::Realloc(1), learned]).unwrap();
+    let dev = |r: &slice::Rec| labels.parts[r.drive as usize] == Part::Dev;
+    let test_drives = |r: &slice::Rec| labels.parts[r.drive as usize] == Part::Test;
+    let (learned, _) = eval::choose(&base, &labels, &l, dev, &eval::learned_candidates(&l)).unwrap();
+    let (test, drives) = eval::score(&base, &labels, &l, test_drives, &[Rule::Never, Rule::Realloc(1), learned]).unwrap();
+    assert_eq!(drives[0].flagged, 0);
+    assert!(drives[2].precision().unwrap() > 0.8, "{drives:?}");
+    // Pending sectors show up 20 days before each failure, so the first flag is ~19 days early.
+    assert!((15.0..=20.0).contains(&drives[2].median_warning().unwrap()), "{drives:?}");
     assert_eq!(test[0].recall(), 0.0);
     assert!(test[2].f1() > 0.8 && test[2].f1() > test[1].f1() + 0.5, "{test:?}");
     let _ = std::fs::remove_dir_all(&dir);

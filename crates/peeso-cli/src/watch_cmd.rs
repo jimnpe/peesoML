@@ -1,11 +1,12 @@
 //! `peeso-cli watch slice|run`: the Watching phase (see the `watch` crate).
 //!   unzip -p data_Q1_2023.zip '*/2023-*.csv' | peeso-cli watch slice --models A,B --out slice
 //!   peeso-cli watch run --slice slice --out watch.hdc --dataset "..." [--report report.md]
+//!   peeso-cli watch drives --facts watch.hdc [--device /dev/sda] [--smartctl smartctl]
 
 use std::io::{self, BufReader};
 use std::path::PathBuf;
 
-pub const USAGE: &str = "  peeso-cli watch slice --models <model,model,...> --out <slice>   (Backblaze daily CSVs on stdin)\n  peeso-cli watch run --slice <slice> --out watch.hdc --dataset <name> [--report <report.md>]";
+pub const USAGE: &str = "  peeso-cli watch slice --models <model,model,...> --out <slice>   (Backblaze daily CSVs on stdin)\n  peeso-cli watch run --slice <slice> --out watch.hdc --dataset <name> [--report <report.md>]\n  peeso-cli watch drives --facts watch.hdc [--device /dev/sda] [--smartctl <path>]   (runs smartctl -j -a, read-only)";
 
 pub fn run(args: &[String]) -> io::Result<()> {
     let get = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
@@ -23,6 +24,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
             match get("--report") {
                 Some(p) => std::fs::write(p, &report)?,
                 None => print!("{report}"),
+            }
+        }
+        Some("drives") => {
+            let Some(facts) = get("--facts") else { return Err(usage()) };
+            let facts = watch::smart::Facts::open(&PathBuf::from(facts))?;
+            let bin = get("--smartctl").unwrap_or_else(|| "smartctl".into());
+            for line in watch::smart::check(&bin, get("--device").as_deref(), &facts)? {
+                println!("{line}");
             }
         }
         _ => return Err(usage()),

@@ -9,6 +9,7 @@ pub mod image;
 pub mod learn;
 pub mod run;
 pub mod slice;
+pub mod smart;
 
 /// The readings kept, in record order: (SMART id, plain name).
 pub const READINGS: [(u16, &str); 6] = [
