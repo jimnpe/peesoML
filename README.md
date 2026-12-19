@@ -338,6 +338,25 @@ peeso-cli compile-wikidata --cache wikidata_cache --out wikidata.hdc
 peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --seed data/common_sense_seed.toml
 ```
 
+### 10. Facts read online (`peeso-cli online`)
+
+Online is a bonus: with the network off, or without `online.hdc`, peesoML answers exactly as
+before. `peeso-cli online read <url>` fetches one page politely (robots.txt obeyed, one request
+per site every 5 s, clear User-Agent, timeouts, 2 MB limit, HTML only), extracts its main text
+with trafilatura-rust, finds facts with fixed pattern rules ("X causes Y", "X can cause Y",
+"X is caused by Y", "X requires/needs Y", "X is a/an Y", "X is used for/to Y", "if X, then Y"),
+maps the words to concepts with the existing matcher and throws the text away. Facts go into
+the quarantine overlay `online.hdc`, each with URL, page title, site, date and licence, labelled
+"read online". An answer uses one only with its credit; it becomes trusted when two independent
+sites agree or you approve it (`peeso-cli memory approve o<id>`). `peeso-cli memory list`
+shows online facts as `o<id>` next to the others; `edit` and `delete` work on them too.
+
+```bash
+peeso-cli online read https://wiki.archlinux.org/title/Btrfs --concepts conceptnet.hdc --wikidata wikidata.hdc
+peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --online online.hdc
+peeso-cli online test-pages --dir saved_pages --online /tmp/test.hdc --facts facts.tsv --concepts conceptnet.hdc
+```
+
 ## Architecture & Module Boundaries
 
 Every crate enforces strict separation of concerns documented in its `CONTRACT.md` and keeps every Rust source file under **300 lines**:

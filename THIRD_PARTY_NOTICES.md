@@ -10,6 +10,7 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Wikidata Query Service (query.wikidata.org) | Wikimedia Terms of Use and the WDQS User-Agent and rate-limit policy | `peeso-cli wikidata-fetch` only: bounded SPARQL queries, one every 5 s, with a clear User-Agent; answers cached locally so builds run offline |
 | Project Gutenberg official mirrors (gutenberg.pglaf.org) and offline catalog | Project Gutenberg terms; no crawling | `wonder fetch` |
 | Amazon S3 (ConceptNet downloads) | download only | fetching the ConceptNet 5.7 dump for `compile-conceptnet` |
+| Any web page jim asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
 
 ## Datasets
 
@@ -20,6 +21,8 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`) |
 | W3C RDF, RDFS and OWL vocabularies (`lod_bootstrap/rdf`) | W3C Document/Software licence; recorded as "unknown" in the image's `.source` because the LOD catalog names none | `lod_base.hdc` |
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |
+| English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
+| ArchWiki pages (online facts and saved test pages) | GNU FDL 1.3 or later | as above |
 
 **ConceptNet** — "This work includes data from ConceptNet 5, which was compiled by the
 Commonsense Computing Initiative. ConceptNet 5 is freely available under the Creative Commons
@@ -43,6 +46,12 @@ publicity pertaining to distribution of the software and/or database. Title to c
 software, database and any associated documentation shall at all times remain with Princeton
 University and LICENSEE agrees to preserve same."
 
+**Wikipedia** — text is available under the Creative Commons Attribution-ShareAlike 4.0
+License; each online fact names the article, its URL and the date it was read.
+
+**ArchWiki** — content is available under the GNU Free Documentation License 1.3 or later;
+each online fact names the page, its URL and the date it was read.
+
 **Wikidata** — CC0 1.0 Universal: no attribution is required. peesoML credits it anyway
 ("Wikidata (CC0 1.0) [Q… P… statement Q…$…]").
 
@@ -50,12 +59,27 @@ University and LICENSEE agrees to preserve same."
 
 | Crate | Version | Licence | Where it is used |
 |---|---|---|---|
-| ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch |
+| ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch, `online` fetch |
+| trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder` |
 | libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock) |
+
+**trafilatura-rust** (Apache-2.0) — NOTICE, kept as required:
+
+> trafilatura-rust
+> Copyright 2026 Vinh Cao
+>
+> This product is a Rust port of trafilatura (https://github.com/adbar/trafilatura),
+> Copyright Adrien Barbaresi and contributors, licensed under the Apache License, Version 2.0.
+> The extraction logic, rules, defaults and test expectations derive from that project.
+
+Its dependencies: html5ever 0.40 (MIT OR Apache-2.0), web_atoms 0.3 (MIT OR Apache-2.0),
+regex 1 (MIT OR Apache-2.0), chardetng 1 (Apache-2.0 OR MIT), encoding_rs 0.8 ((Apache-2.0 OR
+MIT) AND BSD-3-Clause), psl 2 (MIT/Apache-2.0), blake2 0.11 (MIT OR Apache-2.0). Its optional
+decompression features are off.
 
 Transitive crates are listed with their licences in `Cargo.lock`'s registry metadata; all
 come under the MIT, Apache-2.0, ISC, BSD or Unicode licences chosen by their authors.
