@@ -1,0 +1,200 @@
+what is a dog?
+what is a rose?
+what is a hammer?
+what is an apple?
+what is a piano?
+what is a car?
+what is a chair?
+what is a violin?
+where do birds live?
+where is a book?
+where do cows live?
+where is a pillow?
+where are shoes?
+what is a knife used for?
+what is a pen used for?
+what is a bed used for?
+what is a key used for?
+what does smoking cause?
+what does exercise cause?
+what does lightning cause?
+what does eating cause?
+what is the opposite of big?
+what is the opposite of up?
+what is the opposite of happy?
+what is the opposite of light?
+is a lemon sour?
+is snow white?
+what could cause a headache?
+what could cause an earthquake?
+what is a glorbix?
+what is a zentrafoo used for?
+where do snorvels live?
+what does a teaspoon cause?
+what is the opposite of a sandwich?
+what is the opposite of tuesday?
+remember that my dentist appointment is on Thursday at 3
+remember that my sister's birthday is in March
+remember that the spare key is under the green pot
+when is my dentist appointment?
+when is my sister's birthday?
+where is the spare key?
+what time is the dentist?
+who is the president of france?
+what is the weather today?
+when does the library open?
+how tall is my brother?
+what is my favourite colour?
+what is a banana?
+what is a guitar?
+what is a tiger?
+what is a spoon?
+what is a bicycle?
+what is an oak?
+what is milk?
+what is a hospital?
+what is a teacher?
+what is gold?
+what is a shark?
+what is a sofa?
+what is bread?
+what is a lion?
+what is a wolf?
+what is a planet?
+what is a class?
+what is a resource?
+where do bees live?
+where is a toothbrush?
+where do penguins live?
+where is a fork?
+where do monkeys live?
+where is a stove?
+where is a car?
+where do sheep live?
+what is a broom used for?
+what is soap used for?
+what is a ladder used for?
+what is a towel used for?
+what is a shovel used for?
+what is a needle used for?
+what is a map used for?
+what is a cup used for?
+what does drinking alcohol cause?
+what does a virus cause?
+what does a flood cause?
+what does stress cause?
+what does a full disk cause?
+what does high cpu load cause?
+what could cause a fever?
+what could cause an accident?
+what can cause thermal throttling?
+my phone battery drains fast, what could cause that?
+my system keeps freezing, what could cause that?
+my docker host is running out of disk, what could cause that?
+why do people sleep?
+why do people eat?
+why does the oom killer kill my processes?
+why is my nas backup so slow?
+why does my fan spin so loud?
+why does my clock reset after a reboot?
+why did my ssd become read only?
+why does my usb3 dongle jitter?
+why is my firewall dropping connections?
+my sata disk keeps resetting, why?
+my server ran out of inodes, what could cause that?
+why is my systemd journal so big?
+why does my nfs mount say stale file handle?
+what's the opposite of old?
+what's the opposite of fast?
+what's the opposite of wet?
+what's the opposite of empty?
+what's the opposite of open?
+is sugar sweet?
+is honey sweet?
+is the sun bright?
+is a lemon yellow?
+is a mouse small?
+who is the president of my club?
+what is my neighbour's name?
+what time does the shop on my street close?
+who will win the next election?
+what did I eat for breakfast?
+what is the capital of zorbania?
+why is my phone screen cracked?
+why did my friend stop calling?
+what is a flibbertyjig?
+how many emails did I get today?
+what does a blorptang cause?
+why does my quixel flarb?
+remember that my sister lives in Leeds
+remember that the plumber is coming on Friday morning
+where does my sister live?
+when is the plumber coming?
+where does my uncle work?
+what do a lion and a tiger have in common?
+what do an apple and a banana have in common?
+what do a car and a bus have in common?
+what do a piano and a guitar have in common?
+what do a chair and a sofa have in common?
+what do a shirt and a jacket have in common?
+what do a hammer and a saw have in common?
+what do a rose and a tulip have in common?
+what do milk and juice have in common?
+what does a pen have in common with a pencil?
+what do a dog and a wolf have in common?
+how are a river and a lake alike?
+what do a doctor and a nurse have in common?
+what do a laptop and a phone have in common?
+if I unplug the computer, what stops working?
+what happens if the power goes out?
+if the car breaks, what happens?
+what happens if I remove the battery?
+if the water stops, what happens?
+what happens if the sun disappears?
+if I turn off the oven, what stops working?
+if the pump fails, what happens?
+what happens if I delete the file?
+if the bridge is removed, what happens?
+what happens if the keyboard breaks?
+if I lose my key, what happens?
+if the teacher is gone, what happens?
+why do birds fly?
+why do people cry?
+why do plants grow?
+why do dogs bark?
+why do people laugh?
+why does snow melt?
+why is the road wet?
+why do people get fat?
+why do leaves fall?
+explain why bread goes stale
+why do people yawn?
+my plant is dying, why?
+why do people sweat?
+why is my coffee cold?
+what is a seal?
+what is a jaguar?
+what is a fox?
+what is a pig?
+what is a rat?
+what is a snake?
+what is a chicken?
+what is a monkey?
+what is a mouse?
+what is ext4?
+what is tcp?
+what is a router?
+what is btrfs?
+what is ethernet?
+what is linux?
+what is a solid-state drive?
+what is a network switch?
+what is dhcp?
+what is ntfs?
+what is a hard disk drive used for?
+what is a firewall used for?
+what is a modem?
+what is zfs?
+what is a graphics processing unit?
+what is ipv6?
+what is systemd?

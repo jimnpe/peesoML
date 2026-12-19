@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/tmp/benchtool/drive.py", line 100, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/benchtool/drive.py", line 66, in main
+    p.stdin.write((q + "\n").encode()); p.stdin.flush()
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+BrokenPipeError: [Errno 32] Broken pipe

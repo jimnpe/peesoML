@@ -18,6 +18,7 @@ pub mod inherit;
 pub mod intent;
 pub mod knowledge;
 pub mod lod;
+pub mod names;
 pub mod parse;
 pub mod personal;
 pub mod reason;

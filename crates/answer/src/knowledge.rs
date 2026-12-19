@@ -44,7 +44,7 @@ pub struct Knowledge {
     pub seed: Option<SeedPack>,
     /// Answer only from the winning sense of a word across sources (on by default).
     pub senses: bool,
-    /// One-hop inheritance through IsA parents when nothing answers directly (on by default).
+    /// One-hop inheritance through IsA parents when nothing answers directly (off by default since 2026-12-19: 2 right, 4 wrong on the probe).
     pub inherit: bool,
     /// Content words of recent topics (set by the answerer after each reply; empty for the dev
     /// list, where every question stands alone).
@@ -96,7 +96,7 @@ impl Knowledge {
             lods: s.lod.iter().map(|p| Lod::open(p)).collect::<io::Result<_>>()?,
             seed: s.seed.as_ref().map(|p| SeedPack::open(p)).transpose()?,
             senses: true,
-            inherit: true,
+            inherit: false,
             recent: Vec::new(),
             min_shared: sense_pool::MIN_SHARED,
             merges: Default::default(),

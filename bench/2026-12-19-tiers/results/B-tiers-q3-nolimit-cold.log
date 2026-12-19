@@ -1,0 +1,15 @@
+PROGRESS 1 299.29s minflt 9771 majflt 898 hwm 1225 anon 260 file 1014 :: what is a dog? => '[concept=12533291263288206459 resonance=2.016] [ConceptNet] squirrel: *Something you find '
+FAILED at what is a router?
+Traceback (most recent call last):
+  File "/tmp/benchtool/drive.py", line 100, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/benchtool/drive.py", line 95, in main
+    p.stdin.write(b"exit\n"); p.stdin.flush(); p.wait(timeout=120)
+                                               ~~~~~~^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/subprocess.py", line 1281, in wait
+    return self._wait(timeout=timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/subprocess.py", line 2078, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['/home/user/peesoML/target/release/peeso-cli', 'run', '--base', '/tmp/bench/base.hdc', '--lod', '/tmp/cn/cn.hdc', '--lod', '/tmp/wd/wikidata.hdc', '--lod', '/tmp/lod/lod_base.hdc', '--personal', '/tmp/bench/pers_btnolimit.hdc', '--seed', '/home/user/peesoML/data/common_sense_seed.toml']' timed out after 120 seconds

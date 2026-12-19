@@ -35,13 +35,14 @@ fn parse(args: &[String]) -> Opts {
         senses: true,
         min_shared: answer::sense_pool::MIN_SHARED,
         search: false,
-        inherit: true,
+        inherit: false,
     };
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
-        if flag == "--echo" || flag == "--no-senses" || flag == "--search" || flag == "--no-inherit" {
-            o.inherit &= flag != "--no-inherit";
+        if flag == "--echo" || flag == "--no-senses" || flag == "--search" || flag == "--inherit" || flag == "--no-inherit" {
+            // Inheritance is off unless asked for; --no-inherit is kept for old scripts.
+            o.inherit = (o.inherit || flag == "--inherit") && flag != "--no-inherit";
             o.echo |= flag == "--echo";
             o.senses &= flag != "--no-senses";
             o.search |= flag == "--search";

@@ -10,7 +10,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 ## Strict Module Boundaries (NEVER VIOLATE)
 1. `hdc-math`: Pure stateless functions on `HyperVector10k` (`[u64; 160]`). NO file I/O, NO heap allocations in similarity/bind paths.
 2. `storage-mmap`: Owns `HdcSuperblock`, `HyperVector10k`, `NodeMeta`, and `SynapseEdge` (`#[repr(C)]`). Zero-copy `mmap` only; never deserialize into `Vec` or `HashMap`.
-3. `snn-kernel`: Implements Leaky Integrate-and-Fire (LIF) decay, tier promotion/eviction, and STDP updates. Must NEVER import UI, HTTP, or language parsers.
+3. `snn-kernel`: Implements Leaky Integrate-and-Fire (LIF) decay, tier promotion/eviction, and STDP updates. Must NEVER import UI, HTTP, or language parsers. Since 2026-12-19 the tiers are retired from storage and lookup (plain mmap is the official path; bench/2026-12-19-tiers); only the legacy `peeso-cli run` REPL answers through them. Its future role is salience (what to keep, replay and prune), not caching.
 4. `codec-lang`: Translates external text/AST into `HyperVector10k` queries and realizes Hot concepts via declarative `.lang` rule packs.
 5. `peeso-cli`: Thin CLI binary (`compile-base` and interactive REPL). Calls `codec-lang`, `storage-mmap`, and `snn-kernel` only through their public contracts; contains zero HDC bitwise math or raw pointer logic.
 6. `wonder`: Reads public-domain books (Gutenberg offline catalog + official mirrors only) and learns concept sequences into a separate, deletable `wonder.hdc` overlay. Never stores book text, never writes `base.hdc` / `personal.hdc`, and uses no neural-net weights or gradient descent.

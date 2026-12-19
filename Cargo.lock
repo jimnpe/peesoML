@@ -23,7 +23,6 @@ version = "0.1.0"
 dependencies = [
  "codec-lang",
  "hdc-math",
- "snn-kernel",
  "storage-mmap",
  "wonder",
 ]

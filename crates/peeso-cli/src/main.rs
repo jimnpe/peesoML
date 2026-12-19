@@ -18,8 +18,8 @@ fn print_usage() {
     eprintln!("     --index-relation-weight IsA=1.0 ... per relation; --exclude-relation AtLocation drops a relation)");
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]");
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
-    eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
-    eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)]");
+    eprintln!("  peeso-cli run (legacy: SNN tiers, retired for answering 2026-12-19; use chat) --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
+    eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)] [--pack <pack.hdc>]... [--inherit]");
     eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}", wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE);
 }
 mod chat;
@@ -189,14 +189,12 @@ fn run_teach_cmd(args: &[String]) -> io::Result<()> {
     Ok(())
 }
 
+/// Legacy: answers through the SNN hot/warm/cold tiers, retired for answering on 2026-12-19
+/// (bench/2026-12-19-tiers). Kept because the phase-2/LOD/ConceptNet golden tests use it.
 fn run_repl(args: &[String]) -> io::Result<()> {
-    let mut base = PathBuf::from("base.hdc");
-    let mut lods: Vec<PathBuf> = Vec::new();
-    let mut personal = PathBuf::from("personal.hdc");
-    let mut seed = PathBuf::from(DEFAULT_SEED);
-    let mut trace = false;
-    let mut i = 0;
-
+    eprintln!("note: `run` is legacy (SNN tiers); `peeso-cli chat` is the answering path.");
+    let (mut base, mut lods, mut personal) = (PathBuf::from("base.hdc"), Vec::<PathBuf>::new(), PathBuf::from("personal.hdc"));
+    let (mut seed, mut trace, mut i) = (PathBuf::from(DEFAULT_SEED), false, 0);
     while i < args.len() {
         match args[i].as_str() {
             "--base" if i + 1 < args.len() => { base = PathBuf::from(&args[i + 1]); i += 2; }

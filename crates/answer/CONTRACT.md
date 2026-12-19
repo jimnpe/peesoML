@@ -27,8 +27,9 @@ what the user tells it as structured records the user can list, search, edit and
   priority, then agreeing sources, then weight), a seed-pack explanation, a remembered
   sentence, a hand-written line, or "I don't know".
 - `personal.hdc.records`: one tab-separated record per line (id, date, source, subject,
-  relation, slot, value, sentence); `personal.hdc`: each record's key vector as a plastic bridge,
-  written through `snn-kernel`'s personal overlay format; `personal.hdc.audit.log`: date, action
+  relation, slot, value, sentence); `personal.hdc`: each record's key vector, one node per
+  record, rewritten from the records on every change with `storage-mmap`'s writer (personal
+  overlay layout; no SNN tiers, 2026-12-19); `personal.hdc.audit.log`: date, action
   and record id of every remember, edit, forget, delete and migration (never the content).
 
 ## Forbidden Operations

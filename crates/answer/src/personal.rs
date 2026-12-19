@@ -1,7 +1,8 @@
 //! Personal memory as structured records. "Remember that …" stores a record with a subject, a
 //! relation, a slot (when, where, who, what), the value, the original sentence, the date and
 //! the source ("told by user") in `<personal>.records`, and the record's key vector (bundle of
-//! its subject and relation words) as a plastic bridge in `personal.hdc`. Recall matches the
+//! its subject and relation words) in `personal.hdc`, a plain HDC image rewritten from the
+//! records on every change (no SNN tiers: 2026-12-19 decision). Recall matches the
 //! question's words against the record's parts (subject and relation, and the slot asked
 //! for), not sentence similarity.
 //!
@@ -16,8 +17,7 @@ use std::path::{Path, PathBuf};
 
 use codec_lang::LangRulePack;
 use hdc_math::HyperVector10k;
-use snn_kernel::SnnKernel;
-use storage_mmap::HdcMmap;
+use storage_mmap::{NodeFlags, NodeMeta, RESTING_SALIENCE_Q16, SUPERBLOCK_FLAG_PERSONAL_OVERLAY, SynapseEdge, write_hdc_file_with_flags};
 use wonder::encode::lemma::irregular;
 
 pub use crate::parse::{second_person, today};
@@ -25,6 +25,9 @@ use crate::parse::{Slot, parse, question_slot};
 
 const TAG: &str = "[Remembered] ";
 pub const TOLD: &str = "told by user";
+/// Edge weight scale of the personal overlay layout (as `snn-kernel` reads it, for `run`).
+const WEIGHT_SCALE: f32 = 8_192.0;
+const KEY_WEIGHT: f32 = 0.5;
 const STOPWORDS: [&str; 44] = [
     "a", "an", "the", "my", "your", "our", "i", "me", "you", "we", "it", "is", "are", "was", "were", "be", "do",
     "does", "did", "when", "what", "where", "who", "how", "why", "which", "that", "this", "on", "in", "at", "of",
@@ -115,7 +118,6 @@ impl Record {
 
 pub struct Personal {
     path: PathBuf,
-    kernel: SnnKernel,
     pub records: Vec<Record>,
 }
 
@@ -125,13 +127,9 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
 
 impl Personal {
     pub fn open(path: &Path) -> io::Result<Self> {
-        let mut kernel = SnnKernel::new(false);
-        if path.exists() {
-            kernel.load_personal_hdc(&HdcMmap::open(path)?);
-        }
         let text = fs::read_to_string(with_suffix(path, ".records")).unwrap_or_default();
         let records = text.lines().filter(|l| !l.starts_with('#')).filter_map(Record::from_line).collect();
-        let mut p = Self { path: path.to_path_buf(), kernel, records };
+        let mut p = Self { path: path.to_path_buf(), records };
         p.migrate()?;
         Ok(p)
     }
@@ -148,8 +146,7 @@ impl Personal {
         if old.is_empty() {
             return Ok(());
         }
-        for (concept, sentence) in old {
-            self.kernel.warm.bridges.retain(|b| b.target_concept != concept);
+        for (_, sentence) in old {
             let id = self.add(&sentence, "unknown", &format!("{TOLD} (migrated from personal.hdc)"))?;
             self.log("migrate", id)?;
         }
@@ -164,9 +161,6 @@ impl Personal {
     fn add(&mut self, sentence: &str, date: &str, source: &str) -> io::Result<u32> {
         let p = parse(sentence);
         let r = Record { id: self.next_id(), date: date.into(), source: source.into(), subject: p.subject, relation: p.relation, slot: p.slot, value: p.value, sentence: sentence.into() };
-        if let Some(key) = key_vector(&r.key_text()).or_else(|| key_vector(sentence)) {
-            self.kernel.reward_ltp(key, r.concept());
-        }
         let id = r.id;
         self.records.push(r);
         Ok(id)
@@ -202,7 +196,7 @@ impl Personal {
     /// in the source.
     pub fn edit(&mut self, id: u32, field: &str, value: &str) -> io::Result<()> {
         let bad = |m: String| io::Error::new(io::ErrorKind::InvalidInput, m);
-        let concept = self.get(id).ok_or_else(|| bad(format!("no record {id}")))?.concept();
+        self.get(id).ok_or_else(|| bad(format!("no record {id}")))?;
         let r = self.records.iter_mut().find(|r| r.id == id).expect("found above");
         // The sentence is what recall says back, so a changed part changes it too.
         let old = match field {
@@ -228,11 +222,6 @@ impl Personal {
         if !r.source.ends_with(&note) {
             r.source.push_str(&note);
         }
-        let key = key_vector(&r.key_text());
-        self.kernel.warm.bridges.retain(|b| b.target_concept != concept);
-        if let Some(key) = key {
-            self.kernel.reward_ltp(key, concept);
-        }
         self.log(&format!("edit {field}"), id)?;
         self.save()
     }
@@ -241,7 +230,6 @@ impl Personal {
     pub fn delete(&mut self, id: u32, how: &str) -> io::Result<Record> {
         let at = self.records.iter().position(|r| r.id == id).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("no record {id}")))?;
         let r = self.records.remove(at);
-        self.kernel.warm.bridges.retain(|b| b.target_concept != r.concept());
         self.log(how, id)?;
         self.save()?;
         Ok(r)
@@ -272,6 +260,32 @@ impl Personal {
         out.flush()?;
         drop(out);
         fs::rename(tmp, with_suffix(&self.path, ".records"))?;
-        self.kernel.save_personal_hdc(&self.path)
+        self.save_image()
+    }
+
+    /// Writes each record's key vector to `personal.hdc` (one node per record, in the
+    /// personal-overlay layout, so the legacy `run` REPL can still read it).
+    fn save_image(&self) -> io::Result<()> {
+        let keyed: Vec<(&Record, HyperVector10k)> =
+            self.records.iter().filter_map(|r| key_vector(&r.key_text()).or_else(|| key_vector(&r.sentence)).map(|k| (r, k))).collect();
+        let vectors: Vec<HyperVector10k> = keyed.iter().map(|x| x.1).collect();
+        let metas: Vec<NodeMeta> = keyed.iter().enumerate().map(|(i, (r, _))| NodeMeta {
+            concept_id: r.concept(),
+            edge_start: i as u32,
+            edge_len: 1,
+            flags: NodeFlags::PlasticPersonal as u16,
+            base_potential: KEY_WEIGHT,
+            base_salience_q16: RESTING_SALIENCE_Q16,
+            plasticity_flags: 1,
+            tag: 0,
+            last_spike_tick: u64::from(r.id),
+        }).collect();
+        let edges: Vec<SynapseEdge> = keyed.iter().map(|(r, _)| SynapseEdge {
+            target_idx: r.concept() as u32,
+            weight_q15: (KEY_WEIGHT * WEIGHT_SCALE).round() as i16,
+            delay_ticks: 1,
+            plasticity_flags: 1,
+        }).collect();
+        write_hdc_file_with_flags(&self.path, SUPERBLOCK_FLAG_PERSONAL_OVERLAY, &vectors, &metas, &edges)
     }
 }

@@ -1,7 +1,8 @@
 //! Read-only view of a base-graph image for answering: concept names, typed edges, per-edge
-//! provenance (agreeing sources, dataset and licence) and the image's dataset credit. Only the name table and an id index are loaded; edges are read from the
-//! memory-mapped image on demand, and hypervectors are never touched, so answering stays far
-//! below the image's size in memory.
+//! provenance (agreeing sources, dataset and licence) and the image's dataset credit. The name
+//! table and its sorted index are memory-mapped and binary-searched (see `names`); edges are
+//! read from the memory-mapped image on demand, and hypervectors are never touched, so
+//! answering stays far below the image's size in memory.
 
 use std::collections::HashMap;
 use std::fs;
@@ -12,6 +13,7 @@ use storage_mmap::{HdcMmap, Relation};
 use wonder::encode::lemma::lemma_candidates;
 
 use crate::fact::Fact;
+use crate::names::NameTable;
 use crate::provenance::Provenance;
 use crate::senses::SenseRanks;
 
@@ -20,14 +22,8 @@ const Q15_PER_WEIGHT: f32 = 3_276.8;
 
 pub struct Graph {
     mmap: HdcMmap,
-    by_name: HashMap<String, u64>,
-    /// Further concepts with an already-taken name (Wikidata items that share a label).
-    more: HashMap<String, Vec<u64>>,
-    /// Original-case labels (third `.names` column, written by the Wikidata compiler).
-    labels: HashMap<u64, String>,
-    names: HashMap<u64, String>,
-    /// (concept id, node index), sorted by id.
-    index: Vec<(u64, u32)>,
+    /// Names, original-case labels (third column) and the id → node index, all mapped.
+    names: NameTable,
     pub source: String,
     /// The image's dataset name alone (for per-fact credit).
     dataset: String,
@@ -86,36 +82,18 @@ impl Graph {
     pub fn open(image: &Path) -> io::Result<Self> {
         let mmap = HdcMmap::open(image)?;
         let names_path = PathBuf::from(format!("{}.names", image.display()));
-        let text = fs::read_to_string(&names_path)
+        let names = NameTable::open(&names_path, &mmap)
             .map_err(|e| io::Error::new(e.kind(), format!("{}: {e} (rebuild the image to get it)", names_path.display())))?;
-        let (mut by_name, mut names, mut more, mut labels) = (HashMap::new(), HashMap::new(), HashMap::<String, Vec<u64>>::new(), HashMap::new());
-        for line in text.lines() {
-            let mut cols = line.split('\t');
-            let (Some(id), Some(name)) = (cols.next().and_then(|i| i.parse::<u64>().ok()), cols.next()) else { continue };
-            match by_name.get(name) {
-                Some(&first) if first != id => more.entry(name.to_string()).or_default().push(id),
-                Some(_) => {}
-                None => {
-                    by_name.insert(name.to_string(), id);
-                }
-            }
-            names.entry(id).or_insert_with(|| name.to_string());
-            if let Some(label) = cols.next() {
-                labels.insert(id, label.to_string());
-            }
-        }
-        let mut index: Vec<(u64, u32)> = mmap.metas().iter().enumerate().map(|(i, m)| (m.concept_id, i as u32)).collect();
-        index.sort_unstable();
         let dataset = source_fields(image).0.unwrap_or_else(|| "unknown dataset".to_string());
-        Ok(Self { mmap, by_name, more, labels, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)?, sitelinks: load_sitelinks(image)? })
+        Ok(Self { mmap, names, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)?, sitelinks: load_sitelinks(image)? })
     }
 
     pub fn name(&self, id: u64) -> String {
-        self.names.get(&id).cloned().unwrap_or_else(|| "something unnamed".to_string())
+        self.names.name(id).unwrap_or_else(|| "something unnamed".to_string())
     }
 
     fn node(&self, id: u64) -> Option<usize> {
-        self.index.binary_search_by_key(&id, |x| x.0).ok().map(|i| self.index[i].1 as usize)
+        self.names.node(id)
     }
 
     /// Number of edges of a concept: how established it is (ties in ranking go to it).
@@ -130,13 +108,13 @@ impl Graph {
         if phrase.is_empty() {
             return None;
         }
-        if let Some(&id) = self.by_name.get(phrase) {
+        if let Some(id) = self.names.first(phrase) {
             return Some(id);
         }
         let (head, last) = phrase.rsplit_once(' ').map_or(("", phrase), |(h, l)| (h, l));
         lemma_candidates(last).into_iter().find_map(|l| {
             let p = if head.is_empty() { l } else { format!("{head} {l}") };
-            self.by_name.get(&p).copied()
+            self.names.first(&p)
         })
     }
 
@@ -145,13 +123,13 @@ impl Graph {
     pub fn resolve_all(&self, phrase: &str) -> Vec<u64> {
         let Some(id) = self.resolve(phrase) else { return Vec::new() };
         let mut ids = vec![id];
-        ids.extend(self.more.get(&self.name(id)).into_iter().flatten().copied());
+        ids.extend(self.names.ids(&self.name(id)).into_iter().skip(1));
         ids
     }
 
     /// The concept's label as its source writes it ("HAMMER"), when the image records one.
     pub fn label(&self, id: u64) -> Option<&str> {
-        self.labels.get(&id).map(String::as_str)
+        self.names.label(id)
     }
 
     /// The image's dataset name ("ConceptNet 5.7", "Wikidata").
@@ -213,7 +191,7 @@ impl Graph {
 
     /// WordNet's sense number for sense bit `bit` of concept `id`, if `<image>.senseranks` has it.
     pub fn sense_rank(&self, id: u64, bit: usize) -> Option<u32> {
-        self.ranks.rank(self.names.get(&id)?, self.sense_names().get(bit)?)
+        self.ranks.rank(&self.names.name(id)?, self.sense_names().get(bit)?)
     }
 
     /// The image's WordNet sense tags, by bit (`n/wn/animal`).
