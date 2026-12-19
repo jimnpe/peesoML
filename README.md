@@ -2,7 +2,7 @@
 
 > **Private, brain-inspired local AI that learns your habits—zero subscriptions or harvesting.**
 
-**peesoML** is a deterministic, CPU-first, 3-tier hyperdimensional memory and spiking associative reasoning engine written in Rust. Instead of relying on massive cloud-hosted neural weights, GPU clusters, or opaque vector databases, peesoML stores knowledge as 10,240-bit binary hypervectors inside 4 KB-aligned memory-mapped images (`.hdc`) and reasons over them with a Leaky Integrate-and-Fire (LIF) spiking neural network equipped with online Spike-Timing-Dependent Plasticity (STDP).
+**peesoML** is a deterministic, CPU-first personal AI written in Rust. There are no LLMs and no transformers anywhere in it. Knowledge lives in 10,240-bit binary hypervectors and typed edges inside 4 KB-aligned, memory-mapped `.hdc` images, and questions are answered by fixed rules over those edges. Every fact keeps its source, and when nothing is strong enough it says "I don't know" instead of guessing. The project's rules are in [PRINCIPLES.md](PRINCIPLES.md), every decision and its reason is in [DECISIONS.md](DECISIONS.md), and crate boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -12,35 +12,53 @@ Modern AI assistants typically force a trade-off between capability and privacy:
 
 peesoML is built around three core goals:
 
-1. **100% Local, Private, and Subscription-Free:** Everything—knowledge compilation, associative recall, habit learning, and output realization—executes deterministically on your local CPU with zero network calls or telemetry.
-2. **Hardware-Friendly, Zero-Copy Execution:** Rather than loading billions of parameters into RAM, peesoML maps immutable Cold knowledge graphs directly from NVMe/SSD storage via `mmap` + `madvise` (`MADV_WILLNEED`), filters active concepts in System RAM (Warm), and pins the 64 hottest active concepts in an **80 KiB** `mlock`-pinned ring buffer sized for CPU L2/L3 cache.
-3. **Lifelong Habit Learning Without Catastrophic Forgetting:** Your foundational common-sense and Linked Open Data graphs remain **read-only and frozen** (`ReadOnlyBase`, `plasticity_flags = 0`). Your personal preferences, corrections, and shortcuts live in a separate plastic overlay (`personal.hdc`) shaped interactively by `1` (positive dopamine LTP reward) and `0` (negative LTD penalty + eviction) feedback.
+1. **Local, private and subscription-free:** compiling knowledge, answering and remembering all run on your own CPU. Going online is an opt-in bonus (a Wikidata import, reading a page you ask for, `chat --search`); with the network off peesoML answers exactly as before, and nothing about you is sent anywhere.
+2. **Hardware-friendly, zero-copy execution:** knowledge graphs are memory-mapped straight from disk and never deserialized into heap collections. Answering the full knowledge set (ConceptNet + Wikidata + LOD + IT pack) takes a median 0.4 ms per question and runs inside a 256 MB memory limit. Builds target a portable baseline CPU, with faster paths picked at runtime.
+3. **Honest, auditable, removable layers:** base images are read-only. What you tell it lives in separate, deletable files that you can list, search, edit and delete (`peeso-cli memory`). Facts read online stay in a quarantine overlay until two sites agree or you approve them. Every answer can say where it learned that.
+
+---
+
+## What is in `main` today
+
+| Part | Command | Status |
+| :--- | :--- | :--- |
+| Answering questions | `peeso-cli chat` | Working. Rule-based answers from typed edges with per-fact credit, honesty cut-offs set on a 166-question dev list, word senses, common ground, what-if and why reasoning, structured personal memory. Latest score on [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md): 23/40. |
+| Knowledge sources | `compile-conceptnet`, `compile-lod`, `compile-wikidata`, `compile-pack`, `compile-base` | ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data dumps, a bounded IT subset of Wikidata (58,810 edges, CC0), the hand-written IT pack (268 facts) and the 44-triple seed pack. Each is its own removable image. |
+| Personal memory | `peeso-cli memory`, "remember that …", "forget that …" | Working. Records with date and source, full list/search/show/edit/delete, an audit log that never holds the content. |
+| Reading online | `peeso-cli online`, `chat --search` | Working, off by default. Lead sentences of Wikipedia and ArchWiki pages only (80% precision on a fresh 30-page gate set), quarantined in `online.hdc`. |
+| Reading books | `wonder` | Phases 1–3 built (fetch, encode, neuron transition memory). Book prediction is **parked**: the neuron memory failed the anti-cheat test against repeat-previous. `wonder why` / `wonder what` are used by answering. |
+| SNN tiers (hot/warm/cold, LIF, STDP) | `peeso-cli run` | **Legacy.** Retired from storage and answering on 2026-12-19 after [bench/2026-12-19-tiers](bench/2026-12-19-tiers/tiers-benchmark.md): on full knowledge the tiers took 299 s for one answer and were OOM-killed at 256 MB, while plain mmap answered in 0.4 ms. The code stays; its future role is salience (what to keep, replay and prune). |
+| Neural phrasing network | — | Planned, not built. It may only phrase answers that the HDC memory has already decided are true. |
 
 ---
 
 ## How peesoML Works
 
-At runtime, every query flows through four deterministic stages across five strictly isolated crates:
+`peeso-cli chat` is the answering path. A question is parsed by fixed rules into an intent and its concepts, the concepts are looked up by exact name in each image's memory-mapped name table, and the answer is built from stored, typed edges only:
 
 ```mermaid
 flowchart TD
-    Input["User Query or URI"] --> Codec["codec-lang: Encode Query to HyperVector10k"]
-    Codec --> ColdBase["Cold Base Graph: common_sense.hdc via mmap"]
-    Codec --> ColdLod["Cold LOD Graph: lod_base.hdc via mmap"]
-    Codec --> Personal["Personal Plastic Bridges: personal.hdc"]
-    ColdBase --> Stim["snn-kernel: XNOR + POPCNT Similarity Scan"]
-    ColdLod --> Stim
-    Personal --> Stim
-    Stim --> Warm["Warm Tier: LIF Membrane Potentials + STDP Overlay"]
-    Warm -->|"Potential >= 1.0 Spike"| Hot["Hot Tier: 80 KiB mlock Ring Buffer (64 slots)"]
-    Warm -->|"Multi-hop SynapseEdge Propagation"| Warm
-    Hot --> Realize["codec-lang: Realize Output via .lang Rules"]
-    Realize --> Output["Terminal Response"]
-    Output -->|"Feedback 1 (Thumbs Up)"| LTP["Reward LTP: Strengthen/Wire personal.hdc Bridge"]
-    Output -->|"Feedback 0 (Thumbs Down)"| LTD["Penalty LTD: Depress Bridge & Evict to Cold"]
-    LTP --> Personal
-    LTD --> Personal
+    Q["Question"] --> Intent["answer: rule-based intent (what is, used for, where, cause, why, what if, in common, remember ...)"]
+    Intent --> Names["Exact name lookup: mmap'd .names + .names.idx per image"]
+    Names --> CN["conceptnet.hdc"]
+    Names --> WD["wikidata.hdc"]
+    Names --> LOD["lod_base.hdc"]
+    Names --> Pack["it-basics.hdc + seed pack"]
+    Names --> On["online.hdc (quarantine, optional)"]
+    Names --> Pers["personal.hdc.records"]
+    CN --> Senses["Senses across sources: named, context, dominance, WordNet order"]
+    WD --> Senses
+    LOD --> Senses
+    Senses --> Rank["Rank: relation priority, agreeing sources, weight"]
+    Pack --> Rank
+    On --> Rank
+    Pers --> Rank
+    Rank --> Cut{"Above the dev-list cut-offs?"}
+    Cut -->|"no"| IDK["I don't know (or, with --search, look the concept up)"]
+    Cut -->|"yes"| Reply["Reply from data/answer.lang templates, with per-fact credit"]
 ```
+
+The sections below describe each part, starting with the HDC core that every image is built from.
 
 ### 1. Hyperdimensional Computing Core (`hdc-math`)
 
@@ -53,7 +71,9 @@ All concepts, entities, and queries are represented as **`HyperVector10k`**: a 6
 - **Bundle (`bundle`):** Stack-only (`[0u32; 64]` counters, zero heap allocations) majority-vote superposition across slices of hypervectors with a deterministic tie-breaker.
 - **Hardware-Accelerated Similarity (`matching_bits`, `similarity`):** Computes `(!(a[i] ^ b[i])).count_ones()` across all 160 words—compiled for a portable baseline (x86-64-v2 with `POPCNT`, or generic aarch64), with an AVX2 path picked at runtime when the CPU has it (`hdc_math::simd`).
 
-### 2. Three-Tier Memory Architecture (`storage-mmap` & `snn-kernel`)
+### 2. Three-Tier Memory Architecture (`storage-mmap` & `snn-kernel`, legacy)
+
+> **Retired from answering (2026-12-19).** Plain mmap is the official storage and lookup path; the Hot and Warm tiers below are used only by the legacy `peeso-cli run` REPL. See [bench/2026-12-19-tiers](bench/2026-12-19-tiers/tiers-benchmark.md). The `.hdc` file layout is unchanged and used by every image.
 
 peesoML organizes memory like a tiered cache hierarchy so large Cold graphs can reside on disk without deserializing into heap `Vec` or `HashMap` tables:
 
@@ -70,7 +90,7 @@ Every `.hdc` file uses `#[repr(C)]` POD records validated at compile time with `
 - **`NodeMeta` (`#[repr(C, align(32))]`, 32 B/node):** `concept_id`, outgoing edge slice `(edge_start, edge_len)`, `flags` (`ReadOnlyBase` / `PlasticPersonal`), `base_potential`, `base_salience_q16` (`RESTING_SALIENCE_Q16 = 6_554`, ~0.10 resting floor), `plasticity_flags`, `tag`, and `last_spike_tick`.
 - **`SynapseEdge` (`#[repr(C, align(8))]`, 8 B/edge):** `target_idx`, signed Q15 weight (`weight_q15: i16`, enabling both excitatory `+` and inhibitory `-` edges), `delay_ticks`, and `plasticity_flags`.
 
-### 3. LIF Spiking Dynamics & Interactive STDP (`snn-kernel`)
+### 3. LIF Spiking Dynamics & Interactive STDP (`snn-kernel`, legacy `run` REPL only)
 
 Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) through a deterministic sequence:
 
@@ -108,11 +128,14 @@ Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) thro
 
 `compile-conceptnet` streams the ConceptNet 5.7 assertions dump (`.csv.gz` is gunzipped on the fly with `flate2`, so the multi-GB TSV never touches disk) through a single reused `String` line buffer:
 - **Filters:** keeps assertions whose start and end nodes are both `/c/{--lang}/...`, whose `meta_json` weight is `>= --min-weight`, and whose relation is one of `Causes`, `UsedFor`, `IsA`, `PartOf`, `HasProperty`, `CapableOf`, `HasPrerequisite`, `MotivatedByGoal`, `RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`.
-- **Signed synapses:** excitatory relations get `weight_q15 = +0.1 × assertion weight` (saturating at weight 10), so typical assertions prime neighbours below threshold rather than flooding Hot; `Antonym` and `DistinctFrom` get the negated (inhibitory) weight. Symmetric relations (`RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`) are wired both ways; parallel edges keep the strongest.
+- **Signed synapses:** excitatory relations get `weight_q15 = +0.1 × assertion weight` (saturating at weight 10), so typical assertions prime neighbours below threshold rather than flooding Hot; `Antonym` and `DistinctFrom` get the negated (inhibitory) weight. Symmetric relations (`RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`) are wired both ways; one edge is kept per (target, relation), so a strong `RelatedTo` no longer hides a typed fact such as `hot Antonym cold`.
 - **Phrase vectors:** URIs are normalized (`/c/en/bank_card/n` → `bank card`, senses merged) and encoded with `codec_lang::encode_phrase_with_ngrams` (whole words bundled with overlapping 3-character n-grams).
+- **Sidecars for answering:** `<image>.names` (exact names, matched by name, never by vector), `.edgeinfo` (per-edge contributors, dataset and licence bits, and WordNet sense tags of both ends), `.datasets` and `.source` (credit). For answering, build with `--min-weight 1.0 --max-nodes 2000000` (756k concepts, 3.6M edges, about 1 GB), because most single-source facts have weight 1.0.
 - **Outputs:** `conceptnet.hdc` (`ReadOnlyBase`, `plasticity_flags = 0`, capped by `--max-nodes`) plus the `conceptnet.hdc.lang` sidecar: identity `bind` lines for every word and one `realize` line per concept, using the assertion's `surfaceText` when present.
 
-### 7. Reading Public-Domain Books (`wonder`, in progress)
+### 7. Reading Public-Domain Books (`wonder`, book prediction parked)
+
+> **Status.** Phases 1–3 are built. The anti-cheat run failed (seed 8060116191791222033): on pool books the dev split chose carryover 1.0, so the neurons only equalled repeat-previous; on the made-up language they beat it by +0.189. Book prediction is parked, by jim's call. The cause search behind `wonder why` is shared with answering.
 
 `wonder` teaches peesoML ideas from Project Gutenberg books. It stores no book text: only
 concept vectors, counts and source ids end up in its own deletable `wonder.hdc` overlay.
@@ -284,7 +307,7 @@ same relation whose support (weight × agreeing sources) is at least `--ratio` o
 Where ConceptNet tags a concept's facts with WordNet senses (cat: animal, person, ...) it answers
 only from the sense with the most facts, or the one the question names; untagged facts are kept and
 a tie keeps every sense (`--no-senses` turns this off). The cut-offs, the seed-pack match share and
-the recall threshold are set on `data/answer_dev.tsv` (128 questions, none from
+the recall threshold are set on `data/answer_dev.tsv` (166 questions, none from
 EVAL_QUESTIONS.md) with `peeso-cli answer-dev`. "Where did you learn that?" names each fact's own
 dataset and licence (ConceptNet's per-edge provenance in `<image>.edgeinfo`), the LOD dumps, or
 the seed pack.
@@ -303,7 +326,7 @@ where, who, what), value, the sentence, the date and the source ("told by user")
 the question's words against the subject and relation and the slot asked for. "Forget that ..."
 deletes the best-matching record. `peeso-cli memory list | search <text> | show <id> | edit <id>
 field=value | delete <id>` shows and changes everything it knows about you, with where each record
-came from. Deleting removes the record and its bridge in `personal.hdc`; every change is logged
+came from. Records are the authoritative store; `personal.hdc` is a plain HDC image of their key vectors, rewritten from the records (no SNN kernel). Deleting removes the record and its bridge; every change is logged
 in `personal.hdc.audit.log` (date, action, record id, never the content). Sentences remembered in
 the old format (`personal.hdc.lang`) are moved into records on first open.
 
@@ -374,18 +397,42 @@ peeso-cli online log --online online.hdc
 peeso-cli online test-pages --dir saved_pages --online /tmp/test.hdc --facts facts.tsv --concepts conceptnet.hdc
 ```
 
+### 11. The IT pack and inheritance (`peeso-cli compile-pack`, `chat --pack`, `chat --inherit`)
+
+`packs/it-basics/facts.txt` holds 268 hand-written, typed IT facts. `compile-pack` turns it into
+its own removable image (weight 2.0 per fact, `.source` "peesoML IT pack v1", `.edgecredits` with
+the file and line of every fact). `chat --pack it-basics.hdc` searches it for every word, outside
+the sense competition, like the seed pack: "what is a firewall used for?" → "Firewall is used for
+blocking unwanted connections.", credited to `packs/it-basics/facts.txt line 125`.
+
+One-hop inheritance is **off by default** (`chat --inherit` turns it on). When nothing answers
+"what is X used for?", "where is X?" or "what does X cause?", it asks X's IsA parents the same
+question and answers hedged ("As a Y, X is probably used for Z."). It never fired on the dev list,
+and on a 20-question probe written before running it, it was right 2 times and wrong 4, so it
+stays off.
+
+```bash
+peeso-cli compile-pack --pack packs/it-basics --out it-basics.hdc
+peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --pack it-basics.hdc --seed data/common_sense_seed.toml
+```
+
 ## Architecture & Module Boundaries
 
-Every crate enforces strict separation of concerns documented in its `CONTRACT.md` and keeps every Rust source file under **300 lines**:
+Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTRACT.md`, and every Rust source file stays under **300 lines**:
 
 | Crate | Contract | Responsibilities | Strictly Forbidden |
 | :--- | :--- | :--- | :--- |
-| [`hdc-math`](crates/hdc-math/CONTRACT.md) | Pure math | `HyperVector10k([u64; 160])`, seeding, XOR bind, stack-only bundle, XNOR+popcnt similarity | File I/O, syscalls, heap allocations in math paths |
-| [`storage-mmap`](crates/storage-mmap/CONTRACT.md) | Zero-copy I/O | `HdcSuperblock`, `NodeMeta`, `SynapseEdge`, `.hdc` writer, `mmap` + `madvise` reader | Deserializing Cold `.hdc` files into `Vec` or `HashMap` |
-| [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `personal.hdc` bridges, `--trace` | UI frameworks, HTTP/networking, language parsers |
-| [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, Hot realization | Mutating Cold storage directly, hardcoded translations |
-| [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, boilerplate stripping, resumable manifest (later: concept encoding, sequence prediction, training daemon) | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
-| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `compile-base`, `compile-lod`, `compile-conceptnet`, multi-file `run` REPL (repeatable `--lod`), interactive `1`/`0` feedback | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
+| [`hdc-math`](crates/hdc-math/CONTRACT.md) | Pure math | `HyperVector10k([u64; 160])`, seeding, XOR bind, stack-only bundle, XNOR+popcnt similarity, runtime SIMD | File I/O, syscalls, heap allocations in math paths |
+| [`storage-mmap`](crates/storage-mmap/CONTRACT.md) | Zero-copy I/O | `HdcSuperblock`, `NodeMeta`, `SynapseEdge`, `.hdc` writer, `mmap` + `madvise` reader, `MappedBytes` for sidecar files | Deserializing Cold `.hdc` files into `Vec` or `HashMap` |
+| [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN (legacy) | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `--trace`; used only by `peeso-cli run` | UI frameworks, HTTP/networking, language parsers |
+| [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, phrase vectors, role vectors | Mutating Cold storage directly, hardcoded translations |
+| [`answer`](crates/answer/CONTRACT.md) | Answering | Rule intents, typed-edge search across images, senses, ranking, cut-offs, reasoning, templates, personal records, credit | Reading vectors for answers, writing base images, inventing facts or sources |
+| [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached WDQS fetch; offline compile into `wikidata.hdc` | Network use outside the fetch step, full dumps |
+| [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, search, quarantine store | Storing page text, crawling, writing any other image |
+| [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
+| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
+
+Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).
 
 ---
 
@@ -401,50 +448,55 @@ Every crate enforces strict separation of concerns documented in its `CONTRACT.m
 RUSTFLAGS="-D warnings -C target-cpu=x86-64-v2" cargo test --workspace
 ```
 
-The workspace suite verifies:
-- `hdc-math`: 100% self-similarity, ~50.0% orthogonality across random 10k-bit vectors, XOR invertibility, and majority-vote bundling.
-- `storage-mmap`: `#[repr(C)]` struct sizes/alignments and zero-copy write + `mmap` round-trips.
-- `snn-kernel`: 64-slot ring eviction, LIF decay, Cold→Warm→Hot promotion, and STDP LTP/LTD.
-- [`tests/golden_phase1.rs`](tests/golden_phase1.rs): Spanish `.lang` query matching an English concept in Cold `.hdc` disk, promoting to Hot, triggering STDP, and outputting Python code.
-- [`tests/golden_phase2.rs`](tests/golden_phase2.rs): Compiling `data/common_sense_seed.toml` (44 triples / 88 nodes), testing Day-1 diagnostics, and verifying `1` (positive) boosts and `0` (negative) suppresses/evicts resonance across `personal.hdc` reloads.
-- [`tests/golden_lod.rs`](tests/golden_lod.rs): Streaming multi-domain N-Triples compilation, `"domain": "user-generated"` filtering, and cross-domain `owl:sameAs` retrieval across composed `common_sense.hdc` + `lod_base.hdc`.
-- [`tests/golden_wonder_fetch.rs`](tests/golden_wonder_fetch.rs): Boilerplate stripping and chapter detection on three sample books (modern UTF-8, 2000s CRLF, 1990s Latin-1 small print) and a manifest that resumes after a torn write and a failed download without refetching.
-- [`tests/golden_wonder_encode.rs`](tests/golden_wonder_encode.rs): Phrase, plural and misspelling matching; same-topic paragraphs score clearly more similar than unrelated ones; encoding deletes the spooled text, leaves the concept image untouched, and stored files contain no run of book words.
-- [`tests/golden_wonder_eval.rs`](tests/golden_wonder_eval.rs): Synthetic graph where same-chapter paragraphs share topics but rarely words: indexed vectors separate chapters (held-out NN accuracy 1.0) where atomic ones barely do (0.27), and a mismatched indexed image is refused.
-- [`tests/golden_conceptnet.rs`](tests/golden_conceptnet.rs): Streaming a gzipped ConceptNet TSV fixture, weight / language / relation filtering, `--max-nodes` capping, antonym inhibition, and REPL recall across `common_sense.hdc` + `lod_base.hdc` + `conceptnet.hdc` + `personal.hdc`.
+Work is done only when this passes with zero warnings. Besides each crate's unit tests, the golden tests in [`tests/`](tests/) cover, with no network:
+- `golden_phase1`, `golden_phase2`, `golden_lod`, `golden_conceptnet`: `.lang` matching, the seed pack, streaming LOD and ConceptNet compiles (filters, `--max-nodes`, antonym inhibition) and `1`/`0` feedback, through the legacy `run` REPL.
+- `golden_answer`: intents, ranked facts, both cut-offs, per-source credit, and personal records that survive a new session, can be forgotten and are migrated from the old format, with the base image left byte-for-byte unchanged.
+- `golden_pack`: a fact pack compiled into its own image and answered with its file-and-line credit; the real IT pack compiles.
+- `golden_wikidata`: the Wikidata import with a fake query service (label-checked roots, caching, property mapping, aliases, `mul` labels, statement credit).
+- `golden_online`, `golden_search`: a saved page through extraction, rules and matcher into the quarantine (confirm by a second site, approve, edit, delete, no page text kept); search with a fake fetcher (concept-only query, lead sentences only, every query logged).
+- `golden_wonder_fetch`, `golden_wonder_encode`, `golden_wonder_match`, `golden_wonder_eval`, `golden_wonder_learn`, `golden_wonder_relate`: boilerplate stripping and resumable manifests, encoding that keeps no book text, the matching rules, indexed vs atomic vectors, the neuron memory learning a synthetic cycle, and `why`/`what` over typed edges.
 
-### 2. Compile Base & LOD Knowledge Graphs
+### 2. Build the Knowledge Images
 
 ```bash
-# Compile the 44-triple Common-Sense graph into immutable base.hdc
-cargo run --release -p peeso-cli -- compile-base \
-  --seed data/common_sense_seed.toml \
-  --out common_sense.hdc
-
-# Compile the bootstrap W3C schemas (or any LOD .nt/.ttl dump directory) into lod_base.hdc
-cargo run --release -p peeso-cli -- compile-lod \
-  --catalog lod_bootstrap/lod-data.json \
-  --rdf-dir lod_bootstrap/rdf \
-  --out lod_base.hdc \
-  --max-nodes 1000000
-
-# Stream the ConceptNet 5.7 dump (kept under the gitignored data/conceptnet/) into conceptnet.hdc
+# ConceptNet 5.7 (kept under the gitignored data/conceptnet/), sized for answering
 cargo run --release -p peeso-cli -- compile-conceptnet \
   --input data/conceptnet/conceptnet-assertions-5.7.0.csv.gz \
-  --out conceptnet.hdc \
-  --lang en --min-weight 1.5 --max-nodes 250000
+  --out conceptnet.hdc --lang en --min-weight 1.0 --max-nodes 2000000
+
+# Linked Open Data: the bootstrap W3C schemas, or any .nt/.ttl dump directory
+cargo run --release -p peeso-cli -- compile-lod \
+  --catalog lod_bootstrap/lod-data.json --rdf-dir lod_bootstrap/rdf --out lod_base.hdc
+
+# Wikidata IT subset: the fetch is the only step that needs the network, and it is cached
+cargo run --release -p peeso-cli -- wikidata-fetch --cache wikidata_cache
+cargo run --release -p peeso-cli -- compile-wikidata --cache wikidata_cache --out wikidata.hdc
+
+# The IT pack
+cargo run --release -p peeso-cli -- compile-pack --pack packs/it-basics --out it-basics.hdc
 ```
 
-### 3. Run the Interactive REPL (`--trace`)
+Every image is optional and removable: `chat` answers from whichever ones you pass.
+
+### 3. Chat
 
 ```bash
+cargo run --release -p peeso-cli -- chat \
+  --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc \
+  --pack it-basics.hdc --seed data/common_sense_seed.toml --personal personal.hdc
+```
+
+Add `--online online.hdc --search` to look a concept up on Wikipedia and ArchWiki when the answer would be "I don't know", and `--inherit` to try one-hop inheritance. `peeso-cli memory list --personal personal.hdc` shows everything it remembers about you. `peeso-cli answer-dev` re-runs the dev list that sets the cut-offs.
+
+### 4. The Legacy REPL (`peeso-cli run`)
+
+The original SNN-tier REPL still builds and its golden tests still pass, but it is no longer the answering path. It runs over a seed base compiled with `compile-base`:
+
+```bash
+cargo run --release -p peeso-cli -- compile-base --seed data/common_sense_seed.toml --out common_sense.hdc
 cargo run --release -p peeso-cli -- run \
-  --base common_sense.hdc \
-  --lod lod_base.hdc \
-  --lod conceptnet.hdc \
-  --personal personal.hdc \
-  --seed data/common_sense_seed.toml \
-  --trace
+  --base common_sense.hdc --lod lod_base.hdc --personal personal.hdc \
+  --seed data/common_sense_seed.toml --trace
 ```
 
 Example session:
@@ -467,13 +519,13 @@ peeso>
 
 ## Docker & Container Usage
 
-Container definitions live in [`docker/`](docker/README.md):
+Container definitions live in [`docker/`](docker/README.md). The image still starts the **legacy `run` REPL** over the seed base and the bootstrap LOD image; it has not been moved to `chat` yet.
 
 ```bash
 # Build image (pre-compiles common_sense.hdc and lod_base.hdc inside the image)
 docker build -f docker/Dockerfile -t peesoml:latest .
 
-# Run interactive REPL with IPC_LOCK (for 80 KiB mlock Hot ring) and persistent /data volume
+# Run the REPL with IPC_LOCK (for the 80 KiB mlock Hot ring) and a persistent /data volume
 docker compose -f docker/docker-compose.yml run --rm peesoml
 ```
 
