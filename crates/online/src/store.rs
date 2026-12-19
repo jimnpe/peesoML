@@ -36,7 +36,7 @@ pub struct Record {
 }
 
 impl Record {
-    fn key(&self) -> (String, u8, String) {
+    pub fn key(&self) -> (String, u8, String) {
         (self.from.clone(), self.relation.id(), self.to.clone())
     }
 }

@@ -10,7 +10,7 @@ use answer::{Answerer, Config, Sources};
 use hdc_math::HyperVector10k;
 use online::extract::Trafilatura;
 use online::fetch::Page;
-use online::read::read_page;
+use online::read::{Mode, read_page};
 use online::words::WordClasses;
 use online::store::Store;
 use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, SUPERBLOCK_FLAG_READ_ONLY_BASE, write_hdc_file_with_flags};
@@ -43,7 +43,7 @@ fn reads_offline_quarantines_confirms_and_credits() {
     let mut mem = ConceptMemory::open(&[image.as_path()], 0.85).unwrap();
 
     let para = "Overheating causes data loss on old disks. Btrfs is a modern file system for Linux. A swap file is used for memory when RAM runs out. Booting requires a bootloader. Interference does not cause data loss.";
-    let r = read_page(&page("notes.example.org", para), &Trafilatura::new(), &mut mem, &WordClasses::default(), "2026-12-19");
+    let r = read_page(&page("notes.example.org", para), &Trafilatura::new(), &mut mem, &WordClasses::default(), "2026-12-19", Mode::General);
     assert!(r.extracted && r.title == "Storage notes", "{r:?}");
     let facts: Vec<String> = r.facts.iter().map(|(f, ..)| format!("{} {} {}", f.from, f.relation.name(), f.to)).collect();
     assert_eq!(facts, ["overheating Causes data loss", "btrfs IsA file system", "swap file UsedFor memory", "booting HasPrerequisite bootloader"]);
@@ -56,7 +56,7 @@ fn reads_offline_quarantines_confirms_and_credits() {
     assert!(store.add(r.facts[0].0.clone()).is_none(), "the same page gives a fact once");
     assert!(!store.trusted(&store.records[0]));
     // A second, independent site says the same: confirmed.
-    let other = read_page(&page("another.example.net", "Btrfs is a file system with snapshots and checksums for every block."), &Trafilatura::new(), &mut mem, &WordClasses::default(), "2026-12-19");
+    let other = read_page(&page("another.example.net", "Btrfs is a file system with snapshots and checksums for every block."), &Trafilatura::new(), &mut mem, &WordClasses::default(), "2026-12-19", Mode::General);
     for (f, ..) in &other.facts {
         store.add(f.clone());
     }
