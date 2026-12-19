@@ -20,10 +20,16 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
 - `extract::MainText` (`Trafilatura`, trafilatura-rust `=0.2.0`): page → main text + metadata.
 - `patterns::raw_facts` (six rules; the "if X, then Y" rule was dropped), `concepts::concept`, `words::WordClasses`, `store::Store` (add, approve, edit, delete, trusted).
 
+- `lead::lead_facts`, `read::read_lead`: lead-sentence facts (Wikipedia and ArchWiki only).
+- `search::Provider` (`Wikipedia` by title, `ArchWiki` OpenSearch) and `search::search`: one
+  page per provider per question; every query logged to `<overlay>.search.log`.
+
 ## Forbidden Operations
 - **Never store page text**: no sentence, paragraph or span is written to any file; raw text
   is dropped after extraction.
 - **Never write a base image** (`base.hdc`, `conceptnet.hdc`, `wikidata.hdc`, `personal.hdc`).
+- Never search unless asked (`--search`) and the answer would be "I don't know"; never send
+  anything but the concept.
 - Never crawl, never follow links on its own, never fetch what robots.txt disallows, never
   send personal details.
 - A fact is used in an answer only with its credit; it counts as trusted only when approved or

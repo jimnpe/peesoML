@@ -51,7 +51,14 @@ impl std::fmt::Display for Refusal {
 /// Something that gives pages (the polite HTTP fetcher, or saved pages in tests).
 pub trait Fetcher {
     fn fetch(&mut self, url: &str) -> Result<Page, Refusal>;
+    /// A JSON answer from a site's documented API (search), with the same politeness.
+    fn fetch_json(&mut self, url: &str) -> Result<Page, Refusal> {
+        Err(Refusal::NotHtml(format!("no JSON fetching here ({url})")))
+    }
 }
+
+/// Largest JSON answer accepted from a search API.
+pub const MAX_JSON_BYTES: u64 = 256 << 10;
 
 /// `(scheme://host, path-with-query)` of an http(s) URL.
 pub fn split_url(url: &str) -> Option<(String, String)> {
@@ -123,23 +130,34 @@ impl HttpFetcher {
     }
 }
 
-impl Fetcher for HttpFetcher {
-    fn fetch(&mut self, url: &str) -> Result<Page, Refusal> {
+impl HttpFetcher {
+    /// robots.txt, the per-site gap, then one GET accepting only the given content types.
+    fn fetch_kind(&mut self, url: &str, kinds: &[&str], limit: u64) -> Result<Page, Refusal> {
         let (site, path) = split_url(url).ok_or(Refusal::BadUrl)?;
         if !self.robots_for(&site).allowed(&path) {
             return Err(Refusal::Robots);
         }
-        let (code, kind, body) = self.get(&site, url, MAX_BYTES)?;
+        let (code, kind, body) = self.get(&site, url, limit)?;
         if code != 200 {
             return Err(Refusal::Http(code));
         }
-        if !(kind.starts_with("text/html") || kind.starts_with("application/xhtml+xml")) {
+        if !kinds.iter().any(|k| kind.starts_with(k)) {
             return Err(Refusal::NotHtml(kind));
         }
-        if body.len() as u64 > MAX_BYTES {
+        if body.len() as u64 > limit {
             return Err(Refusal::TooBig);
         }
         Ok(Page { url: url.to_string(), html: body })
+    }
+}
+
+impl Fetcher for HttpFetcher {
+    fn fetch(&mut self, url: &str) -> Result<Page, Refusal> {
+        self.fetch_kind(url, &["text/html", "application/xhtml+xml"], MAX_BYTES)
+    }
+
+    fn fetch_json(&mut self, url: &str) -> Result<Page, Refusal> {
+        self.fetch_kind(url, &["application/json"], MAX_JSON_BYTES)
     }
 }
 

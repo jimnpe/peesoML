@@ -61,27 +61,9 @@ pub fn read_page(page: &Page, ex: &dyn MainText, memory: &mut ConceptMemory, cla
         r.millis = start.elapsed().as_secs_f64() * 1e3;
         return r;
     };
-    r.extracted = true;
-    r.text_chars = doc.text.chars().count();
-    r.title = doc.title.clone().unwrap_or_else(|| page.url.clone());
-    r.site = doc.site.clone().or_else(|| split_url(&page.url).map(|s| s.0)).unwrap_or_default();
-    r.licence = doc.licence.clone().or_else(|| site_licence(&page.url).map(str::to_string)).unwrap_or_else(|| "unknown".into());
+    fill(&mut r, &doc, &page.url);
     if mode == Mode::Lead {
-        r.skipped = !lead_site(&page.url);
-        let subject = clean_title(&r.title);
-        if let (false, Some(subject)) = (r.skipped, subject) {
-            let all = lead(&doc.text);
-            r.sentences = all.len();
-            for f in all.iter().flat_map(|s| lead_facts(s)) {
-                r.rule_hits += 1;
-                if f.object != subject {
-                    let rec = record(&r, fetched, subject.clone(), f.relation, f.object.clone());
-                    if !r.facts.iter().any(|(o, ..)| o.key() == rec.key()) {
-                        r.facts.push((rec, f.rule, subject.clone(), f.object));
-                    }
-                }
-            }
-        }
+        lead_into(&mut r, &doc.text, fetched, None);
         drop(doc);
         r.millis = start.elapsed().as_secs_f64() * 1e3;
         return r;
@@ -104,6 +86,47 @@ pub fn read_page(page: &Page, ex: &dyn MainText, memory: &mut ConceptMemory, cla
     drop(doc);
     r.millis = start.elapsed().as_secs_f64() * 1e3;
     r
+}
+
+/// Lead-sentence facts of an extracted page into `r`. `subject` overrides the title's subject
+/// (a Wikipedia page reached through a redirect from the asked concept is about that concept).
+fn lead_into(r: &mut PageResult, text: &str, fetched: &str, subject: Option<&str>) {
+    r.skipped = !lead_site(&r.url);
+    let Some(subject) = subject.map(str::to_string).or_else(|| clean_title(&r.title)) else { return };
+    if r.skipped {
+        return;
+    }
+    let all = lead(text);
+    r.sentences = all.len();
+    for f in all.iter().flat_map(|s| lead_facts(s)) {
+        r.rule_hits += 1;
+        if f.object != subject {
+            let rec = record(r, fetched, subject.clone(), f.relation, f.object.clone());
+            if !r.facts.iter().any(|(o, ..)| o.key() == rec.key()) {
+                r.facts.push((rec, f.rule, subject.clone(), f.object));
+            }
+        }
+    }
+}
+
+/// Lead-sentence reading alone (no matcher needed): what search uses.
+pub fn read_lead(page: &Page, ex: &dyn MainText, fetched: &str, subject: Option<&str>) -> PageResult {
+    let start = Instant::now();
+    let mut r = PageResult { url: page.url.clone(), ..PageResult::default() };
+    if let Some(doc) = ex.extract(&page.html, &page.url) {
+        fill(&mut r, &doc, &page.url);
+        lead_into(&mut r, &doc.text, fetched, subject);
+    }
+    r.millis = start.elapsed().as_secs_f64() * 1e3;
+    r
+}
+
+fn fill(r: &mut PageResult, doc: &crate::extract::Extracted, url: &str) {
+    r.extracted = true;
+    r.text_chars = doc.text.chars().count();
+    r.title = doc.title.clone().unwrap_or_else(|| url.to_string());
+    r.site = doc.site.clone().or_else(|| split_url(url).map(|s| s.0)).unwrap_or_default();
+    r.licence = doc.licence.clone().or_else(|| site_licence(url).map(str::to_string)).unwrap_or_else(|| "unknown".into());
 }
 
 fn record(r: &PageResult, fetched: &str, from: String, relation: storage_mmap::Relation, to: String) -> Record {

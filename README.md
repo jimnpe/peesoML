@@ -352,9 +352,19 @@ the quarantine overlay `online.hdc`, each with URL, page title, site, date and l
 sites agree or you approve it (`peeso-cli memory approve o<id>`). `peeso-cli memory list`
 shows online facts as `o<id>` next to the others; `edit` and `delete` work on them too.
 
+Facts come only from the first two sentences of Wikipedia and ArchWiki pages, with the page
+title as subject ("Btrfs is a … file system"); other sites are skipped and the six general
+patterns are off (`--general-patterns` turns them on for comparison only).
+
+**Search** (`chat --search`, off by default): when an answer would be "I don't know", peesoML
+looks the question's concept, and nothing else, up on Wikipedia (by title) and ArchWiki (its
+search), reads one page each, keeps the lead facts in `online.hdc` and answers "According to
+the ArchWiki page on X: …". Every query is shown and logged; `peeso-cli online log` lists them.
+
 ```bash
 peeso-cli online read https://wiki.archlinux.org/title/Btrfs --concepts conceptnet.hdc --wikidata wikidata.hdc
-peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --online online.hdc
+peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --online online.hdc --search
+peeso-cli online log --online online.hdc
 peeso-cli online test-pages --dir saved_pages --online /tmp/test.hdc --facts facts.tsv --concepts conceptnet.hdc
 ```
 

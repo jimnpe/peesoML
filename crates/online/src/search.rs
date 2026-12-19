@@ -1,0 +1,193 @@
+//! Web search as a bonus, off by default: used only when an answer would be "I don't know",
+//! with a query made of the question's concept and nothing else. Providers are pluggable;
+//! the two built in are Wikipedia and ArchWiki (jim: only these two for now). Each provider
+//! reads at most one page per question, through the polite fetcher, with lead-sentence
+//! extraction. Every query is shown and logged (`peeso-cli online log`).
+//!
+//! - Wikipedia: a title lookup (`/wiki/<Concept>`, then the all-capitals form for a short
+//!   single word). Its robots.txt disallows `/w/` (the search API) for every agent, so the
+//!   API is not used; `/wiki/` pages are allowed. A page reached at the concept's title is
+//!   about the concept (Wikipedia redirects "Dhcp" there), so its facts take the concept as
+//!   subject.
+//! - ArchWiki: its MediaWiki API (`/api.php?action=opensearch`, allowed by its robots.txt);
+//!   a hit is read only when its title is the concept itself (case aside), so translations
+//!   ("Fail2ban (Magyar)") and sub-pages are not read.
+
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+use crate::extract::MainText;
+use crate::fetch::{Fetcher, Refusal};
+use crate::read::{PageResult, read_lead};
+
+/// A page a provider proposes: its URL, and the subject its facts take when read.
+pub struct Candidate {
+    pub url: String,
+    /// `Some(concept)` when the page is about the asked concept whatever its title.
+    pub subject: Option<String>,
+}
+
+pub trait Provider {
+    /// The site's name as answers say it ("Wikipedia", "ArchWiki").
+    fn name(&self) -> &'static str;
+    /// Pages to try in order (the first one that gives facts is kept).
+    fn candidates(&self, fetcher: &mut dyn Fetcher, query: &str) -> Result<Vec<Candidate>, Refusal>;
+}
+
+/// Path-safe form of a page title (spaces as `_`, the rest percent-encoded).
+pub fn title_path(title: &str) -> String {
+    title
+        .replace(' ', "_")
+        .bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"_-.()".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })
+        .collect()
+}
+
+pub struct Wikipedia;
+
+impl Provider for Wikipedia {
+    fn name(&self) -> &'static str {
+        "Wikipedia"
+    }
+
+    fn candidates(&self, _: &mut dyn Fetcher, query: &str) -> Result<Vec<Candidate>, Refusal> {
+        let mut c = query.chars();
+        let first = c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default();
+        let mut titles = vec![first];
+        if !query.contains(' ') && query.len() <= 5 && query.chars().all(|ch| ch.is_ascii_alphanumeric()) {
+            titles.push(query.to_uppercase());
+        }
+        titles.dedup();
+        Ok(titles.iter().map(|t| Candidate { url: format!("https://en.wikipedia.org/wiki/{}", title_path(t)), subject: Some(query.to_string()) }).collect())
+    }
+}
+
+pub struct ArchWiki;
+
+impl Provider for ArchWiki {
+    fn name(&self) -> &'static str {
+        "ArchWiki"
+    }
+
+    fn candidates(&self, fetcher: &mut dyn Fetcher, query: &str) -> Result<Vec<Candidate>, Refusal> {
+        let url = format!("https://wiki.archlinux.org/api.php?action=opensearch&format=json&namespace=0&limit=5&search={}", title_path(query));
+        let page = fetcher.fetch_json(&url)?;
+        let arrays = json_string_arrays(&String::from_utf8_lossy(&page.html));
+        let (titles, urls) = (arrays.first().cloned().unwrap_or_default(), arrays.get(2).cloned().unwrap_or_default());
+        Ok(titles
+            .iter()
+            .zip(urls)
+            .filter(|(t, _)| t.to_lowercase() == query) // exact: "Fail2ban (Magyar)" is a translation
+            .map(|(_, url)| Candidate { url, subject: None })
+            .collect())
+    }
+}
+
+/// The string arrays inside an OpenSearch answer `["q", [titles], [descriptions], [urls]]`.
+pub fn json_string_arrays(json: &str) -> Vec<Vec<String>> {
+    let (mut out, mut depth, mut chars) = (Vec::new(), 0usize, json.chars());
+    while let Some(c) = chars.next() {
+        match c {
+            '[' => {
+                depth += 1;
+                if depth == 2 {
+                    out.push(Vec::new());
+                }
+            }
+            ']' => depth = depth.saturating_sub(1),
+            '"' => {
+                let mut s = String::new();
+                while let Some(c) = chars.next() {
+                    match c {
+                        '"' => break,
+                        '\\' => match chars.next() {
+                            Some('u') => {
+                                let hex: String = chars.by_ref().take(4).collect();
+                                s.extend(u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32));
+                            }
+                            Some('n') => s.push('\n'),
+                            Some('t') => s.push('\t'),
+                            Some(o) => s.push(o),
+                            None => {}
+                        },
+                        _ => s.push(c),
+                    }
+                }
+                if depth == 2
+                    && let Some(last) = out.last_mut()
+                {
+                    last.push(s);
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// What searching for one concept gave: per provider, the page read (if any) and its facts.
+pub struct Found {
+    pub provider: &'static str,
+    pub result: Option<PageResult>,
+    pub note: String,
+}
+
+/// The search log next to the overlay: `online.hdc` → `online.hdc.search.log`.
+pub fn log_path(overlay: &Path) -> PathBuf {
+    PathBuf::from(format!("{}.search.log", overlay.display()))
+}
+
+/// Asks every provider about `query` (a concept name), reads the first page that gives facts,
+/// and appends one log line per provider: date, provider, query, outcome.
+pub fn search(providers: &[Box<dyn Provider>], fetcher: &mut dyn Fetcher, ex: &dyn MainText, query: &str, today: &str, log: &Path) -> io::Result<Vec<Found>> {
+    let mut out = Vec::new();
+    for p in providers {
+        let mut found = Found { provider: p.name(), result: None, note: "no page".into() };
+        match p.candidates(fetcher, query) {
+            Err(e) => found.note = format!("search failed: {e}"),
+            Ok(cands) => {
+                for c in cands.iter().take(3) {
+                    match fetcher.fetch(&c.url) {
+                        Ok(page) => {
+                            let r = read_lead(&page, ex, today, c.subject.as_deref());
+                            if !r.facts.is_empty() {
+                                found.note = format!("{} facts from {}", r.facts.len(), c.url);
+                                found.result = Some(r);
+                                break;
+                            }
+                            found.note = format!("no lead facts at {}", c.url);
+                        }
+                        Err(e) => found.note = format!("{}: {e}", c.url),
+                    }
+                }
+            }
+        }
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(log)?;
+        writeln!(f, "{today}\t{}\t{query}\t{}", p.name(), found.note)?;
+        out.push(found);
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opensearch_and_titles() {
+        let a = json_string_arrays(r#"["nfs",["NFS","NFS/Troubleshooting"],["",""],["https://wiki.archlinux.org/title/NFS","https://wiki.archlinux.org/title/NFS/Troubleshooting"]]"#);
+        assert_eq!(a[0], ["NFS", "NFS/Troubleshooting"]);
+        assert_eq!(a[2][0], "https://wiki.archlinux.org/title/NFS");
+        assert_eq!(title_path("Usb flash drive"), "Usb_flash_drive");
+        assert_eq!(title_path("C++"), "C%2B%2B");
+        let c = Wikipedia.candidates(&mut NoNet, "dhcp").unwrap_or_default();
+        assert_eq!(c.iter().map(|c| c.url.as_str()).collect::<Vec<_>>(), ["https://en.wikipedia.org/wiki/Dhcp", "https://en.wikipedia.org/wiki/DHCP"]);
+    }
+
+    struct NoNet;
+    impl Fetcher for NoNet {
+        fn fetch(&mut self, _: &str) -> Result<crate::fetch::Page, Refusal> {
+            Err(Refusal::Network("offline".into()))
+        }
+    }
+}

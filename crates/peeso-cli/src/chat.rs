@@ -3,6 +3,7 @@
 
 mod memory;
 mod memory_online;
+mod web;
 
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -19,6 +20,7 @@ struct Opts {
     echo: bool,
     senses: bool,
     min_shared: usize,
+    search: bool,
 }
 
 fn parse(args: &[String]) -> Opts {
@@ -31,13 +33,15 @@ fn parse(args: &[String]) -> Opts {
         echo: false,
         senses: true,
         min_shared: answer::sense_pool::MIN_SHARED,
+        search: false,
     };
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
-        if flag == "--echo" || flag == "--no-senses" {
+        if flag == "--echo" || flag == "--no-senses" || flag == "--search" {
             o.echo |= flag == "--echo";
             o.senses &= flag != "--no-senses";
+            o.search |= flag == "--search";
             i += 1;
             continue;
         }
@@ -92,6 +96,8 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
     (a.knowledge.senses, a.knowledge.min_shared) = (o.senses, o.min_shared);
     let merge_log = o.personal.with_file_name("sense-merges.log");
+    // Search is off unless asked for; it writes only to the online overlay.
+    let mut web = o.search.then(|| web::Web::new(o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))));
     let mut logged = std::collections::HashSet::new();
     eprintln!(
         "peesoML chat ready ({} remembered; plain {}, ratio {}, seed match {}, recall {}). Type `exit` to leave.",
@@ -119,7 +125,11 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         if o.echo {
             println!("> {q}");
         }
-        println!("{}", reply.text);
+        let text = match web.as_mut() {
+            Some(w) => w.answer(&mut a, q, reply)?,
+            None => reply.text,
+        };
+        println!("{text}");
         io::stdout().flush()?;
     }
     eprintln!("peak memory {:.0} MB", peak_mb());

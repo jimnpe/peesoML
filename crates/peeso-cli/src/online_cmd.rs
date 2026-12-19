@@ -17,7 +17,7 @@ use online::today;
 use online::words::{WordClasses, build_from_wordnet};
 use wonder::encode::memory::ConceptMemory;
 
-pub const USAGE: &str = "  peeso-cli online read <url>... [--online online.hdc] [--concepts conceptnet.hdc]... [--wikidata wikidata.hdc]...\n  peeso-cli online test-pages --dir <saved pages> [--online <overlay>] [--facts <facts.tsv>] [--concepts …] [--wikidata …]\n  peeso-cli online save-page <url> <file.html>\n  peeso-cli online word-classes --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.wordclasses\n  (read and test-pages use --word-classes <file>, default: the first image's .wordclasses)\n  Facts come from Wikipedia and ArchWiki lead sentences only; --general-patterns turns the six\n  general patterns back on for every site (off: none reached 50% on held-out pages)";
+pub const USAGE: &str = "  peeso-cli online read <url>... [--online online.hdc] [--concepts conceptnet.hdc]... [--wikidata wikidata.hdc]...\n  peeso-cli online test-pages --dir <saved pages> [--online <overlay>] [--facts <facts.tsv>] [--concepts …] [--wikidata …]\n  peeso-cli online save-page <url> <file.html>\n  peeso-cli online log [--online online.hdc]   every web search query (chat --search)\n  peeso-cli online word-classes --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.wordclasses\n  (read and test-pages use --word-classes <file>, default: the first image's .wordclasses)\n  Facts come from Wikipedia and ArchWiki lead sentences only; --general-patterns turns the six\n  general patterns back on for every site (off: none reached 50% on held-out pages)";
 
 /// Fuzzy threshold of the matcher (DECISIONS: strict fuzzy ≥ 0.85).
 const FUZZY: f32 = 0.85;
@@ -107,6 +107,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
             store.save()?;
         }
         "test-pages" => test_pages(&o)?,
+        "log" => {
+            // Every web search query, by date, provider and outcome (`chat --search`).
+            let path = online::search::log_path(&o.online);
+            match fs::read_to_string(&path) {
+                Ok(text) => print!("date\tprovider\tquery\toutcome\n{text}"),
+                Err(_) => println!("no searches logged ({})", path.display()),
+            }
+        }
         "word-classes" => {
             let (Some(dir), Some(out)) = (&o.wordnet, &o.out) else { return Err(io::Error::other("word-classes --wordnet <dir> --out <file>")) };
             let tsv = build_from_wordnet(dir)?;

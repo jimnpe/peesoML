@@ -18,3 +18,7 @@ answer = { path = "../answer" }
 [[test]]
 name = "golden_online"
 path = "../../tests/golden_online.rs"
+
+[[test]]
+name = "golden_search"
+path = "../../tests/golden_search.rs"

@@ -11,6 +11,7 @@ pub mod lead;
 pub mod patterns;
 pub mod read;
 pub mod robots;
+pub mod search;
 pub mod store;
 pub mod words;
 
