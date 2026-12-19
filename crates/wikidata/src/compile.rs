@@ -158,7 +158,7 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
         }
         let key = by_name.get(&name).cloned().unwrap_or_else(|| format!("alias:{name}"));
         let node = b.node(&key, &name);
-        let credit = format!("{q} English alias \"{alias}\"");
+        let credit = format!("{q} alias \"{alias}\"");
         b.edge(item, node, Relation::Synonym, credit.clone());
         b.edge(node, item, Relation::Synonym, credit);
         st.aliases += 1;

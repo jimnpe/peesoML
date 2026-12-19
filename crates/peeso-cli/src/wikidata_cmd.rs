@@ -41,7 +41,7 @@ pub fn run(cmd: &str, args: &[String]) -> io::Result<()> {
     let s = compile_with_list(&cache, &roots, &out, list.as_deref())?;
     let size = fs::metadata(&out)?.len() + ["names", "source", "edgecredits"].iter().filter_map(|x| fs::metadata(format!("{}.{x}", out.display())).ok()).map(|m| m.len()).sum::<u64>();
     println!(
-        "Compiled Wikidata (CC0 1.0, fetched {} to {}): {} items ({} left out as excluded), {} aliases, {} nodes, {} edges {:?}, {} statements skipped (no English label), {} label collisions -> {} ({:.1} MB with sidecars)",
+        "Compiled Wikidata (CC0 1.0, fetched {} to {}): {} items ({} left out as excluded), {} aliases, {} nodes, {} edges {:?}, {} statements skipped (value has no English or mul label), {} label collisions -> {} ({:.1} MB with sidecars)",
         s.fetched.0, s.fetched.1, s.items, s.excluded_items, s.aliases, s.nodes, s.edges, s.per_relation, s.statements_without_label, s.name_collisions, out.display(), size as f64 / 1e6
     );
     Ok(())
