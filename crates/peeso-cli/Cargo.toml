@@ -10,6 +10,7 @@ snn-kernel = { path = "../snn-kernel" }
 codec-lang = { path = "../codec-lang" }
 answer = { path = "../answer" }
 wonder = { path = "../wonder" }
+wikidata = { path = "../wikidata" }
 flate2 = "1.1.11"
 
 [[test]]

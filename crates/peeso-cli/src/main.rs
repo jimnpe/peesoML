@@ -20,9 +20,10 @@ fn print_usage() {
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
     eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses]");
-    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks");
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}", wikidata_cmd::USAGE);
 }
 mod chat;
+mod wikidata_cmd;
 
 fn run_compile(args: &[String]) -> io::Result<()> {
     let mut seed = PathBuf::from(DEFAULT_SEED);
@@ -99,14 +100,7 @@ fn run_compile_lod(args: &[String]) -> io::Result<()> {
     }
 
     let stats = compile_lod(&catalog, &rdf_dir, &out, max_nodes)?;
-    println!(
-        "Compiled LOD: {} datasets loaded ({} filtered) -> {} nodes, {} edges -> {}",
-        stats.datasets_loaded,
-        stats.datasets_filtered,
-        stats.nodes,
-        stats.edges,
-        out.display()
-    );
+    println!("Compiled LOD: {} datasets loaded ({} filtered) -> {} nodes, {} edges -> {}", stats.datasets_loaded, stats.datasets_filtered, stats.nodes, stats.edges, out.display());
     Ok(())
 }
 
@@ -287,6 +281,7 @@ fn main() {
         "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
         "chat" | "answer-dev" | "memory" | "sense-ranks" => chat::dispatch(&args[1], &args[2..]),
+        "wikidata-fetch" | "compile-wikidata" => wikidata_cmd::run(&args[1], &args[2..]),
         _ => {
             print_usage();
             process::exit(2);

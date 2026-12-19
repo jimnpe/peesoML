@@ -1,0 +1,12 @@
+# Roots of the Wikidata IT and computing subset (peeso-cli wikidata-fetch).
+# qid	English label (checked against Wikidata before use)	include|exclude	min sitelinks for instances (0 = subclasses only)
+Q3966	computer hardware	include	5
+Q1301371	computer network	include	5
+Q1641386	networking hardware	include	5
+Q7397	software	include	20
+Q132364	communication protocol	include	5
+Q174989	file system	include	3
+Q9135	operating system	include	10
+Q1153698	data storage device	include	5
+# Left out: instances of these classes (and the classes themselves).
+Q7889	video game	exclude	0

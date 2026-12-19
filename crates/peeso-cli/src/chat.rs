@@ -46,6 +46,7 @@ fn parse(args: &[String]) -> Opts {
         match flag {
             "--concepts" => o.sources.conceptnet.push(PathBuf::from(v)),
             "--lod" => o.sources.lod.push(PathBuf::from(v)),
+            "--wikidata" => o.sources.wikidata.push(PathBuf::from(v)),
             "--seed" => o.sources.seed = Some(PathBuf::from(v)),
             "--templates" => o.templates = PathBuf::from(v),
             "--personal" => o.personal = PathBuf::from(v),

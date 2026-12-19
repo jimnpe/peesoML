@@ -6,6 +6,7 @@ members = [
     "crates/snn-kernel",
     "crates/codec-lang",
     "crates/peeso-cli",
+    "crates/wikidata",
     "crates/wonder",
     "crates/answer",
 ]

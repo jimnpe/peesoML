@@ -29,6 +29,8 @@ pub struct Graph {
     dataset: String,
     provenance: Provenance,
     ranks: SenseRanks,
+    /// Per-edge credit lines from `<image>.edgecredits` (Wikidata: item and statement IDs).
+    edge_credits: Vec<String>,
 }
 
 /// `(dataset, license)` fields of `<image>.source`.
@@ -45,6 +47,15 @@ pub fn load_source(image: &Path) -> String {
         (Some(d), Some(l)) => format!("{d} ({l})"),
         (Some(d), None) => d,
         _ => "unknown dataset".to_string(),
+    }
+}
+
+/// `<image>.edgecredits`: one credit line per edge, in edge order (empty when absent).
+fn load_edge_credits(image: &Path) -> io::Result<Vec<String>> {
+    match fs::read_to_string(format!("{}.edgecredits", image.display())) {
+        Ok(t) => Ok(t.lines().map(str::to_string).collect()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(e),
     }
 }
 
@@ -67,7 +78,7 @@ impl Graph {
         let mut index: Vec<(u64, u32)> = mmap.metas().iter().enumerate().map(|(i, m)| (m.concept_id, i as u32)).collect();
         index.sort_unstable();
         let dataset = source_fields(image).0.unwrap_or_else(|| "unknown dataset".to_string());
-        Ok(Self { mmap, by_name, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)? })
+        Ok(Self { mmap, by_name, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)? })
     }
 
     pub fn name(&self, id: u64) -> String {
@@ -107,7 +118,10 @@ impl Graph {
                 self.provenance.credit(&self.dataset, &info),
                 if incoming { info.end_senses } else { info.start_senses },
             ),
-            None => (1, self.source.clone(), 0),
+            None => match self.edge_credits.get(edge as usize) {
+                Some(line) => (1, format!("{} [{line}]", self.source), 0),
+                None => (1, self.source.clone(), 0),
+            },
         };
         Fact {
             from: self.name(from),

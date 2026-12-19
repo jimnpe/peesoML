@@ -1,5 +1,5 @@
-//! Every knowledge source behind the answers: the ConceptNet image(s), the Linked Open Data
-//! image(s) and the seed pack. Each question type has a relation priority; facts from all
+//! Every knowledge source behind the answers: the ConceptNet image(s), the Wikidata image(s),
+//! the Linked Open Data image(s) and the seed pack. Each question type has a relation priority; facts from all
 //! sources are gathered, merged when they agree, and ranked by that priority, then by
 //! agreeing sources, then by confidence.
 //!
@@ -25,6 +25,8 @@ use crate::senses::sense_choice;
 pub struct Sources {
     pub conceptnet: Vec<PathBuf>,
     pub lod: Vec<PathBuf>,
+    /// Wikidata images (`peeso-cli compile-wikidata`), searched like ConceptNet images.
+    pub wikidata: Vec<PathBuf>,
     pub seed: Option<PathBuf>,
 }
 
@@ -71,7 +73,7 @@ pub fn phrase_forms(x: &str) -> Vec<String> {
 impl Knowledge {
     pub fn open(s: &Sources) -> io::Result<Self> {
         Ok(Self {
-            graphs: s.conceptnet.iter().map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
+            graphs: s.conceptnet.iter().chain(&s.wikidata).map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
             lods: s.lod.iter().map(|p| Lod::open(p)).collect::<io::Result<_>>()?,
             seed: s.seed.as_ref().map(|p| SeedPack::open(p)).transpose()?,
             senses: true,
