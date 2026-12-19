@@ -30,16 +30,22 @@ pub struct Sources {
     /// The quarantine of facts read online (`online.hdc`): searched for every word, outside
     /// the sense competition, and always shown with their credit.
     pub online: Vec<PathBuf>,
+    /// Hand-written fact packs (`peeso-cli compile-pack`, e.g. the IT pack): curated, so
+    /// searched for every word outside the sense competition, each fact credited to its line.
+    pub packs: Vec<PathBuf>,
     pub seed: Option<PathBuf>,
 }
 
 pub struct Knowledge {
     pub graphs: Vec<Graph>,
     pub online: Vec<Graph>,
+    pub packs: Vec<Graph>,
     pub lods: Vec<Lod>,
     pub seed: Option<SeedPack>,
     /// Answer only from the winning sense of a word across sources (on by default).
     pub senses: bool,
+    /// One-hop inheritance through IsA parents when nothing answers directly (on by default).
+    pub inherit: bool,
     /// Content words of recent topics (set by the answerer after each reply; empty for the dev
     /// list, where every question stands alone).
     pub recent: Vec<String>,
@@ -86,9 +92,11 @@ impl Knowledge {
         Ok(Self {
             graphs: s.conceptnet.iter().chain(&s.wikidata).map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
             online: s.online.iter().filter(|p| p.exists()).map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
+            packs: s.packs.iter().map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
             lods: s.lod.iter().map(|p| Lod::open(p)).collect::<io::Result<_>>()?,
             seed: s.seed.as_ref().map(|p| SeedPack::open(p)).transpose()?,
             senses: true,
+            inherit: true,
             recent: Vec::new(),
             min_shared: sense_pool::MIN_SHARED,
             merges: Default::default(),
@@ -150,7 +158,7 @@ impl Knowledge {
             }
             facts.extend(found);
         }
-        for g in &self.online {
+        for g in self.packs.iter().chain(&self.online) {
             for id in phrase_forms(x).iter().map(|p| g.resolve_all(p)).find(|v| !v.is_empty()).unwrap_or_default() {
                 facts.extend(g.outgoing(id, &out));
                 if !inc.is_empty() {

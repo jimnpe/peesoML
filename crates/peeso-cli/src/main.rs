@@ -20,10 +20,11 @@ fn print_usage() {
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
     eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)]");
-    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}", wikidata_cmd::USAGE, online_cmd::USAGE);
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}", wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE);
 }
 mod chat;
 mod online_cmd;
+mod pack_cmd;
 mod wikidata_cmd;
 
 fn run_compile(args: &[String]) -> io::Result<()> {
@@ -284,6 +285,7 @@ fn main() {
         "chat" | "answer-dev" | "memory" | "sense-ranks" => chat::dispatch(&args[1], &args[2..]),
         "wikidata-fetch" | "compile-wikidata" => wikidata_cmd::run(&args[1], &args[2..]),
         "online" => online_cmd::run(&args[2..]),
+        "compile-pack" => pack_cmd::run(&args[2..]),
         _ => {
             print_usage();
             process::exit(2);

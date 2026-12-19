@@ -107,7 +107,7 @@ pub fn judge(intent: &Intent, facts: &[Fact], tier: Tier, expected: &[String]) -
     }
 }
 
-fn tally(c: &mut Counts, v: Verdict) {
+pub fn tally(c: &mut Counts, v: Verdict) {
     match v {
         Verdict::Right => c.right += 1,
         Verdict::Mixed => c.mixed += 1,

@@ -21,6 +21,7 @@ struct Opts {
     senses: bool,
     min_shared: usize,
     search: bool,
+    inherit: bool,
 }
 
 fn parse(args: &[String]) -> Opts {
@@ -34,11 +35,13 @@ fn parse(args: &[String]) -> Opts {
         senses: true,
         min_shared: answer::sense_pool::MIN_SHARED,
         search: false,
+        inherit: true,
     };
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
-        if flag == "--echo" || flag == "--no-senses" || flag == "--search" {
+        if flag == "--echo" || flag == "--no-senses" || flag == "--search" || flag == "--no-inherit" {
+            o.inherit &= flag != "--no-inherit";
             o.echo |= flag == "--echo";
             o.senses &= flag != "--no-senses";
             o.search |= flag == "--search";
@@ -55,6 +58,7 @@ fn parse(args: &[String]) -> Opts {
             "--lod" => o.sources.lod.push(PathBuf::from(v)),
             "--wikidata" => o.sources.wikidata.push(PathBuf::from(v)),
             "--online" => o.sources.online.push(PathBuf::from(v)),
+            "--pack" => o.sources.packs.push(PathBuf::from(v)),
             "--seed" => o.sources.seed = Some(PathBuf::from(v)),
             "--templates" => o.templates = PathBuf::from(v),
             "--personal" => o.personal = PathBuf::from(v),
@@ -94,7 +98,7 @@ pub fn dispatch(cmd: &str, args: &[String]) -> io::Result<()> {
 fn run_chat(args: &[String]) -> io::Result<()> {
     let o = parse(args);
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
-    (a.knowledge.senses, a.knowledge.min_shared) = (o.senses, o.min_shared);
+    (a.knowledge.senses, a.knowledge.min_shared, a.knowledge.inherit) = (o.senses, o.min_shared, o.inherit);
     let merge_log = o.personal.with_file_name("sense-merges.log");
     // Search is off unless asked for; it writes only to the online overlay.
     let mut web = o.search.then(|| web::Web::new(o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))));
@@ -170,6 +174,21 @@ fn run_dev(args: &[String]) -> io::Result<()> {
         let names: Vec<String> = shown.iter().map(|f| format!("{} ({:.1}, {} src)", f.answer(), f.confidence(), f.sources)).collect();
         println!("- {} -> {verdict}: {}", item.question, names.join("; "));
     }
+    // One-hop inheritance on the questions the chosen setting leaves at "I don't know".
+    let mut inh = dev::Counts::default();
+    println!("\nInheritance (one hop through IsA parents) on \"I don't know\" questions:");
+    for (item, intent, facts) in &prepared.items {
+        let (_, tier) = answer::choose(intent, facts, &best);
+        if tier != answer::Tier::DontKnow || !o.inherit {
+            continue;
+        }
+        let Some(h) = answer::inherit::inherit(&a.knowledge, &best, intent, &item.question) else { continue };
+        let v = dev::judge(intent, &h.facts, answer::Tier::Inherited, &item.expected);
+        dev::tally(&mut inh, v);
+        let list: Vec<&str> = h.facts.iter().map(|f| f.answer()).collect();
+        println!("- {} -> {} (as {}: {})", item.question, v.name(), h.parent.answer(), list.join(", "));
+    }
+    println!("inherited answers: {} right, {} mixed, {} wrong (each replaces a don't know; score change {:+.0})", inh.right, inh.mixed, inh.wrong, inh.score());
     let mut merges: Vec<String> = a.knowledge.merges.borrow().clone();
     merges.sort();
     merges.dedup();

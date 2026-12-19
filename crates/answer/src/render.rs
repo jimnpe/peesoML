@@ -15,6 +15,14 @@ fn template_name(f: &Fact, common: bool) -> String {
     }
 }
 
+/// The concept a single-subject question asks about ("" for others).
+pub fn subject(intent: &Intent) -> &str {
+    match intent {
+        Intent::WhatIs(x) | Intent::UsedFor(x) | Intent::Where(x) | Intent::Effects(x) | Intent::CausesOf(x) | Intent::Why(x) | Intent::Opposite(x) => x.as_str(),
+        _ => "",
+    }
+}
+
 pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact]) -> String {
     if let Intent::IsProperty(x, y) = intent {
         let yes = facts.iter().any(|f| f.relation != Relation::Antonym);

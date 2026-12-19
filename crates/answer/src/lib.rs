@@ -14,6 +14,7 @@
 pub mod dev;
 pub mod fact;
 pub mod graph;
+pub mod inherit;
 pub mod intent;
 pub mod knowledge;
 pub mod lod;
@@ -66,6 +67,8 @@ impl Default for Config {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     Plain,
+    /// No direct fact: the answer comes hedged from an IsA parent (see `inherit`).
+    Inherited,
     DontKnow,
 }
 
@@ -181,7 +184,15 @@ impl Answerer {
     fn answer_from_facts(&mut self, line: &str, intent: Intent) -> Reply {
         self.knowledge.recent = self.topics.iter().flatten().cloned().collect();
         let ranked = self.candidates(&intent, line);
-        let (facts, tier) = choose(&intent, &ranked, &self.cfg);
+        let (mut facts, mut tier) = choose(&intent, &ranked, &self.cfg);
+        let mut hedged = None;
+        if tier == Tier::DontKnow && self.knowledge.inherit {
+            if let Some(h) = inherit::inherit(&self.knowledge, &self.cfg, &intent, line) {
+                hedged = Some(self.hedged_text(&intent, &h));
+                facts = std::iter::once(h.parent).chain(h.facts).collect();
+                tier = Tier::Inherited;
+            }
+        }
         if tier == Tier::DontKnow {
             return self.dont_know(intent);
         }
@@ -198,6 +209,7 @@ impl Answerer {
         }
         self.last = Credit::Sources(credits);
         let text = match &intent {
+            _ if hedged.is_some() => hedged.unwrap_or_default(),
             Intent::WhatIf(x) => reason::what_if_reply(&self.templates, x, &facts),
             Intent::Why(_) => reason::why_reply(&self.templates, &facts),
             _ => render::reply(&self.templates, &intent, &facts),
@@ -206,6 +218,15 @@ impl Answerer {
         let online: Vec<&String> = facts.iter().flat_map(|f| &f.credits).filter(|c| c.starts_with(ONLINE_CREDIT)).collect();
         let text = if online.is_empty() { text } else { format!("{text} [{}]", online.iter().map(|c| c.as_str()).collect::<Vec<_>>().join("; ")) };
         Reply { text, facts, intent, tier }
+    }
+
+    /// "As a Y, X is probably used for Z." (template `inherit_<Relation>` of the parent's facts).
+    fn hedged_text(&self, intent: &Intent, h: &inherit::Inherited) -> String {
+        let x = render::subject(intent);
+        let y = h.parent.answer();
+        let list: Vec<String> = h.facts.iter().map(|f| f.answer().to_string()).collect();
+        let name = format!("inherit_{}", h.facts[0].relation.name());
+        self.templates.say(&name, &[("a", inherit::article(y)), ("y", y), ("x", x), ("list", &templates::join(&list))])
     }
 
     pub fn answer(&mut self, line: &str) -> io::Result<Reply> {

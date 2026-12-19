@@ -25,3 +25,7 @@ path = "../../tests/golden_lod.rs"
 [[test]]
 name = "golden_conceptnet"
 path = "../../tests/golden_conceptnet.rs"
+
+[[test]]
+name = "golden_pack"
+path = "../../tests/golden_pack.rs"
