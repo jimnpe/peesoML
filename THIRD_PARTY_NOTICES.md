@@ -12,6 +12,7 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Amazon S3 (ConceptNet downloads) | download only | fetching the ConceptNet 5.7 dump for `compile-conceptnet` |
 | English Wikipedia pages by title (en.wikipedia.org/wiki/…) | Wikimedia Terms of Use; robots.txt obeyed (its search API under /w/ is disallowed, so not used) | `chat --search`: one page per question on "I don't know", lead sentences only |
 | ArchWiki OpenSearch API (wiki.archlinux.org/api.php) | ArchWiki terms; allowed by its robots.txt | `chat --search`: one query per question, the concept alone |
+| Backblaze B2 download of Drive Stats (f001.backblazeb2.com) | Backblaze's Drive Stats terms (below) | downloading the quarterly zips for `peeso-cli watch slice`; nothing is uploaded |
 | Any web page jim asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
 
 ## Datasets
@@ -25,6 +26,7 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |
 | English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
 | ArchWiki pages (online facts and saved test pages) | GNU FDL 1.3 or later | as above |
+| Backblaze Drive Stats (hard drive test data), 2023 Q1–Q4, 4 drive models | Backblaze's terms: cite Backblaze as the source; you are solely responsible for how you use the data; you may sell derivative works based on the data, but you may not sell the data itself (no named licence) | `watch` (`peeso-cli watch slice` / `watch run`): `watch.hdc` holds only counted facts, credited to the dataset; the zips and the slice are kept outside the repository and are never committed or shipped |
 | NixOS Wiki and Node.js "Learn" pages (held-out test pages) | as each page states; the pages name none in their metadata, so facts record "unknown" | held-out test set only, kept outside the repository |
 
 **ConceptNet** — "This work includes data from ConceptNet 5, which was compiled by the
@@ -48,6 +50,13 @@ OTHER RIGHTS. The name of Princeton University or Princeton may not be used in a
 publicity pertaining to distribution of the software and/or database. Title to copyright in this
 software, database and any associated documentation shall at all times remain with Princeton
 University and LICENSEE agrees to preserve same."
+
+**Backblaze Drive Stats** — "The Drive Stats dataset is open source and available for you to
+download below, all we ask is the following: Cite Backblaze as the source if you use the data,
+Accept that you are solely responsible for how you use the data, You may sell derivative works
+based on the data, but You can not sell the data itself to anyone; it is free."
+(https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data, read 2026-12-19.)
+Source: Backblaze Drive Stats, https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data.
 
 **Wikipedia** — text is available under the Creative Commons Attribution-ShareAlike 4.0
 License; each online fact names the article, its URL and the date it was read.

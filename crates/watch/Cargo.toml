@@ -1,0 +1,12 @@
+[package]
+name = "watch"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+
+[[test]]
+name = "golden_watch"
+path = "../../tests/golden_watch.rs"

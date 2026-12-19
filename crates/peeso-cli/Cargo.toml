@@ -9,6 +9,7 @@ storage-mmap = { path = "../storage-mmap" }
 snn-kernel = { path = "../snn-kernel" }
 codec-lang = { path = "../codec-lang" }
 answer = { path = "../answer" }
+watch = { path = "../watch" }
 wonder = { path = "../wonder" }
 wikidata = { path = "../wikidata" }
 online = { path = "../online" }
