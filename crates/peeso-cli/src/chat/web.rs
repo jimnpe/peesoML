@@ -9,9 +9,10 @@ use std::path::PathBuf;
 use answer::graph::Graph;
 use answer::intent::Intent;
 use answer::{Answerer, Reply, Tier};
-use online::extract::Trafilatura;
+use online::extract::{Legible, Trafilatura, WithFallback};
 use online::fetch::HttpFetcher;
-use online::search::{ArchWiki, Provider, Wikipedia, log_path, search};
+use online::disambig::words;
+use online::search::{ArchWiki, Provider, Query, Wikipedia, log_path, search};
 use online::store::Store;
 use online::today;
 
@@ -19,7 +20,7 @@ pub struct Web {
     overlay: PathBuf,
     providers: Vec<Box<dyn Provider>>,
     fetcher: HttpFetcher,
-    ex: Trafilatura,
+    ex: WithFallback<Trafilatura, Legible>,
 }
 
 /// The concept a knowledge question asks about: the whole search query.
@@ -38,7 +39,7 @@ fn page_name(title: &str) -> &str {
 
 impl Web {
     pub fn new(overlay: PathBuf) -> Self {
-        Self { overlay, providers: vec![Box::new(Wikipedia), Box::new(ArchWiki)], fetcher: HttpFetcher::new(), ex: Trafilatura::new() }
+        Self { overlay, providers: vec![Box::new(Wikipedia), Box::new(ArchWiki)], fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible) }
     }
 
     /// The reply to show: `reply` itself unless it is "I don't know" about a concept and a
@@ -47,7 +48,14 @@ impl Web {
         let Some(query) = concept(&reply.intent).filter(|_| reply.tier == Tier::DontKnow).map(str::to_string) else { return Ok(reply.text) };
         let names: Vec<&str> = self.providers.iter().map(|p| p.name()).collect();
         println!("(not known offline; searching {} for \"{query}\")", names.join(" and "));
-        let found = search(&self.providers, &mut self.fetcher, &self.ex, &query, &today(), &log_path(&self.overlay))?;
+        // The dominant sense's own Wikipedia title (a Wikidata sitelink), and words for choosing
+        // on a disambiguation page; only the concept or that title is sent anywhere.
+        let context = a.knowledge.sense_words(&query, question).iter().flat_map(|w| words(w)).collect();
+        let q = Query { wikipedia_title: a.knowledge.wikipedia_title(&query, question), context, ..Query::new(&query) };
+        if let Some(t) = &q.wikipedia_title {
+            println!("(Wikipedia title from Wikidata: \"{t}\")");
+        }
+        let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;
         let mut store = Store::open(&self.overlay)?;
         for r in found.iter().filter_map(|f| f.result.as_ref()) {
             for (rec, ..) in &r.facts {

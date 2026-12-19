@@ -17,7 +17,9 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
 ## Interfaces
 - `fetch::Fetcher` (`HttpFetcher`): polite GET — robots.txt, 5 s per site (or Crawl-delay),
   clear User-Agent, timeouts, 2 MB limit, HTML only.
-- `extract::MainText` (`Trafilatura`, trafilatura-rust `=0.2.0`): page → main text + metadata.
+- `extract::MainText` (`Trafilatura`, trafilatura-rust `=0.2.0`; `Legible`, legible `=0.5.1`;
+  `WithFallback`, the second when the first finds under 500 characters): page → main text + metadata.
+- `disambig`: detects disambiguation pages and picks a listed link by shared words, or none.
 - `patterns::raw_facts` (six rules; the "if X, then Y" rule was dropped), `concepts::concept`, `words::WordClasses`, `store::Store` (add, approve, edit, delete, trusted).
 
 - `lead::lead_facts`, `read::read_lead`: lead-sentence facts (Wikipedia and ArchWiki only).

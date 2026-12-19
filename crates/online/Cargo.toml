@@ -11,6 +11,8 @@ wonder = { path = "../wonder" }
 ureq = "3.6"
 # Pinned: 0.2 is young; it sits behind our own `extract::MainText` interface so it can be swapped.
 trafilatura-rust = "=0.2.0"
+# The Readability fallback (Phase 4: legible beat readabilityrs on Mozilla's test pages), pinned.
+legible = "=0.5.1"
 
 [dev-dependencies]
 answer = { path = "../answer" }

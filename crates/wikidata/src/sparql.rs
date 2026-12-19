@@ -11,6 +11,7 @@ pub const BATCH: usize = 200;
 /// answer is never read as a new one.
 pub const STATEMENTS_DIR: &str = "statements-v2";
 pub const LABELS_DIR: &str = "labels-v2";
+pub const SITELINKS_DIR: &str = "sitelinks-v1";
 /// Label languages, best first: English, then Wikidata's language-neutral `mul` labels (many
 /// items, ext4 and Btrfs among them, now carry their name only there).
 const LANGS: &str = "(\"en\", \"mul\")";
@@ -58,6 +59,14 @@ pub fn statements(items: &[String]) -> String {
 pub fn labels(items: &[String]) -> String {
     format!(
         "SELECT ?item ?kind ?text ?lang WHERE {{ VALUES ?item {{ {} }} {{ ?item rdfs:label ?text . BIND(\"label\" AS ?kind) }} UNION {{ ?item skos:altLabel ?text . BIND(\"alias\" AS ?kind) }} BIND(LANG(?text) AS ?lang) FILTER(?lang IN {LANGS}) }}",
+        values(items)
+    )
+}
+
+/// The items' English Wikipedia articles: item, article title.
+pub fn sitelinks(items: &[String]) -> String {
+    format!(
+        "SELECT ?item ?title WHERE {{ VALUES ?item {{ {} }} ?article schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?title . }}",
         values(items)
     )
 }

@@ -15,6 +15,8 @@ systems, operating systems, storage) into a removable `wikidata.hdc` image.
 - `wikidata.hdc` (read-only base image): one node per item (English label) and per English
   alias; edges P31/P279 → IsA, P361 → PartOf, P366 → UsedFor, P828 (has cause) → cause Causes
   item, P1542 (has effect) → item Causes effect, alias ↔ item Synonym; weight 2.0.
+- `wikidata.hdc.sitelinks`: node id, QID and English Wikipedia title of each item that has one
+  (used by search to look a sense up by its own title).
 - `wikidata.hdc.names`, `.source` (Wikidata, CC0 1.0, dates fetched), `.edgecredits` (per edge:
   item ID, property and statement ID, or the alias it came from).
 

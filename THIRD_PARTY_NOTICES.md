@@ -63,6 +63,7 @@ each online fact names the page, its URL and the date it was read.
 | Crate | Version | Licence | Where it is used |
 |---|---|---|---|
 | ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch, `online` fetch |
+| legible | =0.5.1 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE; no NOTICE file) | `online`: Readability fallback (`online::extract::Legible`), used when trafilatura-rust finds under 500 characters |
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
@@ -83,6 +84,10 @@ Its dependencies: html5ever 0.40 (MIT OR Apache-2.0), web_atoms 0.3 (MIT OR Apac
 regex 1 (MIT OR Apache-2.0), chardetng 1 (Apache-2.0 OR MIT), encoding_rs 0.8 ((Apache-2.0 OR
 MIT) AND BSD-3-Clause), psl 2 (MIT/Apache-2.0), blake2 0.11 (MIT OR Apache-2.0). Its optional
 decompression features are off.
+
+legible's dependencies: html5ever (MIT OR Apache-2.0), memchr (Unlicense OR MIT), smallvec,
+tendril, url, serde, serde_json, thiserror (MIT OR Apache-2.0). legible is a port of
+Mozilla's Readability.js (Apache-2.0).
 
 Transitive crates are listed with their licences in `Cargo.lock`'s registry metadata; all
 come under the MIT, Apache-2.0, ISC, BSD or Unicode licences chosen by their authors.

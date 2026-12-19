@@ -13,7 +13,7 @@ use std::path::Path;
 use codec_lang::encode_phrase_with_ngrams;
 use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, Relation, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
 
-use crate::sparql::{LABELS_DIR, STATEMENTS_DIR, rows};
+use crate::sparql::{LABELS_DIR, SITELINKS_DIR, STATEMENTS_DIR, rows};
 use crate::{Root, concept_id, mapping, normalize};
 
 /// Stored weight of every Wikidata fact (ConceptNet units): the weight a single curated
@@ -31,6 +31,7 @@ pub struct CompileStats {
     pub excluded_items: usize,
     pub statements_without_label: usize,
     pub name_collisions: usize,
+    pub sitelinks: usize,
     pub fetched: (String, String),
 }
 
@@ -169,6 +170,16 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
     }
     st.fetched = fetched_dates(cache);
     write(&b, out, &mut st)?;
+    // English Wikipedia titles of the items (for search by title); missing in older caches.
+    let mut links = BufWriter::new(File::create(format!("{}.sitelinks", out.display()))?);
+    let mut titles: Vec<(String, String)> = read_dir_tsv(&cache.join(SITELINKS_DIR))?.into_iter().filter_map(|r| Some((r.first()?.clone(), r.get(1)?.clone()))).collect();
+    titles.sort();
+    titles.dedup_by(|a, b| a.0 == b.0);
+    for (q, title) in titles.iter().filter(|(q, _)| b.at.contains_key(q) && !dropped.contains(q)) {
+        writeln!(links, "{}\t{q}\t{}", concept_id(&format!("http://www.wikidata.org/entity/{q}")), title.replace(|c: char| c.is_control(), " "))?;
+        st.sitelinks += 1;
+    }
+    links.flush()?;
     if let Some(path) = facts {
         let mut w = BufWriter::new(File::create(path)?);
         for ((from, to, r), credits) in &b.edges {

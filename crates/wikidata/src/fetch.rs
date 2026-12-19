@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use crate::sparql::{self, BATCH, LABELS_DIR, STATEMENTS_DIR};
+use crate::sparql::{self, BATCH, LABELS_DIR, SITELINKS_DIR, STATEMENTS_DIR};
 use crate::{Root, is_qid_list};
 
 pub const ENDPOINT: &str = "https://query.wikidata.org/sparql";
@@ -193,9 +193,11 @@ pub fn fetch(roots: &[Root], cache: &Cache, ep: &mut dyn Endpoint) -> io::Result
     for (n, chunk) in items.chunks(BATCH).enumerate() {
         let (_, a) = cache.get(&format!("{STATEMENTS_DIR}/{n:05}.tsv"), &sparql::statements(chunk), ep)?;
         let (_, b) = cache.get(&format!("{LABELS_DIR}/{n:05}.tsv"), &sparql::labels(chunk), ep)?;
+        let (_, c) = cache.get(&format!("{SITELINKS_DIR}/{n:05}.tsv"), &sparql::sitelinks(chunk), ep)?;
         count(a, &mut st);
         count(b, &mut st);
-        if a || b {
+        count(c, &mut st);
+        if a || b || c {
             eprintln!("  batch {}/{}", n + 1, items.len().div_ceil(BATCH));
         }
     }

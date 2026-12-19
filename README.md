@@ -328,7 +328,8 @@ No full dump is downloaded.
 
 `instance of` (P31) and `subclass of` (P279) become IsA, `part of` (P361) PartOf, `has use`
 (P366) UsedFor, `has effect` (P1542) Causes, and `has cause` (P828) Causes the other way round;
-English aliases become Synonym. The image is its own removable `wikidata.hdc` and answers
+English aliases become Synonym. Each item's English Wikipedia title (its sitelink) is kept in
+`wikidata.hdc.sitelinks` for search. The image is its own removable `wikidata.hdc` and answers
 search it with `--wikidata`. Every fact credits its item and statement ID ("Wikidata (CC0 1.0)
 [Q… P31 statement Q…$…]"). Wikidata is CC0 1.0.
 
@@ -360,6 +361,11 @@ patterns are off (`--general-patterns` turns them on for comparison only).
 looks the question's concept, and nothing else, up on Wikipedia (by title) and ArchWiki (its
 search), reads one page each, keeps the lead facts in `online.hdc` and answers "According to
 the ArchWiki page on X: …". Every query is shown and logged; `peeso-cli online log` lists them.
+When the concept's dominant sense is a Wikidata item, its own Wikipedia title (sitelink) is
+used. A disambiguation page is followed only to the listed meaning whose wording matches the
+sense or the question; otherwise the answer stays "I don't know". Main text comes from
+trafilatura-rust, with legible (a Readability.js port) as the fallback for pages where it
+finds under 500 characters (`--extractor fallback|trafilatura|legible`).
 
 ```bash
 peeso-cli online read https://wiki.archlinux.org/title/Btrfs --concepts conceptnet.hdc --wikidata wikidata.hdc

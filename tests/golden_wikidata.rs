@@ -34,6 +34,9 @@ impl Endpoint for Fake {
             let items: &[&str] = if q.contains("wd:Q174989") { &["Q174989", "Q1", "Q2", "Q3"] } else { &["Q7889"] };
             return Ok(std::iter::once("?item\n".to_string()).chain(items.iter().map(|i| format!("{}\n", ent(i)))).collect());
         }
+        if q.contains("schema:about") {
+            return Ok(format!("?item\t?title\n{}\t\"Ext4\"@en\n", ent("Q1")));
+        }
         if q.contains("p:P31") {
             let st = |id: &str| format!("{S}{id}>");
             let mut t = "?item\t?prop\t?st\t?value\t?vlabel\t?vlang\n".to_string();
@@ -63,10 +66,10 @@ fn fetches_once_compiles_offline_and_answers_with_statement_credit() {
     let cache = Cache::new(&root.join("cache"));
     let mut ep = Fake { sent: 0 };
     let first = fetch(&roots, &cache, &mut ep).unwrap();
-    assert_eq!((first.items, first.queries_sent, first.excluded), (4, 6, 1));
+    assert_eq!((first.items, first.queries_sent, first.excluded), (4, 7, 1));
     let again = fetch(&roots, &cache, &mut ep).unwrap();
-    assert_eq!((again.queries_sent, ep.sent), (0, 6), "a cached query is never sent again");
-    assert!(fs::read_to_string(cache.path("manifest.tsv")).unwrap().lines().count() == 6);
+    assert_eq!((again.queries_sent, ep.sent), (0, 7), "a cached query is never sent again");
+    assert!(fs::read_to_string(cache.path("manifest.tsv")).unwrap().lines().count() == 7);
 
     // A root whose label does not match is refused.
     let wrong = parse_roots("Q174989\toperating system\tinclude\t0\n");
@@ -74,6 +77,8 @@ fn fetches_once_compiles_offline_and_answers_with_statement_credit() {
 
     let image = root.join("wikidata.hdc");
     let st = compile(&root.join("cache"), &roots, &image).unwrap();
+    let links = fs::read_to_string(format!("{}.sitelinks", image.display())).unwrap();
+    assert_eq!((st.sitelinks, links.trim_end().split('\t').skip(1).collect::<Vec<_>>()), (1, vec!["Q1", "Ext4"]), "the English Wikipedia sitelink is kept");
     assert_eq!(st.excluded_items, 1, "the video game is left out");
     assert_eq!((st.aliases, st.per_relation["IsA"], st.per_relation["Causes"], st.per_relation["UsedFor"]), (1, 1, 1, 1));
     let names = fs::read_to_string(format!("{}.names", image.display())).unwrap();

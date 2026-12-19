@@ -9,7 +9,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use online::extract::{MainText, Trafilatura};
+use online::extract::{Legible, MainText, Trafilatura, WithFallback};
 use online::fetch::{Fetcher, HttpFetcher, Page};
 use online::read::{Mode, PageResult, read_page};
 use online::store::Store;
@@ -17,7 +17,7 @@ use online::today;
 use online::words::{WordClasses, build_from_wordnet};
 use wonder::encode::memory::ConceptMemory;
 
-pub const USAGE: &str = "  peeso-cli online read <url>... [--online online.hdc] [--concepts conceptnet.hdc]... [--wikidata wikidata.hdc]...\n  peeso-cli online test-pages --dir <saved pages> [--online <overlay>] [--facts <facts.tsv>] [--concepts …] [--wikidata …]\n  peeso-cli online save-page <url> <file.html>\n  peeso-cli online log [--online online.hdc]   every web search query (chat --search)\n  peeso-cli online word-classes --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.wordclasses\n  (read and test-pages use --word-classes <file>, default: the first image's .wordclasses)\n  Facts come from Wikipedia and ArchWiki lead sentences only; --general-patterns turns the six\n  general patterns back on for every site (off: none reached 50% on held-out pages)";
+pub const USAGE: &str = "  peeso-cli online read <url>... [--online online.hdc] [--concepts conceptnet.hdc]... [--wikidata wikidata.hdc]...\n  peeso-cli online test-pages --dir <saved pages> [--online <overlay>] [--facts <facts.tsv>] [--concepts …] [--wikidata …]\n  peeso-cli online save-page <url> <file.html>\n  peeso-cli online log [--online online.hdc]   every web search query (chat --search)\n  peeso-cli online word-classes --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.wordclasses\n  (read and test-pages take --extractor fallback|trafilatura|legible, default fallback;\n  they use --word-classes <file>, default: the first image's .wordclasses)\n  Facts come from Wikipedia and ArchWiki lead sentences only; --general-patterns turns the six\n  general patterns back on for every site (off: none reached 50% on held-out pages)";
 
 /// Fuzzy threshold of the matcher (DECISIONS: strict fuzzy ≥ 0.85).
 const FUZZY: f32 = 0.85;
@@ -31,11 +31,12 @@ struct Opts {
     wordnet: Option<PathBuf>,
     out: Option<PathBuf>,
     mode: Mode,
+    extractor: String,
     rest: Vec<String>,
 }
 
 fn parse(args: &[String]) -> Opts {
-    let mut o = Opts { online: PathBuf::from("online.hdc"), images: Vec::new(), dir: None, facts: None, classes: None, wordnet: None, out: None, mode: Mode::Lead, rest: Vec::new() };
+    let mut o = Opts { online: PathBuf::from("online.hdc"), images: Vec::new(), dir: None, facts: None, classes: None, wordnet: None, out: None, mode: Mode::Lead, extractor: "fallback".into(), rest: Vec::new() };
     let mut i = 0;
     while i < args.len() {
         let v = args.get(i + 1).map(PathBuf::from);
@@ -45,6 +46,7 @@ fn parse(args: &[String]) -> Opts {
             ("--dir", Some(v)) => o.dir = Some(v),
             ("--facts", Some(v)) => o.facts = Some(v),
             ("--word-classes", Some(v)) => o.classes = Some(v),
+            ("--extractor", Some(v)) => o.extractor = v.display().to_string(),
             ("--wordnet", Some(v)) => o.wordnet = Some(v),
             ("--out", Some(v)) => o.out = Some(v),
             ("--general-patterns", _) => {
@@ -71,6 +73,17 @@ fn memory(o: &Opts) -> io::Result<ConceptMemory> {
     ConceptMemory::open(&refs, FUZZY)
 }
 
+/// The main-text extractor: `fallback` (default: trafilatura-rust, then legible when it finds
+/// under 500 characters), `trafilatura` or `legible` alone.
+fn extractor(o: &Opts) -> io::Result<Box<dyn MainText>> {
+    Ok(match o.extractor.as_str() {
+        "fallback" => Box::new(WithFallback::new(Trafilatura::new(), Legible)),
+        "trafilatura" => Box::new(Trafilatura::new()),
+        "legible" => Box::new(Legible),
+        other => return Err(io::Error::other(format!("--extractor {other}: use fallback, trafilatura or legible"))),
+    })
+}
+
 /// WordNet word classes for the concept rules (`online word-classes` builds the file).
 fn classes(o: &Opts) -> io::Result<WordClasses> {
     let path = o.classes.clone().unwrap_or_else(|| PathBuf::from(format!("{}.wordclasses", o.images[0].display())));
@@ -92,11 +105,11 @@ pub fn run(args: &[String]) -> io::Result<()> {
             println!("saved {} bytes from {url} -> {out} (test set only)", page.html.len());
         }
         "read" => {
-            let (mut mem, words, ex, mut store, mut http) = (memory(&o)?, classes(&o)?, Trafilatura::new(), Store::open(&o.online)?, HttpFetcher::new());
+            let (mut mem, words, ex, mut store, mut http) = (memory(&o)?, classes(&o)?, extractor(&o)?, Store::open(&o.online)?, HttpFetcher::new());
             for url in &o.rest[1..] {
                 match http.fetch(url) {
                     Ok(page) => {
-                        let r = read_page(&page, &ex, &mut mem, &words, &today(), o.mode);
+                        let r = read_page(&page, ex.as_ref(), &mut mem, &words, &today(), o.mode);
                         drop(page);
                         let added = keep(&mut store, &r);
                         println!("{url}: \"{}\" on {} ({}): {} facts ({added} new), {:.0} ms", r.title, r.site, r.licence, r.facts.len(), r.millis);
@@ -130,7 +143,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
 fn test_pages(o: &Opts) -> io::Result<()> {
     let dir = o.dir.clone().ok_or_else(|| io::Error::other("--dir <saved pages> is needed"))?;
     let manifest = fs::read_to_string(dir.join("manifest.tsv"))?;
-    let (mut mem, words, ex) = (memory(o)?, classes(o)?, Trafilatura::new());
+    let (mut mem, words, ex) = (memory(o)?, classes(o)?, extractor(o)?);
     let mut store = Store::open(&o.online)?;
     // Facts only (no page words) in the file; `--show-words` prints the matched words to the
     // terminal for checking, never to a file.
@@ -142,7 +155,7 @@ fn test_pages(o: &Opts) -> io::Result<()> {
         let c: Vec<&str> = line.split('\t').collect();
         let (Some(file), Some(url)) = (c.first(), c.get(1)) else { continue };
         let page = Page { url: url.to_string(), html: fs::read(dir.join(file))? };
-        let r = read_page(&page, &ex as &dyn MainText, &mut mem, &words, c.get(2).copied().unwrap_or("unknown"), o.mode);
+        let r = read_page(&page, ex.as_ref(), &mut mem, &words, c.get(2).copied().unwrap_or("unknown"), o.mode);
         pages += 1;
         empty += usize::from(!r.extracted || r.text_chars < 500);
         skipped += usize::from(r.skipped);
@@ -160,7 +173,8 @@ fn test_pages(o: &Opts) -> io::Result<()> {
     store.save()?;
     let trusted = store.records.iter().filter(|r| store.trusted(r)).count();
     println!(
-        "\n{pages} pages, {empty} with little or no text (< 500 chars), {skipped} skipped (not Wikipedia or ArchWiki), {facts} facts ({:.1} per page), {:.0} ms per page; overlay {} records, {trusted} confirmed by 2+ sites -> {}",
+        "\n{pages} pages ({}), {empty} with little or no text (< 500 chars), {skipped} skipped (not Wikipedia or ArchWiki), {facts} facts ({:.1} per page), {:.0} ms per page; overlay {} records, {trusted} confirmed by 2+ sites -> {}",
+        ex.name(),
         facts as f64 / pages.max(1) as f64,
         ms / pages.max(1) as f64,
         store.records.len(),

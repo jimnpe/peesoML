@@ -95,27 +95,49 @@ impl Knowledge {
         })
     }
 
-    /// Facts about `x` for each (relation, direction) of `plan`, from every graph image, from
-    /// the winning sense(s) only (see `sense_pool`).
-    pub(crate) fn graph_facts(&self, x: &str, plan: &[(Relation, bool)], line: &str) -> Vec<Fact> {
-        let out: Vec<Relation> = plan.iter().filter(|p| !p.1).map(|p| p.0).collect();
-        let inc: Vec<Relation> = plan.iter().filter(|p| p.1).map(|p| p.0).collect();
+    /// Every graph id named `x`, and the winning sense(s) among them (empty with senses off).
+    fn senses_of(&self, x: &str, line: &str) -> (Vec<(usize, u64)>, Vec<sense_pool::Sense>) {
         let mut ids: Vec<(usize, u64)> = Vec::new();
         for (gi, g) in self.graphs.iter().enumerate() {
             if let Some(found) = phrase_forms(x).iter().map(|p| g.resolve_all(p)).find(|v| !v.is_empty()) {
                 ids.extend(found.into_iter().map(|id| (gi, id)));
             }
         }
-        let chosen = if self.senses {
-            let own: HashSet<String> = content_words(x).into_iter().collect();
-            let context: HashSet<String> = content_words(line).into_iter().chain(self.recent.iter().cloned()).filter(|w| !own.contains(w)).collect();
-            let in_wordnet = ids.iter().any(|&(gi, id)| self.graphs[gi].in_wordnet(id));
-            let (chosen, log) = sense_pool::choose(&sense_pool::senses(&self.graphs, &ids, line), &context, in_wordnet, self.min_shared);
-            self.merges.borrow_mut().extend(log.into_iter().map(|l| format!("{x}\t{l}")));
-            chosen
-        } else {
-            Vec::new()
-        };
+        if !self.senses {
+            return (ids, Vec::new());
+        }
+        let own: HashSet<String> = content_words(x).into_iter().collect();
+        let context: HashSet<String> = content_words(line).into_iter().chain(self.recent.iter().cloned()).filter(|w| !own.contains(w)).collect();
+        let in_wordnet = ids.iter().any(|&(gi, id)| self.graphs[gi].in_wordnet(id));
+        let (chosen, log) = sense_pool::choose(&sense_pool::senses(&self.graphs, &ids, line), &context, in_wordnet, self.min_shared);
+        self.merges.borrow_mut().extend(log.into_iter().map(|l| format!("{x}\t{l}")));
+        (ids, chosen)
+    }
+
+    /// The English Wikipedia title of `x`'s dominant sense, when that sense is (or is merged
+    /// with) a Wikidata item with a sitelink; `None` otherwise (search then looks `x` up by
+    /// its own name).
+    pub fn wikipedia_title(&self, x: &str, line: &str) -> Option<String> {
+        let (ids, chosen) = self.senses_of(x, line);
+        let winners: Vec<(usize, u64)> = if self.senses { chosen.iter().map(|s| (s.graph, s.id)).collect() } else { ids };
+        winners.iter().find_map(|&(gi, id)| self.graphs[gi].sitelink(id).map(str::to_string))
+    }
+
+    /// Words that describe `x`'s dominant sense (its facts' targets and WordNet tag) and the
+    /// question's other content words: context for choosing among a disambiguation page's links.
+    pub fn sense_words(&self, x: &str, line: &str) -> HashSet<String> {
+        let (ids, chosen) = self.senses_of(x, line);
+        let pool = if chosen.is_empty() { sense_pool::senses(&self.graphs, &ids, line) } else { chosen };
+        let own: HashSet<String> = content_words(x).into_iter().collect();
+        pool.into_iter().flat_map(|s| s.words).chain(content_words(line)).filter(|w| !own.contains(w)).collect()
+    }
+
+    /// Facts about `x` for each (relation, direction) of `plan`, from every graph image, from
+    /// the winning sense(s) only (see `sense_pool`).
+    pub(crate) fn graph_facts(&self, x: &str, plan: &[(Relation, bool)], line: &str) -> Vec<Fact> {
+        let out: Vec<Relation> = plan.iter().filter(|p| !p.1).map(|p| p.0).collect();
+        let inc: Vec<Relation> = plan.iter().filter(|p| p.1).map(|p| p.0).collect();
+        let (ids, chosen) = self.senses_of(x, line);
         let mut facts = Vec::new();
         for &(gi, id) in &ids {
             let g = &self.graphs[gi];

@@ -35,6 +35,8 @@ pub struct Graph {
     ranks: SenseRanks,
     /// Per-edge credit lines from `<image>.edgecredits` (Wikidata: item and statement IDs).
     edge_credits: Vec<String>,
+    /// English Wikipedia titles of Wikidata items (`<image>.sitelinks`: id, QID, title).
+    sitelinks: HashMap<u64, String>,
 }
 
 /// `(dataset, license)` fields of `<image>.source`.
@@ -63,7 +65,23 @@ fn load_edge_credits(image: &Path) -> io::Result<Vec<String>> {
     }
 }
 
+fn load_sitelinks(image: &Path) -> io::Result<HashMap<u64, String>> {
+    match fs::read_to_string(format!("{}.sitelinks", image.display())) {
+        Ok(t) => Ok(t.lines().filter_map(|l| {
+            let mut c = l.split('\t');
+            Some((c.next()?.parse().ok()?, c.nth(1)?.to_string()))
+        }).collect()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(HashMap::new()),
+        Err(e) => Err(e),
+    }
+}
+
 impl Graph {
+    /// The English Wikipedia title of a Wikidata item's node, when it has a sitelink.
+    pub fn sitelink(&self, id: u64) -> Option<&str> {
+        self.sitelinks.get(&id).map(String::as_str)
+    }
+
     /// Opens `image` and its `<image>.names` sidecar (required: names must be exact).
     pub fn open(image: &Path) -> io::Result<Self> {
         let mmap = HdcMmap::open(image)?;
@@ -89,7 +107,7 @@ impl Graph {
         let mut index: Vec<(u64, u32)> = mmap.metas().iter().enumerate().map(|(i, m)| (m.concept_id, i as u32)).collect();
         index.sort_unstable();
         let dataset = source_fields(image).0.unwrap_or_else(|| "unknown dataset".to_string());
-        Ok(Self { mmap, by_name, more, labels, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)? })
+        Ok(Self { mmap, by_name, more, labels, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)?, sitelinks: load_sitelinks(image)? })
     }
 
     pub fn name(&self, id: u64) -> String {
