@@ -136,6 +136,24 @@ impl Graph {
         self.labels.get(&id).map(String::as_str)
     }
 
+    /// The image's dataset name ("ConceptNet 5.7", "Wikidata").
+    pub fn dataset(&self) -> &str {
+        &self.dataset
+    }
+
+    /// The item ID at the start of the concept's first edge credit ("Q5318"), when there is one.
+    pub fn first_credit_id(&self, id: u64) -> Option<String> {
+        let i = self.node(id)?;
+        let line = self.edge_credits.get(self.mmap.metas()[i].edge_start as usize)?;
+        let q: String = line.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+        (q.len() > 1 && q.starts_with('Q')).then_some(q)
+    }
+
+    /// Is the word an ordinary dictionary word here (WordNet tags some of its facts)?
+    pub fn in_wordnet(&self, id: u64) -> bool {
+        self.has_senses() && self.sense_counts(id).iter().any(|&c| c > 0)
+    }
+
     /// Does this image tag facts with WordNet senses (ConceptNet)?
     pub fn has_senses(&self) -> bool {
         !self.provenance.senses.is_empty()

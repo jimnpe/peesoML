@@ -27,11 +27,15 @@ pub struct Sources {
     pub lod: Vec<PathBuf>,
     /// Wikidata images (`peeso-cli compile-wikidata`), searched like ConceptNet images.
     pub wikidata: Vec<PathBuf>,
+    /// The quarantine of facts read online (`online.hdc`): searched for every word, outside
+    /// the sense competition, and always shown with their credit.
+    pub online: Vec<PathBuf>,
     pub seed: Option<PathBuf>,
 }
 
 pub struct Knowledge {
     pub graphs: Vec<Graph>,
+    pub online: Vec<Graph>,
     pub lods: Vec<Lod>,
     pub seed: Option<SeedPack>,
     /// Answer only from the winning sense of a word across sources (on by default).
@@ -39,6 +43,10 @@ pub struct Knowledge {
     /// Content words of recent topics (set by the answerer after each reply; empty for the dev
     /// list, where every question stands alone).
     pub recent: Vec<String>,
+    /// Shared facts that align two senses of different sources (set on the dev list).
+    pub min_shared: usize,
+    /// Sense merges seen since the last `take_merges`, for the audit log ("word<TAB>a = b (why)").
+    pub merges: std::cell::RefCell<Vec<String>>,
 }
 
 const OUT: bool = false;
@@ -77,10 +85,13 @@ impl Knowledge {
     pub fn open(s: &Sources) -> io::Result<Self> {
         Ok(Self {
             graphs: s.conceptnet.iter().chain(&s.wikidata).map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
+            online: s.online.iter().filter(|p| p.exists()).map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
             lods: s.lod.iter().map(|p| Lod::open(p)).collect::<io::Result<_>>()?,
             seed: s.seed.as_ref().map(|p| SeedPack::open(p)).transpose()?,
             senses: true,
             recent: Vec::new(),
+            min_shared: sense_pool::MIN_SHARED,
+            merges: Default::default(),
         })
     }
 
@@ -98,7 +109,10 @@ impl Knowledge {
         let chosen = if self.senses {
             let own: HashSet<String> = content_words(x).into_iter().collect();
             let context: HashSet<String> = content_words(line).into_iter().chain(self.recent.iter().cloned()).filter(|w| !own.contains(w)).collect();
-            sense_pool::choose(&sense_pool::senses(&self.graphs, &ids, line, &context))
+            let in_wordnet = ids.iter().any(|&(gi, id)| self.graphs[gi].in_wordnet(id));
+            let (chosen, log) = sense_pool::choose(&sense_pool::senses(&self.graphs, &ids, line), &context, in_wordnet, self.min_shared);
+            self.merges.borrow_mut().extend(log.into_iter().map(|l| format!("{x}\t{l}")));
+            chosen
         } else {
             Vec::new()
         };
@@ -113,6 +127,14 @@ impl Knowledge {
                 found.retain(|f| sense_pool::keeps(&chosen, gi, id, f.sense));
             }
             facts.extend(found);
+        }
+        for g in &self.online {
+            for id in phrase_forms(x).iter().map(|p| g.resolve_all(p)).find(|v| !v.is_empty()).unwrap_or_default() {
+                facts.extend(g.outgoing(id, &out));
+                if !inc.is_empty() {
+                    facts.extend(g.incoming(id, &inc));
+                }
+            }
         }
         for l in &self.lods {
             facts.extend(l.facts(x, &out, false));

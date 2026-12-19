@@ -37,6 +37,9 @@ pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
 pub use templates::Templates;
 
+/// How credits of facts read online begin (the `online.hdc` image's dataset name).
+pub const ONLINE_CREDIT: &str = "read online";
+
 /// Most facts in one reply.
 pub const MAX_FACTS: usize = 3;
 
@@ -199,6 +202,9 @@ impl Answerer {
             Intent::Why(_) => reason::why_reply(&self.templates, &facts),
             _ => render::reply(&self.templates, &intent, &facts),
         };
+        // A fact read online is never used without saying where it was read.
+        let online: Vec<&String> = facts.iter().flat_map(|f| &f.credits).filter(|c| c.starts_with(ONLINE_CREDIT)).collect();
+        let text = if online.is_empty() { text } else { format!("{text} [{}]", online.iter().map(|c| c.as_str()).collect::<Vec<_>>().join("; ")) };
         Reply { text, facts, intent, tier }
     }
 

@@ -84,7 +84,9 @@ impl ConceptMemory {
                 continue;
             }
             for line in std::fs::read_to_string(path)?.lines() {
-                let Some((id, name)) = line.split_once('\t') else { continue };
+                // `id<TAB>name`, optionally `<TAB>label` (Wikidata images).
+                let mut cols = line.split('\t');
+                let (Some(id), Some(name)) = (cols.next(), cols.next()) else { continue };
                 let Ok(id) = id.parse::<u64>() else { continue };
                 names.entry(name.to_string()).or_insert(id);
                 id_names.entry(id).or_insert_with(|| name.to_string());

@@ -65,7 +65,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let personal = root.join("personal.hdc");
     let seed = root.join("seed.toml");
     fs::write(&seed, "[bindings]\n\"froze\" = \"freeze\"\n\n[[triple]]\nid = 1\nlayer = 1\ncause = \"full_disk\"\neffect = \"system_freeze\"\ntokens = [\"disk\", \"full\", \"system\", \"freeze\"]\nresponse = \"A full disk stalls writes.\"\n").unwrap();
-    let sources = Sources { conceptnet: vec![image.clone()], lod: Vec::new(), wikidata: Vec::new(), seed: Some(seed) };
+    let sources = Sources { conceptnet: vec![image.clone()], lod: Vec::new(), wikidata: Vec::new(), online: Vec::new(), seed: Some(seed) };
     let cfg = Config { plain: 1.5, ratio: 0.5, seed_match: 0.5, recall: 0.5 };
 
     let mut a = Answerer::open_sources(&sources, &templates, &personal, cfg).unwrap();

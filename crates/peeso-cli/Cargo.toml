@@ -11,6 +11,7 @@ codec-lang = { path = "../codec-lang" }
 answer = { path = "../answer" }
 wonder = { path = "../wonder" }
 wikidata = { path = "../wikidata" }
+online = { path = "../online" }
 flate2 = "1.1.11"
 
 [[test]]

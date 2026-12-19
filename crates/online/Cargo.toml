@@ -1,0 +1,20 @@
+[package]
+name = "online"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+codec-lang = { path = "../codec-lang" }
+wonder = { path = "../wonder" }
+ureq = "3.6"
+# Pinned: 0.2 is young; it sits behind our own `extract::MainText` interface so it can be swapped.
+trafilatura-rust = "=0.2.0"
+
+[dev-dependencies]
+answer = { path = "../answer" }
+
+[[test]]
+name = "golden_online"
+path = "../../tests/golden_online.rs"

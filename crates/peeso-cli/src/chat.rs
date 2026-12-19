@@ -2,6 +2,7 @@
 //! `peeso-cli memory` (see, search, edit and delete personal records).
 
 mod memory;
+mod memory_online;
 
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -17,6 +18,7 @@ struct Opts {
     cfg: Config,
     echo: bool,
     senses: bool,
+    min_shared: usize,
 }
 
 fn parse(args: &[String]) -> Opts {
@@ -28,6 +30,7 @@ fn parse(args: &[String]) -> Opts {
         cfg: Config::default(),
         echo: false,
         senses: true,
+        min_shared: answer::sense_pool::MIN_SHARED,
     };
     let mut i = 0;
     while i < args.len() {
@@ -47,6 +50,7 @@ fn parse(args: &[String]) -> Opts {
             "--concepts" => o.sources.conceptnet.push(PathBuf::from(v)),
             "--lod" => o.sources.lod.push(PathBuf::from(v)),
             "--wikidata" => o.sources.wikidata.push(PathBuf::from(v)),
+            "--online" => o.sources.online.push(PathBuf::from(v)),
             "--seed" => o.sources.seed = Some(PathBuf::from(v)),
             "--templates" => o.templates = PathBuf::from(v),
             "--personal" => o.personal = PathBuf::from(v),
@@ -55,6 +59,7 @@ fn parse(args: &[String]) -> Opts {
             "--ratio" => o.cfg.ratio = num(v),
             "--seed-match" => o.cfg.seed_match = num(v),
             "--recall-threshold" => o.cfg.recall = num(v),
+            "--min-shared" => o.min_shared = num(v) as usize,
             other => {
                 eprintln!("Unknown option: {other}");
                 process::exit(2);
@@ -85,7 +90,9 @@ pub fn dispatch(cmd: &str, args: &[String]) -> io::Result<()> {
 fn run_chat(args: &[String]) -> io::Result<()> {
     let o = parse(args);
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
-    a.knowledge.senses = o.senses;
+    (a.knowledge.senses, a.knowledge.min_shared) = (o.senses, o.min_shared);
+    let merge_log = o.personal.with_file_name("sense-merges.log");
+    let mut logged = std::collections::HashSet::new();
     eprintln!(
         "peesoML chat ready ({} remembered; plain {}, ratio {}, seed match {}, recall {}). Type `exit` to leave.",
         a.personal.count(), o.cfg.plain, o.cfg.ratio, o.cfg.seed_match, o.cfg.recall
@@ -101,6 +108,14 @@ fn run_chat(args: &[String]) -> io::Result<()> {
             break;
         }
         let reply = a.answer(q)?;
+        // Sense merges are logged once per session, so they can be audited.
+        let fresh: Vec<String> = a.knowledge.merges.borrow_mut().drain(..).filter(|m| logged.insert(m.clone())).collect();
+        if !fresh.is_empty() {
+            let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&merge_log)?;
+            for m in fresh {
+                writeln!(f, "{}\t{m}", online::today())?;
+            }
+        }
         if o.echo {
             println!("> {q}");
         }
@@ -115,7 +130,7 @@ fn run_dev(args: &[String]) -> io::Result<()> {
     let o = parse(args);
     let tmp = std::env::temp_dir().join(format!("peeso_answer_dev_{}.hdc", process::id()));
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &tmp, o.cfg)?;
-    a.knowledge.senses = o.senses;
+    (a.knowledge.senses, a.knowledge.min_shared) = (o.senses, o.min_shared);
     let items = dev::load(&o.dev)?;
     let prepared = dev::prepare(&a, &items);
     let (best, mut rows) = dev::sweep(&prepared, o.cfg);
@@ -144,6 +159,13 @@ fn run_dev(args: &[String]) -> io::Result<()> {
         let verdict = dev::judge(intent, &shown, tier, &item.expected).name();
         let names: Vec<String> = shown.iter().map(|f| format!("{} ({:.1}, {} src)", f.answer(), f.confidence(), f.sources)).collect();
         println!("- {} -> {verdict}: {}", item.question, names.join("; "));
+    }
+    let mut merges: Vec<String> = a.knowledge.merges.borrow().clone();
+    merges.sort();
+    merges.dedup();
+    println!("\nSense merges (min shared facts {}): {}", o.min_shared, merges.len());
+    for m in &merges {
+        println!("- {m}");
     }
     for p in [".records", ".audit.log"].map(|x| PathBuf::from(format!("{}{x}", tmp.display()))).into_iter().chain([tmp.clone()]) {
         let _ = std::fs::remove_file(p);
