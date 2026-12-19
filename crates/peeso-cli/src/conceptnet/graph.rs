@@ -10,6 +10,7 @@ use storage_mmap::{
     write_hdc_file_with_flags,
 };
 
+use super::provenance::{EdgeInfo, Tables};
 use super::{Assertion, normalize_phrase, weight_q15};
 use crate::hash_uri;
 
@@ -28,7 +29,8 @@ pub(super) struct ConceptGraph {
     index: HashMap<u64, u32>,
     vectors: Vec<HyperVector10k>,
     concept_ids: Vec<u64>,
-    adj: Vec<Vec<SynapseEdge>>,
+    adj: Vec<Vec<(SynapseEdge, EdgeInfo)>>,
+    tables: Tables,
     realizations: Vec<(String, Quality)>,
     /// Normalized concept phrase per node (`bank card`), never mixed with relation text.
     names: Vec<String>,
@@ -47,6 +49,7 @@ impl ConceptGraph {
             vectors: Vec::new(),
             concept_ids: Vec::new(),
             adj: Vec::new(),
+            tables: Tables::default(),
             realizations: Vec::new(),
             names: Vec::new(),
             words: BTreeSet::new(),
@@ -90,10 +93,11 @@ impl ConceptGraph {
         let edge = |target_idx| {
             SynapseEdge { target_idx, weight_q15, delay_ticks: 1, plasticity_flags: 0 }.with_relation(a.kind)
         };
-        self.adj[src as usize].push(edge(dst));
+        let info = self.tables.info(a.meta_json);
         if symmetric {
-            self.adj[dst as usize].push(edge(src));
+            self.adj[dst as usize].push((edge(src), info.clone()));
         }
+        self.adj[src as usize].push((edge(dst), info));
         let (start, end) = (normalize_phrase(a.start_term), normalize_phrase(a.end_term));
         match &a.surface_text {
             Some(surface) => self.realize(src, format!("{start}: {surface}"), Quality::Surface),
@@ -109,16 +113,28 @@ impl ConceptGraph {
     pub(super) fn write(mut self, out_hdc_path: &Path, lang: &str) -> io::Result<(usize, usize, usize)> {
         let mut metas = Vec::with_capacity(self.vectors.len());
         let mut flat_edges = Vec::new();
+        let mut flat_info = Vec::new();
         for (idx, adj) in self.adj.iter_mut().enumerate() {
-            // Deduplicate parallel edges of the same relation (keep the strongest; different
-            // relations to one target are different facts), then keep the strongest u16::MAX.
-            adj.sort_by_key(|e| (e.target_idx, e.relation(), std::cmp::Reverse(e.weight_q15.unsigned_abs())));
-            adj.dedup_by_key(|e| (e.target_idx, e.relation()));
-            adj.sort_by_key(|e| (std::cmp::Reverse(e.weight_q15.unsigned_abs()), e.target_idx));
-            let edge_len = u16::try_from(adj.len()).unwrap_or(u16::MAX);
+            // Merge parallel edges of the same relation (keep the strongest weight, pool their
+            // provenance; different relations to one target are different facts), then keep
+            // the strongest u16::MAX.
+            adj.sort_by_key(|(e, _)| (e.target_idx, e.relation(), std::cmp::Reverse(e.weight_q15.unsigned_abs())));
+            let mut merged: Vec<(SynapseEdge, EdgeInfo)> = Vec::with_capacity(adj.len());
+            for (e, info) in adj.drain(..) {
+                match merged.last_mut() {
+                    Some((last, li)) if (last.target_idx, last.relation()) == (e.target_idx, e.relation()) => li.merge(&info),
+                    _ => merged.push((e, info)),
+                }
+            }
+            merged.sort_by_key(|(e, _)| (std::cmp::Reverse(e.weight_q15.unsigned_abs()), e.target_idx));
+            merged.truncate(u16::MAX as usize);
+            let edge_len = merged.len() as u16;
             let edge_start = u32::try_from(flat_edges.len())
                 .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "edge count exceeds u32"))?;
-            flat_edges.extend_from_slice(&adj[..edge_len as usize]);
+            for (e, info) in merged {
+                flat_edges.push(e);
+                flat_info.push(info);
+            }
             metas.push(NodeMeta {
                 concept_id: self.concept_ids[idx],
                 edge_start,
@@ -131,6 +147,8 @@ impl ConceptGraph {
                 last_spike_tick: 0,
             });
         }
+        self.tables.write(out_hdc_path, &flat_info)?;
+        drop(flat_info);
         write_hdc_file_with_flags(
             out_hdc_path, SUPERBLOCK_FLAG_READ_ONLY_BASE, &self.vectors, &metas, &flat_edges,
         )?;

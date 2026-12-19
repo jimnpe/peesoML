@@ -1,10 +1,11 @@
-//! Answering end to end on a tiny typed graph: rule intents, strongest facts first, the
-//! honesty threshold, dataset credit, and personal memory that survives a new session, while
-//! the base image stays byte-for-byte unchanged.
+//! Answering end to end on a tiny typed graph plus a one-triple seed pack: rule intents,
+//! ranked facts, confidence tiers (plain, hedged, "I don't know"), per-source credit, and
+//! personal memory that survives a new session, while the base image stays byte-for-byte
+//! unchanged.
 
 use std::fs;
 
-use answer::{Answerer, Config};
+use answer::{Answerer, Config, Sources};
 use hdc_math::HyperVector10k;
 use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, Relation, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
 
@@ -57,23 +58,29 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let before = fs::read(&image).unwrap();
     let templates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/answer.lang");
     let personal = root.join("personal.hdc");
+    let seed = root.join("seed.toml");
+    fs::write(&seed, "[bindings]\n\"froze\" = \"freeze\"\n\n[[triple]]\nid = 1\nlayer = 1\ncause = \"full_disk\"\neffect = \"system_freeze\"\ntokens = [\"disk\", \"full\", \"system\", \"freeze\"]\nresponse = \"A full disk stalls writes.\"\n").unwrap();
+    let sources = Sources { conceptnet: vec![image.clone()], lod: Vec::new(), seed: Some(seed) };
+    let cfg = Config { plain: 3.0, hedge: 1.5, seed_match: 0.5, recall: 0.66 };
 
-    let mut a = Answerer::open(&image, &templates, &personal, Config::default()).unwrap();
+    let mut a = Answerer::open_sources(&sources, &templates, &personal, cfg).unwrap();
     let mut ask = |q: &str| a.answer(q).unwrap().text;
     assert_eq!(ask("hi"), "Hi! What would you like to know?");
-    assert_eq!(ask("what is a cat?"), "Cat is pet and animal.", "strongest first; toy is below the threshold");
+    assert_eq!(ask("what is a cat?"), "Cat is pet.", "only the strong fact when there is one");
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
-    assert_eq!(ask("what's the opposite of hot?"), "The opposite of hot is cold.");
-    assert_eq!(ask("is fire hot?"), "Yes, fire is hot.");
+    assert_eq!(ask("what's the opposite of hot?"), "I think the opposite of hot is cold.", "1.6 is middling: hedged");
+    assert_eq!(ask("is fire hot?"), "I think fire is hot.");
     assert_eq!(ask("is fire cold?"), "I don't know.");
     assert_eq!(ask("what does rain cause?"), "Rain can cause flooding.");
+    assert_eq!(ask("my disk is full and the system froze, why?"), "A full disk stalls writes.");
+    assert!(ask("where did you learn that?").contains("seed pack"));
     assert_eq!(ask("who won the cup in 1966?"), "I don't know.");
     assert_eq!(ask("where did you learn that?"), "That didn't come from any source: I didn't know the answer.");
     assert_eq!(ask("remember that my bike is in the blue shed."), "OK, I'll remember that your bike is in the blue shed.");
     drop(a);
 
     // A new session reads personal.hdc back.
-    let mut b = Answerer::open(&image, &templates, &personal, Config::default()).unwrap();
+    let mut b = Answerer::open(&image, &templates, &personal, cfg).unwrap();
     assert_eq!(b.answer("where is my bike?").unwrap().text, "You told me that your bike is in the blue shed.");
     assert_eq!(b.answer("where did you learn that?").unwrap().text, "You told me that yourself. It's in your personal memory.");
     assert_eq!(b.answer("what is my favourite song?").unwrap().text, "I don't know.");

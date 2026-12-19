@@ -272,17 +272,24 @@ python3 anti_cheat/run.py --concepts conceptnet.hdc --train-data wonder_data
 `peeso-cli chat` answers a small set of question types recognised by fixed rules: greetings,
 "what is X", "what is X used for", "where is/do X", "what does X cause", "what could cause X",
 "why X", "opposite of X", "is X Y", "where did you learn that", "remember that ..." and questions
-about what was remembered. Everything else gets "I don't know". Answers come from the base
-graph's typed relations (IsA, UsedFor, AtLocation, Causes, HasPrerequisite, Antonym,
-HasProperty), with at most three facts, strongest edge weight first. A fact needs weight 1.5 or
-more and a remembered sentence needs similarity 0.66 or more; both thresholds were set on
-`data/answer_dev.tsv` with `peeso-cli answer-dev`. Replies use the templates in
-`data/answer.lang`. "Where did you learn that?" names the dataset of the last answer's facts.
-"Remember that ..." is saved to `personal.hdc` and comes back in a new session.
+about what was remembered. Answers come from every knowledge source given: ConceptNet images
+(typed relations), Linked Open Data images (`rdf:type`/`rdfs:subClassOf` as IsA, `owl:sameAs`,
+`owl:disjointWith`) and the seed pack (`data/common_sense_seed.toml`, matched on its tokens).
+
+Each question type has a relation priority ("what is": IsA, then HasProperty, then UsedFor, then
+the rest); within it facts rank by how many sources agree (ConceptNet contributors, plus one per
+other source saying the same thing), then by weight. At most three facts are shown. Confidence
+tiers: facts at or above `--plain` are stated plainly, those between `--hedge` and `--plain` start
+with "I think", and below that it says "I don't know". The cut-offs, the seed-pack match share and
+the recall threshold are set on `data/answer_dev.tsv` (128 questions, none from
+EVAL_QUESTIONS.md) with `peeso-cli answer-dev`. "Where did you learn that?" names each fact's own
+dataset and licence (ConceptNet's per-edge provenance in `<image>.edgeinfo`), the LOD dumps, or
+the seed pack. "Remember that ..." is saved to `personal.hdc` and comes back in a new session.
 
 ```bash
-peeso-cli compile-conceptnet --input conceptnet-assertions-5.7.0.csv.gz --out conceptnet.hdc --min-weight 1.0 --max-nodes 2000000 --index-rounds 0
-peeso-cli chat --concepts conceptnet.hdc --personal personal.hdc
+peeso-cli compile-conceptnet --input conceptnet-assertions-5.7.0.csv.gz --out conceptnet.hdc --min-weight 1.0 --max-nodes 2000000
+peeso-cli compile-lod --catalog lod_bootstrap/lod-data.json --rdf-dir lod_bootstrap/rdf --out lod_base.hdc
+peeso-cli chat --concepts conceptnet.hdc --lod lod_base.hdc --seed data/common_sense_seed.toml --personal personal.hdc
 ```
 
 ## Architecture & Module Boundaries

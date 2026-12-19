@@ -277,6 +277,14 @@ pub fn compile_lod(
     }
     lang_out.flush()?;
 
+    // `<out>.source`: which dumps went in. The catalog has no licence field, so none is claimed.
+    let mut names: Vec<String> = scan.files.iter().filter_map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).collect();
+    names.sort();
+    std::fs::write(
+        format!("{}.source", out_hdc_path.display()),
+        format!("dataset = Linked Open Data ({})\nlicense = unknown\n", names.join(", ")),
+    )?;
+
     Ok(LodCompileStats {
         datasets_loaded: scan.files.len(),
         datasets_filtered: scan.filtered,

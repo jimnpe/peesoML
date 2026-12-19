@@ -1,5 +1,7 @@
 # Dev list for the answering thresholds (never EVAL_QUESTIONS.md). kind<TAB>question<TAB>expected keywords (| separated) or - for "I don't know".
 # Written before looking at any answers; topics avoid the eval questions' concepts.
+# v2 (2026-12-19): grown past 100 questions, again written before running them; seed-pack and LOD questions added; no question or topic of EVAL_QUESTIONS.md.
+# For `is X Y?` the expected value is yes or no.
 graph	what is a dog?	animal|pet|mammal|canine
 graph	what is a rose?	flower|plant|shrub
 graph	what is a hammer?	tool
@@ -25,10 +27,10 @@ graph	what is the opposite of big?	small|little
 graph	what is the opposite of up?	down
 graph	what is the opposite of happy?	sad|unhappy
 graph	what is the opposite of light?	dark|heavy
-graph	is ice cold?	yes
+graph	is a lemon sour?	yes
 graph	is snow white?	yes
 graph	what could cause a headache?	stress|noise|alcohol|loud|tension|drink
-graph	what could cause a fire?	match|cigarette|lightning|spark|heat
+graph	what could cause an earthquake?	fault|plate|tectonic|volcano|shift|movement
 graph	what is a glorbix?	-
 graph	what is a zentrafoo used for?	-
 graph	where do snorvels live?	-
@@ -37,13 +39,99 @@ graph	what is the opposite of a sandwich?	-
 graph	what is the opposite of tuesday?	-
 remember	remember that my dentist appointment is on Thursday at 3	-
 remember	remember that my sister's birthday is in March	-
-remember	remember that the wifi password is on the fridge	-
+remember	remember that the spare key is under the green pot	-
 recall	when is my dentist appointment?	dentist
 recall	when is my sister's birthday?	birthday
-recall	where is the wifi password?	password
+recall	where is the spare key?	key
 recall	what time is the dentist?	dentist
 recall	who is the president of france?	-
 recall	what is the weather today?	-
 recall	when does the library open?	-
 recall	how tall is my brother?	-
 recall	what is my favourite colour?	-
+graph	what is a banana?	fruit|food|plant|berry
+graph	what is a guitar?	instrument
+graph	what is a tiger?	cat|animal|feline|mammal
+graph	what is a spoon?	utensil|tool|cutlery
+graph	what is a bicycle?	vehicle|bike|transport|machine
+graph	what is an oak?	tree|wood|plant
+graph	what is milk?	drink|liquid|beverage|food|fluid
+graph	what is a hospital?	building|place|institution
+graph	what is a teacher?	person|profession|job|educator
+graph	what is gold?	metal|element|colo
+graph	what is a shark?	fish|animal|predator
+graph	what is a sofa?	furniture|seat|couch
+graph	what is bread?	food
+graph	what is a lion?	animal|cat|feline|mammal
+graph	what is a wolf?	animal|canine|mammal|dog
+graph	what is a planet?	body|object|world|sphere
+graph	what is a class?	group|category|collection|set|resource|social
+graph	what is a resource?	thing|asset|source|supply
+graph	where do bees live?	hive|nest|flower|garden
+graph	where is a toothbrush?	bathroom|sink|mouth|drawer|cup
+graph	where do penguins live?	antarctic|ice|cold|zoo|snow|south
+graph	where is a fork?	kitchen|drawer|table|restaurant
+graph	where do monkeys live?	tree|jungle|forest|zoo
+graph	where is a stove?	kitchen
+graph	where is a car?	garage|road|street|parking|driveway|lot
+graph	where do sheep live?	farm|field|pasture|meadow
+graph	what is a broom used for?	sweep|clean
+graph	what is soap used for?	wash|clean
+graph	what is a ladder used for?	climb|reach
+graph	what is a towel used for?	dry|wipe
+graph	what is a shovel used for?	dig
+graph	what is a needle used for?	sew|inject|stitch
+graph	what is a map used for?	navigat|find|direction|locat|plan
+graph	what is a cup used for?	drink|hold
+graph	what does drinking alcohol cause?	drunk|intoxicat|hangover|dizz
+graph	what does a virus cause?	disease|illness|infection|sick|cold|flu
+graph	what does a flood cause?	damage|destruction|death|loss
+graph	what does stress cause?	illness|headache|anxiety|tension|ulcer
+graph	what does a full disk cause?	freeze|stall|write|capacity
+graph	what does high cpu load cause?	throttl|thermal|heat
+graph	what could cause a fever?	infection|flu|illness|virus|cold
+graph	what could cause an accident?	careless|speed|drunk|drink|mistake
+graph	what can cause thermal throttling?	cpu|load|heat|dust
+graph	my phone battery drains fast, what could cause that?	signal|cellular|modem|screen
+graph	my system keeps freezing, what could cause that?	disk|swap|memory|ram|full
+graph	my docker host is running out of disk, what could cause that?	log|overflow|docker|container|prune
+graph	why do people sleep?	tired|rest|dream|energy|need
+graph	why do people eat?	hungry|hunger|energy|food|live
+graph	why does the oom killer kill my processes?	memory|ram|exhausted|swap
+graph	why is my nas backup so slow?	throttle|sync|nas|bandwidth
+graph	why does my fan spin so loud?	dust|heatsink|thermal|heat
+graph	why does my clock reset after a reboot?	cmos|battery
+graph	why did my ssd become read only?	wear|spare|ssd
+graph	why does my usb3 dongle jitter?	shield|usb3|cable
+graph	why is my firewall dropping connections?	asymmetric|routing
+graph	my sata disk keeps resetting, why?	cable|sata|crc
+graph	my server ran out of inodes, what could cause that?	cache|small|inode
+graph	why is my systemd journal so big?	journal|vacuum|bloat
+graph	why does my nfs mount say stale file handle?	remount|unmount|stale
+graph	what's the opposite of old?	new|young
+graph	what's the opposite of fast?	slow
+graph	what's the opposite of wet?	dry
+graph	what's the opposite of empty?	full
+graph	what's the opposite of open?	close|shut
+graph	is sugar sweet?	yes
+graph	is honey sweet?	yes
+graph	is the sun bright?	yes
+graph	is a lemon yellow?	yes
+graph	is a mouse small?	yes
+graph	who is the president of my club?	-
+graph	what is my neighbour's name?	-
+graph	what time does the shop on my street close?	-
+graph	who will win the next election?	-
+graph	what did I eat for breakfast?	-
+graph	what is the capital of zorbania?	-
+graph	why is my phone screen cracked?	-
+graph	why did my friend stop calling?	-
+graph	what is a flibbertyjig?	-
+graph	how many emails did I get today?	-
+graph	what does a blorptang cause?	-
+graph	why does my quixel flarb?	-
+remember	remember that my sister lives in Leeds	-
+remember	remember that the plumber is coming on Friday morning	-
+recall	where does my sister live?	leeds
+recall	when is the plumber coming?	friday
+recall	where does my uncle work?	-

@@ -12,6 +12,7 @@ One rule per line. If a task conflicts with one of these, stop and ask jim.
 - Every learned idea keeps its sources. It never invents a source, and when it has none, it says "unknown".
 - The HDC memory has the final say on what's true. A network can only phrase answers, and its output is checked against the HDC concepts before it is used.
 - Causes are labelled by how it knows them: read (from the base graph), observed, or tested.
+- Auditable and accountable: users can see, search, edit and delete everything it knows about them, with where it came from.
 
 ## Respect for sources
 - Book text is never stored. It keeps concept vectors, counts and source IDs only.

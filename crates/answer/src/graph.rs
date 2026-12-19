@@ -1,5 +1,5 @@
-//! Read-only view of a base-graph image for answering: concept names, typed edges and the
-//! dataset credit. Only the name table and an id index are loaded; edges are read from the
+//! Read-only view of a base-graph image for answering: concept names, typed edges, per-edge
+//! provenance (agreeing sources, dataset and licence) and the image's dataset credit. Only the name table and an id index are loaded; edges are read from the
 //! memory-mapped image on demand, and hypervectors are never touched, so answering stays far
 //! below the image's size in memory.
 
@@ -11,18 +11,11 @@ use std::path::{Path, PathBuf};
 use storage_mmap::{HdcMmap, Relation};
 use wonder::encode::lemma::lemma_candidates;
 
+use crate::fact::Fact;
+use crate::provenance::Provenance;
+
 /// ConceptNet weight units per Q15 step (the compiler stores `weight * 3276.8`).
 const Q15_PER_WEIGHT: f32 = 3_276.8;
-
-/// One stored fact `from --relation--> to` with its edge weight (ConceptNet units, ≤ 10).
-#[derive(Clone, Debug, PartialEq)]
-pub struct Fact {
-    pub from: u64,
-    pub relation: Relation,
-    pub to: u64,
-    pub weight: f32,
-    pub source: String,
-}
 
 pub struct Graph {
     mmap: HdcMmap,
@@ -31,13 +24,22 @@ pub struct Graph {
     /// (concept id, node index), sorted by id.
     index: Vec<(u64, u32)>,
     pub source: String,
+    /// The image's dataset name alone (for per-fact credit).
+    dataset: String,
+    provenance: Provenance,
+}
+
+/// `(dataset, license)` fields of `<image>.source`.
+pub fn source_fields(image: &Path) -> (Option<String>, Option<String>) {
+    let text = fs::read_to_string(format!("{}.source", image.display())).unwrap_or_default();
+    let field = |k: &str| text.lines().find_map(|l| l.split_once('=').filter(|(a, _)| a.trim() == k).map(|(_, b)| b.trim().to_string()));
+    (field("dataset"), field("license"))
 }
 
 /// `dataset (license)` from `<image>.source`, or "unknown dataset", never a guess.
 pub fn load_source(image: &Path) -> String {
-    let text = fs::read_to_string(format!("{}.source", image.display())).unwrap_or_default();
-    let field = |k: &str| text.lines().find_map(|l| l.split_once('=').filter(|(a, _)| a.trim() == k).map(|(_, b)| b.trim().to_string()));
-    match (field("dataset"), field("license")) {
+    match source_fields(image) {
+        (Some(d), Some(l)) if l == "unknown" => format!("{d} (licence unknown)"),
         (Some(d), Some(l)) => format!("{d} ({l})"),
         (Some(d), None) => d,
         _ => "unknown dataset".to_string(),
@@ -62,7 +64,8 @@ impl Graph {
         }
         let mut index: Vec<(u64, u32)> = mmap.metas().iter().enumerate().map(|(i, m)| (m.concept_id, i as u32)).collect();
         index.sort_unstable();
-        Ok(Self { mmap, by_name, names, index, source: load_source(image) })
+        let dataset = source_fields(image).0.unwrap_or_else(|| "unknown dataset".to_string());
+        Ok(Self { mmap, by_name, names, index, source: load_source(image), dataset, provenance: Provenance::open(image)? })
     }
 
     pub fn name(&self, id: u64) -> String {
@@ -95,47 +98,50 @@ impl Graph {
         })
     }
 
-    fn fact(&self, from: u64, relation: Relation, to: u64, weight_q15: i16) -> Fact {
-        Fact { from, relation, to, weight: f32::from(weight_q15).abs() / Q15_PER_WEIGHT, source: self.source.clone() }
+    fn fact(&self, from: u64, relation: Relation, to: u64, weight_q15: i16, edge: u64, incoming: bool) -> Fact {
+        let (sources, credit) = match self.provenance.get(edge) {
+            Some(info) => (u32::from(info.sources.max(1)), self.provenance.credit(&self.dataset, &info)),
+            None => (1, self.source.clone()),
+        };
+        Fact {
+            from: self.name(from),
+            relation,
+            to: self.name(to),
+            incoming,
+            weight: f32::from(weight_q15).abs() / Q15_PER_WEIGHT,
+            sources,
+            credits: vec![credit],
+            text: None,
+            matched: 1.0,
+        }
     }
 
-    /// `id`'s outgoing facts of `relation`, strongest first (ties: better-connected target).
-    pub fn outgoing(&self, id: u64, relation: Relation) -> Vec<Fact> {
+    /// `id`'s outgoing facts of the given relations.
+    pub fn outgoing(&self, id: u64, relations: &[Relation]) -> Vec<Fact> {
         let Some(i) = self.node(id) else { return Vec::new() };
         let metas = self.mmap.metas();
-        let facts = self
-            .mmap
+        let start = u64::from(metas[i].edge_start);
+        self.mmap
             .edges_for_node(i)
             .iter()
-            .filter(|e| e.relation() == relation)
-            .filter_map(|e| Some(self.fact(id, relation, metas.get(e.target_idx as usize)?.concept_id, e.weight_q15)))
-            .collect();
-        self.ranked(facts, |f| f.to)
+            .enumerate()
+            .filter(|(_, e)| relations.contains(&e.relation()))
+            .filter_map(|(j, e)| Some(self.fact(id, e.relation(), metas.get(e.target_idx as usize)?.concept_id, e.weight_q15, start + j as u64, false)))
+            .collect()
     }
 
-    /// Facts `x --relation--> id` (a scan of the edge table; no vectors are read).
-    pub fn incoming(&self, id: u64, relation: Relation) -> Vec<Fact> {
+    /// Facts `x --relation--> id` for the given relations (one scan of the edge table; no
+    /// vectors are read).
+    pub fn incoming(&self, id: u64, relations: &[Relation]) -> Vec<Fact> {
         let Some(target) = self.node(id) else { return Vec::new() };
         let mut facts = Vec::new();
         for (from_idx, meta) in self.mmap.metas().iter().enumerate() {
-            for e in self.mmap.edges_for_node(from_idx) {
-                if e.target_idx as usize == target && e.relation() == relation {
-                    facts.push(self.fact(meta.concept_id, relation, id, e.weight_q15));
+            for (j, e) in self.mmap.edges_for_node(from_idx).iter().enumerate() {
+                if e.target_idx as usize == target && relations.contains(&e.relation()) {
+                    facts.push(self.fact(meta.concept_id, e.relation(), id, e.weight_q15, u64::from(meta.edge_start) + j as u64, true));
                 }
             }
         }
-        self.ranked(facts, |f| f.from)
-    }
-
-    fn ranked(&self, mut facts: Vec<Fact>, other: impl Fn(&Fact) -> u64) -> Vec<Fact> {
-        facts.sort_by(|a, b| {
-            b.weight
-                .total_cmp(&a.weight)
-                .then(self.degree(other(b)).cmp(&self.degree(other(a))))
-                .then(other(a).cmp(&other(b)))
-        });
-        let mut seen = std::collections::HashSet::new();
-        facts.retain(|f| seen.insert(other(f)));
         facts
     }
 }

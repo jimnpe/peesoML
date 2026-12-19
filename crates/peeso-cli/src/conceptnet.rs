@@ -1,6 +1,7 @@
 //! Streaming ConceptNet 5.7 assertions (`.csv` / `.csv.gz` TSV) -> `.hdc` + `.lang` compiler.
 
 mod graph;
+pub mod provenance;
 
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read};
@@ -71,6 +72,8 @@ pub struct Assertion<'a> {
     pub weight: f32,
     pub inhibitory: bool,
     pub surface_text: Option<String>,
+    /// The raw `meta_json` column (dataset, license, contributors).
+    pub meta_json: &'a str,
 }
 
 /// Returns the bare term of `/c/{lang}/{term}[/pos[/...]]`, or `None` for other languages.
@@ -133,7 +136,7 @@ pub fn parse_assertion<'a>(line: &'a str, opts: &ConceptNetOptions) -> Option<As
     let surface_text = json_string(meta_json, "surfaceText")
         .map(|s| s.replace("[[", "").replace("]]", "").trim().to_string())
         .filter(|s| !s.is_empty());
-    Some(Assertion { relation, kind, start_term, end_term, weight, inhibitory, surface_text })
+    Some(Assertion { relation, kind, start_term, end_term, weight, inhibitory, surface_text, meta_json })
 }
 
 /// Maps an assertion weight to a Q15 synapse weight of `0.1 * weight` (saturating at weight 10).
@@ -212,7 +215,7 @@ mod tests {
         let input = dir.join("a.csv");
         std::fs::write(
             &input,
-            "/a/1\t/r/RelatedTo\t/c/en/hot\t/c/en/cold\t{\"weight\": 3.0}\n/a/2\t/r/Antonym\t/c/en/hot\t/c/en/cold\t{\"weight\": 1.6}\n/a/3\t/r/RelatedTo\t/c/en/hot\t/c/en/cold\t{\"weight\": 2.0}\n",
+            "/a/1\t/r/RelatedTo\t/c/en/hot\t/c/en/cold\t{\"dataset\": \"/d/verbosity\", \"license\": \"cc:by/4.0\", \"sources\": [{\"contributor\": \"/s/a\"}], \"weight\": 3.0}\n/a/2\t/r/Antonym\t/c/en/hot\t/c/en/cold\t{\"weight\": 1.6}\n/a/3\t/r/RelatedTo\t/c/en/hot/a\t/c/en/cold\t{\"dataset\": \"/d/wordnet/3.1\", \"license\": \"cc:by-sa/4.0\", \"sources\": [{\"contributor\": \"/s/a\"}, {\"contributor\": \"/s/b\"}], \"weight\": 2.0}\n",
         )
         .unwrap();
         let out = dir.join("cn.hdc");
@@ -223,6 +226,17 @@ mod tests {
         rels.sort();
         // One RelatedTo (the strongest of the two) and the Antonym: two facts, not one.
         assert_eq!(rels, vec![(Relation::RelatedTo, weight_q15(3.0, false)), (Relation::Antonym, weight_q15(1.6, true))]);
+        // The merged RelatedTo keeps both assertions' provenance: contributors a and b, two
+        // datasets, two licences.
+        let info = std::fs::read(format!("{}.edgeinfo", out.display())).unwrap();
+        assert_eq!(&info[..8], provenance::EDGEINFO_MAGIC);
+        let at = 16 + 8 * mmap.edges_for_node(hot).iter().position(|e| e.relation() == Relation::RelatedTo).unwrap()
+            + 8 * mmap.metas()[hot].edge_start as usize;
+        assert_eq!(u16::from_le_bytes([info[at], info[at + 1]]), 2);
+        assert_eq!(u32::from_le_bytes(info[at + 2..at + 6].try_into().unwrap()).count_ones(), 2);
+        assert_eq!(u16::from_le_bytes([info[at + 6], info[at + 7]]).count_ones(), 2);
+        let tables = std::fs::read_to_string(format!("{}.datasets", out.display())).unwrap();
+        assert!(tables.contains("/d/wordnet/3.1") && tables.contains("cc:by-sa/4.0"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

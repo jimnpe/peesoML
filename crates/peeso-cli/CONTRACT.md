@@ -7,7 +7,7 @@
 
 ## Outputs
 - `<image>.indexed.hdc` companion images (`index-concepts`, and by default after `compile-conceptnet`): same nodes, metadata and edges, random-indexing vectors from `codec-lang`. The atomic image is never modified.
-- Compiled immutable 4 KB-aligned `base.hdc`, `lod_base.hdc`, and `conceptnet.hdc` (+ `.hdc.lang` sidecar; ConceptNet also `.hdc.names`, one `concept_id<TAB>name` line per node, and `.hdc.source`) binary images (`ReadOnlyBase`, resting salience `0.10`, `plasticity_flags = 0`).
+- Compiled immutable 4 KB-aligned `base.hdc`, `lod_base.hdc`, and `conceptnet.hdc` (+ `.hdc.lang` sidecar; ConceptNet also `.hdc.names`, one `concept_id<TAB>name` line per node, `.hdc.source`, and `.hdc.edgeinfo` + `.hdc.datasets`: per edge the number of distinct contributors and the dataset and licence bits of every assertion merged into it; LOD also `.hdc.source` naming its dumps, licence "unknown" because the catalog has none) binary images (`ReadOnlyBase`, resting salience `0.10`, `plasticity_flags = 0`).
 - Persistent plastic personal overlay `personal.hdc` updated via dopamine LTP / penalty LTD feedback.
 - Interactive REPL responses querying the Common-Sense graph and any number of Cold LOD graphs (`--lod` is repeatable), with optional `--trace` diagnostics.
 
