@@ -1,8 +1,14 @@
 name: ci
 
+# Every pull request, and every push to main through release.yml (which calls this workflow
+# first, so no release is cut unless all of it is green).
 on:
-  push:
   pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -11,16 +17,23 @@ jobs:
   test-x86_64:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
+        with:
+          toolchain: stable
+          components: clippy
       - name: Tests (zero warnings)
         run: RUSTFLAGS="-D warnings -C target-cpu=x86-64-v2" cargo test --workspace
+      - name: Clippy (zero warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Release build (x86-64-v2 baseline)
         run: cargo build --release --workspace
       - name: Release binaries run on a baseline CPU (emulated Nehalem, no AVX)
         run: |
           sudo apt-get update && sudo apt-get install -y qemu-user
           scripts/check-baseline-cpu.sh target/release
+      - name: Memory budgets
+        run: scripts/check-memory-budgets.sh target/release
 
   build-aarch64:
     runs-on: ubuntu-24.04
@@ -29,12 +42,57 @@ jobs:
       CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
       QEMU_LD_PREFIX: /usr/aarch64-linux-gnu
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
         with:
+          toolchain: stable
           targets: aarch64-unknown-linux-gnu
       - run: sudo apt-get update && sudo apt-get install -y qemu-user gcc-aarch64-linux-gnu
       - name: Cross build (generic aarch64)
         run: cargo build --release --target aarch64-unknown-linux-gnu -p peeso-cli -p wonder
       - name: Release binaries run on a baseline ARM CPU (emulated Cortex-A53)
         run: scripts/check-baseline-cpu.sh target/aarch64-unknown-linux-gnu/release
+
+  anti-cheat:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: anti_cheat/ is unchanged
+        run: sha256sum -c .github/anti-cheat.sha256
+      - name: anti_cheat/run.py is valid Python
+        run: python3 -m py_compile anti_cheat/run.py
+
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build linux/amd64 and linux/arm64 (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=0.0.0-ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Load the amd64 image for the tests
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          build-args: VERSION=0.0.0-ci
+          cache-from: type=gha
+          load: true
+          tags: peesoml:ci
+      - name: First run builds the base, then the health check answers inside 256 MB
+        run: |
+          mkdir -p /tmp/base && sudo chown 10001:10001 /tmp/base
+          docker run --rm -v /tmp/base:/data/base peesoml:ci build-base core
+          docker run --rm --read-only --tmpfs /tmp --memory 256m --cpus 2 \
+            -v /tmp/base:/data/base:ro peesoml:ci health
+          docker run --rm peesoml:ci version
+          docker run --rm --cap-drop ALL --cap-add SYS_RAWIO --entrypoint smartctl peesoml:ci --version | head -1
+      - name: Updater and rollback (healthy 0.0.1 and 0.0.2, unhealthy 0.0.3)
+        run: sudo deploy/test/test-updater.sh peesoml:ci
