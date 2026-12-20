@@ -1,0 +1,18 @@
+[package]
+name = "watch"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+# Reads `smartctl -j` output in `watch drives` (already in the tree through legible).
+serde_json = "1"
+
+[[test]]
+name = "golden_watch"
+path = "../../tests/golden_watch.rs"
+
+[[test]]
+name = "golden_watch_drives"
+path = "../../tests/golden_watch_drives.rs"

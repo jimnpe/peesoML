@@ -10,6 +10,7 @@ members = [
     "crates/online",
     "crates/wonder",
     "crates/answer",
+    "crates/watch",
 ]
 
 [workspace.package]

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Rebuilds the 2023 slice and the held-out report. ZIPS holds data_Q1_2023.zip .. data_Q4_2023.zip
+# from https://f001.backblazeb2.com/file/Backblaze-Hard-Drive-Data/ ; OUT is any scratch dir.
+set -euo pipefail
+: "${ZIPS:?}" "${OUT:?}"
+for q in Q1 Q2 Q3 Q4; do unzip -p "$ZIPS/data_${q}_2023.zip" "data_${q}_2023/2023-*.csv"; done |
+  target/release/peeso-cli watch slice --models "ST4000DM000,ST8000NM0055,ST12000NM0008,HGST HUH721212ALE604" --out "$OUT/slice2023"
+target/release/peeso-cli watch run --slice "$OUT/slice2023" --out "$OUT/watch.hdc" \
+  --dataset "Backblaze Drive Stats 2023 Q1-Q4 (4 models, train drives)" --report "$OUT/report.md"

@@ -17,6 +17,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 7. `answer`: Answers REPL questions with fixed rules from the base graph's typed edges and `personal.hdc`. Reads edges only (no vectors), never writes base images, never invents facts or sources; thresholds come from a dev list.
 8. `wikidata`: Fetches a bounded IT subset of Wikidata through the Query Service (rate-limited, cached) and compiles the cache offline into a removable `wikidata.hdc`. Only its fetch step uses the network.
 9. `online`: Reads single web pages on request (polite fetcher, robots.txt, trafilatura-rust behind `MainText`), extracts facts with fixed pattern rules and quarantines them in a removable `online.hdc` overlay. Never stores page text, never writes another image; peesoML works unchanged without it.
+10. `watch`: The Watching phase. Learns which device readings come before a failure from a bounded, offline slice of a public dataset (first: Backblaze Drive Stats, SMART readings of a few drive models) as counted facts labelled "observed", credited to the dataset, in a removable `watch.hdc`. Tested on held-out whole devices against baselines. Fixed counting rules only: no neural network, no gradient descent; never writes another image.
 
 ## Two-system design
 peesoML has two systems with separate jobs. Only the first exists today; the second is planned and **must not be built yet**.
