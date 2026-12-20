@@ -28,6 +28,7 @@ peesoML is built around three core goals:
 | Reading online | `peeso-cli online`, `chat --search` | Working, off by default. Lead sentences of Wikipedia and ArchWiki pages only (80% precision on a fresh 30-page gate set), quarantined in `online.hdc`. |
 | Reading books | `wonder` | Phases 1–3 built (fetch, encode, neuron transition memory). Book prediction is **parked**: the neuron memory failed the anti-cheat test against repeat-previous. `wonder why` / `wonder what` are used by answering. |
 | SNN tiers (hot/warm/cold, LIF, STDP) | `peeso-cli run` | **Legacy.** Retired from storage and answering on 2026-12-19 after [bench/2026-12-19-tiers](bench/2026-12-19-tiers/tiers-benchmark.md): on full knowledge the tiers took 299 s for one answer and were OOM-killed at 256 MB, while plain mmap answered in 0.4 ms. The code stays; its future role is salience (what to keep, replay and prune). |
+| Watching drives | `peeso-cli watch` | Working. Learns SMART-before-failure facts from Backblaze Drive Stats; `watch drives` checks your own disks read-only and says "check this drive", never "will fail". 62% of flagged held-out drives failed, median 13 days' warning. |
 | Neural phrasing network | — | Planned, not built. It may only phrase answers that the HDC memory has already decided are true. |
 
 ---
@@ -394,6 +395,7 @@ finds under 500 characters (`--extractor fallback|trafilatura|legible`).
 peeso-cli online read https://wiki.archlinux.org/title/Btrfs --concepts conceptnet.hdc --wikidata wikidata.hdc
 peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --online online.hdc --search
 peeso-cli online log --online online.hdc
+peeso-cli online save-page https://wiki.archlinux.org/title/Btrfs btrfs.html   # keep a page locally for tests (never committed)
 peeso-cli online test-pages --dir saved_pages --online /tmp/test.hdc --facts facts.tsv --concepts conceptnet.hdc
 ```
 
@@ -416,6 +418,53 @@ peeso-cli compile-pack --pack packs/it-basics --out it-basics.hdc
 peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --pack it-basics.hdc --seed data/common_sense_seed.toml
 ```
 
+### 12. Watching drives (`peeso-cli watch`)
+
+Watching learns which SMART readings come before a hard-drive failure, from a bounded slice of
+the [Backblaze Drive Stats](https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data)
+dataset (2023 Q1–Q4, 4 models: ST4000DM000, ST8000NM0055, ST12000NM0008, HGST HUH721212ALE604;
+66,092 drives, 1,802 failures). It uses fixed counting rules only. Each kept condition becomes
+a fact labelled "observed" in its own removable `watch.hdc`, with its counts and the dataset's
+credit. An example is "ST4000DM000: current pending and offline uncorrectable sectors (SMART 197
+and 198) 100+ → drive failure within 30 days, observed: 907 of 1,643 drive-days, 124 drives". Whole drives are held out (60% train,
+20% dev, 20% test by a hash of the serial). Thresholds are chosen on dev drives, and test
+drives are scored once.
+
+**`peeso-cli watch drives`** checks the disks in your own machine against those facts. It runs
+`smartctl --scan -j` and then `smartctl -j -a -d <type> <device>` for each disk (smartmontools,
+an external program that only reads SMART data; peesoML never writes to a disk). It prints each
+command before running it, then one line per disk (the commands are left out below):
+
+```text
+$ peeso-cli watch drives --facts watch.hdc
+sda (ST4000DM000-1F2168): check this drive. current pending sectors (smart 197) and offline uncorrectable sectors (smart 198) 100+. In Backblaze Drive Stats 2023 Q1-Q4, 55% of drive-days like this came within 30 days of a failure (907 of 1643 drive-days, 124 drives).
+sdb (ST4000DM000-1F2168): looks normal. None of its readings matches a pattern seen before failures in Backblaze Drive Stats 2023 Q1-Q4.
+nvme0 (Some NVMe SSD): no data for this kind of drive (no ATA SMART attributes; the facts come from ATA hard drives).
+```
+
+Each line gives one of four verdicts: "check this drive", "looks normal", "no data for this
+drive model" or "no data for this kind of drive". It never says a drive *will* fail. A model
+that is not in the data is checked against facts pooled over the other models, and the line
+says so.
+
+**Honest limits** (held-out test drives, [docs/watching](docs/watching/2026-12-19-followups.md)):
+- 62% of flagged drives went on to fail (140 of 225). The baseline "reallocated sectors ≥ 1024" gets 55%, and "reallocated sectors > 0" gets 22%. So more than a third of the alarms are false.
+- The median warning is 13 days from the first flag to failure. Many failures come with no warning at all: day-level recall is 23%.
+- It is weak on HGST. Its own facts flag nothing at the shared threshold, and the pooled facts caught 2 of 24 failed HGST drives. This was noted, not tuned.
+- The facts come from 4 ATA hard-drive models in one data centre. NVMe and SSDs get no verdict.
+
+The slice and the zips stay outside the repository and are never shipped. Backblaze's terms are
+to cite Backblaze as the source, to accept sole responsibility for how the data is used, and that
+derivative works may be sold but the data itself may not ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+**Source: Backblaze Drive Stats.**
+
+```bash
+# Rebuild the slice and the report (see docs/watching/slice.sh.example)
+unzip -p data_Q1_2023.zip 'data_Q1_2023/2023-*.csv' | peeso-cli watch slice --models "ST4000DM000,ST8000NM0055,ST12000NM0008,HGST HUH721212ALE604" --out slice2023
+peeso-cli watch run --slice slice2023 --out watch.hdc --dataset "Backblaze Drive Stats 2023 Q1-Q4 (4 models, train drives)" --report report.md
+peeso-cli watch drives --facts watch.hdc            # or --device /dev/sda
+```
+
 ## Architecture & Module Boundaries
 
 Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTRACT.md`, and every Rust source file stays under **300 lines**:
@@ -429,10 +478,19 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`answer`](crates/answer/CONTRACT.md) | Answering | Rule intents, typed-edge search across images, senses, ranking, cut-offs, reasoning, templates, personal records, credit | Reading vectors for answers, writing base images, inventing facts or sources |
 | [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached WDQS fetch; offline compile into `wikidata.hdc` | Network use outside the fetch step, full dumps |
 | [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, search, quarantine store | Storing page text, crawling, writing any other image |
+| [`watch`](crates/watch/CONTRACT.md) | Drive watching | Backblaze slice, counted SMART facts with credit, held-out evaluation, `smartctl` check of local disks | Writing any other image, storing the raw dataset, saying a drive will fail |
 | [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
-| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
+| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, `watch`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).
+
+## Plans
+
+Work is built in gated phases, each stopping for review. There are no `PLAN-*.md` files in the repository yet; when a phase gets one, it goes here. What exists today:
+- [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs jim's OK.
+- [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
+- [ARCHITECTURE.md](ARCHITECTURE.md): the planned neural phrasing network and the rules it must follow before it is built.
+- Kept outside `main`: the FlyHash experiment (branch `flyhash`, to be kept as tag `archive/flyhash-v1`; results said don't adopt it, the cleanup gave speed only) and peeso-memory, an MCP memory server for LLMs (branch `claude/project-thread-wobpa7`, to be kept as tag `archive/peeso-memory-v1`, closed PR #2).
 
 ---
 
@@ -454,6 +512,7 @@ Work is done only when this passes with zero warnings. Besides each crate's unit
 - `golden_pack`: a fact pack compiled into its own image and answered with its file-and-line credit; the real IT pack compiles.
 - `golden_wikidata`: the Wikidata import with a fake query service (label-checked roots, caching, property mapping, aliases, `mul` labels, statement credit).
 - `golden_online`, `golden_search`: a saved page through extraction, rules and matcher into the quarantine (confirm by a second site, approve, edit, delete, no page text kept); search with a fake fetcher (concept-only query, lead sentences only, every query logged).
+- `golden_watch`, `golden_watch_drives`: synthetic drives where counting must find the pre-failure fact and beat both baselines; `watch drives` with a stand-in smartctl (alarm, normal, unknown model, NVMe), never "will fail".
 - `golden_wonder_fetch`, `golden_wonder_encode`, `golden_wonder_match`, `golden_wonder_eval`, `golden_wonder_learn`, `golden_wonder_relate`: boilerplate stripping and resumable manifests, encoding that keeps no book text, the matching rules, indexed vs atomic vectors, the neuron memory learning a synthetic cycle, and `why`/`what` over typed edges.
 
 ### 2. Build the Knowledge Images
