@@ -1,35 +1,29 @@
-# peesoML Docker Image & Container Info
+# peesoML container image
 
-## Build Image
-From the repository root:
-```bash
-docker build -f docker/Dockerfile -t peesoml:latest .
-```
-The multi-stage build compiles `peeso-cli` in `--release` mode (portable `-C target-cpu=x86-64-v2` via `.cargo/config.toml`) and pre-compiles:
-- `/app/base/common_sense.hdc` (from `data/common_sense_seed.toml`)
-- `/app/base/lod_base.hdc` + `/app/base/lod_base.hdc.lang` (from `lod_bootstrap/`)
+`docker/Dockerfile` builds `ghcr.io/jimnpe/peesoml`. Releases build and push it automatically
+(`.github/workflows/release.yml`); to run it on a NAS, see [deploy/README.md](../deploy/README.md).
 
-## Run Interactive REPL
 ```bash
-docker compose -f docker/docker-compose.yml run --rm peesoml
-```
-Or directly with `docker run`:
-```bash
-docker run --rm -it \
-  --cap-add=IPC_LOCK --ulimit memlock=-1:-1 \
-  -v peeso_personal:/data \
-  peesoml:latest --trace
+# Both architectures, as CI does (cross-compiled, no emulation needed)
+docker buildx build -f docker/Dockerfile --platform linux/amd64,linux/arm64 --build-arg VERSION=0.0.0-dev .
+# One architecture, loaded locally
+docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t peesoml:dev .
 ```
 
-## Runtime Architecture & Container Requirements
-- **Hot Tier (80 KiB `mlock`):** `snn-kernel` pins the 64-slot `HotRingBuffer` with `libc::mlock`. Grant `--cap-add=IPC_LOCK` and `--ulimit memlock=-1:-1` (included in `docker-compose.yml`) for OS memory pinning; falls back cleanly without panicking if restricted.
-- **Warm Tier (`/data/personal.hdc`):** Persistent volume mount storing user STDP feedback (`1` = LTP, `0` = LTD).
-- **Cold Tier (`/app/base/*.hdc`):** Immutable 4 KB-aligned `ReadOnlyBase` binary images mapped zero-copy with `mmap` + `MADV_WILLNEED`.
-- **Non-Root Execution:** Runs as `peeso` (UID `10001`).
-
-## Subcommand Overrides
-Pass any `peeso-cli` subcommand (`compile-base`, `compile-lod`, `run`) to override the default REPL:
-```bash
-docker run --rm -v "$(pwd)":/work peesoml:latest \
-  compile-lod --catalog /work/lod-data.json --rdf-dir /work/rdf --out /work/lod.hdc
-```
+- **Multi-stage.** A Rust builder on the build machine's own platform cross-compiles
+  `peeso-cli` and `wonder` for the target (`x86-64-v2` for amd64, generic for arm64, from
+  `.cargo/config.toml`; faster paths are picked at runtime; never `target-cpu=native`). The
+  runtime is `debian:trixie-slim` with `smartmontools`, `ca-certificates`, `curl`, `unzip` and
+  `tini`, running as uid 10001 (`peeso`).
+- **No knowledge or personal data in the image.** Volumes: `/data/base` (built on first run,
+  read-only after), `/data/users` (personal layers, on encrypted storage), `/data/config`,
+  `/data/logs`.
+- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wikidata|watch|status`,
+  `chat`, `memory …`, `watch drives`, `audit`, `health`, `version`; anything else goes to
+  `peeso-cli`.
+- **Health check** (`peeso-health.sh`): asks a real question ("what is a firewall used for?")
+  with a throwaway personal store and expects an answer.
+- **Labels:** `org.opencontainers.image.source`, `.version`, `.revision`, `.licenses=AGPL-3.0`.
+- `smartctl` has the `cap_sys_rawio` file capability, so `watch drives` works as uid 10001 in
+  a container given `--cap-add SYS_RAWIO` and read-only device access; without that capability
+  smartctl refuses to start ("operation not permitted"), which is the intended default.

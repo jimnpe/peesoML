@@ -23,7 +23,9 @@ impl Robots {
     pub fn parse(text: &str, agent: &str) -> Self {
         let agent = agent.to_lowercase();
         // (agents of the group, rules, crawl delay)
-        let mut groups: Vec<(Vec<String>, Vec<(bool, String)>, Option<f32>)> = Vec::new();
+        type Rules = (Vec<(bool, String)>, Option<f32>);
+        type Group = (Vec<String>, Vec<(bool, String)>, Option<f32>);
+        let mut groups: Vec<Group> = Vec::new();
         let mut open_agents = false;
         for line in text.lines() {
             let line = line.split('#').next().unwrap_or("").trim();
@@ -56,8 +58,8 @@ impl Robots {
                 _ => {}
             }
         }
-        let pick = |want: &dyn Fn(&str) -> bool| -> Option<(Vec<(bool, String)>, Option<f32>)> {
-            let mut found: Option<(Vec<(bool, String)>, Option<f32>)> = None;
+        let pick = |want: &dyn Fn(&str) -> bool| -> Option<Rules> {
+            let mut found: Option<Rules> = None;
             for g in groups.iter().filter(|g| g.0.iter().any(|a| want(a))) {
                 let f = found.get_or_insert((Vec::new(), None));
                 f.0.extend(g.1.iter().cloned());

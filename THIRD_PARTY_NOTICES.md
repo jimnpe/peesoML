@@ -73,6 +73,36 @@ each online fact names the page, its URL and the date it was read.
 |---|---|---|
 | smartmontools (`smartctl`, https://www.smartmontools.org) | GPL-2.0-or-later | `peeso-cli watch drives` runs `smartctl --scan -j` and `smartctl -j -a <device>` as a separate program the user installs; read-only (it only reads SMART data); peesoML parses its JSON output and does not include or link its code |
 
+## In the container image (`docker/Dockerfile`, shipped as Debian packages, not linked)
+
+The image ships these unmodified Debian 13 (trixie) packages next to peesoML's binaries. Each
+keeps its own licence and copyright files under `/usr/share/doc/<package>/` in the image; the
+exact source of every package version is available from Debian (https://sources.debian.org,
+https://snapshot.debian.org).
+
+| Package | Licence | Why it is in the image |
+|---|---|---|
+| `debian:trixie-slim` base (Debian 13) | various free licences, per package | the runtime base image |
+| smartmontools | GPL-2.0-or-later | `watch drives` runs `smartctl` (read-only); given the `cap_sys_rawio` file capability |
+| tini | MIT | PID 1: forwards signals and reaps processes |
+| curl | curl licence (MIT-style) | the optional ConceptNet and Backblaze downloads in `build-base` |
+| unzip (Info-ZIP) | Info-ZIP licence | reading the Backblaze zips in `build-base watch` |
+| ca-certificates | MPL-2.0 (certificates), GPL-2.0-or-later (scripts) | HTTPS for online search and downloads |
+
+## Build, release and test tools (not shipped)
+
+| Tool | Licence | Where it is used |
+|---|---|---|
+| `rust:1-slim-trixie` image (Rust toolchain on Debian) | MIT / Apache-2.0 (Rust); Debian packages as above | the image's build stage; `gcc-*-linux-gnu` cross compilers (GPL-3.0-or-later, build only) |
+| googleapis/release-please-action v5.0.4 | Apache-2.0 | `.github/workflows/release.yml`: release PR, changelog, tag, GitHub release |
+| actions/checkout v7.0.1 | MIT | all workflows |
+| dtolnay/rust-toolchain | MIT or Apache-2.0 | CI: installs Rust and clippy |
+| docker/setup-buildx-action v4.4.1, docker/build-push-action v7.4.0, docker/login-action v4.8.0, docker/metadata-action v6.2.0 | Apache-2.0 | CI test build and the release image build and push |
+| GitHub Container Registry (ghcr.io) | GitHub Terms of Service | hosts the released images; `deploy/peeso-update.sh` reads its tag list |
+| QEMU user-mode (`qemu-user`, Ubuntu package) | GPL-2.0 | CI: runs the binaries on emulated baseline CPUs |
+| `registry:3` image (CNCF Distribution) | Apache-2.0 | `deploy/test/test-updater.sh`: a local registry for the updater test |
+| Watchtower fork (nickfedor/watchtower, optional, not used by default) | Apache-2.0 | documented in `deploy/README.md` only, for people who already run it |
+
 ## Rust crates (direct dependencies)
 
 | Crate | Version | Licence | Where it is used |

@@ -76,7 +76,10 @@ fn parse(args: &[String]) -> Opts {
         }
         i += 2;
     }
-    if o.sources.conceptnet.is_empty() {
+    let s = &o.sources;
+    // ConceptNet is the default source only when no knowledge source was named at all, so a
+    // base without ConceptNet (the container's first-run base) still answers.
+    if s.conceptnet.is_empty() && s.lod.is_empty() && s.wikidata.is_empty() && s.packs.is_empty() && s.seed.is_none() {
         o.sources.conceptnet.push(PathBuf::from("conceptnet.hdc"));
     }
     o

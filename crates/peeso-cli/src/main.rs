@@ -20,8 +20,9 @@ fn print_usage() {
     eprintln!("  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run (legacy: SNN tiers, retired for answering 2026-12-19; use chat) --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
     eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)] [--pack <pack.hdc>]... [--inherit]");
-    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}", wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE);
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}", wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE);
 }
+mod audit_cmd;
 mod chat;
 mod online_cmd;
 mod pack_cmd;
@@ -274,7 +275,6 @@ fn main() {
         print_usage();
         process::exit(2);
     }
-
     let res = match args[1].as_str() {
         "compile-base" => run_compile(&args[2..]),
         "compile-lod" => run_compile_lod(&args[2..]),
@@ -286,12 +286,12 @@ fn main() {
         "online" => online_cmd::run(&args[2..]),
         "compile-pack" => pack_cmd::run(&args[2..]),
         "watch" => watch_cmd::run(&args[2..]),
+        "audit" => audit_cmd::run(&args[2..]),
         _ => {
             print_usage();
             process::exit(2);
         }
     };
-
     if let Err(err) = res {
         eprintln!("Error: {err}");
         process::exit(1);

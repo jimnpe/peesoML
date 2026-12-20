@@ -98,7 +98,8 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
         excluded.extend(rows(&text).into_iter().filter_map(|row| row.into_iter().next()));
     }
     // Labels: English first, else `mul`.
-    let (mut label, mut aliases): (HashMap<String, (String, bool)>, Vec<(String, String)>) = (HashMap::new(), Vec::new());
+    let mut label: HashMap<String, (String, bool)> = HashMap::new();
+    let mut aliases: Vec<(String, String)> = Vec::new();
     for row in read_dir_tsv(&cache.join(LABELS_DIR))? {
         let [item, kind, text, lang] = <[String; 4]>::try_from(row).unwrap_or_default();
         match kind.as_str() {

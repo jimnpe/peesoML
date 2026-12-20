@@ -187,12 +187,13 @@ impl Answerer {
         let ranked = self.candidates(&intent, line);
         let (mut facts, mut tier) = choose(&intent, &ranked, &self.cfg);
         let mut hedged = None;
-        if tier == Tier::DontKnow && self.knowledge.inherit {
-            if let Some(h) = inherit::inherit(&self.knowledge, &self.cfg, &intent, line) {
-                hedged = Some(self.hedged_text(&intent, &h));
-                facts = std::iter::once(h.parent).chain(h.facts).collect();
-                tier = Tier::Inherited;
-            }
+        if tier == Tier::DontKnow
+            && self.knowledge.inherit
+            && let Some(h) = inherit::inherit(&self.knowledge, &self.cfg, &intent, line)
+        {
+            hedged = Some(self.hedged_text(&intent, &h));
+            facts = std::iter::once(h.parent).chain(h.facts).collect();
+            tier = Tier::Inherited;
         }
         if tier == Tier::DontKnow {
             return self.dont_know(intent);
