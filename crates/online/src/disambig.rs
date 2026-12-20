@@ -74,7 +74,7 @@ pub fn words(text: &str) -> HashSet<String> {
 pub fn choose<'a>(links: &'a [Listed], context: &HashSet<String>, concept: &str) -> Option<(&'a Listed, usize)> {
     let own = words(concept);
     let mut scored: Vec<(usize, &Listed)> = links.iter().map(|l| (words(&l.wording).iter().filter(|w| !own.contains(*w) && context.contains(*w)).count(), l)).collect();
-    scored.sort_by(|a, b| b.0.cmp(&a.0));
+    scored.sort_by_key(|s| std::cmp::Reverse(s.0));
     match scored.as_slice() {
         [(best, l), rest @ ..] if *best > 0 && rest.first().is_none_or(|r| r.0 < *best) => Some((l, *best)),
         _ => None,

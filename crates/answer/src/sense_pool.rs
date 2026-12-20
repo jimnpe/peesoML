@@ -235,7 +235,7 @@ mod tests {
         let mut big = loud.clone();
         big.count = 50;
         assert_eq!(choose(&[hammer, big.clone()], &none, true, 2).0, vec![big], "never against dominance");
-        assert!(keeps(&[animal.clone()], 0, 1, 0) && keeps(&[animal.clone()], 0, 1, 1) && !keeps(&[animal], 0, 1, 2));
+        assert!(keeps(std::slice::from_ref(&animal), 0, 1, 0) && keeps(std::slice::from_ref(&animal), 0, 1, 1) && !keeps(&[animal], 0, 1, 2));
     }
 
     #[test]

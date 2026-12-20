@@ -164,6 +164,6 @@ mod tests {
         assert!(lead_facts("Btrfs is not a toy and does not need to be.").is_empty());
         assert_eq!(lead("| Infobox | x |\n- A computer worm is a program.[1] It spreads.[2][3] Over networks it goes."), ["A computer worm is a program.", "Over networks it goes."]);
         assert_eq!(lead_facts("A DoS attack is a cyberattack in which the perpetrator floods.")[0].object, "cyberattack");
-        assert!(lead(&"For other uses, see Btrfs (disambiguation).\nBtrfs is a file system.\nIt is fast and safe today.\nMore text here too.").len() == 2);
+        assert!(lead("For other uses, see Btrfs (disambiguation).\nBtrfs is a file system.\nIt is fast and safe today.\nMore text here too.").len() == 2);
     }
 }

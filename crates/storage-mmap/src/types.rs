@@ -87,7 +87,7 @@ const fn align_up(value: usize, align: usize) -> usize {
 
 #[inline]
 fn as_bytes<T>(slice: &[T]) -> &[u8] {
-    let byte_len = slice.len() * size_of::<T>();
+    let byte_len = std::mem::size_of_val(slice);
     // SAFETY: `T` is a plain `#[repr(C)]` POD type with no uninitialized padding bytes.
     unsafe { slice::from_raw_parts(slice.as_ptr().cast::<u8>(), byte_len) }
 }
@@ -138,11 +138,11 @@ pub fn write_hdc_file_with_flags(
     }
 
     let vectors_offset = PAGE_SIZE;
-    let vectors_bytes = vectors.len() * size_of::<HyperVector10k>();
+    let vectors_bytes = std::mem::size_of_val(vectors);
     let meta_offset = align_up(vectors_offset + vectors_bytes, 64);
-    let metas_bytes = metas.len() * size_of::<NodeMeta>();
+    let metas_bytes = std::mem::size_of_val(metas);
     let edges_offset = align_up(meta_offset + metas_bytes, 64);
-    let edges_bytes = edges.len() * size_of::<SynapseEdge>();
+    let edges_bytes = std::mem::size_of_val(edges);
     let total_bytes = align_up(edges_offset + edges_bytes, PAGE_SIZE);
 
     let mut checksum = 0xCBF2_9CE4_8422_2325u64;

@@ -193,7 +193,8 @@ impl Store {
                 e.1.push(credit);
             }
         }
-        let mut adj: Vec<Vec<(usize, u8, bool, &Vec<String>)>> = vec![Vec::new(); names.len()];
+        type Link<'e> = (usize, u8, bool, &'e Vec<String>);
+        let mut adj: Vec<Vec<Link>> = vec![Vec::new(); names.len()];
         for ((a, b, rel), (trusted, credits)) in &edges {
             adj[*a].push((*b, *rel, *trusted, credits));
         }
