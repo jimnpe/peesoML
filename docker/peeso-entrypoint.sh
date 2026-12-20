@@ -5,7 +5,7 @@
 #   build-base <what>  core | conceptnet | wikidata | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   memory <cmd>       see, search, edit and delete what it knows about you
-#   watch drives       check this machine's disks (needs the device access in deploy/README.md)
+#   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
 #   audit              updates, rollbacks and personal-memory changes
 #   health | version | flags
 #   <anything else>    passed to peeso-cli as is
@@ -53,7 +53,7 @@ case "$cmd" in
   memory) exec peeso-cli memory "$@" --personal "$personal" ;;
   watch)
     facts=$(ls "$root"/*/watch.hdc 2>/dev/null | head -1 || true)
-    [ -n "$facts" ] || { echo "peesoML: no watch.hdc built yet (see deploy/README.md, Watching drives)" >&2; exit 1; }
+    [ -n "$facts" ] || { echo "peesoML: no watch.hdc built yet (run build-base watch first)" >&2; exit 1; }
     exec peeso-cli watch "$@" --facts "$facts" ;;
   audit) exec peeso-cli audit --updates /data/logs/updates.log --personal "$personal" "$@" ;;
   health) exec peeso-health.sh ;;

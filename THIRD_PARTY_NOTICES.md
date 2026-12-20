@@ -98,10 +98,8 @@ https://snapshot.debian.org).
 | actions/checkout v7.0.1 | MIT | all workflows |
 | dtolnay/rust-toolchain | MIT or Apache-2.0 | CI: installs Rust and clippy |
 | docker/setup-buildx-action v4.4.1, docker/build-push-action v7.4.0, docker/login-action v4.8.0, docker/metadata-action v6.2.0 | Apache-2.0 | CI test build and the release image build and push |
-| GitHub Container Registry (ghcr.io) | GitHub Terms of Service | hosts the released images; `deploy/peeso-update.sh` reads its tag list |
+| GitHub Container Registry (ghcr.io) | GitHub Terms of Service | hosts the released images |
 | QEMU user-mode (`qemu-user`, Ubuntu package) | GPL-2.0 | CI: runs the binaries on emulated baseline CPUs |
-| `registry:3` image (CNCF Distribution) | Apache-2.0 | `deploy/test/test-updater.sh`: a local registry for the updater test |
-| Watchtower fork (nickfedor/watchtower, optional, not used by default) | Apache-2.0 | documented in `deploy/README.md` only, for people who already run it |
 
 ## Rust crates (direct dependencies)
 

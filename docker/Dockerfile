@@ -2,7 +2,7 @@
 #
 # peesoML image: the binaries and the small source files the first run builds the knowledge
 # images from. No knowledge image (.hdc) and no personal data is ever baked in: they live in
-# volumes (/data/base, /data/users, /data/config, /data/logs). See deploy/README.md.
+# volumes (/data/base, /data/users, /data/config, /data/logs).
 #
 #   docker buildx build -f docker/Dockerfile --platform linux/amd64,linux/arm64 \
 #     --build-arg VERSION=0.2.0 -t ghcr.io/jimnpe/peesoml:0.2.0 .

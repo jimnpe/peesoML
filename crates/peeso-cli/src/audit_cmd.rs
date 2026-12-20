@@ -1,7 +1,7 @@
 //! `peeso-cli audit`: what changed and when, in one place.
 //!
-//! Shows the update log written by `deploy/peeso-update.sh` and `deploy/peeso-rollback.sh`
-//! (`/data/logs/updates.log`: one tab-separated line per event, never personal data) and,
+//! Shows an update log, if a deployment writes one (`/data/logs/updates.log`: one
+//! tab-separated line per event, never personal data) and,
 //! when given, the personal memory's audit log (`<personal>.audit.log`: date, action, record
 //! id, never the content).
 

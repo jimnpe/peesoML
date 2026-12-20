@@ -4,6 +4,3 @@ data/conceptnet/
 
 wonder_data/
 wikidata_cache/
-
-# deploy: local settings and updater state
-deploy/.env

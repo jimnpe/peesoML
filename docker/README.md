@@ -1,7 +1,7 @@
 # peesoML container image
 
 `docker/Dockerfile` builds `ghcr.io/jimnpe/peesoml`. Releases build and push it automatically
-(`.github/workflows/release.yml`); to run it on a NAS, see [deploy/README.md](../deploy/README.md).
+(`.github/workflows/release.yml`).
 
 ```bash
 # Both architectures, as CI does (cross-compiled, no emulation needed)
