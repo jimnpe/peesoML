@@ -490,7 +490,7 @@ Work is built in gated phases, each stopping for review. There are no `PLAN-*.md
 - [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs jim's OK.
 - [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
 - [ARCHITECTURE.md](ARCHITECTURE.md): the planned neural phrasing network and the rules it must follow before it is built.
-- Kept outside `main`: the FlyHash experiment (branch `flyhash`, to be kept as tag `archive/flyhash-v1`; results said don't adopt it, the cleanup gave speed only) and peeso-memory, an MCP memory server for LLMs (branch `claude/project-thread-wobpa7`, closed PR #2).
+- Kept outside `main`: the FlyHash experiment (branch `flyhash`, to be kept as tag `archive/flyhash-v1`; results said don't adopt it, the cleanup gave speed only) and peeso-memory, an MCP memory server for LLMs (branch `claude/project-thread-wobpa7`, to be kept as tag `archive/peeso-memory-v1`, closed PR #2).
 
 ---
 
