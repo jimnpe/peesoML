@@ -517,16 +517,23 @@ peeso>
 
 ---
 
-## Docker & Container Usage
+## Docker, releases and running on a NAS
 
-Container definitions live in [`docker/`](docker/README.md). The image still starts the **legacy `run` REPL** over the seed base and the bootstrap LOD image; it has not been moved to `chat` yet.
+- **Image:** `ghcr.io/jimnpe/peesoml` (linux/amd64 and linux/arm64), built from
+  [`docker/Dockerfile`](docker/README.md). It holds the program only; knowledge images are
+  built on first run into `/data/base` (read-only after), and personal layers live in
+  `/data/users` on encrypted storage. Its health check asks a real question.
+- **Releases:** commits follow Conventional Commits; release-please keeps a release PR with the
+  next version and changelog; merging it creates the tag, the GitHub release and, in the same
+  workflow run, the image (`X.Y.Z`, `X.Y`, `latest`). CI (tests, clippy, anti-cheat integrity,
+  baseline-CPU check, memory budgets, Docker build, updater test) must be green first.
+- **NAS:** [`deploy/`](deploy/README.md) has the compose file, an updater that checks every
+  5 minutes and rolls back by itself when a new version is unhealthy, a manual rollback
+  script, and step-by-step setup (including UGREEN NAS). `peeso-cli audit` shows every update
+  and rollback.
 
 ```bash
-# Build image (pre-compiles common_sense.hdc and lod_base.hdc inside the image)
-docker build -f docker/Dockerfile -t peesoml:latest .
-
-# Run the REPL with IPC_LOCK (for the 80 KiB mlock Hot ring) and a persistent /data volume
-docker compose -f docker/docker-compose.yml run --rm peesoml
+docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t peesoml:dev .
+docker run --rm -v "$PWD/base:/data/base" peesoml:dev build-base core
+docker run --rm -it -v "$PWD/base:/data/base:ro" -v "$PWD/users:/data/users" peesoml:dev chat
 ```
-
-To export the image as a portable archive for another Docker host, run `docker save peesoml:latest | gzip -9 > peesoml-image.tar.gz`, run with interactive TTY (`-it`), mount a persistent volume at `/data` for `personal.hdc`, and optionally grant `IPC_LOCK` (`memlock` unlimited) for `HotRingBuffer` memory locking.

@@ -11,3 +11,5 @@ Rules:
 - If a task conflicts with a principle, stop and ask jim before doing it.
 - When we make a new decision, add a line to DECISIONS.md (`date — decision — why`).
 - Don't reopen a logged decision unless new evidence comes up, and say what the evidence is.
+- Commit messages and PR titles use **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, also `test:`, `refactor:`, `ci:`, `perf:`; `feat!:` or a `BREAKING CHANGE:` footer for breaking changes). release-please builds the version bump and the changelog from them.
+- Releases: release-please keeps an open release PR. Merge it only after jim approves. Never push tags yourself; release-please creates the tag, the GitHub release and (in the same run) the Docker image.
