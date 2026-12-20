@@ -517,7 +517,7 @@ peeso>
 
 ---
 
-## Docker, releases and running on a NAS
+## Docker and releases
 
 - **Image:** `ghcr.io/jimnpe/peesoml` (linux/amd64 and linux/arm64), built from
   [`docker/Dockerfile`](docker/README.md). It holds the program only; knowledge images are
@@ -526,11 +526,9 @@ peeso>
 - **Releases:** commits follow Conventional Commits; release-please keeps a release PR with the
   next version and changelog; merging it creates the tag, the GitHub release and, in the same
   workflow run, the image (`X.Y.Z`, `X.Y`, `latest`). CI (tests, clippy, anti-cheat integrity,
-  baseline-CPU check, memory budgets, Docker build, updater test) must be green first.
-- **NAS:** [`deploy/`](deploy/README.md) has the compose file, an updater that checks every
-  5 minutes and rolls back by itself when a new version is unhealthy, a manual rollback
-  script, and step-by-step setup (including UGREEN NAS). `peeso-cli audit` shows every update
-  and rollback.
+  baseline-CPU check, memory budgets, Docker build) must be green first.
+- **Audit:** `peeso-cli audit` shows the update log (`/data/logs/updates.log`, if one is
+  written) and every personal-memory change.
 
 ```bash
 docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t peesoml:dev .

@@ -94,5 +94,3 @@ jobs:
             -v /tmp/base:/data/base:ro peesoml:ci health
           docker run --rm peesoml:ci version
           docker run --rm --cap-drop ALL --cap-add SYS_RAWIO --entrypoint smartctl peesoml:ci --version | head -1
-      - name: Updater and rollback (healthy 0.0.1 and 0.0.2, unhealthy 0.0.3)
-        run: sudo deploy/test/test-updater.sh peesoml:ci
