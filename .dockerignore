@@ -1,5 +1,9 @@
+/target/
 target/
 .git/
 *.hdc
-*.hdc.lang
+*.hdc.*
+data/conceptnet/
+wonder_data/
+wikidata_cache/
 .DS_Store

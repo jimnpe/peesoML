@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# peesoML container entrypoint.
+#
+#   serve              (default) check the base is built, then stay up for `docker exec`
+#   build-base <what>  core | conceptnet | wikidata | status   (see peeso-base.sh)
+#   chat [flags]       ask questions, with every built knowledge image and your personal layer
+#   memory <cmd>       see, search, edit and delete what it knows about you
+#   watch drives       check this machine's disks (needs the device access in deploy/README.md)
+#   audit              updates, rollbacks and personal-memory changes
+#   health | version | flags
+#   <anything else>    passed to peeso-cli as is
+set -euo pipefail
+
+root=/data/base/v${PEESO_BASE_FORMAT:-1}
+user_dir=/data/users/${PEESO_USER:-default}
+personal=$user_dir/personal.hdc
+
+# The chat flags for every knowledge image that is fully built.
+flags() {
+  local f=() d
+  for d in "$root"/*/; do
+    [ -f "$d/BUILT" ] || continue
+    [ -f "$d/conceptnet.hdc" ] && f+=(--concepts "$d/conceptnet.hdc")
+    [ -f "$d/wikidata.hdc" ] && f+=(--wikidata "$d/wikidata.hdc")
+    [ -f "$d/lod_base.hdc" ] && f+=(--lod "$d/lod_base.hdc")
+    [ -f "$d/it-basics.hdc" ] && f+=(--pack "$d/it-basics.hdc")
+    [ -f "$d/common_sense_seed.toml" ] && f+=(--seed "$d/common_sense_seed.toml")
+  done
+  f+=(--templates "${PEESO_SHARE:-/opt/peeso/share}/data/answer.lang")
+  echo "${f[@]}"
+}
+
+need_base() {
+  if [ ! -f "$root/core/BUILT" ]; then
+    echo "peesoML: the knowledge base is not built yet. Run: docker compose run --rm peeso-base" >&2
+    exit 1
+  fi
+}
+
+cmd=${1:-serve}; [ $# -gt 0 ] && shift
+case "$cmd" in
+  serve)
+    [ -f "$root/core/BUILT" ] || peeso-base.sh core
+    mkdir -p "$user_dir"
+    echo "peesoML ${PEESO_VERSION:-dev} ready. Built: $(peeso-base.sh status | cut -d: -f1 | tr '\n' ' ')"
+    echo "Ask with: docker exec -it peeso peeso-entrypoint.sh chat"
+    exec sleep infinity ;;
+  build-base) exec peeso-base.sh "${1:-core}" ;;
+  chat)
+    need_base; mkdir -p "$user_dir"
+    # shellcheck disable=SC2046
+    exec peeso-cli chat $(flags) --personal "$personal" "$@" ;;
+  memory) exec peeso-cli memory "$@" --personal "$personal" ;;
+  watch)
+    facts=$(ls "$root"/*/watch.hdc 2>/dev/null | head -1 || true)
+    [ -n "$facts" ] || { echo "peesoML: no watch.hdc built yet (see deploy/README.md, Watching drives)" >&2; exit 1; }
+    exec peeso-cli watch "$@" --facts "$facts" ;;
+  audit) exec peeso-cli audit --updates /data/logs/updates.log --personal "$personal" "$@" ;;
+  health) exec peeso-health.sh ;;
+  version) echo "${PEESO_VERSION:-dev}" ;;
+  flags) flags ;;
+  *) exec peeso-cli "$cmd" "$@" ;;
+esac
