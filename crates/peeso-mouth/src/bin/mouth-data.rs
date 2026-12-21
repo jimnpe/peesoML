@@ -1,57 +1,70 @@
-//! `mouth-data`: builds the mouth's training pairs (Phase 1) from the decided phrasing sources
-//! and writes `train.jsonl`, `heldout.jsonl` and `report.md` into `--out`.
+//! `mouth-data`: builds the mouth's training pairs from the decided phrasing sources and
+//! writes `train.jsonl`, `heldout.jsonl` (rare subjects never seen in training),
+//! `heldout_combos.jsonl` (new fact combinations for common subjects), `mix.md` (one
+//! epoch's make-up) and `report.md` into `--out`.
 //!
-//!   mouth-data --out DIR [--conceptnet-dump assertions.csv.gz] [--concepts cn.hdc]
-//!     [--lod lod.hdc]... [--pack it.hdc]... [--seed data/common_sense_seed.toml]
+//!   mouth-data --out DIR [--conceptnet-dump assertions.csv.gz] [--wordnet WordNet-3.0/dict]
+//!     [--concepts cn.hdc] [--lod lod.hdc]... [--pack it.hdc]... [--seed data/common_sense_seed.toml]
 //!     [--simplewiki simplewiki-…-pages-articles.xml.bz2] [--oasst oasst_ready.messages.jsonl.gz]
-//!     [--subjects 30000] [--per-frame 3]
+//!     [--subjects 12000] [--per-frame 3] [--compare old-train.jsonl]
 //!
 //! The dump is read once and cached as DIR/articles.tsv and DIR/surface.tsv.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::time::Instant;
 
 use answer::{Answerer, Config, Sources};
-use peeso_mouth::frame::{Frame, Question, ReplyType, Slang};
+use peeso_mouth::frame::{Question, Slang};
+use peeso_mouth::grammar::Grammar;
 use peeso_mouth::phrasing::{Variants, fnv, realise};
-use peeso_mouth::surface::{self, Articles, SurfacePair};
-use peeso_mouth::{Pair, convo, generate, handwritten, split, wiki, wikitext};
+use peeso_mouth::surface::{self, Cased, SurfacePair};
+use peeso_mouth::{Pair, convo, generate, handwritten, mix, split, wiki};
 
 const CN_LICENCE: &str = "CC BY-SA 4.0 (ConceptNet 5.7; some assertions CC BY 4.0)";
 const SW_LICENCE: &str = "CC BY-SA 4.0 (Simple English Wikipedia)";
 const OA_LICENCE: &str = "Apache-2.0 (OpenAssistant oasst1)";
+/// Most connected concepts always asked about.
+const COMMON: usize = 2000;
 const HW_LICENCE: &str = "AGPL-3.0 (peesoML, hand-written)";
 
 #[derive(Default)]
 struct Opts {
     out: PathBuf,
     dump: Option<PathBuf>,
+    wordnet: Option<PathBuf>,
     sources: Sources,
     simplewiki: Option<PathBuf>,
     oasst: Option<PathBuf>,
+    compare: Option<PathBuf>,
     subjects: usize,
     per_frame: usize,
 }
 
+fn die(msg: &str) -> ! {
+    eprintln!("mouth-data: {msg}");
+    std::process::exit(2)
+}
+
 fn opts() -> Opts {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let mut o = Opts { subjects: 30_000, per_frame: 3, ..Default::default() };
+    let mut o = Opts { subjects: 12_000, per_frame: 3, ..Default::default() };
     for pair in args.chunks(2) {
         let [flag, v] = pair else { die(&format!("{} needs a value", pair[0])) };
         let p = PathBuf::from(v);
         match flag.as_str() {
             "--out" => o.out = p,
             "--conceptnet-dump" => o.dump = Some(p),
+            "--wordnet" => o.wordnet = Some(p),
             "--concepts" => o.sources.conceptnet.push(p),
             "--lod" => o.sources.lod.push(p),
             "--pack" => o.sources.packs.push(p),
             "--seed" => o.sources.seed = Some(p),
             "--simplewiki" => o.simplewiki = Some(p),
             "--oasst" => o.oasst = Some(p),
+            "--compare" => o.compare = Some(p),
             "--subjects" => o.subjects = v.parse().unwrap_or_else(|_| die("--subjects: not a number")),
             "--per-frame" => o.per_frame = v.parse().unwrap_or_else(|_| die("--per-frame: not a number")),
             other => die(&format!("unknown option {other}")),
@@ -63,17 +76,12 @@ fn opts() -> Opts {
     o
 }
 
-fn die(msg: &str) -> ! {
-    eprintln!("mouth-data: {msg}");
-    std::process::exit(2)
-}
-
 fn gz(path: &Path) -> io::Result<Box<dyn BufRead>> {
     Ok(Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(File::open(path)?))))
 }
 
-/// Articles and surface pairs, from the cache or one pass over the dump.
-fn surface_data(o: &Opts) -> io::Result<(Articles, Vec<SurfacePair>)> {
+/// Articles, capitals and surface pairs, from the cache or one pass over the dump.
+fn surface_data(o: &Opts) -> io::Result<(surface::Articles, Cased, Vec<SurfacePair>)> {
     let (art, sur) = (o.out.join("articles.tsv"), o.out.join("surface.tsv"));
     if art.exists() && sur.exists() {
         let pairs = fs::read_to_string(&sur)?
@@ -84,17 +92,21 @@ fn surface_data(o: &Opts) -> io::Result<(Articles, Vec<SurfacePair>)> {
                 Some(SurfacePair { start: s(0)?, relation: s(1)?, end: s(2)?, sentence: s(3)?, dataset: s(4)?, license: s(5)? })
             })
             .collect();
-        return Ok((surface::parse_articles(&fs::read_to_string(&art)?), pairs));
+        let (a, c) = surface::parse_articles(&fs::read_to_string(&art)?);
+        return Ok((a, c, pairs));
     }
-    let Some(dump) = &o.dump else { return Ok((Articles::new(), Vec::new())) };
-    let (a, p) = surface::read(gz(dump)?)?;
-    fs::write(&art, surface::articles_tsv(&a))?;
+    let Some(dump) = &o.dump else { return Ok(Default::default()) };
+    let (a, c, p) = surface::read(gz(dump)?)?;
+    fs::write(&art, surface::articles_tsv(&a, &c))?;
     let rows: String = p.iter().map(|p| format!("{}\t{}\t{}\t{}\t{}\t{}\n", p.start, p.relation, p.end, p.sentence, p.dataset, p.license)).collect();
     fs::write(&sur, rows)?;
-    Ok((a, p))
+    Ok((a, c, p))
 }
 
-/// Concepts to ask about: askable names with at least 5 stored edges, a fixed sample by hash.
+/// Concepts to ask about: askable names with at least 5 stored edges; the [`COMMON`] most
+/// connected first (so everyday subjects such as "water" and "dog" are always there, for the
+/// new-combination test), then a fixed sample by hash, plus the concepts users have their own
+/// words for.
 fn subjects(a: &Answerer, cn: &Path, n: usize, slang: &[(String, String)]) -> io::Result<Vec<String>> {
     let names = fs::read_to_string(cn.with_extension("hdc.names"))?;
     let g = a.knowledge.graphs.first();
@@ -102,8 +114,13 @@ fn subjects(a: &Answerer, cn: &Path, n: usize, slang: &[(String, String)]) -> io
     v.sort_by_key(|n| fnv(n));
     v.dedup();
     let enough = |n: &str| g.is_some_and(|g| g.resolve(n).is_some_and(|id| g.degree(id) >= 5));
-    let mut out: Vec<String> = v.into_iter().filter(|n| enough(n)).take(n).collect();
-    // The concepts users have their own words for are always asked about.
+    let v: Vec<String> = v.into_iter().filter(|n| enough(n)).collect();
+    let degree = |n: &str| g.and_then(|g| g.resolve(n).map(|id| g.degree(id))).unwrap_or(0);
+    let mut by_degree: Vec<&String> = v.iter().collect();
+    by_degree.sort_by_key(|n| (std::cmp::Reverse(degree(n)), fnv(n)));
+    let mut out: Vec<String> = by_degree.into_iter().take(COMMON.min(n)).cloned().collect();
+    let first: HashSet<String> = out.iter().cloned().collect();
+    out.extend(v.into_iter().filter(|n| !first.contains(n)).take(n.saturating_sub(out.len())));
     for (_, means) in slang {
         if !out.contains(means) && enough(means) {
             out.push(means.clone());
@@ -112,45 +129,18 @@ fn subjects(a: &Answerer, cn: &Path, n: usize, slang: &[(String, String)]) -> io
     Ok(out)
 }
 
-fn ask(a: &mut Answerer, line: &str) -> Option<(Frame, String)> {
-    let r = a.answer(line).ok()?;
-    Some((generate::frame(a, &r)?, r.text))
-}
-
-fn graph_pairs(o: &Opts, v: &Variants, articles: &Articles, slang: &[(String, String)]) -> io::Result<(Vec<Pair>, usize)> {
+fn graph_pairs(o: &Opts, v: &Variants, g: &Grammar, slang: &[(String, String)]) -> io::Result<(Vec<Pair>, usize)> {
     let Some(cn) = o.sources.conceptnet.first() else { return Ok((Vec::new(), 0)) };
     let tmp = o.out.join("scratch-personal.hdc");
     let mut a = Answerer::open_sources(&o.sources, Path::new("data/answer.lang"), &tmp, Config::default())?;
     a.knowledge.inherit = true;
     let subs = subjects(&a, cn, o.subjects, slang)?;
-    let mut frames: Vec<(Frame, String)> = Vec::new();
-    let mut by_parent: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for x in &subs {
-        for q in generate::questions(x) {
-            let Some((f, t)) = ask(&mut a, &q) else { continue };
-            if f.question == Question::WhatIs && f.relation.as_deref() == Some("IsA") {
-                by_parent.entry(f.objects[0].name.clone()).or_default().push(x.clone());
-            }
-            if f.question == Question::WhatIs && f.relation.as_deref() == Some("HasProperty") {
-                let p = f.objects[0].name.clone();
-                frames.extend(ask(&mut a, &format!("is {x} {p}?")));
-                if let Some((opp, _)) = ask(&mut a, &format!("what is the opposite of {p}?")) {
-                    frames.extend(ask(&mut a, &format!("is {x} {}?", opp.objects[0].name)));
-                }
-            }
-            frames.push((f, t));
-        }
-    }
-    for group in by_parent.values() {
-        for w in group.chunks(2).filter(|w| w.len() == 2) {
-            frames.extend(ask(&mut a, &format!("what do {} and {} have in common?", w[0], w[1])));
-        }
-    }
+    let frames = generate::graph_frames(&mut a, &subs);
     let _ = fs::remove_file(&tmp);
     let mut out = Vec::new();
     for (mut f, template) in frames {
         let subject = f.subject.as_ref().map(|s| s.name.clone()).unwrap_or_default();
-        let seed = fnv(&format!("{subject}|{:?}|{:?}", f.question, f.relation));
+        let seed = fnv(&format!("{subject}|{:?}|{:?}|{:?}", f.question, f.relation, f.other));
         // Half the frames that name a concept with a user word say it the user's way.
         if seed.is_multiple_of(2) {
             let names: Vec<String> = f.concepts().iter().map(|c| c.to_string()).collect();
@@ -158,41 +148,11 @@ fn graph_pairs(o: &Opts, v: &Variants, articles: &Articles, slang: &[(String, St
                 f.slang.push(Slang { said: said.clone(), means: means.clone() });
             }
         }
-        for text in realise(v, &f, articles, seed, o.per_frame) {
+        for text in realise(v, &f, g, seed, o.per_frame) {
             out.push(Pair { source: "graph".into(), licence: CN_LICENCE.into(), attribution: Some("generated from the base graph".into()), frame: f.clone(), text, template: Some(template.clone()) });
         }
     }
     Ok((out, subs.len()))
-}
-
-/// Simple English Wikipedia pairs, read from the dump through `bzcat`.
-fn wiki_pairs(path: &Path, stats: &mut BTreeMap<String, u64>) -> io::Result<Vec<Pair>> {
-    let mut child = Command::new("bzcat").arg(path).stdout(Stdio::piped()).spawn()?;
-    let stdout = child.stdout.take().ok_or_else(|| io::Error::other("bzcat: no stdout"))?;
-    let mut out: Vec<Pair> = Vec::new();
-    let (mut per_object, mut per_tail): (HashMap<String, u32>, HashMap<String, u32>) = (HashMap::new(), HashMap::new());
-    let mut articles = 0u64;
-    let pages = wikitext::articles(BufReader::new(stdout), |art| {
-        articles += 1;
-        for p in wiki::pairs(&art.title, &art.lead) {
-            *stats.entry("simplewiki: fully matched sentences".into()).or_default() += 1;
-            let obj = p.frame.objects[0].name.to_lowercase();
-            let tail = obj.split(' ').rev().take(2).collect::<Vec<_>>().join(" ");
-            let (a, b) = (per_object.entry(obj).or_default(), per_tail.entry(tail).or_default());
-            *a += 1;
-            *b += 1;
-            // Stubs like "X is a commune in …" would otherwise flood the set.
-            if *a > 20 || *b > 200 {
-                continue;
-            }
-            let url = format!("https://simple.wikipedia.org/wiki/{}", art.title.replace(' ', "_"));
-            out.push(Pair { source: "simplewiki".into(), licence: SW_LICENCE.into(), attribution: Some(format!("\"{}\", Simple English Wikipedia, {url}", art.title)), frame: p.frame, text: p.sentence, template: None });
-        }
-    })?;
-    child.wait()?;
-    stats.insert("simplewiki: pages in dump".into(), pages);
-    stats.insert("simplewiki: articles read".into(), articles);
-    Ok(out)
 }
 
 fn write_jsonl(path: &Path, pairs: &[Pair]) -> io::Result<()> {
@@ -204,14 +164,51 @@ fn write_jsonl(path: &Path, pairs: &[Pair]) -> io::Result<()> {
     w.flush()
 }
 
-fn count_by_source(pairs: &[Pair]) -> BTreeMap<&str, (usize, usize)> {
-    let mut m: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+fn read_jsonl(path: &Path) -> io::Result<Vec<Pair>> {
+    BufReader::new(File::open(path)?).lines().map(|l| serde_json::from_str(&l?).map_err(io::Error::other)).collect()
+}
+
+fn count_by_source(pairs: &[Pair]) -> BTreeMap<String, usize> {
+    let mut m = BTreeMap::new();
     for p in pairs {
-        let e = m.entry(p.source.as_str()).or_default();
-        e.0 += 1;
-        e.1 += usize::from(p.frame.reply == ReplyType::Answer);
+        *m.entry(p.source.clone()).or_default() += 1;
     }
     m
+}
+
+/// Words of a sentence without articles and "is/are", for matching wordings.
+fn gist(s: &str) -> HashSet<String> {
+    s.to_lowercase().split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !matches!(*w, "" | "a" | "an" | "the" | "is" | "are")).map(str::to_string).collect()
+}
+
+/// 30 frames from an older build next to what the current grammar says for them, in the same
+/// wording (the current variant whose words match the old sentence best).
+fn before_after(old: &Path, v: &Variants, g: &Grammar) -> io::Result<String> {
+    let mut seen = HashSet::new();
+    let mut rows: Vec<Pair> = read_jsonl(old)?.into_iter().filter(|p| p.source == "graph" && seen.insert(serde_json::to_string(&p.frame).unwrap_or_default())).collect();
+    rows.sort_by_key(|p| fnv(&p.text));
+    let mut out = String::from("| before | after |\n|---|---|\n");
+    let mut n = 0;
+    for p in &rows {
+        let old = gist(&p.text);
+        let overlap = |s: &String| gist(s).intersection(&old).count() * 100 / old.len().max(1) - gist(s).difference(&old).count();
+        let Some(new) = realise(v, &p.frame, g, fnv(&p.text), 20).into_iter().max_by_key(overlap) else { continue };
+        if new != p.text && n < 30 {
+            out += &format!("| {} | {new} |\n", p.text);
+            n += 1;
+        }
+    }
+    Ok(out)
+}
+
+fn epoch_mix(train: &[Pair], hw_social: usize) -> String {
+    let shares = mix::plan(train, hw_social);
+    let total: f64 = shares.iter().map(|s| s.per_epoch).sum();
+    let mut m = format!("# One epoch\n\nHand-written social lines: {hw_social} (the mouth phrases social replies only from {}; until then they are left out of training).\n\nsource | train pairs used | times seen per epoch | per epoch | share\n---|---|---|---|---\n", mix::SOCIAL_MIN);
+    for s in &shares {
+        m += &format!("{} | {} | {:.2} | {:.0} | {:.1}%\n", s.source, s.pairs, s.weight, s.per_epoch, 100.0 * s.per_epoch / total.max(1.0));
+    }
+    m + &format!("**total** | | | {total:.0} | 100%\n")
 }
 
 fn main() -> io::Result<()> {
@@ -220,19 +217,29 @@ fn main() -> io::Result<()> {
     let started = Instant::now();
     let v = Variants::load(Path::new("data/mouth/phrasing.lang"))?;
     let sens = split::parse_list(&fs::read_to_string("data/mouth/sensitive.txt")?);
+    let formulas = surface::parse_formulas(&fs::read_to_string("data/mouth/formulas.txt")?);
     let slang: Vec<(String, String)> = fs::read_to_string("data/mouth/slang.tsv")?.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t')).map(|(a, b)| (a.into(), b.into())).collect();
     let mut stats: BTreeMap<String, u64> = BTreeMap::new();
-    let (articles, sp) = surface_data(&o)?;
-    stats.insert("articles known".into(), articles.len() as u64);
-    let mut pairs = surface::to_pairs(&sp, CN_LICENCE);
+    let (articles, cased, sp) = surface_data(&o)?;
+    let g = match &o.wordnet {
+        Some(dict) => Grammar::load(dict, articles, cased)?,
+        None => Grammar::from_articles(articles),
+    };
+    let mut kept: Vec<SurfacePair> = Vec::new();
+    for p in sp {
+        match surface::rejected(&p, &formulas) {
+            Some(why) => *stats.entry(format!("surface dropped: {why}")).or_default() += 1,
+            None => kept.push(p),
+        }
+    }
+    let mut pairs = surface::to_pairs(&kept, CN_LICENCE);
     eprintln!("surface: {} pairs ({:.0?})", pairs.len(), started.elapsed());
-    let (g, n) = graph_pairs(&o, &v, &articles, &slang)?;
+    let (gp, n) = graph_pairs(&o, &v, &g, &slang)?;
     stats.insert("graph: subjects asked".into(), n as u64);
-    eprintln!("graph: {} pairs ({:.0?})", g.len(), started.elapsed());
-    pairs.extend(g);
+    eprintln!("graph: {} pairs ({:.0?})", gp.len(), started.elapsed());
+    pairs.extend(gp);
     if let Some(sw) = &o.simplewiki {
-        pairs.extend(wiki_pairs(sw, &mut stats)?);
-        eprintln!("simplewiki done ({:.0?})", started.elapsed());
+        pairs.extend(wiki::dump_pairs(sw, SW_LICENCE, &mut stats)?);
     }
     if let Some(oa) = &o.oasst {
         let (c, s) = convo::read(gz(oa)?)?;
@@ -241,27 +248,42 @@ fn main() -> io::Result<()> {
         stats.insert("oasst: replies to them".into(), s.replies_seen);
         pairs.extend(c.into_iter().map(|(frame, text)| Pair { source: "oasst".into(), licence: OA_LICENCE.into(), attribution: Some("OpenAssistant Conversations (oasst1), 2023-04-12 ready export".into()), frame, text, template: None }));
     }
-    for (frame, text) in handwritten::load(Path::new("data/mouth/handwritten.tsv"))? {
-        pairs.push(Pair { source: "handwritten".into(), licence: HW_LICENCE.into(), attribution: None, frame, text, template: None });
+    let hw_text = fs::read_to_string("data/mouth/handwritten.tsv")?;
+    let authors: Vec<Option<String>> = hw_text.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).map(handwritten::author).collect();
+    let hw = handwritten::load(Path::new("data/mouth/handwritten.tsv"))?;
+    let hw_social = hw.iter().filter(|(f, _)| mix::social(f.reply)).count();
+    for ((frame, text), author) in hw.into_iter().zip(authors) {
+        pairs.push(Pair { source: "handwritten".into(), licence: HW_LICENCE.into(), attribution: author, frame, text, template: None });
     }
     let before = pairs.len();
     pairs.retain(|p| !split::sensitive(p, &sens));
     stats.insert("dropped: sensitive topic".into(), (before - pairs.len()) as u64);
-    let all = count_by_source(&pairs).into_iter().map(|(k, v)| (k.to_string(), v)).collect::<BTreeMap<_, _>>();
+    let all = count_by_source(&pairs);
     let (train, held, dropped) = split::split(pairs);
+    let (train, combos, dropped_combos) = split::split_combos(train);
     stats.insert("dropped from train: mentions a held-out subject".into(), dropped as u64);
-    write_jsonl(&o.out.join("train.jsonl"), &train)?;
-    write_jsonl(&o.out.join("heldout.jsonl"), &held)?;
-    let (tr, he) = (count_by_source(&train), count_by_source(&held));
-    let mut r = String::from("# Mouth training pairs\n\nsource | pairs before split | train | held-out\n---|---|---|---\n");
-    for (k, (n, _)) in &all {
-        r += &format!("{k} | {n} | {} | {}\n", tr.get(k.as_str()).map_or(0, |x| x.0), he.get(k.as_str()).map_or(0, |x| x.0));
+    stats.insert("dropped from train: links a held-out combination".into(), dropped_combos as u64);
+    let yes_no = |ps: &[Pair]| ps.iter().filter(|p| p.frame.question == Question::IsProperty).count() as u64;
+    stats.insert("is-property pairs, all splits".into(), yes_no(&train) + yes_no(&held) + yes_no(&combos));
+    for (name, ps) in [("train.jsonl", &train), ("heldout.jsonl", &held), ("heldout_combos.jsonl", &combos)] {
+        write_jsonl(&o.out.join(name), ps)?;
     }
-    r += &format!("**total** | {} | {} | {}\n\n", all.values().map(|x| x.0).sum::<usize>(), train.len(), held.len());
+    let m = epoch_mix(&train, hw_social);
+    fs::write(o.out.join("mix.md"), &m)?;
+    let (tr, he, co) = (count_by_source(&train), count_by_source(&held), count_by_source(&combos));
+    let mut r = String::from("# Mouth training pairs\n\nsource | pairs before split | train | held-out (rare subjects) | held-out (new combinations)\n---|---|---|---|---\n");
+    for (k, n) in &all {
+        let c = |m: &BTreeMap<String, usize>| m.get(k).copied().unwrap_or(0);
+        r += &format!("{k} | {n} | {} | {} | {}\n", c(&tr), c(&he), c(&co));
+    }
+    r += &format!("**total** | {} | {} | {} | {}\n\n", all.values().sum::<usize>(), train.len(), held.len(), combos.len());
     for (k, n) in &stats {
         r += &format!("- {k}: {n}\n");
     }
-    r += &format!("- held-out subjects: {}\n- build time: {:.1?}\n", held.iter().map(split::subject_key).collect::<std::collections::HashSet<_>>().len(), started.elapsed());
+    r += &format!("- held-out subjects: {}\n- build time: {:.1?}\n\n{m}", held.iter().map(split::subject_key).collect::<HashSet<_>>().len(), started.elapsed());
+    if let Some(old) = &o.compare {
+        fs::write(o.out.join("before_after.md"), before_after(old, &v, &g)?)?;
+    }
     fs::write(o.out.join("report.md"), &r)?;
     print!("{r}");
     Ok(())

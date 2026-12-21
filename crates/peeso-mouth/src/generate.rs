@@ -34,6 +34,9 @@ fn question(intent: &Intent) -> Option<(Question, Option<&str>, Option<&str>)> {
 /// The frame for a reply that states facts; `None` for "I don't know", hand-written lines and
 /// replies built from seed-pack explanations (those are already hand-written sentences).
 pub fn frame(a: &Answerer, reply: &Reply) -> Option<Frame> {
+    if let (Tier::DontKnow, Intent::IsProperty(x, y)) = (reply.tier, &reply.intent) {
+        return Some(none_known(x, y));
+    }
     if reply.tier == Tier::DontKnow || reply.facts.is_empty() {
         return None;
     }
@@ -102,6 +105,67 @@ pub fn frame(a: &Answerer, reply: &Reply) -> Option<Frame> {
         f.confidence = Confidence::Unsure;
     }
     Some(f)
+}
+
+/// "is X Y?" when no fact links them: "not that I know of".
+pub fn none_known(x: &str, y: &str) -> Frame {
+    let mut f = Frame::social(ReplyType::Answer);
+    f.question = Question::IsProperty;
+    f.subject = Some(Entity { name: x.to_string(), sense: None });
+    f.other = Some(Entity { name: y.to_string(), sense: None });
+    f.yes = Some(false);
+    f.confidence = Confidence::NoneKnown;
+    f
+}
+
+fn ask(a: &mut Answerer, line: &str) -> Option<(Frame, String)> {
+    let r = a.answer(line).ok()?;
+    Some((frame(a, &r)?, r.text))
+}
+
+/// Every frame for the sampled concepts, with chat's own sentence: the fixed questions, then
+/// "is X Y?" for each one-word IsA or HasProperty object shown (yes), the opposite of a
+/// property (no), and a property of another concept (unrelated: "not that I know of"), then
+/// common ground for concepts that share an IsA parent.
+pub fn graph_frames(a: &mut Answerer, subjects: &[String]) -> Vec<(Frame, String)> {
+    let mut frames: Vec<(Frame, String)> = Vec::new();
+    let mut by_parent: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+    let mut properties: Vec<String> = Vec::new();
+    for (i, x) in subjects.iter().enumerate() {
+        let mut yes_no: Vec<String> = Vec::new();
+        for q in questions(x) {
+            let Some((f, t)) = ask(a, &q) else { continue };
+            let rel = f.relation.clone().unwrap_or_default();
+            if f.question == Question::WhatIs && rel == "IsA" {
+                by_parent.entry(f.objects[0].name.clone()).or_default().push(x.clone());
+            }
+            if f.question == Question::WhatIs && (rel == "IsA" || rel == "HasProperty") {
+                for o in f.objects.iter().filter(|o| !o.name.contains(' ')) {
+                    yes_no.push(format!("is {x} {}?", o.name));
+                    if rel == "HasProperty" {
+                        properties.push(o.name.clone());
+                        if let Some((opp, _)) = ask(a, &format!("what is the opposite of {}?", o.name)) {
+                            yes_no.extend(opp.objects.iter().filter(|p| !p.name.contains(' ')).map(|p| format!("is {x} {}?", p.name)).take(1));
+                        }
+                    }
+                }
+            }
+            frames.push((f, t));
+        }
+        // A property some other concept has, asked of this one.
+        if let Some(p) = properties.get(i * 7919 % properties.len().max(1)) {
+            yes_no.push(format!("is {x} {p}?"));
+        }
+        for q in yes_no {
+            frames.extend(ask(a, &q).filter(|(f, _)| f.subject.as_ref().is_some_and(|s| s.name == *x)));
+        }
+    }
+    for group in by_parent.values() {
+        for w in group.chunks(2).filter(|w| w.len() == 2) {
+            frames.extend(ask(a, &format!("what do {} and {} have in common?", w[0], w[1])));
+        }
+    }
+    frames
 }
 
 /// The fixed questions asked about one concept (more come from the replies: is-property

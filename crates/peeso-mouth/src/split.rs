@@ -92,6 +92,45 @@ pub fn split(pairs: Vec<Pair>) -> (Vec<Pair>, Vec<Pair>, usize) {
     (train, held, dropped)
 }
 
+/// Pairs a subject needs as a frame's subject in training to count as common.
+pub const COMMON_SUBJECT: usize = 20;
+
+/// One in this many facts of a common subject is held out as an unseen combination.
+pub const COMBO_HELD_OUT: u64 = 10;
+
+/// The second held-out set: new combinations for common subjects. For subjects that are the
+/// subject of at least [`COMMON_SUBJECT`] training pairs, 1 in [`COMBO_HELD_OUT`] of their
+/// (relation, first object) facts is held out; every training pair that links the same subject
+/// and object (any relation, either way round) is dropped. A combination is kept only when its
+/// subject and its object both still appear in training. Returns (train, combos, dropped).
+pub fn split_combos(train: Vec<Pair>) -> (Vec<Pair>, Vec<Pair>, usize) {
+    let low = |s: &str| s.to_lowercase();
+    let mut as_subject: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for p in &train {
+        if let Some(s) = &p.frame.subject {
+            *as_subject.entry(low(&s.name)).or_default() += 1;
+        }
+    }
+    let pick = |p: &Pair| -> Option<(String, String)> {
+        let s = low(&p.frame.subject.as_ref()?.name);
+        let o = low(&p.frame.objects.first()?.name);
+        let r = p.frame.relation.as_deref()?;
+        (as_subject.get(&s).is_some_and(|&n| n >= COMMON_SUBJECT) && fnv(&format!("{s}|{r}|{o}")).is_multiple_of(COMBO_HELD_OUT)).then_some((s, o))
+    };
+    let (combos, rest): (Vec<Pair>, Vec<Pair>) = train.into_iter().partition(|p| pick(p).is_some());
+    let links: HashSet<(String, String)> = combos.iter().filter_map(&pick).flat_map(|(s, o)| [(s.clone(), o.clone()), (o, s)]).collect();
+    let linked = |p: &Pair| -> bool {
+        let Some(s) = p.frame.subject.as_ref().map(|s| low(&s.name)) else { return false };
+        p.frame.concepts().iter().any(|c| links.contains(&(s.clone(), low(c))))
+    };
+    let before = rest.len();
+    let train: Vec<Pair> = rest.into_iter().filter(|p| !linked(p)).collect();
+    let dropped = before - train.len();
+    let seen: HashSet<String> = train.iter().flat_map(|p| p.frame.concepts().into_iter().map(low)).collect();
+    let combos = combos.into_iter().filter(|p| pick(p).is_some_and(|(s, o)| seen.contains(&s) && seen.contains(&o))).collect();
+    (train, combos, dropped)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

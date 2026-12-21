@@ -1,68 +1,71 @@
-# Hand-written replies for the mouth (AGPL-3.0, part of peesoML). Format: see crates/peeso-mouth/src/handwritten.rs.
-# reply	question	subject	relation	objects	confidence	extra	sentence
-greeting	-	-	-	-	plain	-	Hi! What would you like to know?
-greeting	-	-	-	-	plain	-	Hello! What can I help you with?
-greeting	-	-	-	-	plain	-	Hi there. Ask me anything you like.
-greeting	-	-	-	-	plain	-	Hey! What's the question?
-greeting	-	-	-	-	plain	-	Good to see a question coming. What would you like to know?
-greeting	-	-	-	-	plain	-	Hello. What are you working on?
-greeting	-	-	-	-	plain	-	Hi! What can I look up for you?
-thanks	-	-	-	-	plain	-	You're welcome.
-thanks	-	-	-	-	plain	-	Glad that helped.
-thanks	-	-	-	-	plain	-	No problem.
-thanks	-	-	-	-	plain	-	Happy to help.
-thanks	-	-	-	-	plain	-	Any time.
-farewell	-	-	-	-	plain	-	Bye!
-farewell	-	-	-	-	plain	-	Goodbye. Good luck with it.
-farewell	-	-	-	-	plain	-	See you.
-farewell	-	-	-	-	plain	-	Take care.
-sympathy	-	-	-	-	plain	-	Sorry, that sounds frustrating. Let's go one step at a time: what do you see when it fails?
-sympathy	-	-	-	-	plain	-	That sounds annoying. What happens exactly when it goes wrong?
-sympathy	-	-	-	-	plain	-	Sorry to hear that. Let's take it one step at a time. Any error message?
-sympathy	-	-	-	-	plain	-	That's a pain. What did you try so far?
-clarify	what_is	mouse	-	-	plain	options=animal;computer device	Do you mean the animal or the computer device?
-clarify	what_is	bank	-	-	plain	options=river bank;money bank	Which bank do you mean: a river bank or a money bank?
-clarify	what_is	bat	-	-	plain	options=animal;sports equipment	Do you mean the animal or the sports equipment?
-clarify	what_is	virus	-	-	plain	options=computer program;germ	Do you mean a computer virus or a germ?
-clarify	what_is	router	-	-	plain	options=networking hardware;woodworking tool	Which router: the networking hardware or the woodworking tool?
-answer	used_for	firewall	UsedFor	blocking unwanted connections	plain	-	A firewall is used for blocking unwanted connections.
-answer	used_for	firewall	UsedFor	blocking unwanted connections	plain	-	You use a firewall for blocking unwanted connections.
-answer	used_for	router	UsedFor	sharing an internet connection;providing wifi	plain	-	A router is used for sharing an internet connection and providing wifi.
-answer	used_for	router	UsedFor	sharing an internet connection;providing wifi	plain	-	People use a router for sharing an internet connection and for providing wifi.
-answer	used_for	microwave	UsedFor	cooking food fast;make popcorn;preparing food	plain	-	A microwave is used for cooking food fast, preparing food and making popcorn.
-answer	used_for	computer	UsedFor	work;games	plain	said=rig=computer	Your rig is used for work and games.
-answer	used_for	computer	UsedFor	work;games	plain	said=pc=computer	Your pc is for work and games.
-answer	used_for	refrigerator	UsedFor	keeping food cold	plain	said=fridge=refrigerator	A fridge is used for keeping food cold.
-answer	used_for	dhcp	UsedFor	assigning ip addresses	plain	-	Dhcp is used for assigning ip addresses.
-answer	what_is	cat	IsA	feline	plain	-	A cat is a feline.
-answer	what_is	cat	IsA	feline;pet	plain	-	A cat is a feline and a pet.
-answer	what_is	router	IsA	networking hardware	plain	-	A router is networking hardware.
-answer	what_is	router	IsA	networking hardware	plain	-	A router is a piece of networking hardware.
-answer	what_is	ntfs	IsA	file system	plain	-	Ntfs is a file system.
-answer	what_is	hammer	IsA	hand tool;power tool;sports equipment	plain	-	A hammer is a hand tool, a power tool and sports equipment.
-answer	what_is	ice	HasProperty	cold;slippery	plain	-	Ice is cold and slippery.
-answer	what_is	fire	HasProperty	hot	plain	-	Fire is hot.
-answer	where	fish	AtLocation	water	plain	-	Fish can be found in water.
-answer	where	fish	AtLocation	water	plain	-	You'll find fish in water.
-answer	where	fish	AtLocation	water;sea;aquarium	plain	-	Fish live in water, the sea and an aquarium.
-answer	where	router	AtLocation	home	plain	-	A router is usually at home.
-answer	effects	rain	Causes	flooding	plain	-	Rain can cause flooding.
-answer	effects	rain	Causes	flooding	plain	-	Rain can lead to flooding.
-answer	effects	overheating	Causes	crashes;slow performance	plain	-	Overheating can cause crashes and slow performance.
-answer	causes_of	packet loss	Causes^-1	interference;a bad cable	plain	-	Packet loss can be caused by interference and a bad cable.
-answer	causes_of	packet loss	Causes^-1	interference;a bad cable	plain	-	Interference and a bad cable can cause packet loss.
-answer	opposite	hot	Antonym	cold	plain	-	The opposite of hot is cold.
-answer	opposite	hot	Antonym	cold	plain	-	Hot is the opposite of cold.
-answer	opposite	big	Antonym	small;little	plain	-	The opposite of big is small and little.
-answer	is_property	fire	HasProperty	hot	plain	other=hot,yes	Yes, fire is hot.
-answer	is_property	fire	HasProperty	hot	plain	other=hot,yes	Yes, it is: fire is hot.
-answer	is_property	ice	Antonym	hot	plain	other=hot,no	No, ice isn't hot.
-answer	is_property	ice	Antonym	hot	plain	other=hot,no	No. Ice is not hot.
-answer	common	fish	AtLocation	water	plain	other=boat	Fish and boats can both be found in water.
-answer	common	fish	AtLocation	water	plain	other=boat	You can find both a fish and a boat in water.
-answer	common	cow	IsA	mammal	plain	other=horse	A cow and a horse are both mammals.
-answer	used_for	minivan	UsedFor	carrying people	probably	parent=vehicle	As a vehicle, a minivan is probably used for carrying people.
-answer	used_for	minivan	UsedFor	carrying people	probably	parent=vehicle	A minivan is a vehicle, so it's probably used for carrying people.
-answer	where	kayak	AtLocation	water	probably	parent=boat	A kayak is a boat, so you can probably find it in water.
-answer	what_if	router	HasPrerequisite^-1	wifi;internet access	plain	-	Without the router, these depend on it directly: wifi and internet access.
-answer	what_if	router	HasPrerequisite^-1	wifi;internet access	plain	-	If the router goes, wifi and internet access stop working.
+# Hand-written replies for the mouth (AGPL-3.0, part of peesoML). Format: crates/peeso-mouth/src/handwritten.rs.
+# To add a line: copy one of the same kind, change the sentence, put your name and the date in the
+# last two columns. Social lines (greeting, thanks, farewell, sympathy) need only the reply type,
+# `plain` and the sentence; chat picks one at random until there are 300 of them.
+# reply	question	subject	relation	objects	confidence	extra	sentence	author	added
+greeting	-	-	-	-	plain	-	Hi! What would you like to know?	claude	2026-12-20
+greeting	-	-	-	-	plain	-	Hello! What can I help you with?	claude	2026-12-20
+greeting	-	-	-	-	plain	-	Hi there. Ask me anything you like.	claude	2026-12-20
+greeting	-	-	-	-	plain	-	Hey! What's the question?	claude	2026-12-20
+greeting	-	-	-	-	plain	-	Good to see a question coming. What would you like to know?	claude	2026-12-20
+greeting	-	-	-	-	plain	-	Hello. What are you working on?	claude	2026-12-20
+greeting	-	-	-	-	plain	-	Hi! What can I look up for you?	claude	2026-12-20
+thanks	-	-	-	-	plain	-	You're welcome.	claude	2026-12-20
+thanks	-	-	-	-	plain	-	Glad that helped.	claude	2026-12-20
+thanks	-	-	-	-	plain	-	No problem.	claude	2026-12-20
+thanks	-	-	-	-	plain	-	Happy to help.	claude	2026-12-20
+thanks	-	-	-	-	plain	-	Any time.	claude	2026-12-20
+farewell	-	-	-	-	plain	-	Bye!	claude	2026-12-20
+farewell	-	-	-	-	plain	-	Goodbye. Good luck with it.	claude	2026-12-20
+farewell	-	-	-	-	plain	-	See you.	claude	2026-12-20
+farewell	-	-	-	-	plain	-	Take care.	claude	2026-12-20
+sympathy	-	-	-	-	plain	-	Sorry, that sounds frustrating. Let's go one step at a time: what do you see when it fails?	claude	2026-12-20
+sympathy	-	-	-	-	plain	-	That sounds annoying. What happens exactly when it goes wrong?	claude	2026-12-20
+sympathy	-	-	-	-	plain	-	Sorry to hear that. Let's take it one step at a time. Any error message?	claude	2026-12-20
+sympathy	-	-	-	-	plain	-	That's a pain. What did you try so far?	claude	2026-12-20
+clarify	what_is	mouse	-	-	plain	options=animal;computer device	Do you mean the animal or the computer device?	claude	2026-12-20
+clarify	what_is	bank	-	-	plain	options=river bank;money bank	Which bank do you mean: a river bank or a money bank?	claude	2026-12-20
+clarify	what_is	bat	-	-	plain	options=animal;sports equipment	Do you mean the animal or the sports equipment?	claude	2026-12-20
+clarify	what_is	virus	-	-	plain	options=computer program;germ	Do you mean a computer virus or a germ?	claude	2026-12-20
+clarify	what_is	router	-	-	plain	options=networking hardware;woodworking tool	Which router: the networking hardware or the woodworking tool?	claude	2026-12-20
+answer	used_for	firewall	UsedFor	blocking unwanted connections	plain	-	A firewall is used for blocking unwanted connections.	claude	2026-12-20
+answer	used_for	firewall	UsedFor	blocking unwanted connections	plain	-	You use a firewall for blocking unwanted connections.	claude	2026-12-20
+answer	used_for	router	UsedFor	sharing an internet connection;providing wifi	plain	-	A router is used for sharing an internet connection and providing wifi.	claude	2026-12-20
+answer	used_for	router	UsedFor	sharing an internet connection;providing wifi	plain	-	People use a router for sharing an internet connection and for providing wifi.	claude	2026-12-20
+answer	used_for	microwave	UsedFor	cooking food fast;make popcorn;preparing food	plain	-	A microwave is used for cooking food fast, preparing food and making popcorn.	claude	2026-12-20
+answer	used_for	computer	UsedFor	work;games	plain	said=rig=computer	Your rig is used for work and games.	claude	2026-12-20
+answer	used_for	computer	UsedFor	work;games	plain	said=pc=computer	Your pc is for work and games.	claude	2026-12-20
+answer	used_for	refrigerator	UsedFor	keeping food cold	plain	said=fridge=refrigerator	A fridge is used for keeping food cold.	claude	2026-12-20
+answer	used_for	dhcp	UsedFor	assigning ip addresses	plain	-	Dhcp is used for assigning ip addresses.	claude	2026-12-20
+answer	what_is	cat	IsA	feline	plain	-	A cat is a feline.	claude	2026-12-20
+answer	what_is	cat	IsA	feline;pet	plain	-	A cat is a feline and a pet.	claude	2026-12-20
+answer	what_is	router	IsA	networking hardware	plain	-	A router is networking hardware.	claude	2026-12-20
+answer	what_is	router	IsA	networking hardware	plain	-	A router is a piece of networking hardware.	claude	2026-12-20
+answer	what_is	ntfs	IsA	file system	plain	-	Ntfs is a file system.	claude	2026-12-20
+answer	what_is	hammer	IsA	hand tool;power tool;sports equipment	plain	-	A hammer is a hand tool, a power tool and sports equipment.	claude	2026-12-20
+answer	what_is	ice	HasProperty	cold;slippery	plain	-	Ice is cold and slippery.	claude	2026-12-20
+answer	what_is	fire	HasProperty	hot	plain	-	Fire is hot.	claude	2026-12-20
+answer	where	fish	AtLocation	water	plain	-	Fish can be found in water.	claude	2026-12-20
+answer	where	fish	AtLocation	water	plain	-	You'll find fish in water.	claude	2026-12-20
+answer	where	fish	AtLocation	water;sea;aquarium	plain	-	Fish live in water, the sea and an aquarium.	claude	2026-12-20
+answer	where	router	AtLocation	home	plain	-	A router is usually at home.	claude	2026-12-20
+answer	effects	rain	Causes	flooding	plain	-	Rain can cause flooding.	claude	2026-12-20
+answer	effects	rain	Causes	flooding	plain	-	Rain can lead to flooding.	claude	2026-12-20
+answer	effects	overheating	Causes	crashes;slow performance	plain	-	Overheating can cause crashes and slow performance.	claude	2026-12-20
+answer	causes_of	packet loss	Causes^-1	interference;a bad cable	plain	-	Packet loss can be caused by interference and a bad cable.	claude	2026-12-20
+answer	causes_of	packet loss	Causes^-1	interference;a bad cable	plain	-	Interference and a bad cable can cause packet loss.	claude	2026-12-20
+answer	opposite	hot	Antonym	cold	plain	-	The opposite of hot is cold.	claude	2026-12-20
+answer	opposite	hot	Antonym	cold	plain	-	Hot is the opposite of cold.	claude	2026-12-20
+answer	opposite	big	Antonym	small;little	plain	-	The opposite of big is small and little.	claude	2026-12-20
+answer	is_property	fire	HasProperty	hot	plain	other=hot,yes	Yes, fire is hot.	claude	2026-12-20
+answer	is_property	fire	HasProperty	hot	plain	other=hot,yes	Yes, it is: fire is hot.	claude	2026-12-20
+answer	is_property	ice	Antonym	hot	plain	other=hot,no	No, ice isn't hot.	claude	2026-12-20
+answer	is_property	ice	Antonym	hot	plain	other=hot,no	No. Ice is not hot.	claude	2026-12-20
+answer	common	fish	AtLocation	water	plain	other=boat	Fish and boats can both be found in water.	claude	2026-12-20
+answer	common	fish	AtLocation	water	plain	other=boat	You can find both a fish and a boat in water.	claude	2026-12-20
+answer	common	cow	IsA	mammal	plain	other=horse	A cow and a horse are both mammals.	claude	2026-12-20
+answer	used_for	minivan	UsedFor	carrying people	probably	parent=vehicle	As a vehicle, a minivan is probably used for carrying people.	claude	2026-12-20
+answer	used_for	minivan	UsedFor	carrying people	probably	parent=vehicle	A minivan is a vehicle, so it's probably used for carrying people.	claude	2026-12-20
+answer	where	kayak	AtLocation	water	probably	parent=boat	A kayak is a boat, so you can probably find it in water.	claude	2026-12-20
+answer	what_if	router	HasPrerequisite^-1	wifi;internet access	plain	-	Without the router, these depend on it directly: wifi and internet access.	claude	2026-12-20
+answer	what_if	router	HasPrerequisite^-1	wifi;internet access	plain	-	If the router goes, wifi and internet access stop working.	claude	2026-12-20

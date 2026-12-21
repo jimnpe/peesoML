@@ -2,8 +2,9 @@
 
 The mouth: a small CPU recurrent network that turns a meaning frame (what the HDC memory has
 already decided) into a natural sentence. It is not a thinker. The HDC memory picks the facts,
-the confidence, the credit and whether to answer at all. Built in gated phases; Phase 1 is the
-meaning frame and the training data. Off by default until it passes its gate.
+the confidence, the credit and whether to answer at all. Built in gated phases: Phase 1 the
+meaning frame and the training data, Phase 2 the network (`nn`, candle, CPU only). Off by
+default until it passes its gate. See MODEL_CARD.md.
 
 ## Inputs
 - The meaning frame (`frame::Frame`), its only input at run time: reply type, question type,
@@ -14,19 +15,29 @@ meaning frame and the training data. Off by default until it passes its gate.
 - For building training pairs (`mouth-data`), the decided phrasing sources only:
   - the base graph through the `answer` crate (the same replies chat would give) and
     `data/mouth/phrasing.lang` (several variants per relation, tier and question type);
-  - ConceptNet 5.7 surface text (from the assertions dump; exact concept spans, weight ≥ 1.0);
+  - ConceptNet 5.7 surface text (from the assertions dump; exact concept spans, weight ≥ 1.0;
+    the formula patterns in `data/mouth/formulas.txt` dropped);
   - Simple English Wikipedia lead sentences (the official dump, through `bzcat`), read with
     `online::lead`, kept only when the extracted fact covers the whole sentence;
   - OpenAssistant oasst1 (Apache-2.0) replies to purely social turns, filtered;
   - `data/mouth/handwritten.tsv`.
+- WordNet 3.0 (`--wordnet`) and the ConceptNet article table, for articles, mass nouns,
+  plurals and names in the generated wording (`grammar`).
 - `data/mouth/sensitive.txt` (topics never phrased, never trained on) and
   `data/mouth/slang.tsv` (user words for concepts, to teach saying them back).
 
 ## Outputs
-- `train.jsonl` and `heldout.jsonl`: one `Pair` per line (source, licence, attribution, frame,
-  sentence, chat's template sentence where there is one); `report.md` with counts per source.
-  Held-out subjects (1 in 10 of those named by at most 30 pairs) never appear in training.
-  Kept outside the repository: they hold CC BY-SA text.
+- `train.jsonl`, `heldout.jsonl` and `heldout_combos.jsonl`: one `Pair` per line (source,
+  licence, attribution, frame, sentence, chat's template sentence where there is one);
+  `report.md` with counts per source, `mix.md` with one epoch's make-up, `before_after.md`.
+  Held-out subjects (1 in 10 of those named by at most 30 pairs) never appear in training;
+  held-out combinations (1 in 10 facts of subjects with 20+ pairs) are never linked in
+  training. Kept outside the repository: they hold CC BY-SA text.
+- A model directory (`mouth-train`): `model.safetensors`, `config.json`, `vocab.json`,
+  `train.log`. Loaded read-only (memory-mapped); `nn::decode` gives up to `beam` candidate
+  sentences, deterministic unless a temperature is set.
+- Budgets: model file under 100 MB, under 50 ms per sentence on 2 cores, under 150 MB extra
+  memory (`mouth-bench`).
 - Credit labels are never written by the mouth: sentences carry `{credit1}`, `{credit2}` …
   markers where the system puts the frame's own label text.
 

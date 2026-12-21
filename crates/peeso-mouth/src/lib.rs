@@ -3,17 +3,20 @@
 //! the facts, the confidence, the credit and whether to answer at all, and every sentence is
 //! checked against the frame before anyone sees it (Phase 3).
 //!
-//! Phase 1 (this crate so far): the meaning frame and the training pairs, from the decided
+//! Phase 1: the meaning frame and the training pairs, from the decided
 //! phrasing sources only (generated from the base graph and ConceptNet surface text, Simple
 //! English Wikipedia lead sentences, OpenAssistant short replies, hand-written replies).
-//! Never book text.
+//! Never book text. Phase 2: the network (`nn`): a GRU pointer-generator in candle, CPU only.
 //!
 //! Depends on the HDC crates (`answer`, `online`, `storage-mmap`); none of them depends on it.
 
 pub mod convo;
 pub mod frame;
 pub mod generate;
+pub mod grammar;
 pub mod handwritten;
+pub mod mix;
+pub mod nn;
 pub mod phrasing;
 pub mod split;
 pub mod surface;

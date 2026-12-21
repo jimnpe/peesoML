@@ -5,11 +5,17 @@
 //! Bracketed asides (pronunciations, dates) are taken out of the sentence first. So every
 //! word of the kept sentence is either the fact or a function word.
 
+use std::collections::{BTreeMap, HashMap};
+use std::io::{self, BufReader};
+use std::path::Path;
+use std::process::{Command, Stdio};
+
 use online::lead::{lead, lead_facts};
 use online::patterns::tokens;
 use storage_mmap::Relation;
 
 use crate::frame::{Entity, Frame, Object, Question, ReplyType};
+use crate::{Pair, wikitext};
 
 /// A sentence aligned with its single fact.
 #[derive(Clone, Debug, PartialEq)]
@@ -96,6 +102,36 @@ pub fn full_match(title: &str, sentence: &str) -> Option<LeadPair> {
 /// Every kept pair of one article (from its first two lead sentences).
 pub fn pairs(title: &str, lead_text: &str) -> Vec<LeadPair> {
     lead(lead_text).iter().filter_map(|s| full_match(title, s)).collect()
+}
+
+/// Simple English Wikipedia pairs, read from the dump through `bzcat`.
+pub fn dump_pairs(path: &Path, licence: &str, stats: &mut BTreeMap<String, u64>) -> io::Result<Vec<Pair>> {
+    let mut child = Command::new("bzcat").arg(path).stdout(Stdio::piped()).spawn()?;
+    let stdout = child.stdout.take().ok_or_else(|| io::Error::other("bzcat: no stdout"))?;
+    let mut out: Vec<Pair> = Vec::new();
+    let (mut per_object, mut per_tail): (HashMap<String, u32>, HashMap<String, u32>) = (HashMap::new(), HashMap::new());
+    let mut articles = 0u64;
+    let pages = wikitext::articles(BufReader::new(stdout), |art| {
+        articles += 1;
+        for p in pairs(&art.title, &art.lead) {
+            *stats.entry("simplewiki: fully matched sentences".into()).or_default() += 1;
+            let obj = p.frame.objects[0].name.to_lowercase();
+            let tail = obj.split(' ').rev().take(2).collect::<Vec<_>>().join(" ");
+            let (a, b) = (per_object.entry(obj).or_default(), per_tail.entry(tail).or_default());
+            *a += 1;
+            *b += 1;
+            // Stubs like "X is a commune in …" would otherwise flood the set.
+            if *a > 20 || *b > 200 {
+                continue;
+            }
+            let url = format!("https://simple.wikipedia.org/wiki/{}", art.title.replace(' ', "_"));
+            out.push(Pair { source: "simplewiki".into(), licence: licence.into(), attribution: Some(format!("\"{}\", Simple English Wikipedia, {url}", art.title)), frame: p.frame, text: p.sentence, template: None });
+        }
+    })?;
+    child.wait()?;
+    stats.insert("simplewiki: pages in dump".into(), pages);
+    stats.insert("simplewiki: articles read".into(), articles);
+    Ok(out)
 }
 
 #[cfg(test)]

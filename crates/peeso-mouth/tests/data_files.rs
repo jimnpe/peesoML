@@ -26,7 +26,7 @@ fn every_phrased_relation_has_variants() {
         assert!(!v.get(r, 1).is_empty(), "{r} has no one-object variant");
         assert!(!v.get(r, 2).is_empty(), "{r} has no many-object variant");
     }
-    for key in ["is_property.yes", "is_property.no", "what_if.direct", "what_if.both", "what_if.indirect", "why.step", "why@unsure", "UsedFor@probably"] {
+    for key in ["is_property.yes", "is_property.no", "is_property.none_known", "what_if.direct", "what_if.both", "what_if.indirect", "why.step", "why@unsure", "UsedFor@probably"] {
         assert!(!v.get(key, 1).is_empty(), "{key} has no variants");
     }
 }

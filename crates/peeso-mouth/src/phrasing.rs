@@ -7,7 +7,7 @@ use std::io;
 use std::path::Path;
 
 use crate::frame::{Confidence, Frame, Question};
-use crate::surface::{Articles, article};
+use crate::grammar::Grammar;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Count {
@@ -97,9 +97,10 @@ impl Variants {
 
     /// The variant key for a frame (the most specific one that has variants).
     pub fn key(&self, f: &Frame) -> Option<String> {
-        let rel = format!("{}{}", f.relation.as_deref()?, if f.incoming { "^-1" } else { "" });
+        let rel = format!("{}{}", f.relation.as_deref().unwrap_or("-"), if f.incoming { "^-1" } else { "" });
         let n = f.objects.len();
         let keys = match (f.question, f.confidence) {
+            (Question::IsProperty, Confidence::NoneKnown) => vec!["is_property.none_known".to_string()],
             (Question::IsProperty, _) => vec![format!("is_property.{}", if f.yes? { "yes" } else { "no" })],
             (Question::Common, _) => vec![format!("common.{rel}")],
             (Question::WhatIf, _) => {
@@ -113,42 +114,68 @@ impl Variants {
     }
 }
 
-/// Fills one variant; `None` when it needs an article nobody knows.
-pub fn fill(body: &str, f: &Frame, articles: &Articles, and: &str) -> Option<String> {
-    let with = |name: &str| -> Option<String> {
+/// `{key:plural|singular}` → the form that agrees with `key` (`subj`, `obj`, `d`, `t`).
+fn agree(body: &str, plural: impl Fn(&str) -> bool) -> String {
+    let mut out = String::new();
+    let mut rest = body;
+    while let Some(open) = rest.find('{') {
+        let Some(close) = rest[open..].find('}') else { break };
+        let inner = &rest[open + 1..open + close];
+        out.push_str(&rest[..open]);
+        match inner.split_once(':').and_then(|(k, v)| Some((k, v.split_once('|')?))) {
+            Some((k, (pl, sg))) => out.push_str(if plural(k) { pl } else { sg }),
+            None => out.push_str(&rest[open..=open + close]),
+        }
+        rest = &rest[open + close + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Fills one variant with the grammar's articles, plurals and names; `None` when a
+/// placeholder has nothing to fill it.
+pub fn fill(body: &str, f: &Frame, g: &Grammar, and: &str) -> Option<String> {
+    // The user's own word is said as given; a concept gets its article.
+    let with = |name: &str| -> String {
         let said = f.say(name);
-        let a = if said != name { "" } else { article(articles, name)? };
-        Some(if a.is_empty() { said.to_string() } else { format!("{a} {said}") })
+        if said != name { g.with_article(said) } else { g.with_article(name) }
     };
-    let names = |via: bool| f.objects.iter().filter(|o| o.via.is_some() == via).map(|o| f.say(&o.name).to_string()).collect::<Vec<_>>();
-    let objects: Vec<String> = f.objects.iter().map(|o| f.say(&o.name).to_string()).collect();
-    let through: Vec<String> = f.objects.iter().filter_map(|o| Some(format!("{} (through {})", f.say(&o.name), f.say(o.via.as_deref()?)))).collect();
-    let x = f.subject.as_ref().map_or("", |s| f.say(&s.name)).to_string();
-    let y = f.other.as_ref().map_or("", |s| f.say(&s.name)).to_string();
-    let mut out = body.to_string();
+    let bare = |name: &str| -> String {
+        let said = f.say(name);
+        if said != name { said.to_string() } else { g.shown(name) }
+    };
+    let names = |via: bool| f.objects.iter().filter(|o| o.via.is_some() == via).map(|o| bare(&o.name)).collect::<Vec<_>>();
+    let objects: Vec<String> = f.objects.iter().map(|o| bare(&o.name)).collect();
+    let through: Vec<String> = f.objects.iter().filter_map(|o| Some(format!("{} (through {})", bare(&o.name), bare(o.via.as_deref()?)))).collect();
+    let subj = f.subject.as_ref().map(|s| s.name.clone()).unwrap_or_default();
+    let subj_plural = g.is_plural(f.say(&subj));
+    let (n_direct, n_through) = (names(false).len(), through.len());
+    let mut out = agree(body, |k| match k {
+        "subj" => subj_plural,
+        "obj" => objects.len() > 1 || objects.first().is_some_and(|o| g.is_plural(o)),
+        "d" => n_direct > 1 || names(false).first().is_some_and(|o| g.is_plural(o)),
+        "t" => n_through > 1,
+        _ => false,
+    });
     let mut put = |ph: &str, v: Option<String>| -> Option<()> {
         if out.contains(ph) {
             out = out.replace(ph, &v?);
         }
         Some(())
     };
-    let subj = f.subject.as_ref().map(|s| s.name.clone()).unwrap_or_default();
-    put("{S}", with(&subj).map(|s| capitalise(&s)))?;
-    put("{s}", with(&subj))?;
+    let x = bare(&subj);
+    put("{S}", Some(capitalise(&with(&subj))))?;
+    put("{s}", Some(with(&subj)))?;
     put("{X}", Some(capitalise(&x)))?;
     put("{x}", Some(x))?;
-    put("{alist}", f.objects.iter().map(|o| with(&o.name)).collect::<Option<Vec<_>>>().map(|v| join(&v, and)))?;
+    put("{alist}", Some(join(&f.objects.iter().map(|o| with(&o.name)).collect::<Vec<_>>(), and)))?;
+    put("{plist}", Some(join(&f.objects.iter().map(|o| if f.say(&o.name) != o.name { f.say(&o.name).to_string() } else { g.plural(&o.name) }).collect::<Vec<_>>(), and)))?;
     put("{orlist}", Some(join(&objects, "or")))?;
     put("{list}", Some(join(&objects, and)))?;
-    put("{ay}", f.other.as_ref().and_then(|o| with(&o.name)))?;
-    put("{y}", Some(y))?;
-    // An IsA parent is a kind of thing: "a"/"an" by its first letter unless writers use one.
-    let parent = f.parent.as_deref().map(|p| match article(articles, p) {
-        Some(a) if !a.is_empty() => format!("{a} {p}"),
-        _ => format!("{} {p}", if p.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" }),
-    });
-    put("{ap}", parent)?;
-    put("{p}", f.parent.clone())?;
+    put("{ay}", f.other.as_ref().map(|o| with(&o.name)))?;
+    put("{y}", f.other.as_ref().map(|o| bare(&o.name)))?;
+    put("{ap}", f.parent.as_deref().map(|p| g.with_article(p)))?;
+    put("{p}", f.parent.as_deref().map(|p| g.shown(p)))?;
     put("{d}", Some(join(&names(false), and)))?;
     put("{t}", Some(join(&through, and)))?;
     // A sentence that starts with a list ("{list} can cause {x}.") starts with a capital.
@@ -157,12 +184,13 @@ pub fn fill(body: &str, f: &Frame, articles: &Articles, and: &str) -> Option<Str
 
 /// A why reply: one sentence per chain, each ending with its credit marker, after the unsure
 /// line when there are several chains.
-fn why(v: &Variants, f: &Frame, rng: &mut Rng) -> Option<String> {
+fn why(v: &Variants, f: &Frame, g: &Grammar, rng: &mut Rng) -> Option<String> {
     let pick = |rng: &mut Rng, key: &str| -> Option<String> {
         let b = v.get(key, 1);
         (!b.is_empty()).then(|| b[rng.below(b.len())].to_string())
     };
-    let x = f.subject.as_ref().map(|s| f.say(&s.name).to_string())?;
+    let shown = |n: &str| if f.say(n) != n { f.say(n).to_string() } else { g.shown(n) };
+    let x = f.subject.as_ref().map(|s| shown(&s.name))?;
     let mut parts = Vec::new();
     if f.objects.len() > 1 {
         parts.push(pick(rng, "why@unsure")?);
@@ -170,10 +198,10 @@ fn why(v: &Variants, f: &Frame, rng: &mut Rng) -> Option<String> {
     for o in &f.objects {
         let rel = o.relation.as_deref().or(f.relation.as_deref())?;
         let step = pick(rng, if rel == "HasPrerequisite" { "why.needs" } else { "why.step" })?;
-        let mut s = step.replace("{x}", &x).replace("{c}", f.say(&o.name));
+        let mut s = step.replace("{x}", &x).replace("{c}", &shown(&o.name));
         if let Some(via) = &o.via {
             let then = pick(rng, if o.via_relation.as_deref() == Some("HasPrerequisite") { "why.then_needs" } else { "why.then" })?;
-            s.push_str(&then.replace("{c}", f.say(via)));
+            s.push_str(&then.replace("{c}", &shown(via)));
         }
         let mark = o.label.map(|l| format!(" {{credit{}}}", l + 1)).unwrap_or_default();
         parts.push(format!("{}.{mark}", capitalise(&s)));
@@ -182,12 +210,12 @@ fn why(v: &Variants, f: &Frame, rng: &mut Rng) -> Option<String> {
 }
 
 /// Up to `n` different sentences for a frame, deterministic for the seed.
-pub fn realise(v: &Variants, f: &Frame, articles: &Articles, seed: u64, n: usize) -> Vec<String> {
+pub fn realise(v: &Variants, f: &Frame, g: &Grammar, seed: u64, n: usize) -> Vec<String> {
     if f.question == Question::Why {
         let mut rng = Rng::new(seed);
         let mut out: Vec<String> = Vec::new();
         for _ in 0..n * 3 {
-            if let Some(s) = why(v, f, &mut rng)
+            if let Some(s) = why(v, f, g, &mut rng)
                 && !out.contains(&s)
             {
                 out.push(s);
@@ -207,7 +235,7 @@ pub fn realise(v: &Variants, f: &Frame, articles: &Articles, seed: u64, n: usize
     }
     let mut out: Vec<String> = Vec::new();
     for i in order {
-        if let Some(s) = fill(bodies[i], f, articles, "and")
+        if let Some(s) = fill(bodies[i], f, g, "and")
             && !out.contains(&s)
         {
             out.push(s);
@@ -223,11 +251,11 @@ pub fn realise(v: &Variants, f: &Frame, articles: &Articles, seed: u64, n: usize
 mod tests {
     use super::*;
     use crate::frame::{Entity, Object, ReplyType};
-    use crate::surface::ArticleCounts;
+    use crate::surface::{ArticleCounts, Articles};
 
     #[test]
-    fn realises_varied_sentences() {
-        let v = Variants::parse("variant UsedFor any => \"{S} is used for {list}.\"\nvariant UsedFor any => \"People use {s} for {list}.\"\nvariant UsedFor one => \"{X}: {list}.\"\n").unwrap();
+    fn realises_varied_sentences_with_agreement() {
+        let v = Variants::parse("variant UsedFor any => \"{S} {subj:are|is} used for {list}.\"\nvariant UsedFor any => \"People use {s} for {list}.\"\nvariant UsedFor one => \"{X}: {list}.\"\n").unwrap();
         let mut f = Frame::social(ReplyType::Answer);
         f.question = Question::UsedFor;
         f.subject = Some(Entity { name: "firewall".into(), sense: None });
@@ -235,11 +263,11 @@ mod tests {
         f.objects = vec![Object { name: "blocking unwanted connections".into(), relation: None, via: None, via_relation: None, label: None }; 2];
         f.objects[1].name = "filtering traffic".into();
         let mut a = Articles::new();
-        a.insert("firewall".into(), ArticleCounts { a: 3, an: 0, bare: 1 });
-        let mut got = realise(&v, &f, &a, 7, 5);
+        a.insert("firewall".into(), ArticleCounts { a: 3, an: 0, bare: 1, caps: 0, lower: 4 });
+        let g = Grammar::from_articles(a);
+        let mut got = realise(&v, &f, &g, 7, 5);
         got.sort();
         assert_eq!(got, ["A firewall is used for blocking unwanted connections and filtering traffic.", "People use a firewall for blocking unwanted connections and filtering traffic."]);
-        a.clear();
-        assert!(realise(&v, &f, &a, 7, 5).is_empty(), "no article known, no {{S}} variant");
+        assert_eq!(agree("{subj:are|is} {d:depend|depends}", |k| k == "d"), "is depend");
     }
 }

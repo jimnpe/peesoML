@@ -1,0 +1,228 @@
+//! Grammar for the generated phrasings: "a"/"an" by sound, mass nouns without an article,
+//! plural agreement ("Dales are …"), plural objects where a sentence needs them ("both
+//! mammals"), and proper nouns written as names ("Paris", no article).
+//!
+//! Built from WordNet 3.0 (noun and adjective indexes, irregular plurals, capitalised noun
+//! lemmas) and from how ConceptNet's writers wrote each concept (articles and capitals).
+
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use crate::surface::{Articles, article};
+
+#[derive(Clone, Debug, Default)]
+pub struct Grammar {
+    nouns: HashSet<String>,
+    adjectives: HashSet<String>,
+    /// Irregular plural → singular, and back.
+    singular_of: HashMap<String, String>,
+    plural_of: HashMap<String, String>,
+    /// Lower-case name → how it is written ("paris" → "Paris", "jerusalem cherry" →
+    /// "Jerusalem cherry").
+    cased: HashMap<String, String>,
+    /// Names of single things (WordNet instances, or written with capitals and never with an
+    /// article): no article, no plural.
+    proper: HashSet<String>,
+    pub articles: Articles,
+}
+
+/// Abstract-noun endings that usually take no article ("happiness", "gravity", "swimming").
+const MASS_ENDINGS: [&str; 11] = ["ness", "ity", "ism", "ing", "ics", "dom", "hood", "ware", "ment", "tion", "sion"];
+
+/// Endings of the scientific names of families and orders ("Filoviridae", "Rosaceae"): names.
+const TAXON_ENDINGS: [&str; 5] = ["idae", "aceae", "ales", "inae", "oidea"];
+
+/// Starts that sound like a consonant although they are spelled with a vowel, and the reverse.
+const YOU_SOUND: [&str; 12] = ["uni", "use", "usu", "ura", "ure", "uro", "uti", "eu", "ewe", "one", "once", "ubiq"];
+const SILENT_H: [&str; 5] = ["hour", "honest", "honor", "honour", "heir"];
+
+fn read_index(path: &Path) -> io::Result<HashSet<String>> {
+    Ok(fs::read_to_string(path)?
+        .lines()
+        .filter(|l| !l.starts_with(' '))
+        .filter_map(|l| l.split(' ').next())
+        .map(|w| w.replace('_', " "))
+        .collect())
+}
+
+impl Grammar {
+    /// Loads WordNet's `index.noun`, `index.adj`, `noun.exc` and `data.noun` from `dict`.
+    pub fn load(dict: &Path, articles: Articles, cased: HashMap<String, String>) -> io::Result<Self> {
+        let mut g = Self { nouns: read_index(&dict.join("index.noun"))?, adjectives: read_index(&dict.join("index.adj"))?, articles, ..Self::default() };
+        for l in fs::read_to_string(dict.join("noun.exc"))?.lines() {
+            if let Some((pl, sg)) = l.split_once(' ') {
+                g.singular_of.insert(pl.replace('_', " "), sg.trim().replace('_', " "));
+                g.plural_of.entry(sg.trim().replace('_', " ")).or_insert_with(|| pl.replace('_', " "));
+            }
+        }
+        let data = fs::read_to_string(dict.join("data.noun"))?;
+        let mut lower_lemmas: HashSet<String> = HashSet::new();
+        let mut wn_cased: Vec<(String, String, bool)> = Vec::new();
+        for l in data.lines().filter(|l| !l.starts_with(' ')) {
+            let f: Vec<&str> = l.split(' ').collect();
+            let n = f.get(3).and_then(|h| usize::from_str_radix(h, 16).ok()).unwrap_or(0);
+            let instance = f.contains(&"@i");
+            for i in 0..n {
+                let Some(w) = f.get(4 + 2 * i) else { break };
+                let shown = w.replace('_', " ");
+                if w.chars().any(char::is_uppercase) {
+                    wn_cased.push((shown.to_lowercase(), shown, instance));
+                } else {
+                    lower_lemmas.insert(shown);
+                }
+            }
+        }
+        // A name WordNet also lists in lower case ("tree", "fish": also surnames) is not one.
+        for (low, shown, instance) in wn_cased.into_iter().filter(|(low, _, _)| !lower_lemmas.contains(low)) {
+            if instance {
+                g.proper.insert(low.clone());
+            }
+            g.cased.entry(low).or_insert(shown);
+        }
+        // Writers' capitals win over WordNet's where both know the name; a capitalised name
+        // nobody wrote with an article is a proper noun.
+        for (low, shown) in cased {
+            if article(&g.articles, &low).is_none_or(|a| a.is_empty()) && TAXON_ENDINGS.iter().any(|e| low.ends_with(e)) {
+                g.proper.insert(low.clone());
+            }
+            if article(&g.articles, &low).is_none_or(|a| a.is_empty()) && !g.nouns.contains(&low) {
+                g.proper.insert(low.clone());
+            }
+            g.cased.insert(low, shown);
+        }
+        Ok(g)
+    }
+
+    /// A grammar that knows only articles (tests, and when WordNet is missing).
+    pub fn from_articles(articles: Articles) -> Self {
+        Self { articles, ..Self::default() }
+    }
+
+    fn head(name: &str) -> &str {
+        name.rsplit(' ').next().unwrap_or(name)
+    }
+
+    /// Whether the concept is written as a name.
+    pub fn is_proper(&self, name: &str) -> bool {
+        self.proper.contains(name)
+    }
+
+    /// The concept as it should be written ("paris" → "Paris").
+    pub fn shown(&self, name: &str) -> String {
+        self.cased.get(name).cloned().unwrap_or_else(|| name.to_string())
+    }
+
+    /// Whether `name` is a plural noun ("dales", "geese", "students").
+    pub fn is_plural(&self, name: &str) -> bool {
+        // "playing games" is one activity.
+        if name.contains(' ') && name.split(' ').next().is_some_and(|w| w.ends_with("ing")) {
+            return false;
+        }
+        let head = Self::head(name);
+        if self.singular_of.contains_key(head) {
+            return true;
+        }
+        if self.is_proper(name) || !head.ends_with('s') || head.ends_with("ss") || head.ends_with("us") || head.ends_with("is") {
+            return false;
+        }
+        let stems = [head.strip_suffix("ies").map(|s| format!("{s}y")), head.strip_suffix("es").map(str::to_string), head.strip_suffix('s').map(str::to_string)];
+        // A plural form whose singular is a noun, and that is not a noun lemma itself ("news").
+        !self.nouns.contains(head) && stems.iter().flatten().any(|s| self.nouns.contains(s))
+    }
+
+    /// The plural of a count noun phrase (its last word changes).
+    pub fn plural(&self, name: &str) -> String {
+        if self.is_plural(name) || self.is_proper(name) || self.is_mass(name) {
+            return self.shown(name);
+        }
+        let head = Self::head(name);
+        let pre = &name[..name.len() - head.len()];
+        let p = if let Some(p) = self.plural_of.get(head) {
+            p.clone()
+        } else if head.ends_with('y') && !["ay", "ey", "oy", "uy"].iter().any(|e| head.ends_with(e)) {
+            format!("{}ies", &head[..head.len() - 1])
+        } else if ["s", "x", "z", "ch", "sh"].iter().any(|e| head.ends_with(e)) {
+            format!("{head}es")
+        } else {
+            format!("{head}s")
+        };
+        format!("{pre}{p}")
+    }
+
+    /// A noun with no article in the singular: writers wrote it bare, or (with too little to
+    /// tell) its last word was, or it looks abstract or is only an adjective.
+    pub fn is_mass(&self, name: &str) -> bool {
+        let head = Self::head(name);
+        match article(&self.articles, name).or_else(|| (head != name).then(|| article(&self.articles, head)).flatten()) {
+            Some(a) => a.is_empty(),
+            None => (!self.nouns.contains(head) && self.adjectives.contains(head)) || MASS_ENDINGS.iter().any(|e| head.ends_with(e)),
+        }
+    }
+
+    /// "a" or "an" by sound.
+    pub fn a_or_an(&self, phrase: &str) -> &'static str {
+        let w = phrase.to_lowercase();
+        let word = w.split(' ').next().unwrap_or("");
+        let first = word.chars().next().unwrap_or('x');
+        // A short word that is not a dictionary word, or has no vowel, is read letter by
+        // letter ("an fbi", "a usb", "an mp3").
+        let known = self.nouns.contains(word) || self.adjectives.contains(word);
+        if word.len() <= 4 && (!word.contains(['a', 'e', 'i', 'o', 'u']) || !self.nouns.is_empty() && !known) {
+            return if "aefhilmnorsx".contains(first) { "an" } else { "a" };
+        }
+        if SILENT_H.iter().any(|p| w.starts_with(p)) {
+            return "an";
+        }
+        if YOU_SOUND.iter().any(|p| w.starts_with(p)) {
+            return "a";
+        }
+        if "aeiou".contains(first) { "an" } else { "a" }
+    }
+
+    /// The concept with the article it takes ("a firewall", "an apple", "water", "Paris",
+    /// "dales").
+    pub fn with_article(&self, name: &str) -> String {
+        let shown = self.shown(name);
+        if self.is_proper(name) || self.is_plural(name) || self.is_mass(name) {
+            return shown;
+        }
+        if self.adjectives.contains(name) && !self.nouns.contains(name) {
+            return shown;
+        }
+        format!("{} {shown}", self.a_or_an(&shown))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::surface::ArticleCounts;
+
+    #[test]
+    fn articles_plurals_and_names() {
+        let mut a = Articles::new();
+        a.insert("water".into(), ArticleCounts { a: 0, an: 0, bare: 9, caps: 0, lower: 9 });
+        a.insert("cherry".into(), ArticleCounts { a: 4, an: 0, bare: 2, caps: 0, lower: 6 });
+        let mut g = Grammar::from_articles(a);
+        g.nouns.extend(["dale", "cherry", "mouse", "news", "firewall"].map(String::from));
+        g.adjectives.insert("african".into());
+        g.singular_of.insert("mice".into(), "mouse".into());
+        g.plural_of.insert("mouse".into(), "mice".into());
+        g.proper.insert("paris".into());
+        g.cased.insert("paris".into(), "Paris".into());
+        g.cased.insert("jerusalem cherry".into(), "Jerusalem cherry".into());
+        assert_eq!(g.with_article("firewall"), "a firewall");
+        assert_eq!(g.with_article("hour"), "an hour");
+        assert_eq!(g.with_article("usb"), "a usb");
+        assert_eq!(g.with_article("unicorn"), "a unicorn");
+        assert_eq!(g.with_article("water"), "water");
+        assert_eq!(g.with_article("happiness"), "happiness");
+        assert_eq!(g.with_article("jerusalem cherry"), "a Jerusalem cherry");
+        assert_eq!(g.with_article("paris"), "Paris");
+        assert_eq!(g.with_article("african"), "african");
+        assert!(g.is_plural("dales") && g.is_plural("mice") && !g.is_plural("news") && !g.is_plural("glass"));
+        assert_eq!((g.plural("mouse"), g.plural("cherry"), g.plural("box"), g.plural("day")), ("mice".into(), "cherries".into(), "boxes".into(), "days".into()));
+    }
+}

@@ -1,6 +1,10 @@
 //! Hand-written replies, `data/mouth/handwritten.tsv`: one pair per line, tab-separated:
 //!
-//! `reply  question  subject  relation  objects  confidence  extra  sentence`
+//! `reply  question  subject  relation  objects  confidence  extra  sentence  author  added`
+//!
+//! `author` and `added` (a date) say who wrote the line and when; they may be left off.
+//! For a greeting, thanks, goodbye or sympathy line only `reply`, `confidence` (`plain`) and
+//! `sentence` matter: `greeting - - - - plain - Hi! What would you like to know? jim 2026-12-21`.
 //!
 //! `-` leaves a field empty. `objects` are separated by `;`. `extra` is `yes`/`no` for
 //! is-property questions, `other=<name>` for the second concept, `parent=<name>` for an
@@ -19,8 +23,8 @@ fn parse_enum<T: serde::de::DeserializeOwned>(s: &str) -> Option<T> {
 /// One line; `Err` names what is wrong.
 pub fn parse_line(line: &str) -> Result<(Frame, String), String> {
     let f: Vec<&str> = line.split('\t').collect();
-    if f.len() != 8 {
-        return Err(format!("expected 8 tab-separated fields, got {}", f.len()));
+    if f.len() != 8 && f.len() != 10 {
+        return Err(format!("expected 8 or 10 tab-separated fields, got {}", f.len()));
     }
     let opt = |s: &str| (s != "-" && !s.is_empty()).then(|| s.to_string());
     let reply: ReplyType = parse_enum(f[0]).ok_or("unknown reply type")?;
@@ -60,6 +64,20 @@ pub fn parse_line(line: &str) -> Result<(Frame, String), String> {
     Ok((fr, sentence))
 }
 
+/// The author named on a line (10-field lines), if any.
+pub fn author(line: &str) -> Option<String> {
+    let f: Vec<&str> = line.split('\t').collect();
+    (f.len() == 10 && f[8] != "-" && !f[8].is_empty()).then(|| format!("{} ({})", f[8], f[9]))
+}
+
+/// A hand-written social line for this kind of reply, picked at random (`seed`): until there
+/// are `mix::SOCIAL_MIN` of them, greetings, thanks, goodbyes and sympathy come from here and
+/// not from the mouth.
+pub fn pick_social(lines: &[(Frame, String)], reply: ReplyType, seed: u64) -> Option<&str> {
+    let pool: Vec<&str> = lines.iter().filter(|(f, _)| f.reply == reply).map(|(_, s)| s.as_str()).collect();
+    (!pool.is_empty()).then(|| pool[crate::phrasing::Rng::new(seed).below(pool.len())])
+}
+
 pub fn load(path: &Path) -> io::Result<Vec<(Frame, String)>> {
     let text = std::fs::read_to_string(path)?;
     let mut out = Vec::new();
@@ -84,5 +102,10 @@ mod tests {
         let (f, _) = parse_line("greeting\t-\t-\t-\t-\tplain\t-\tHi!").unwrap();
         assert_eq!((f.reply, f.question), (ReplyType::Greeting, Question::None));
         assert!(parse_line("answer\twhat_is\tx\tNope\ty\tplain\t-\tX.").is_err());
+        let line = "thanks\t-\t-\t-\t-\tplain\t-\tAny time.\tjim\t2026-12-21";
+        assert_eq!(author(line).as_deref(), Some("jim (2026-12-21)"));
+        let lines = vec![parse_line(line).unwrap()];
+        assert_eq!(pick_social(&lines, ReplyType::Thanks, 3), Some("Any time."));
+        assert_eq!(pick_social(&lines, ReplyType::Greeting, 3), None);
     }
 }

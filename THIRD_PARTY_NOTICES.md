@@ -23,7 +23,7 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 |---|---|---|
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
 | ConceptNet 5.7 | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
-| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`) |
+| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), `mouth-data --wordnet` (articles, mass nouns, plurals and names in the mouth's generated wording) |
 | W3C RDF, RDFS and OWL vocabularies (`lod_bootstrap/rdf`) | W3C Document/Software licence; recorded as "unknown" in the image's `.source` because the LOD catalog names none | `lod_base.hdc` |
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |
 | English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
@@ -128,6 +128,7 @@ https://snapshot.debian.org).
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder`, `peeso-mouth` (`mouth-data`: the ConceptNet dump and oasst1) |
+| candle-core, candle-nn | =0.11.1 (pinned), default features off | MIT OR Apache-2.0 | `peeso-mouth`: the mouth network (CPU only). Their tree adds gemm and pulp (MIT), safetensors and tokenizers (Apache-2.0; tokenizers comes with candle-core and is not used), rayon, half, rand (MIT OR Apache-2.0); esaxx-rs without its C++ part |
 | libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock) |
 
 **trafilatura-rust** (Apache-2.0) — NOTICE, kept as required:

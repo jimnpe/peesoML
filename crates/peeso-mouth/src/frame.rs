@@ -53,6 +53,8 @@ pub enum Confidence {
     Probably,
     /// Several candidates and no way to tell which applies ("I can't be sure which one applies").
     Unsure,
+    /// "is X Y?" and no fact links them either way: needs "not that I know of".
+    NoneKnown,
 }
 
 /// A concept as the memory chose it: its name and the word sense picked for it.

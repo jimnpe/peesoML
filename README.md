@@ -425,13 +425,19 @@ checked against its frame and fall back to the templates. Phase 1 builds the fra
 training pairs from the decided phrasing sources only (chat's own replies over the base graph
 in varied wording, ConceptNet surface text, Simple English Wikipedia lead sentences whose fact
 covers the whole sentence, short OpenAssistant replies, `data/mouth/handwritten.tsv`), with a
-held-out set of subjects that never appear in training. No model yet; chat is unchanged.
+held-out set of subjects that never appear in training and a second one of new fact
+combinations for common subjects. Phase 2 trains the network (a GRU pointer-generator in
+candle, CPU only; see [MODEL_CARD.md](crates/peeso-mouth/MODEL_CARD.md)). Chat doesn't use
+it yet.
 
 ```bash
 cargo build --release -p peeso-mouth
 target/release/mouth-data --out mouth-data --conceptnet-dump conceptnet-assertions-5.7.0.csv.gz \
-  --concepts conceptnet.hdc --lod lod_base.hdc --pack it-basics.hdc --seed data/common_sense_seed.toml \
-  --simplewiki simplewiki-latest-pages-articles.xml.bz2 --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
+  --wordnet WordNet-3.0/dict --concepts conceptnet.hdc --lod lod_base.hdc --pack it-basics.hdc \
+  --seed data/common_sense_seed.toml --simplewiki simplewiki-latest-pages-articles.xml.bz2 \
+  --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
+target/release/mouth-train --data mouth-data --out mouth-model --epochs 2 --lr 0.001
+RAYON_NUM_THREADS=2 target/release/mouth-bench --model mouth-model --data mouth-data --out samples.md
 ```
 
 ## Architecture & Module Boundaries
