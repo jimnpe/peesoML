@@ -8,12 +8,12 @@
 //!   weight ≥ 1.0, the answering image's cut-off.
 
 use std::collections::HashMap;
-
-use crate::Pair;
-use crate::frame::{Entity, Frame, Object, Question, ReplyType};
 use std::io::{self, BufRead};
 
 use serde_json::Value;
+
+use crate::Pair;
+use crate::frame::{Entity, Frame, Object, Question, ReplyType};
 
 /// How a concept was written in brackets: with "a", with "an", or bare.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
