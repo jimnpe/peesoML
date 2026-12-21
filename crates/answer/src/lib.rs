@@ -151,7 +151,9 @@ impl Answerer {
 
     fn dont_know(&mut self, intent: Intent) -> Reply {
         self.last = Credit::NoFacts;
-        Reply { text: self.templates.say("unknown", &[]), facts: Vec::new(), intent, tier: Tier::DontKnow }
+        // "is X Y?" with no fact linking them: not knowing of one is not a no (DECISIONS 2026-12-21).
+        let say = if matches!(intent, Intent::IsProperty(..)) { "none_known" } else { "unknown" };
+        Reply { text: self.templates.say(say, &[]), facts: Vec::new(), intent, tier: Tier::DontKnow }
     }
 
     fn recall(&mut self, line: &str, intent: Intent) -> Option<Reply> {

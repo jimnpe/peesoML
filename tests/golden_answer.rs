@@ -75,7 +75,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
     assert_eq!(ask("what's the opposite of hot?"), "The opposite of hot is cold.");
     assert_eq!(ask("is fire hot?"), "Yes, fire is hot.");
-    assert_eq!(ask("is fire cold?"), "I don't know.");
+    assert_eq!(ask("is fire cold?"), "Not that I know of.");
     assert_eq!(ask("what does rain cause?"), "Rain can cause flooding.");
     assert_eq!(ask("what do a cat and a dog have in common?"), "Cat and dog are both pet.");
     assert_eq!(
