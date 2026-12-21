@@ -470,7 +470,7 @@ unzip -p data_Q1_2023.zip 'data_Q1_2023/2023-*.csv' | peeso-cli watch slice --mo
 peeso-cli watch run --slice slice2023 --out watch.hdc --dataset "Backblaze Drive Stats 2023 Q1-Q4 (4 models, train drives)" --report report.md
 peeso-cli watch drives --facts watch.hdc            # or --device /dev/sda
 
-### 13. The conversational engine (`peeso-converse`, in progress, off)
+### 13. The conversational engine (`peeso-converse`, off by default)
 
 A small CPU recurrent network that will turn what the memory decided (a *meaning frame*: reply
 type, question type, subject and sense, relation, ranked objects, confidence tier, credit, the
@@ -484,7 +484,21 @@ combinations for common subjects. Phase 2 trains the network (a GRU pointer-gene
 candle, CPU only; see [MODEL_CARD.md](crates/peeso-converse/MODEL_CARD.md)). Phase 3 checks
 every sentence against its frame (required words, nothing new) and falls back to beam search,
 then to the template; social, "I don't know", sensitive, credit, audit and memory replies
-never reach it. Chat doesn't use it yet.
+never reach it. Phase 4 gives it 50 ms per answer and wires it into chat, off by default
+(`--converse on` or `PEESO_CONVERSE=1`, with `--converse-model <dir>`).
+
+peesoML is for adults only (18+). First-time setup and every account need a logged 18+
+confirmation, and profanity and adult-factual content are each opt-in per account (off by
+default); shared voice devices stay at general unless an admin changes them:
+
+```bash
+target/release/peeso-cli setup --accept-adults-only
+target/release/peeso-cli account create alex --confirm-18
+target/release/peeso-cli account set alex adult-factual on
+target/release/peeso-cli device add kitchen-speaker --shared --confirm-18
+target/release/peeso-cli chat --account alex --device kitchen-speaker --converse on --converse-model converse-model
+target/release/peeso-cli audit --accounts accounts.json
+```
 
 ```bash
 cargo build --release -p peeso-converse
@@ -494,8 +508,9 @@ target/release/converse-data --out converse-data --conceptnet-dump conceptnet-as
   --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
 target/release/converse-train --data converse-data --out converse-model --epochs 2 --lr 0.001
 RAYON_NUM_THREADS=2 target/release/converse-bench --model converse-model --data converse-data --out samples.md
+cp converse-data/articles.tsv converse-model/
 RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data converse-data \
-  --concepts conceptnet.hdc --wordnet WordNet-3.0/dict --out converse-check
+  --wordnet WordNet-3.0/dict --budget 50 --out converse-check
 ```
 
 ## Architecture & Module Boundaries

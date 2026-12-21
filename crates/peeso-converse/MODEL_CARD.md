@@ -1,9 +1,8 @@
-# Model card: the conversational engine (stub)
+# Model card: the conversational engine
 
 The conversational engine turns a meaning frame (what peesoML's HDC memory has already decided) into one
 sentence. It decides nothing, it is off by default, and every sentence it writes will be
-checked against its frame before anyone sees it (Phase 3). This card is a stub. It is filled
-in as each phase lands.
+checked against its frame before anyone sees it (Phase 3). Phase 4 (gate) model: `model-v5`.
 
 ## Model
 
@@ -72,6 +71,12 @@ Capitals: the network writes lower-case tokens; names get their capitals from th
 the article table, or (names of two words or more) words Wikipedia writers capitalise
 (`casing.json`).
 
+Phase 4 model `model-v5` (2026-12-21): the same recipe on data v5, which drops every pair
+with a profanity or adult-factual word as well as sensitive topics (1,553 pairs dropped in all; v4 dropped 1,046;
+168,448 training pairs). 6,576 steps, 92 min on 4 threads. Held-out loss: rare subjects
+0.139, new combinations 0.240 (v4: 0.216). Chat's model directory also holds the data's
+`articles.tsv`.
+
 ## Faithfulness (Phase 3)
 
 Every shown sentence passes the check (required words, nothing new, no added hedge,
@@ -79,12 +84,23 @@ negation, number or credit); otherwise beam 3, then chat's template. On 1,000 fr
 held-out set: greedy passes 99.7% (rare subjects) and 94.5% (new combinations); template
 fallback 0.3% and 2.8%.
 
+## Phase 4 gate (model-v5, 50 ms per answer, 2 cores)
+
+Greedy, then beam 3 only if the time left is at least 4 times what greedy took, else chat's
+template; decoding stops 3 ms before the budget. Check without the concept matcher (as in
+chat). On 1,000 frames from each held-out set: greedy shown 98.5% (rare) and 92.1% (new
+combinations); template 1.5% and 7.9%; every answer under 50 ms (max 49.3 ms). Without the
+budget, greedy would pass 99.4% and 95.7%. Chat with the engine on uses about 31 MB more
+memory. The 20 questions keep the same facts and credit with it on and off.
+
 ## Limits
 
 - Phrasing only. The facts, confidence, credit and whether to answer come from the HDC
   memory. Sentences that fail the faithfulness check are never shown (Phase 3).
 - Never phrases "I don't know", sensitive replies, credit lines, or audit and memory
   commands.
+- Never trained on profanity or sexual content; repeats a profanity or adult-factual word
+  only when the frame has it and the account (and device) allows it.
 - English only. The generated wording still has article and agreement mistakes, which the
   model learned ("A VCR is a one type of …").
 - Seen in samples, to be caught by the check: dropped hedges ("A diamond can be blue." →

@@ -66,6 +66,10 @@ pub struct Speaker {
 /// greedy p50 17 ms, beam path p50 110 ms including its greedy try).
 pub const BEAM_COST: f64 = 4.0;
 
+/// Decoding stops this long before the budget runs out, so the last step, the check and the
+/// template still fit (at 50 ms without it, 76 of 2,000 answers took up to 1.8 ms more).
+pub const MARGIN_MS: f64 = 3.0;
+
 impl Speaker {
     /// The reply for `f`; `template` is chat's own sentence, used when the conversational engine is bypassed
     /// or fails.
@@ -84,7 +88,7 @@ impl Speaker {
         // candidate still missing a required word stops there instead of running on.
         let max_len = (src.len() + 20).min(60);
         let mut tried: Vec<String> = Vec::new();
-        let deadline = self.budget_ms.is_finite().then(|| t + Duration::from_secs_f64(self.budget_ms / 1000.0));
+        let deadline = self.budget_ms.is_finite().then(|| t + Duration::from_secs_f64((self.budget_ms - MARGIN_MS).max(0.0) / 1000.0));
         for (stage, beam) in [(Path::Greedy, 1), (Path::Beam, self.beam)] {
             if stage == Path::Beam {
                 // Beam only when it can finish in the time left; otherwise the template now.
