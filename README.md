@@ -289,6 +289,12 @@ hashes of `anti_cheat/` and one PASS/FAIL line. See `anti_cheat/README.md`.
 python3 anti_cheat/run.py --concepts conceptnet.hdc --train-data wonder_data
 ```
 
+In CI, every pull request runs a fast made-up-language-only check (`scripts/anticheat_ci.py fast`,
+a few seconds), and the full run on a freshly trained model (`scripts/anticheat-full.sh`) runs
+weekly, on release PRs and by hand. The expected real-book FAIL is not a CI failure; a drop in the
+made-up-language result, or a change in the real-book result without a DECISIONS.md entry, is
+(levels in `.github/anti-cheat-baseline.json`).
+
 ---
 
 ### 8. Answering questions (`peeso-cli chat`)

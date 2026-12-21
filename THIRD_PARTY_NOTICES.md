@@ -100,6 +100,7 @@ https://snapshot.debian.org).
 | docker/setup-buildx-action v4.4.1, docker/build-push-action v7.4.0, docker/login-action v4.8.0, docker/metadata-action v6.2.0 | Apache-2.0 | CI test build and the release image build and push |
 | GitHub Container Registry (ghcr.io) | GitHub Terms of Service | hosts the released images |
 | gitleaks v8.30.1 (release binary, SHA-256 checked) | MIT (checked in its LICENSE) | CI `secret-scan`: scans each pull request's commits for secrets |
+| actions/cache v6.1.0 (restore and save) | MIT | `anti-cheat-full.yml`: keeps the ConceptNet dump, training books and pool books between runs |
 | QEMU user-mode (`qemu-user`, Ubuntu package) | GPL-2.0 | CI: runs the binaries on emulated baseline CPUs |
 
 ## Rust crates (direct dependencies)
