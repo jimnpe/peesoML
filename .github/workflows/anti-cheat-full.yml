@@ -1,0 +1,46 @@
+name: anti-cheat full run
+
+# The whole anti_cheat/run.py on a freshly trained model: weekly, on every update of the
+# release PR (release.yml dispatches it, because a PR opened with GITHUB_TOKEN starts no
+# workflows), and by hand. Downloads (ConceptNet dump, training books, pool books) are cached
+# between runs. The expected real-book FAIL is not a failure here; see scripts/anticheat_ci.py.
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anti-cheat-full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: anti_cheat/ is unchanged
+        run: sha256sum -c .github/anti-cheat.sha256
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
+        with:
+          toolchain: stable
+      - name: Build
+        run: cargo build --release -p wonder -p peeso-cli
+      - name: Restore downloads
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/anticheat-cache
+          key: anticheat-downloads-v1-${{ hashFiles('anti_cheat/pool.txt', 'crates/wonder/src/fetch/**') }}
+          restore-keys: anticheat-downloads-v1-
+      - name: Full anti-cheat run
+        run: scripts/anticheat-full.sh ~/anticheat-cache "$RUNNER_TEMP/anticheat" target/release
+      - name: Save downloads
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/anticheat-cache
+          key: anticheat-downloads-v1-${{ hashFiles('anti_cheat/pool.txt', 'crates/wonder/src/fetch/**') }}

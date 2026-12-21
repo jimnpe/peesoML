@@ -33,12 +33,28 @@ jobs:
       tag_name: ${{ steps.rp.outputs.tag_name }}
       version: ${{ steps.rp.outputs.version }}
       sha: ${{ steps.rp.outputs.sha }}
+      prs_created: ${{ steps.rp.outputs.prs_created }}
+      pr_branch: ${{ steps.rp.outputs.pr && fromJSON(steps.rp.outputs.pr).headBranchName }}
     steps:
       - id: rp
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # A release PR opened or updated with GITHUB_TOKEN starts no workflows, but a dispatch does:
+  # run the full anti-cheat test on the release PR's branch so its result shows on the PR.
+  anti-cheat-on-release-pr:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.prs_created == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.release-please.outputs.pr_branch }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/anti-cheat-full.yml/dispatches" -f ref="$BRANCH"
 
   image:
     needs: release-please
