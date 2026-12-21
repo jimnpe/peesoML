@@ -82,6 +82,11 @@ impl Variants {
         Ok(v)
     }
 
+    /// Every (key, body) pair.
+    pub fn all(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.by_key.iter().flat_map(|(k, v)| v.iter().map(move |(_, b)| (k.as_str(), b.as_str())))
+    }
+
     pub fn load(path: &Path) -> io::Result<Self> {
         Self::parse(&std::fs::read_to_string(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("{}: {e}", path.display())))
     }

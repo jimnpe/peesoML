@@ -3,7 +3,8 @@
 The mouth: a small CPU recurrent network that turns a meaning frame (what the HDC memory has
 already decided) into a natural sentence. It is not a thinker. The HDC memory picks the facts,
 the confidence, the credit and whether to answer at all. Built in gated phases: Phase 1 the
-meaning frame and the training data, Phase 2 the network (`nn`, candle, CPU only). Off by
+meaning frame and the training data, Phase 2 the network (`nn`, candle, CPU only), Phase 3
+the routing, required words and faithfulness check (`route`, `required`, `check`, `speak`). Off by
 default until it passes its gate. See MODEL_CARD.md.
 
 ## Inputs
@@ -41,6 +42,13 @@ default until it passes its gate. See MODEL_CARD.md.
 - Credit labels are never written by the mouth: sentences carry `{credit1}`, `{credit2}` …
   markers where the system puts the frame's own label text.
 
+- `speak::Speaker::say(frame, template)`: the sentence to show (with `{creditN}` markers;
+  `speak::with_credit` puts the labels in), which path made it (greedy, beam, template,
+  bypass), every rejected candidate with its reasons, and grammar flags. Only frames routed
+  to the mouth are decoded; every shown mouth sentence has passed the check.
+- `data/mouth/required.txt` and `data/mouth/allowed.txt`: the required hedge/modal/negation
+  words and the reviewed extra phrasing words (reviewable).
+
 ## Forbidden Operations
 - **NEVER train on book text**, or on anything but the sources listed above.
 - **NEVER add a fact, drop a hedge or write a source** (enforced by the faithfulness check, Phase 3).
@@ -48,4 +56,6 @@ default until it passes its gate. See MODEL_CARD.md.
   from replays that dreaming selects, into a separate removable layer.
 - No transformers. No GPU. No HDC crate may depend on this crate.
 - Never phrases "I don't know", careful replies on sensitive topics, credit lines
-  ("where did you learn that?"), or audit and memory commands.
+  ("where did you learn that?"), audit replies, memory commands or social replies
+  (`route::route`, tested for each).
+- Never shows a sentence that failed the check.

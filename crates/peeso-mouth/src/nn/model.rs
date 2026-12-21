@@ -81,6 +81,13 @@ pub struct Step {
     pub switch: Tensor,
 }
 
+impl Encoded {
+    /// The same encoding for `k` rows (one per beam candidate).
+    pub fn repeat(&self, k: usize) -> Result<Self> {
+        Ok(Self { states: self.states.repeat((k, 1, 1))?, keys: self.keys.repeat((k, 1, 1))?, mask: self.mask.repeat((k, 1))?, h0: self.h0.repeat((k, 1))? })
+    }
+}
+
 impl Mouth {
     pub fn new(cfg: Config, vb: VarBuilder) -> Result<Self> {
         let both = 2 * cfg.enc;

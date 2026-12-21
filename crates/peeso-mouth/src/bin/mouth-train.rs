@@ -146,7 +146,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let idx: Vec<usize> = (0..set.len()).filter(|&i| fits(&set[i])).collect();
         for &i in idx.iter().step_by((idx.len() / o.samples.max(1)).max(1)).take(o.samples) {
             let f = &pairs[i].frame;
-            let out = decode(&tr.model, &v, &set[i].src, Options { beam: 1, ..Default::default() })?;
+            let out = decode(&tr.model, &v, &set[i].src, &[], Options { beam: 1, ..Default::default() })?;
             let said = out.first().map(|t| detokenise(t, &names(f, &cased, &casing))).unwrap_or_default();
             md.push_str(&format!("| {name} | `{}` | {} | {} |\n", set[i].src.join(" ").replace('|', "/"), pairs[i].text.replace('|', "/"), said.replace('|', "/")));
         }

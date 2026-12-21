@@ -5,7 +5,9 @@
 
 use candle_core::{Result, Tensor};
 
-use super::model::Mouth;
+use super::model::{Encoded, Mouth};
+use crate::check::complete;
+use crate::required::Group;
 use super::vocab::{BOS, EOS, UNK, Vocab};
 use crate::phrasing::Rng;
 
@@ -28,16 +30,20 @@ impl Default for Options {
 struct Hyp {
     words: Vec<String>,
     prev: u32,
-    h: Tensor,
+    /// Row of the batch's state tensor.
+    row: usize,
     logp: f32,
 }
 
-/// The best few sentences (as tokens) for the frame tokens `src`, best first.
-pub fn decode(m: &Mouth, v: &Vocab, src: &[String], o: Options) -> Result<Vec<Vec<String>>> {
+/// The best few sentences (as tokens) for the frame tokens `src`, best first. A candidate
+/// may end only once it contains every group of `required` (see [`crate::required`]); one
+/// that reaches `max_len` without them is dropped, so the result can be empty. The live
+/// candidates are stepped together as one batch.
+pub fn decode(m: &Mouth, v: &Vocab, src: &[String], required: &[Group], o: Options) -> Result<Vec<Vec<String>>> {
     let dev = m.emb.embeddings().device().clone();
     let ids: Vec<u32> = src.iter().map(|w| v.id(w)).collect();
     let n = ids.len();
-    let enc = m.encode(&Tensor::from_vec(ids.clone(), (1, n), &dev)?, &Tensor::ones((1, n), candle_core::DType::F32, &dev)?)?;
+    let enc1 = m.encode(&Tensor::from_vec(ids.clone(), (1, n), &dev)?, &Tensor::ones((1, n), candle_core::DType::F32, &dev)?)?;
     // Extended ids: the vocabulary, then each distinct out-of-vocabulary frame word.
     let mut extra: Vec<String> = Vec::new();
     let pos: Vec<usize> = src
@@ -63,34 +69,46 @@ pub fn decode(m: &Mouth, v: &Vocab, src: &[String], o: Options) -> Result<Vec<Ve
     let tags: Vec<usize> = v.words.iter().enumerate().filter(|(i, w)| w.starts_with('<') && *i != EOS as usize).map(|(i, _)| i).collect();
     let mut rng = Rng::new(o.seed);
     let width = if o.temperature > 0.0 { 1 } else { o.beam.max(1) };
-    let mut live = vec![Hyp { words: vec![], prev: BOS, h: enc.h0.clone(), logp: 0.0 }];
+    let mut live = vec![Hyp { words: vec![], prev: BOS, row: 0, logp: 0.0 }];
+    let mut h = enc1.h0.clone();
     let mut done: Vec<(f32, Vec<String>)> = Vec::new();
+    let mut batched: Option<(usize, Encoded)> = None;
     for _ in 0..o.max_len {
-        let mut next: Vec<(f32, usize, usize, Tensor)> = Vec::new();
+        let k = live.len();
+        if batched.as_ref().is_none_or(|(bk, _)| *bk != k) {
+            batched = Some((k, enc1.repeat(k)?));
+        }
+        let enc = &batched.as_ref().expect("set above").1;
+        let rows: Vec<u32> = live.iter().map(|hy| hy.row as u32).collect();
+        let hk = h.index_select(&Tensor::new(rows.as_slice(), &dev)?, 0)?;
+        let prev: Vec<u32> = live.iter().map(|hy| hy.prev).collect();
+        let s = m.step(enc, &Tensor::new(prev.as_slice(), &dev)?, &hk)?;
+        let gens = s.switch.flatten_all()?.to_vec1::<f32>()?;
+        let vocab = s.vocab.to_vec2::<f32>()?;
+        let attn = s.attn.to_vec2::<f32>()?;
+        let mut next: Vec<(f32, usize, usize)> = Vec::new();
         for (hi, hy) in live.iter().enumerate() {
-            let s = m.step(&enc, &Tensor::new(&[hy.prev], &dev)?, &hy.h)?;
-            let g = s.switch.flatten_all()?.to_vec1::<f32>()?[0];
-            let mut p: Vec<f32> = s.vocab.flatten_all()?.to_vec1::<f32>()?.into_iter().map(|x| g * x).collect();
+            let g = gens[hi];
+            let mut p: Vec<f32> = vocab[hi].iter().map(|x| g * x).collect();
             p.resize(v.len() + extra.len(), 0.0);
-            for (a, &q) in s.attn.flatten_all()?.to_vec1::<f32>()?.iter().zip(&pos) {
+            for (a, &q) in attn[hi].iter().zip(&pos) {
                 p[q] += (1.0 - g) * a;
             }
             for &t in tags.iter().chain([&(UNK as usize)]) {
                 p[t] = 0.0;
             }
-            let picks: Vec<usize> = if o.temperature > 0.0 {
-                vec![sample(&p, o.temperature, &mut rng)]
-            } else {
-                top(&p, width)
-            };
+            if !complete(&hy.words, required) {
+                p[EOS as usize] = 0.0;
+            }
+            let picks: Vec<usize> = if o.temperature > 0.0 { vec![sample(&p, o.temperature, &mut rng)] } else { top(&p, width) };
             for w in picks {
-                next.push((hy.logp + p[w].max(1e-12).ln(), hi, w, s.h.clone()));
+                next.push((hy.logp + p[w].max(1e-12).ln(), hi, w));
             }
         }
         next.sort_by(|a, b| b.0.total_cmp(&a.0));
         let mut kept = Vec::new();
-        for (lp, hi, w, h) in next {
-            if kept.len() + done.len() >= width.max(1) * 2 || kept.len() >= width {
+        for (lp, hi, w) in next {
+            if kept.len() >= width {
                 break;
             }
             let mut words = live[hi].words.clone();
@@ -100,15 +118,13 @@ pub fn decode(m: &Mouth, v: &Vocab, src: &[String], o: Options) -> Result<Vec<Ve
             }
             words.push(word(w));
             let prev = if w < v.len() { w as u32 } else { UNK };
-            kept.push(Hyp { words, prev, h, logp: lp });
+            kept.push(Hyp { words, prev, row: hi, logp: lp });
         }
         if kept.is_empty() || done.len() >= width {
             break;
         }
+        h = s.h;
         live = kept;
-    }
-    if done.is_empty() {
-        done = live.into_iter().map(|h| (h.logp / h.words.len().max(1) as f32, h.words)).collect();
     }
     done.sort_by(|a, b| b.0.total_cmp(&a.0));
     Ok(done.into_iter().map(|(_, w)| w).take(width).collect())

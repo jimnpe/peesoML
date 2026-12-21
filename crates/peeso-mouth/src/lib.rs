@@ -10,6 +10,8 @@
 //!
 //! Depends on the HDC crates (`answer`, `online`, `storage-mmap`); none of them depends on it.
 
+pub mod allowed;
+pub mod check;
 pub mod convo;
 pub mod frame;
 pub mod generate;
@@ -18,6 +20,9 @@ pub mod handwritten;
 pub mod mix;
 pub mod nn;
 pub mod phrasing;
+pub mod required;
+pub mod route;
+pub mod speak;
 pub mod split;
 pub mod surface;
 pub mod wiki;

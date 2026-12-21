@@ -109,6 +109,17 @@ impl Grammar {
         self.proper.contains(name)
     }
 
+    /// Whether WordNet has the word as a lower-case noun or adjective.
+    pub fn is_word(&self, w: &str) -> bool {
+        self.nouns.contains(w) || self.adjectives.contains(w)
+    }
+
+    /// What writers' usage says (the article table only): `Some(true)` for a word written
+    /// without an article, `Some(false)` for one written with "a"/"an".
+    pub fn mass_evidence(&self, name: &str) -> Option<bool> {
+        article(&self.articles, name).map(|a| a.is_empty())
+    }
+
     /// The concept as it should be written ("paris" → "Paris").
     pub fn shown(&self, name: &str) -> String {
         self.cased.get(name).cloned().unwrap_or_else(|| name.to_string())
@@ -169,7 +180,7 @@ impl Grammar {
         // A short word that is not a dictionary word, or has no vowel, is read letter by
         // letter ("an fbi", "a usb", "an mp3").
         let known = self.nouns.contains(word) || self.adjectives.contains(word);
-        if word.len() <= 4 && (!word.contains(['a', 'e', 'i', 'o', 'u']) || !self.nouns.is_empty() && !known) {
+        if word.len() <= 4 && (!word.contains(['a', 'e', 'i', 'o', 'u', 'y']) || !self.nouns.is_empty() && !known) {
             return if "aefhilmnorsx".contains(first) { "an" } else { "a" };
         }
         if SILENT_H.iter().any(|p| w.starts_with(p)) {

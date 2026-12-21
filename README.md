@@ -427,8 +427,10 @@ in varied wording, ConceptNet surface text, Simple English Wikipedia lead senten
 covers the whole sentence, short OpenAssistant replies, `data/mouth/handwritten.tsv`), with a
 held-out set of subjects that never appear in training and a second one of new fact
 combinations for common subjects. Phase 2 trains the network (a GRU pointer-generator in
-candle, CPU only; see [MODEL_CARD.md](crates/peeso-mouth/MODEL_CARD.md)). Chat doesn't use
-it yet.
+candle, CPU only; see [MODEL_CARD.md](crates/peeso-mouth/MODEL_CARD.md)). Phase 3 checks
+every sentence against its frame (required words, nothing new) and falls back to beam search,
+then to the template; social, "I don't know", sensitive, credit, audit and memory replies
+never reach it. Chat doesn't use it yet.
 
 ```bash
 cargo build --release -p peeso-mouth
@@ -438,6 +440,8 @@ target/release/mouth-data --out mouth-data --conceptnet-dump conceptnet-assertio
   --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
 target/release/mouth-train --data mouth-data --out mouth-model --epochs 2 --lr 0.001
 RAYON_NUM_THREADS=2 target/release/mouth-bench --model mouth-model --data mouth-data --out samples.md
+RAYON_NUM_THREADS=2 target/release/mouth-check --model mouth-model --data mouth-data \
+  --concepts conceptnet.hdc --wordnet WordNet-3.0/dict --out mouth-check
 ```
 
 ## Architecture & Module Boundaries

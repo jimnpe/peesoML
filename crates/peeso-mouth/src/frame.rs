@@ -23,6 +23,12 @@ pub enum ReplyType {
     Sympathy,
     /// Confirming something done ("OK, I'll remember that …"): never phrased by the mouth.
     Ack,
+    /// "Where did you learn that?": the credit lines, never phrased by the mouth.
+    Credit,
+    /// Audit replies (`peeso audit`, what was read and when): never phrased by the mouth.
+    Audit,
+    /// Memory commands (remember, forget, list what you know about me): never phrased.
+    Memory,
 }
 
 /// What the user asked (the answering crate's intents).
@@ -128,6 +134,9 @@ pub struct Frame {
     /// Clarify: the senses to choose between.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<String>,
+    /// Chat marked the reply as a careful one on a sensitive topic: never phrased by the mouth.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sensitive: bool,
 }
 
 impl Frame {
@@ -147,6 +156,7 @@ impl Frame {
             credit_labels: Vec::new(),
             slang: Vec::new(),
             options: Vec::new(),
+            sensitive: false,
         }
     }
 

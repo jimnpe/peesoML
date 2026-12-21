@@ -72,6 +72,13 @@ Capitals: the network writes lower-case tokens; names get their capitals from th
 the article table, or (names of two words or more) words Wikipedia writers capitalise
 (`casing.json`).
 
+## Faithfulness (Phase 3)
+
+Every shown sentence passes the check (required words, nothing new, no added hedge,
+negation, number or credit); otherwise beam 3, then chat's template. On 1,000 frames from each
+held-out set: greedy passes 99.7% (rare subjects) and 94.5% (new combinations); template
+fallback 0.3% and 2.8%.
+
 ## Limits
 
 - Phrasing only. The facts, confidence, credit and whether to answer come from the HDC

@@ -56,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for (k, p) in set.iter().step_by(every).take(n).enumerate() {
             let src = Example::new(p).src;
             let t = Instant::now();
-            let out = decode(m, v, &src, Options { beam, ..Default::default() })?;
+            let out = decode(m, v, &src, &[], Options { beam, ..Default::default() })?;
             times.push(t.elapsed().as_secs_f64() * 1000.0);
             let best = out.first().map(|w| w.join(" ")).unwrap_or_default();
             total += 1;

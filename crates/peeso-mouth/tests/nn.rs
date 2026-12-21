@@ -29,6 +29,6 @@ fn learns_pairs_and_copies_unknown_names() {
     }
     assert!(last < 0.05, "loss {last}");
     let unseen = Example::new(&pair("heron", "crane"));
-    let out = decode(&tr.model, &v, &unseen.src, Options::default()).unwrap();
+    let out = decode(&tr.model, &v, &unseen.src, &[], Options::default()).unwrap();
     assert_eq!(out[0].join(" "), "a heron is a kind of crane .");
 }

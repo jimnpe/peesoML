@@ -1,0 +1,143 @@
+//! Phase 3: routing, required words and the faithfulness check.
+
+use std::path::Path;
+
+use candle_core::DType;
+use candle_nn::{VarBuilder, VarMap};
+use peeso_mouth::Frame;
+use peeso_mouth::allowed::Allowed;
+use peeso_mouth::check::Checker;
+use peeso_mouth::frame::ReplyType;
+use peeso_mouth::grammar::Grammar;
+use peeso_mouth::nn::model::{Config, Mouth, device};
+use peeso_mouth::nn::train::Loaded;
+use peeso_mouth::nn::vocab::Vocab;
+use peeso_mouth::phrasing::{Variants, fill};
+use peeso_mouth::required::Rules;
+use peeso_mouth::route::{Route, route};
+use peeso_mouth::speak::{Path as Way, Speaker};
+use peeso_mouth::split::parse_list;
+
+fn root(p: &str) -> String {
+    format!("{}/../../{p}", env!("CARGO_MANIFEST_DIR"))
+}
+
+fn checker() -> Checker {
+    let v = Variants::load(Path::new(&root("data/mouth/phrasing.lang"))).unwrap();
+    let extras = std::fs::read_to_string(root("data/mouth/allowed.txt")).unwrap();
+    Checker { rules: Rules::load(Path::new(&root("data/mouth/required.txt"))).unwrap(), allowed: Allowed::build(&v, &extras).unwrap(), memory: None, grammar: None }
+}
+
+fn frame(json: &str) -> Frame {
+    serde_json::from_str(json).unwrap()
+}
+
+fn fact(rel: &str, objects: &[&str], extra: &str) -> Frame {
+    let objs: Vec<String> = objects.iter().map(|o| format!(r#"{{"name":"{o}"}}"#)).collect();
+    frame(&format!(r#"{{"reply":"answer","question":"what_is","subject":{{"name":"dog"}},"relation":"{rel}","objects":[{}],"confidence":"plain"{extra}}}"#, objs.join(",")))
+}
+
+#[test]
+fn every_phrasing_variant_passes_the_check() {
+    let v = Variants::load(Path::new(&root("data/mouth/phrasing.lang"))).unwrap();
+    let g = Grammar::from_articles(Default::default());
+    let mut c = checker();
+    let rels = ["IsA", "HasProperty", "UsedFor", "CapableOf", "PartOf", "AtLocation", "Synonym", "RelatedTo", "Causes", "HasPrerequisite", "Antonym", "DistinctFrom", "MotivatedByGoal"];
+    let mut frames: Vec<Frame> = Vec::new();
+    for r in rels {
+        frames.push(fact(r, &["animal"], ""));
+        frames.push(fact(r, &["animal", "pet"], ""));
+    }
+    frames.push(fact("Causes", &["barking"], r#","incoming":true"#));
+    for r in ["UsedFor", "CapableOf", "AtLocation", "PartOf", "Causes"] {
+        frames.push(fact(r, &["guarding"], r#","parent":"mammal""#).with_confidence("probably"));
+    }
+    frames.push(frame(r#"{"reply":"answer","question":"is_property","subject":{"name":"dog"},"other":{"name":"friendly"},"relation":"HasProperty","yes":true,"objects":[{"name":"friendly"}],"confidence":"plain"}"#));
+    frames.push(frame(r#"{"reply":"answer","question":"is_property","subject":{"name":"dog"},"other":{"name":"cruel"},"relation":"Antonym","yes":false,"objects":[{"name":"kind"}],"confidence":"plain"}"#));
+    frames.push(peeso_mouth::generate::none_known("dog", "green"));
+    let mut checked = 0;
+    for f in &frames {
+        let key = v.key(f).unwrap_or_else(|| panic!("no variants for {f:?}"));
+        for body in v.get(&key, f.objects.len()) {
+            let Some(s) = fill(body, f, &g, "and") else { continue };
+            let verdict = c.check(f, &s);
+            assert!(verdict.ok(), "{key}: {s:?} failed: {:?}", verdict.reasons);
+            checked += 1;
+        }
+    }
+    assert!(checked > 80, "only {checked} variants checked");
+}
+
+#[test]
+fn rejects_anything_added_or_dropped() {
+    let mut c = checker();
+    let isa = fact("IsA", &["animal"], "");
+    let fails = |c: &mut Checker, f: &Frame, s: &str, why: &str| {
+        let v = c.check(f, s);
+        assert!(v.reasons.iter().any(|r| r.starts_with(why)), "{s:?}: expected {why}, got {:?}", v.reasons);
+    };
+    assert!(c.check(&isa, "A dog is an animal.").ok());
+    assert!(c.check(&isa, "A dog is a kind of animal.").ok());
+    fails(&mut c, &isa, "A dog is an animal and a pet.", "new word: pet");
+    fails(&mut c, &isa, "A dog is an animal with 4 legs.", "new number: 4");
+    fails(&mut c, &isa, "A dog is probably an animal.", "hedge added");
+    fails(&mut c, &isa, "A dog is not an animal.", "negation added");
+    fails(&mut c, &isa, "It is an animal.", "missing: dog");
+    fails(&mut c, &fact("HasProperty", &["friendly"], ""), "A dog is a kind of friendly.", "new word: kind");
+    fails(&mut c, &fact("CapableOf", &["bark"], ""), "A dog will bark.", "missing: can");
+    let probably = fact("UsedFor", &["guarding"], r#","parent":"mammal""#).with_confidence("probably");
+    fails(&mut c, &probably, "As a mammal, a dog is used for guarding.", "missing: probably");
+    let credited = frame(r#"{"reply":"answer","question":"what_is","subject":{"name":"dog"},"relation":"IsA","objects":[{"name":"animal","label":0}],"confidence":"plain","credit_labels":["[read: X]"]}"#);
+    assert!(c.check(&credited, "A dog is an animal {credit1}.").ok());
+    fails(&mut c, &credited, "A dog is an animal.", "missing: {credit1}");
+    fails(&mut c, &credited, "A dog is an animal {credit1} {credit2}.", "credit marker not in the frame");
+    let none = peeso_mouth::generate::none_known("dog", "green");
+    assert!(c.check(&none, "Not that I know of.").ok());
+    fails(&mut c, &none, "Yes, a dog is green.", "missing: not");
+}
+
+fn speaker() -> Speaker {
+    let words: Vec<String> = ["<pad>", "<unk>", "<s>", "</s>", "a", "dog", "is", "an", "animal", "."].iter().map(|s| s.to_string()).collect();
+    let vocab = Vocab::from_words(words);
+    let vars = VarMap::new();
+    let model = Mouth::new(Config { vocab: vocab.len(), emb: 8, enc: 8, dec: 16 }, VarBuilder::from_varmap(&vars, DType::F32, &device())).unwrap();
+    let sensitive = parse_list(&std::fs::read_to_string(root("data/mouth/sensitive.txt")).unwrap());
+    Speaker { loaded: Loaded { model, vocab, casing: Vec::new() }, checker: checker(), cased: Default::default(), sensitive, beam: 3 }
+}
+
+#[test]
+fn bypassed_replies_never_reach_the_mouth() {
+    let mut sp = speaker();
+    let social = [ReplyType::Greeting, ReplyType::Thanks, ReplyType::Farewell, ReplyType::Sympathy];
+    let template = [ReplyType::DontKnow, ReplyType::Ack, ReplyType::Credit, ReplyType::Audit, ReplyType::Memory];
+    for r in social.iter().chain(&template) {
+        let f = Frame::social(*r);
+        let want = if social.contains(r) { Route::HandWritten } else { Route::Template };
+        assert_eq!(route(&f, &sp.sensitive), want, "{r:?}");
+        let s = sp.say(&f, "the template").unwrap();
+        assert_eq!((s.path, s.text.as_str(), s.rejections.len()), (Way::Bypass, "the template", 0), "{r:?}");
+    }
+    // Sensitive: marked by chat, or naming a listed topic.
+    let mut marked = fact("IsA", &["animal"], "");
+    marked.sensitive = true;
+    let listed = fact("IsA", &[sp.sensitive[0].join(" ").as_str()], "");
+    for f in [&marked, &listed] {
+        assert_eq!(route(f, &sp.sensitive), Route::Template);
+        assert_eq!(sp.say(f, "careful template").unwrap().path, Way::Bypass);
+    }
+    // An ordinary answer does reach it (an untrained model fails, so the template is used).
+    let s = sp.say(&fact("IsA", &["animal"], ""), "A dog is an animal.").unwrap();
+    assert_eq!(route(&fact("IsA", &["animal"], ""), &sp.sensitive), Route::Mouth);
+    assert_ne!(s.path, Way::Bypass);
+}
+
+trait WithConfidence {
+    fn with_confidence(self, c: &str) -> Self;
+}
+
+impl WithConfidence for Frame {
+    fn with_confidence(mut self, c: &str) -> Self {
+        self.confidence = serde_json::from_value(serde_json::Value::String(c.into())).unwrap();
+        self
+    }
+}

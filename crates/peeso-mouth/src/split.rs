@@ -17,7 +17,7 @@ pub const HELD_OUT: u64 = 10;
 /// Subjects named by more pairs than this always stay in training.
 pub const MAX_MENTIONS: usize = 30;
 
-fn words(s: &str) -> Vec<String> {
+pub fn words(s: &str) -> Vec<String> {
     s.to_lowercase().split(|c: char| !c.is_alphanumeric() && c != '-').filter(|w| !w.is_empty()).map(str::to_string).collect()
 }
 
@@ -30,7 +30,7 @@ pub fn held_out(key: &str) -> bool {
 }
 
 /// Whether `text` contains `phrase` as whole words.
-fn contains_phrase(text: &[String], phrase: &[String]) -> bool {
+pub fn contains_phrase(text: &[String], phrase: &[String]) -> bool {
     !phrase.is_empty() && text.windows(phrase.len()).any(|w| w == phrase)
 }
 
