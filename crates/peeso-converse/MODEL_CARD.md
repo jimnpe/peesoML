@@ -2,7 +2,7 @@
 
 The conversational engine turns a meaning frame (what peesoML's HDC memory has already decided) into one
 sentence. It decides nothing, it is off by default, and every sentence it writes will be
-checked against its frame before anyone sees it (Phase 3). Phase 4 (gate) model: `model-v5`.
+checked against its frame before anyone sees it (Phase 3). Current model: `model-v6`.
 
 ## Model
 
@@ -74,8 +74,13 @@ the article table, or (names of two words or more) words Wikipedia writers capit
 Phase 4 model `model-v5` (2026-12-21): the same recipe on data v5, which drops every pair
 with a profanity or adult-factual word as well as sensitive topics (1,553 pairs dropped in all; v4 dropped 1,046;
 168,448 training pairs). 6,576 steps, 92 min on 4 threads. Held-out loss: rare subjects
-0.139, new combinations 0.240 (v4: 0.216). Chat's model directory also holds the data's
-`articles.tsv`.
+0.139, new combinations 0.240 (v4: 0.216).
+
+Model `model-v6` (2026-12-21): data v6 adds "can be" frames for weak property facts, names
+in every reply, natural yes/no forms, and proper/mass tags from the name table
+(`names.tsv`, kept beside the model). 6,574 steps, 98 min on 4 threads. Held-out loss 0.113
+(rare subjects), 0.240 (new combinations). On the 50 ms gate: greedy 98.6% / 92.2%, template
+1.4% / 7.8%, slowest answer 49.4 ms, wrong-subject passes 0, grammar flags 10 (v5: 98).
 
 ## Faithfulness (Phase 3)
 

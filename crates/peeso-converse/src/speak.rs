@@ -110,7 +110,7 @@ impl Speaker {
                 return Ok(out);
             }
             for words in found {
-                let sentence = detokenise(&words, &shown_names);
+                let sentence = a_or_an(&detokenise(&words, &shown_names));
                 if tried.contains(&sentence) {
                     continue;
                 }
@@ -134,6 +134,24 @@ impl Speaker {
         out.ms = t.elapsed().as_secs_f64() * 1000.0;
         Ok(out)
     }
+}
+
+/// "a" or "an" by the sound of the next word ("a apple" → "an apple"); never adds or drops
+/// one. The network picks the article before it has copied the word.
+pub fn a_or_an(sentence: &str) -> String {
+    let g = crate::grammar::Grammar::default();
+    let words: Vec<&str> = sentence.split(' ').collect();
+    let mut out: Vec<String> = Vec::with_capacity(words.len());
+    for (i, w) in words.iter().enumerate() {
+        let next = words.get(i + 1).map(|n| n.trim_matches(|c: char| !c.is_alphanumeric())).filter(|n| !n.is_empty());
+        let fixed = match (*w, next) {
+            ("a" | "an", Some(n)) => g.a_or_an(n).to_string(),
+            ("A" | "An", Some(n)) => crate::phrasing::capitalise(g.a_or_an(n)),
+            _ => w.to_string(),
+        };
+        out.push(fixed);
+    }
+    out.join(" ")
 }
 
 fn route_name(r: Route) -> &'static str {

@@ -51,7 +51,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&out)?;
     let (articles, cased) = parse_articles(&fs::read_to_string(data.join("articles.tsv")).unwrap_or_default());
     let grammar = match get("--wordnet") {
-        Some(d) => Some(Grammar::load(Path::new(&d), articles, cased)?),
+        Some(d) => {
+            let mut g = Grammar::load(Path::new(&d), articles, cased)?;
+            // Kinds as the data decided them (`--names` to judge another model's output by them).
+            let table = get("--names").map(PathBuf::from).unwrap_or_else(|| data.join("names.tsv"));
+            g.kinds = peeso_converse::names::NameTable::load(&table).ok();
+            Some(g)
+        }
         None => None,
     };
     let memory = match get("--concepts") {

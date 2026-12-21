@@ -113,6 +113,11 @@ impl Checker {
             }
             v.reasons.push(format!("new word: {w}"));
         }
+        // jim (2026-12-21): the stiff "Yes, it is: …" form is gone from the phrasings.
+        let low = sentence.to_lowercase();
+        if ["yes, it is:", "yes, they are:"].iter().any(|p| low.starts_with(p)) {
+            v.reasons.push("old yes form: yes, it is:".into());
+        }
         if let Some((lists, allow)) = &self.content {
             let frame_text: String = f.concepts().iter().map(|c| f.say(c)).collect::<Vec<_>>().join(" | ");
             let in_frame = lists.hits(&frame_text);
@@ -162,11 +167,15 @@ fn flags(g: &Grammar, f: &Frame, sentence: &str, words: &[String]) -> Vec<String
         // A compound of two words whose second is a mass noun: "melt" + "water".
         let tail_mass = (3..head.len().saturating_sub(4)).filter(|&k| head.is_char_boundary(k)).any(|k| g.is_word(&head[..k]) && g.is_word(&head[k..]) && g.mass_evidence(&head[k..]) == Some(true));
         let shown = t.join(" ");
-        if g.is_proper(name) {
+        // The data's name table decides kinds when loaded, as the network saw them.
+        let kind = g.kinds.as_ref().map(|t| t.kind(name));
+        let proper = kind.map_or_else(|| g.is_proper(name), |k| k == Some(crate::names::PROPER));
+        let mass = kind.map_or_else(|| g.is_mass(name) || (g.mass_evidence(head).is_none() && tail_mass), |k| k == Some(crate::names::MASS));
+        if proper {
             out.push(format!("a/an before a name: {w} {shown}"));
         } else if g.is_plural(name) {
             out.push(format!("a/an before a plural: {w} {shown}"));
-        } else if g.mass_evidence(name).or(g.mass_evidence(head)) == Some(true) || (g.mass_evidence(head).is_none() && tail_mass) {
+        } else if mass {
             out.push(format!("a/an before a mass noun: {w} {shown}"));
         } else if g.a_or_an(&shown) != w {
             out.push(format!("wrong a/an: {w} {shown}"));

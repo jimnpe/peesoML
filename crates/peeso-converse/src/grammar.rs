@@ -31,6 +31,8 @@ pub struct Grammar {
     /// Nouns whose first WordNet sense is a person, animal, artifact, group or place: never
     /// mass nouns.
     countable: HashSet<String>,
+    /// The data's name table, when the check should judge kinds by it (`converse-check`).
+    pub kinds: Option<crate::names::NameTable>,
 }
 
 /// WordNet lexicographer files of things counted one by one: noun.animal, noun.artifact,

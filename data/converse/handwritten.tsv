@@ -58,7 +58,7 @@ answer	opposite	hot	Antonym	cold	plain	-	The opposite of hot is cold.	claude	202
 answer	opposite	hot	Antonym	cold	plain	-	Hot is the opposite of cold.	claude	2026-12-20
 answer	opposite	big	Antonym	small;little	plain	-	The opposite of big is small and little.	claude	2026-12-20
 answer	is_property	fire	HasProperty	hot	plain	other=hot,yes	Yes, fire is hot.	claude	2026-12-20
-answer	is_property	fire	HasProperty	hot	plain	other=hot,yes	Yes, it is: fire is hot.	claude	2026-12-20
+answer	is_property	fire	HasProperty	hot	plain	other=hot,yes	Yes, fire is hot.	claude	2026-12-20
 answer	is_property	ice	Antonym	hot	plain	other=hot,no	No, ice isn't hot.	claude	2026-12-20
 answer	is_property	ice	Antonym	hot	plain	other=hot,no	No. Ice is not hot.	claude	2026-12-20
 answer	common	fish	AtLocation	water	plain	other=boat	Fish and boats can both be found in water.	claude	2026-12-20

@@ -103,6 +103,9 @@ fn rejects_anything_added_or_dropped() {
     maybe.maybe = true;
     assert!(c.check(&maybe, "A dog can be friendly.").ok());
     fails(&mut c, &maybe, "A dog is friendly.", "missing: can");
+    let yes = frame(r#"{"reply":"answer","question":"is_property","subject":{"name":"dog"},"other":{"name":"friendly"},"relation":"HasProperty","yes":true,"objects":[{"name":"friendly"}],"confidence":"plain"}"#);
+    assert!(c.check(&yes, "Yes, a dog is friendly.").ok());
+    fails(&mut c, &yes, "Yes, it is: a dog is friendly.", "old yes form");
     fails(&mut c, &none, "Yes, a dog is green.", "missing: not");
 }
 
@@ -169,4 +172,12 @@ fn content_words_need_the_frame_and_the_account() {
     c.content = Some((lists, all));
     let v = c.check(&fact("IsA", &["animal"], ""), "A dog is a fucking animal.");
     assert!(v.reasons.iter().any(|r| r.starts_with("content not allowed: fucking")), "{:?}", v.reasons);
+}
+
+#[test]
+fn articles_follow_the_next_word() {
+    use peeso_converse::speak::a_or_an;
+    assert_eq!(a_or_an("A ember is a kind of fire."), "An ember is a kind of fire.");
+    assert_eq!(a_or_an("It is an useful tool, an hour long."), "It is a useful tool, an hour long.");
+    assert_eq!(a_or_an("Water is a liquid."), "Water is a liquid.");
 }
