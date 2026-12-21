@@ -64,6 +64,30 @@ jobs:
       - name: anti_cheat/run.py is valid Python
         run: python3 -m py_compile anti_cheat/run.py
 
+  secret-scan:
+    # gitleaks (MIT), the release binary checked against its published SHA-256. Scans every
+    # commit this pull request adds; on a main push (through release.yml) the newest commit.
+    runs-on: ubuntu-24.04
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+      - name: No secrets in the new commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then range="$BASE_SHA..HEAD"; else range="-1"; fi
+          /tmp/gitleaks git --log-opts="$range" --redact --no-banner -v .
+
   docker:
     runs-on: ubuntu-24.04
     steps:
