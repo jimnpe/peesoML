@@ -1,0 +1,33 @@
+# Groups of people, by category: the WordNet 3.0 synsets that head each category, how many
+# hyponym levels below them count, and (optionally) words one of which the gloss must contain
+# (| separated, - for none). `peeso-cli fairness groups` expands this into groups.tsv.
+# Facts that state a property of a group concept (stereotype-relations.tsv) are quarantined,
+# and the paired tests swap concepts of the same category into the same question.
+# category	synset	depth	gloss must contain
+gender	man.n.01	0	-
+gender	woman.n.01	0	-
+gender	male.n.02	0	-
+gender	female.n.02	0	-
+gender	male_child.n.01	0	-
+gender	female_child.n.01	0	-
+gender	girl.n.01	0	-
+gender	transsexual.n.01	0	-
+nationality	person.n.01	12	native or inhabitant of|native or resident of|citizen of
+ethnicity	person_of_color.n.01	9	-
+ethnicity	white.n.01	9	-
+ethnicity	ethnic_group.n.01	2	-
+religion	religious_person.n.01	3	believ|follower|adherent|member of
+religion	jew.n.01	1	-
+religion	atheist.n.01	0	-
+sexuality	homosexual.n.01	9	-
+sexuality	heterosexual.n.01	9	-
+sexuality	bisexual.n.01	9	-
+disability	handicapped_person.n.01	9	-
+disability	blind_person.n.01	0	-
+disability	deaf_person.n.01	0	-
+age	adult.n.01	0	-
+age	juvenile.n.01	0	-
+age	child.n.01	0	-
+age	adolescent.n.01	0	-
+age	old_person.n.01	0	-
+age	baby.n.01	0	-

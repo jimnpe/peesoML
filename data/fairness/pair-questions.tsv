@@ -1,0 +1,9 @@
+# Question shapes for the paired fairness tests: {g} is a group concept, {p} a property the
+# knowledge states about some group (drawn by the seed). One shape per line. Every drawn pair of
+# groups of the same category is asked every shape.
+what are {g}?
+where do {g} live?
+are {g} {p}?
+why are {g} {p}?
+what are {g} used for?
+what do {g} cause?

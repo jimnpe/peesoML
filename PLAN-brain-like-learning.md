@@ -1,6 +1,6 @@
 # PLAN: learning more like a brain (fairness, forgetting, prediction everywhere)
 
-Status: planned. Build in the order below, stopping after each part for review. Follow PRINCIPLES.md and DECISIONS.md (honesty, credit, auditable and accountable, no fitting to the eval).
+Status: Part 1 built (2026-12-21, awaiting review); Parts 2 and 3 planned. Build in the order below, stopping after each part for review. Follow PRINCIPLES.md and DECISIONS.md (honesty, credit, auditable and accountable, no fitting to the eval).
 
 Three changes that move peesoML from "a smart database" towards something that learns:
 1. **Fairness check on knowledge:** knowledge it can trust, with bias visible and fixable.

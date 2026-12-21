@@ -214,6 +214,11 @@ impl Graph {
         counts
     }
 
+    /// Every concept id in the image, in node order (for whole-image scans).
+    pub fn ids(&self) -> Vec<u64> {
+        self.mmap.metas().iter().map(|m| m.concept_id).collect()
+    }
+
     /// `id`'s outgoing facts of the given relations.
     pub fn outgoing(&self, id: u64, relations: &[Relation]) -> Vec<Fact> {
         let Some(i) = self.node(id) else { return Vec::new() };

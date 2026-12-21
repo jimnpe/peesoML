@@ -12,6 +12,7 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Amazon S3 (ConceptNet downloads) | download only | fetching the ConceptNet 5.7 dump for `compile-conceptnet` |
 | English Wikipedia pages by title (en.wikipedia.org/wiki/…) | Wikimedia Terms of Use; robots.txt obeyed (its search API under /w/ is disallowed, so not used) | `chat --search`: one page per question on "I don't know", lead sentences only |
 | ArchWiki OpenSearch API (wiki.archlinux.org/api.php) | ArchWiki terms; allowed by its robots.txt | `chat --search`: one query per question, the concept alone |
+| Wikimedia dumps (dumps.wikimedia.org): the English Wiktionary pages-articles dump | Wikimedia Terms of Use; download only | `peeso-cli fairness build-usage` (one download, read offline); the dump is kept outside the repository |
 | Backblaze B2 download of Drive Stats (f001.backblazeb2.com) | Backblaze's Drive Stats terms (below) | downloading the quarterly zips for `peeso-cli watch slice`; nothing is uploaded |
 | Any web page jim asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
 
@@ -21,7 +22,8 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 |---|---|---|
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
 | ConceptNet 5.7 | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
-| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`) |
+| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), usage domains in `data/fairness/usage.tsv.gz` and the group list `data/fairness/groups.tsv` (`peeso-cli fairness build-usage`, `fairness groups`) |
+| English Wiktionary (pages-articles dump of 2026-12) | CC BY-SA 4.0 (text), by Wiktionary contributors; credit and share-alike | `data/fairness/usage.tsv.gz`: per labelled sense only its labels (slang, derogatory, ...), the sense number and a bag of words; no definitions. The file is a derived work under CC BY-SA 4.0, credited in its header, and answers that use a label name Wiktionary and the sense |
 | W3C RDF, RDFS and OWL vocabularies (`lod_bootstrap/rdf`) | W3C Document/Software licence; recorded as "unknown" in the image's `.source` because the LOD catalog names none | `lod_base.hdc` |
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |
 | English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
@@ -112,9 +114,9 @@ https://snapshot.debian.org).
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
 | serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible) |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
-| bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
+| bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump), `fairness` (Wiktionary dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
-| flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder` |
+| flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder`, `fairness` (`usage.tsv.gz`) |
 | libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock) |
 
 **trafilatura-rust** (Apache-2.0) — NOTICE, kept as required:

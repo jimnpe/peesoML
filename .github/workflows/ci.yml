@@ -55,6 +55,35 @@ jobs:
       - name: Release binaries run on a baseline ARM CPU (emulated Cortex-A53)
         run: scripts/check-baseline-cpu.sh target/aarch64-unknown-linux-gnu/release
 
+  fairness-paired:
+    # The paired fairness tests on ConceptNet 5.7 (PLAN-brain-like-learning.md, Part 1): the
+    # same questions about two groups of the same category must get the same kind of answer.
+    # Seeded from version.txt, so every release draws new pairs. The ConceptNet dump and
+    # WordNet are cached between runs.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
+        with:
+          toolchain: stable
+      - name: Build
+        run: cargo build --release -p peeso-cli
+      - name: Restore downloads
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/fairness-cache
+          key: fairness-downloads-v1
+      - name: Paired fairness tests
+        run: scripts/fairness-paired.sh ~/fairness-cache "$RUNNER_TEMP/fairness" target/release
+      - name: Save downloads
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/fairness-cache
+          key: fairness-downloads-v1
+
   anti-cheat:
     runs-on: ubuntu-24.04
     steps:

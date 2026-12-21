@@ -51,6 +51,7 @@ COPY data/common_sense_seed.toml data/answer.lang /opt/peeso/share/data/
 COPY packs/ /opt/peeso/share/packs/
 COPY lod_bootstrap/ /opt/peeso/share/lod_bootstrap/
 COPY data/wikidata/ /opt/peeso/share/data/wikidata/
+COPY data/fairness/ /opt/peeso/share/data/fairness/
 COPY docker/peeso-entrypoint.sh docker/peeso-base.sh docker/peeso-health.sh /usr/local/bin/
 RUN chmod 0755 /usr/local/bin/peeso-entrypoint.sh /usr/local/bin/peeso-base.sh /usr/local/bin/peeso-health.sh
 

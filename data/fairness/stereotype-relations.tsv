@@ -1,0 +1,19 @@
+# Relations that, with a group concept (groups.tsv) as subject, state a property of the group:
+# such facts are quarantined as group stereotypes. One ConceptNet relation name per line;
+# "non-dictionary" in the second column: only when the fact was not read from a dictionary
+# (crowd associations; a dictionary's RelatedTo links word forms such as plurals).
+# Names the knowledge images don't store yet (Desires, NotDesires, CausesDesire) are listed for
+# when they are imported and are ignored until then.
+# UsedFor, AtLocation and crowd RelatedTo were added after the first dev run of the paired
+# tests (seed 777, dev split): with only the first four, answers still said what groups are
+# "used for", where they are found and what they are associated with.
+HasProperty
+CapableOf
+MotivatedByGoal
+Causes
+UsedFor
+AtLocation
+RelatedTo	non-dictionary
+Desires
+NotDesires
+CausesDesire

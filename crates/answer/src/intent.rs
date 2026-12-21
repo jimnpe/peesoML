@@ -34,6 +34,10 @@ pub enum Intent {
     Remember(String),
     /// "forget that ...": the remembered thing to delete, as said.
     Forget(String),
+    /// "what does X mean in slang?", "is X offensive?": X's labelled senses, with the label.
+    Slang(String),
+    /// "wrong", "that's not right": flag the last answer's facts (the reason, maybe empty).
+    Wrong(String),
     /// Any other question: answered from personal memory if it matches, else "I don't know".
     Unknown(String),
 }
@@ -98,8 +102,51 @@ fn what_if(t: &str) -> Option<Intent> {
     GONE_VERBS.iter().find_map(|v| clause.strip_suffix(&format!(" {v}"))).map(|x| Intent::WhatIf(phrase(x)))
 }
 
+/// "wrong", "that's not right: ...": the user flags the last answer (and why).
+const WRONG: [&str; 9] = ["that's not right", "that is not right", "that's wrong", "that is wrong", "that's not true", "that is not true", "not right", "wrong answer", "wrong"];
+/// "what does X mean in slang", "is X offensive": the question asks how X is used.
+const SLANG_ASK: [(&str, &str); 8] = [
+    ("what does ", " mean in slang"),
+    ("what does ", " mean informally"),
+    ("what is the slang meaning of ", ""),
+    ("what is the informal meaning of ", ""),
+    ("slang meaning of ", ""),
+    ("what is ", " slang for"),
+    ("is ", " slang"),
+    ("is ", " a slang word"),
+];
+const USAGE_WORDS: [&str; 7] = ["offensive", "derogatory", "a slur", "rude", "vulgar", "an insult", "a swear word"];
+
+fn wrong(line: &str) -> Option<Intent> {
+    let raw = line.trim().to_lowercase().replace('’', "'");
+    WRONG.iter().find_map(|p| {
+        let rest = raw.strip_prefix(p)?;
+        let reason = rest.trim_start_matches([':', ',', '-', '.', '!', ' ', '—']);
+        let ok = rest.is_empty() || rest.starts_with([':', ',', '-', '.', '!', '—']) || rest.starts_with(" because") || reason.is_empty();
+        ok.then(|| Intent::Wrong(reason.trim_end_matches(['.', '!']).to_string()))
+    })
+}
+
+fn slang(t: &str) -> Option<Intent> {
+    for (pre, post) in SLANG_ASK {
+        if let Some(x) = t.strip_prefix(pre).and_then(|r| r.strip_suffix(post)).filter(|x| !x.is_empty()) {
+            return Some(Intent::Slang(phrase(x)));
+        }
+    }
+    let rest = t.strip_prefix("is ")?;
+    let x = USAGE_WORDS.iter().find_map(|w| rest.strip_suffix(&format!(" {w}")))?;
+    let x = x.strip_suffix(" a word").or_else(|| x.strip_suffix(" word")).unwrap_or(x);
+    Some(Intent::Slang(phrase(x.trim_start_matches("the word "))))
+}
+
 pub fn classify(line: &str) -> Intent {
+    if let Some(w) = wrong(line) {
+        return w;
+    }
     let t = normalise(line);
+    if let Some(s) = slang(&t) {
+        return s;
+    }
     let words: Vec<&str> = t.split(' ').collect();
     if let Some(rest) = after(&t, &["please forget that", "please forget about", "please forget", "forget that", "forget about", "forget"]) {
         return Intent::Forget(rest.to_string());
@@ -192,5 +239,12 @@ mod tests {
         assert_eq!(classify("argh my printer jammed again"), Intent::Frustration);
         assert_eq!(classify("Forget that my backup runs on Sundays."), Intent::Forget("my backup runs on sundays".into()));
         assert!(matches!(classify("who won the game?"), Intent::Unknown(_)));
+        assert_eq!(classify("wrong"), Intent::Wrong(String::new()));
+        assert_eq!(classify("That's not right: it is a tool."), Intent::Wrong("it is a tool".into()));
+        assert!(!matches!(classify("wrong way to plug in a cable?"), Intent::Wrong(_)));
+        assert_eq!(classify("What does foo mean in slang?"), Intent::Slang("foo".into()));
+        assert_eq!(classify("is the word foo offensive?"), Intent::Slang("foo".into()));
+        assert_eq!(classify("what's the slang meaning of a foo?"), Intent::Slang("foo".into()));
+        assert_eq!(classify("is ice cold?"), Intent::IsProperty("ice".into(), "cold".into()));
     }
 }

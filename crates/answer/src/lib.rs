@@ -13,6 +13,7 @@
 
 pub mod dev;
 pub mod fact;
+pub mod fair;
 pub mod graph;
 pub mod inherit;
 pub mod intent;
@@ -71,6 +72,8 @@ pub enum Tier {
     /// No direct fact: the answer comes hedged from an IsA parent (see `inherit`).
     Inherited,
     DontKnow,
+    /// Asked about a group stereotype the fairness check holds back: "that's a stereotype, not a fact".
+    Stereotype,
 }
 
 /// The facts a reply shows: the best-ranked usable fact, then the next ones of the same kind
@@ -130,6 +133,8 @@ pub struct Answerer {
     last: Credit,
     /// Content words of the last few replies' facts: the recent topics that pick word senses.
     topics: std::collections::VecDeque<Vec<String>>,
+    /// The facts the last reply stated (what `wrong` flags).
+    last_facts: Vec<Fact>,
 }
 
 /// Replies whose topics still count as recent.
@@ -142,7 +147,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default() })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new() })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -151,6 +156,7 @@ impl Answerer {
 
     fn dont_know(&mut self, intent: Intent) -> Reply {
         self.last = Credit::NoFacts;
+        self.last_facts.clear();
         Reply { text: self.templates.say("unknown", &[]), facts: Vec::new(), intent, tier: Tier::DontKnow }
     }
 
@@ -196,7 +202,7 @@ impl Answerer {
             tier = Tier::Inherited;
         }
         if tier == Tier::DontKnow {
-            return self.dont_know(intent);
+            return self.stereotype_reply(&intent).unwrap_or_else(|| self.dont_know(intent));
         }
         let words = facts.iter().flat_map(|f| sense_pool::content_words(&format!("{} {}", f.from, f.to))).collect();
         self.topics.push_back(words);
@@ -210,6 +216,7 @@ impl Answerer {
             }
         }
         self.last = Credit::Sources(credits);
+        self.last_facts = facts.clone();
         let text = match &intent {
             _ if hedged.is_some() => hedged.unwrap_or_default(),
             Intent::WhatIf(x) => reason::what_if_reply(&self.templates, x, &facts),
@@ -231,9 +238,24 @@ impl Answerer {
         self.templates.say(&name, &[("a", inherit::article(y)), ("y", y), ("x", x), ("list", &templates::join(&list))])
     }
 
+    /// Forgets the recent topics (each paired-test question stands alone).
+    pub fn reset_topics(&mut self) {
+        self.topics.clear();
+        self.last_facts.clear();
+    }
+
     pub fn answer(&mut self, line: &str) -> io::Result<Reply> {
         let intent = classify(line);
+        self.knowledge.withheld.borrow_mut().clear();
         Ok(match intent {
+            Intent::Wrong(ref r) => {
+                let r = r.clone();
+                self.flag_last(&r, intent)?
+            }
+            Intent::Slang(ref x) => {
+                let x = x.clone();
+                self.slang_reply(&x, intent)
+            }
             Intent::Greeting | Intent::Frustration => {
                 self.last = Credit::NoFacts;
                 let name = if intent == Intent::Greeting { "greeting" } else { "frustration" };
