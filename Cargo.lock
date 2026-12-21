@@ -1356,6 +1356,7 @@ dependencies = [
  "serde",
  "serde_json",
  "storage-mmap",
+ "wonder",
 ]
 
 [[package]]
