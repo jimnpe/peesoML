@@ -486,11 +486,19 @@ Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), 
 
 ## Plans
 
-Work is built in gated phases, each stopping for review. There are no `PLAN-*.md` files in the repository yet; when a phase gets one, it goes here. What exists today:
+Work is built in gated phases, each stopping for review. Public plans, not built yet:
+- [PLAN-mannerisms.md](PLAN-mannerisms.md): sarcasm, slang, idioms and other non-literal language.
+- [PLAN-package-tracking.md](PLAN-package-tracking.md): package tracking.
+- [PLAN-runner-and-locksmith.md](PLAN-runner-and-locksmith.md): runner and locksmith (automatic unlocking of encrypted storage).
+- [PLAN-sound.md](PLAN-sound.md): sound.
+- [PLAN-tools-and-connectors.md](PLAN-tools-and-connectors.md): tools and connectors.
+- [PLAN-users-access-and-mcp.md](PLAN-users-access-and-mcp.md): multiple users, sign-in, phone sync and the MCP server.
+
+Also:
 - [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs jim's OK.
 - [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
 - [ARCHITECTURE.md](ARCHITECTURE.md): the planned neural phrasing network and the rules it must follow before it is built.
-- Kept outside `main`: the FlyHash experiment (branch `flyhash`, to be kept as tag `archive/flyhash-v1`; results said don't adopt it, the cleanup gave speed only) and peeso-memory, an MCP memory server for LLMs (branch `claude/project-thread-wobpa7`, to be kept as tag `archive/peeso-memory-v1`, closed PR #2).
+- Kept outside `main`: the FlyHash experiment, archived as tag `archive/flyhash-v1` (results said don't adopt it, the cleanup gave speed only), and peeso-memory, an MCP memory server for LLMs, kept in the commits of closed PR #2.
 
 ---
 
