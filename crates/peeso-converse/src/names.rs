@@ -15,6 +15,12 @@ use std::path::Path;
 
 use crate::Frame;
 
+/// Whether the last word of a written name starts with a capital ("God", "English
+/// Channel"; not "Jerusalem cherry"): such a name takes no "a"/"an".
+pub fn capital_head(shown: &str) -> bool {
+    shown.rsplit(' ').next().and_then(|w| w.chars().next()).is_some_and(char::is_uppercase)
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct NameTable {
     shown: HashMap<String, String>,
@@ -74,7 +80,7 @@ impl NameTable {
 
     /// `proper` for a name, `mass` when its head word takes no article.
     pub fn kind(&self, name: &str) -> Option<&'static str> {
-        if self.kind.get(name) == Some(&PROPER) {
+        if self.kind.get(name) == Some(&PROPER) || capital_head(&self.shown(name)) {
             return Some(PROPER);
         }
         let head = name.rsplit(' ').next().unwrap_or(name);
@@ -101,6 +107,7 @@ mod tests {
         assert_eq!(t.kind("silent night"), Some(PROPER));
         assert_eq!(t.kind("salt water"), Some(MASS));
         assert_eq!(t.kind("dog"), None);
+        assert_eq!(t.kind("czech"), Some(PROPER), "written with a capital");
         assert_eq!(NameTable::parse(&t.to_tsv()).to_tsv(), t.to_tsv());
     }
 }

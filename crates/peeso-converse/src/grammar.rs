@@ -28,7 +28,14 @@ pub struct Grammar {
     pub articles: Articles,
     /// Simple English Wikipedia usage (mass nouns), when the dump was read.
     pub usage: crate::usage::Usage,
+    /// Nouns whose first WordNet sense is a person, animal, artifact, group or place: never
+    /// mass nouns.
+    countable: HashSet<String>,
 }
+
+/// WordNet lexicographer files of things counted one by one: noun.animal, noun.artifact,
+/// noun.group, noun.location, noun.person.
+const COUNTABLE_LEXFILES: [u32; 5] = [5, 6, 14, 15, 18];
 
 /// Abstract-noun endings that usually take no article ("happiness", "gravity", "swimming").
 const MASS_ENDINGS: [&str; 11] = ["ness", "ity", "ism", "ing", "ics", "dom", "hood", "ware", "ment", "tion", "sion"];
@@ -39,6 +46,20 @@ const TAXON_ENDINGS: [&str; 5] = ["idae", "aceae", "ales", "inae", "oidea"];
 /// Starts that sound like a consonant although they are spelled with a vowel, and the reverse.
 const YOU_SOUND: [&str; 12] = ["uni", "use", "usu", "ura", "ure", "uro", "uti", "eu", "ewe", "one", "once", "ubiq"];
 const SILENT_H: [&str; 5] = ["hour", "honest", "honor", "honour", "heir"];
+
+/// The regular (or listed irregular) plural of one word: "country" → "countries".
+fn regular_plural(irregular: &HashMap<String, String>, w: &str) -> String {
+    if let Some(p) = irregular.get(w) {
+        return p.clone();
+    }
+    if w.ends_with('y') && !["ay", "ey", "oy", "uy"].iter().any(|e| w.ends_with(e)) {
+        format!("{}ies", &w[..w.len() - 1])
+    } else if ["s", "x", "z", "ch", "sh"].iter().any(|e| w.ends_with(e)) {
+        format!("{w}es")
+    } else {
+        format!("{w}s")
+    }
+}
 
 fn read_index(path: &Path) -> io::Result<HashSet<String>> {
     Ok(fs::read_to_string(path)?
@@ -62,8 +83,12 @@ impl Grammar {
         let data = fs::read_to_string(dict.join("data.noun"))?;
         let mut lower_lemmas: HashSet<String> = HashSet::new();
         let mut wn_cased: Vec<(String, String, bool)> = Vec::new();
+        let mut lexfile: HashMap<&str, u32> = HashMap::new();
         for l in data.lines().filter(|l| !l.starts_with(' ')) {
             let f: Vec<&str> = l.split(' ').collect();
+            if let (Some(off), Some(lex)) = (f.first(), f.get(1).and_then(|x| x.parse().ok())) {
+                lexfile.insert(off, lex);
+            }
             let n = f.get(3).and_then(|h| usize::from_str_radix(h, 16).ok()).unwrap_or(0);
             let instance = f.contains(&"@i");
             for i in 0..n {
@@ -74,6 +99,15 @@ impl Grammar {
                 } else {
                     lower_lemmas.insert(shown);
                 }
+            }
+        }
+        // The first (most common) sense of each noun: `lemma pos n_synsets … offsets`.
+        for l in fs::read_to_string(dict.join("index.noun"))?.lines().filter(|l| !l.starts_with(' ')) {
+            let f: Vec<&str> = l.split(' ').filter(|x| !x.is_empty()).collect();
+            let n: usize = f.get(2).and_then(|x| x.parse().ok()).unwrap_or(0);
+            let first = f.len().checked_sub(n).and_then(|i| f.get(i));
+            if first.and_then(|o| lexfile.get(o)).is_some_and(|x| COUNTABLE_LEXFILES.contains(x)) {
+                g.countable.insert(f[0].replace('_', " "));
             }
         }
         // A name WordNet also lists in lower case ("tree", "fish": also surnames) is not one.
@@ -200,8 +234,10 @@ impl Grammar {
     /// article out of most names, so a bare count says nothing: "tumor" 19 bare, 0 "a".)
     pub fn is_mass(&self, name: &str) -> bool {
         let head = Self::head(name);
-        let plural = self.plural_of.get(head).cloned().unwrap_or_else(|| format!("{head}s"));
-        if let Some(m) = crate::usage::mass(&self.usage, head, &plural) {
+        if self.countable.contains(head) {
+            return false;
+        }
+        if let Some(m) = crate::usage::mass(&self.usage, head, &regular_plural(&self.plural_of, head)) {
             return m;
         }
         let counted = |n: &str| article(&self.articles, n).is_some_and(|a| !a.is_empty());
@@ -235,7 +271,9 @@ impl Grammar {
     /// "dales").
     pub fn with_article(&self, name: &str) -> String {
         let shown = self.shown(name);
-        if self.is_proper(name) || self.is_plural(name) || self.is_mass(name) {
+        // A name whose last word writers capitalise ("God", "English", "English Channel")
+        // takes no "a"/"an": the same rule as `NameTable::kind`.
+        if crate::names::capital_head(&shown) || self.is_proper(name) || self.is_plural(name) || self.is_mass(name) {
             return shown;
         }
         if self.adjectives.contains(name) && !self.nouns.contains(name) {

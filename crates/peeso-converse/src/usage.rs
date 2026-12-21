@@ -23,7 +23,10 @@ pub fn count(path: &Path) -> io::Result<Usage> {
     let mut line = String::new();
     let mut r = BufReader::new(stdout);
     while r.read_line(&mut line)? > 0 {
-        count_line(&mut u, &line, &mut after_article);
+        // Template, table and tag lines ("| name = …", "{{Infobox", "<ref") are markup.
+        if !line.trim_start().starts_with(['|', '{', '!', '<', '}']) {
+            count_line(&mut u, &line, &mut after_article);
+        }
         line.clear();
     }
     child.wait()?;
@@ -43,9 +46,10 @@ fn count_line(u: &mut Usage, line: &str, after_article: &mut bool) {
     }
 }
 
-/// A mass noun by usage: seen at least [`MIN_SEEN`] times, under 2% of them after "a"/"an",
-/// and its plural (`plural`) written less than a tenth as often. `None` with too little
-/// evidence. (Rule fixed before looking at its results.)
+/// A mass noun by usage: seen at least [`MIN_SEEN`] times, under 2% of them right after
+/// "a"/"an", and its plural (`plural`) written less than a tenth as often. `None` with too
+/// little evidence. The grammar also needs WordNet not to call it a person, animal,
+/// artifact, group or place ("an actress" is mostly "an American actress").
 pub fn mass(u: &Usage, word: &str, plural: &str) -> Option<bool> {
     let &(n, a) = u.get(word)?;
     if n < MIN_SEEN {
