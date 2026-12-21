@@ -6,6 +6,14 @@
 
 ---
 
+## Adults only
+
+Adults only. peesoML is for people aged 18 and over. By setting it up or creating an account, you confirm you are 18 or older. Adults who install or use peesoML are responsible for making sure children can't use it, hear its responses or see its output. That includes placing speakers and screens where children won't hear or see them, and keeping accounts and devices protected with passwords or passkeys. peesoML does not verify ages and is not designed or tested for children.
+
+The full terms, and where this clause is shown (first-time setup, account creation, voice-device setup), are in [TERMS.md](TERMS.md).
+
+---
+
 ## Intended Goal
 
 Modern AI assistants typically force a trade-off between capability and privacy: either send your queries and habits to subscription cloud APIs, or dedicate gigabytes of VRAM to static local weights that never adapt to how *you* actually work.
@@ -503,6 +511,7 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 Also:
 - [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs jim's OK.
 - [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
+- [TERMS.md](TERMS.md): terms of use, including the adults-only clause.
 - [ARCHITECTURE.md](ARCHITECTURE.md): the planned neural phrasing network and the rules it must follow before it is built.
 - Kept outside `main`: the FlyHash experiment, archived as tag `archive/flyhash-v1` (results said don't adopt it, the cleanup gave speed only), and peeso-memory, an MCP memory server for LLMs, kept in the commits of closed PR #2.
 

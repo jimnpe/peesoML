@@ -13,6 +13,8 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 
 ## Stage 1: talking to it
 
+- **Voice-device setup:** setting up a voice device speaks and shows the short adults-only clause from `data/terms/adults-only-short.txt` (full text in [TERMS.md](TERMS.md)).
+- **Shared voice devices** (speakers in common rooms) stay at the `general` content level by default, whatever the signed-in account allows. Only the admin can change it, per device, and the change is logged. The adults-only clause doesn't replace this default.
 - **Speech to text:** Vosk (Kaldi-based, offline, CPU). Start with a small English model, and check that model's own licence.
 - **Wake word:** keyword spotting with Vosk's grammar mode first. A small dedicated wake-word model can come later if needed.
 - **Text to speech:** start with Piper, using only voices whose licence and recording consent are documented. Check that the architecture fits PRINCIPLES.md before adopting it. The tone follows confidence: slower and more careful when it's unsure.
