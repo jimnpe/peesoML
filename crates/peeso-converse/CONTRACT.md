@@ -36,7 +36,8 @@ default until it passes its gate. See MODEL_CARD.md.
   training. Kept outside the repository: they hold CC BY-SA text.
 - A model directory (`converse-train`): `model.safetensors`, `config.json`, `vocab.json`,
   `train.log`. Loaded read-only (memory-mapped); `nn::decode` gives up to `beam` candidate
-  sentences, deterministic unless a temperature is set.
+  sentences, deterministic unless a temperature is set. For chat the directory also holds
+  the data's `articles.tsv` (names as Wikipedia writes them).
 - Budgets: model file under 100 MB, under 50 ms per sentence on 2 cores, under 150 MB extra
   memory (`converse-bench`).
 - Credit labels are never written by the conversational engine: sentences carry `{credit1}`, `{credit2}` …
@@ -44,7 +45,8 @@ default until it passes its gate. See MODEL_CARD.md.
 
 - `speak::Speaker::say(frame, template)`: the sentence to show (with `{creditN}` markers;
   `speak::with_credit` puts the labels in), which path made it (greedy, beam, template,
-  bypass), every rejected candidate with its reasons, and grammar flags. Only frames routed
+  deadline, bypass) within `budget_ms` (chat: 50 ms; beam only when the time left is at
+  least `BEAM_COST` times what greedy took), every rejected candidate with its reasons, and grammar flags. Only frames routed
   to the conversational engine are decoded; every sentence the conversational engine shows has passed the check.
 - `data/converse/required.txt` and `data/converse/allowed.txt`: the required hedge/modal/negation
   words and the reviewed extra phrasing words (reviewable).
@@ -59,3 +61,6 @@ default until it passes its gate. See MODEL_CARD.md.
   ("where did you learn that?"), audit replies, memory commands or social replies
   (`route::route`, tested for each).
 - Never shows a sentence that failed the check.
+- Never says a profanity or adult-factual word unless the frame has it and the account (and
+  device) allows it (`check::Checker::content`); never trained on such words (`converse-data`
+  drops those pairs with the sensitive ones).
