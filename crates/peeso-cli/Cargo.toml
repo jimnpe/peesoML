@@ -16,6 +16,10 @@ online = { path = "../online" }
 flate2 = "1.1.11"
 
 [[test]]
+name = "golden_terms"
+path = "../../tests/golden_terms.rs"
+
+[[test]]
 name = "golden_phase2"
 path = "../../tests/golden_phase2.rs"
 
