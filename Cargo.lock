@@ -653,6 +653,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "peeso-mouth"
+version = "0.2.1"
+dependencies = [
+ "answer",
+ "flate2",
+ "online",
+ "serde",
+ "serde_json",
+ "storage-mmap",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

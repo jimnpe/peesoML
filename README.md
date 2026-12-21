@@ -416,6 +416,24 @@ peeso-cli compile-pack --pack packs/it-basics --out it-basics.hdc
 peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --pack it-basics.hdc --seed data/common_sense_seed.toml
 ```
 
+### 12. The mouth (`peeso-mouth`, in progress, off)
+
+A small CPU recurrent network that will turn what the memory decided (a *meaning frame*: reply
+type, question type, subject and sense, relation, ranked objects, confidence tier, credit, the
+user's own words) into a natural sentence. It never decides anything: every sentence will be
+checked against its frame and fall back to the templates. Phase 1 builds the frame and the
+training pairs from the decided phrasing sources only (chat's own replies over the base graph
+in varied wording, ConceptNet surface text, Simple English Wikipedia lead sentences whose fact
+covers the whole sentence, short OpenAssistant replies, `data/mouth/handwritten.tsv`), with a
+held-out set of subjects that never appear in training. No model yet; chat is unchanged.
+
+```bash
+cargo build --release -p peeso-mouth
+target/release/mouth-data --out mouth-data --conceptnet-dump conceptnet-assertions-5.7.0.csv.gz \
+  --concepts conceptnet.hdc --lod lod_base.hdc --pack it-basics.hdc --seed data/common_sense_seed.toml \
+  --simplewiki simplewiki-latest-pages-articles.xml.bz2 --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
+```
+
 ## Architecture & Module Boundaries
 
 Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTRACT.md`, and every Rust source file stays under **300 lines**:
@@ -430,6 +448,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached WDQS fetch; offline compile into `wikidata.hdc` | Network use outside the fetch step, full dumps |
 | [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, search, quarantine store | Storing page text, crawling, writing any other image |
 | [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
+| [`peeso-mouth`](crates/peeso-mouth/CONTRACT.md) | Phrasing (in progress) | Meaning frame, training pairs (`mouth-data`); later the recurrent network and its faithfulness check | Training on book text, adding facts, dropping hedges, writing sources, transformers; no HDC crate depends on it |
 | [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).

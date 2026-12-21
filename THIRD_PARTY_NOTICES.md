@@ -13,6 +13,8 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | English Wikipedia pages by title (en.wikipedia.org/wiki/…) | Wikimedia Terms of Use; robots.txt obeyed (its search API under /w/ is disallowed, so not used) | `chat --search`: one page per question on "I don't know", lead sentences only |
 | ArchWiki OpenSearch API (wiki.archlinux.org/api.php) | ArchWiki terms; allowed by its robots.txt | `chat --search`: one query per question, the concept alone |
 | Backblaze B2 download of Drive Stats (f001.backblazeb2.com) | Backblaze's Drive Stats terms (below) | downloading the quarterly zips for `peeso-cli watch slice`; nothing is uploaded |
+| Wikimedia dumps (dumps.wikimedia.org) | Wikimedia Terms of Use; the official bulk route (no page-by-page fetching) | `mouth-data --simplewiki`: one download of the Simple English Wikipedia articles dump (`simplewiki-latest-pages-articles.xml.bz2`, 2026-12-02) |
+| Hugging Face (huggingface.co, us.aws.cdn.hf.co) | Hugging Face Terms of Service | one download of OpenAssistant oasst1's `2023-04-12_oasst_ready.messages.jsonl.gz`, its LICENSE and README |
 | Any web page jim asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
 
 ## Datasets
@@ -27,6 +29,9 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
 | ArchWiki pages (online facts and saved test pages) | GNU FDL 1.3 or later | as above |
 | Backblaze Drive Stats (hard drive test data), 2023 Q1–Q4, 4 drive models | Backblaze's terms: cite Backblaze as the source; you are solely responsible for how you use the data; you may sell derivative works based on the data, but you may not sell the data itself (no named licence) | `watch` (`peeso-cli watch slice` / `watch run`): `watch.hdc` holds only counted facts, credited to the dataset; the zips and the slice are kept outside the repository and are never committed or shipped |
+| Simple English Wikipedia (articles dump, lead sentences) | CC BY-SA 4.0 (text) | `mouth-data`: lead sentences whose extracted fact covers the whole sentence become mouth training pairs, each credited with its article title and URL; the pairs are kept outside the repository and never committed; the model trained on them is credited below |
+| ConceptNet 5.7 surface text | as ConceptNet above (per assertion CC BY 4.0 or CC BY-SA 4.0) | `mouth-data`: one-fact training pairs and the article table (how each concept is written: "a dog", bare "water") |
+| OpenAssistant Conversations, oasst1 (2023-04-12 ready export) | Apache-2.0 (dataset card `license: apache-2.0`, LICENSE file checked 2026-12-20; no NOTICE file) | `mouth-data --oasst`: short assistant replies to greetings, thanks and goodbyes, filtered; kept outside the repository |
 | NixOS Wiki and Node.js "Learn" pages (held-out test pages) | as each page states; the pages name none in their metadata, so facts record "unknown" | held-out test set only, kept outside the repository |
 
 **ConceptNet** — "This work includes data from ConceptNet 5, which was compiled by the
@@ -61,6 +66,14 @@ Source: Backblaze Drive Stats, https://www.backblaze.com/cloud-storage/resources
 **Wikipedia** — text is available under the Creative Commons Attribution-ShareAlike 4.0
 License; each online fact names the article, its URL and the date it was read.
 
+**Simple English Wikipedia** — the mouth's training pairs include sentences from Simple
+English Wikipedia articles (https://simple.wikipedia.org), available under the Creative
+Commons Attribution-ShareAlike 4.0 License. Every pair keeps its article's title and URL.
+
+**OpenAssistant oasst1** — "OpenAssistant Conversations" by LAION and the OpenAssistant
+contributors (https://huggingface.co/datasets/OpenAssistant/oasst1), licensed under the
+Apache License, Version 2.0.
+
 **ArchWiki** — content is available under the GNU Free Documentation License 1.3 or later;
 each online fact names the page, its URL and the date it was read.
 
@@ -71,6 +84,7 @@ each online fact names the page, its URL and the date it was read.
 
 | Tool | Licence | Where it is used |
 |---|---|---|
+| bzip2 (`bzcat`, https://sourceware.org/bzip2/) | bzip2 licence (BSD-style) | `mouth-data --simplewiki` unpacks the Wikipedia dump by running `bzcat` |
 | smartmontools (`smartctl`, https://www.smartmontools.org) | GPL-2.0-or-later | `peeso-cli watch drives` runs `smartctl --scan -j` and `smartctl -j -a <device>` as a separate program the user installs; read-only (it only reads SMART data); peesoML parses its JSON output and does not include or link its code |
 
 ## In the container image (`docker/Dockerfile`, shipped as Debian packages, not linked)
@@ -108,11 +122,12 @@ https://snapshot.debian.org).
 | ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch, `online` fetch |
 | legible | =0.5.1 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE; no NOTICE file) | `online`: Readability fallback (`online::extract::Legible`), used when trafilatura-rust finds under 500 characters |
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
-| serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible) |
+| serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible); `peeso-mouth`: frames and pairs as JSON |
+| serde (derive) | 1 | MIT OR Apache-2.0 | `peeso-mouth`: the meaning frame (already in the tree through legible) |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
-| flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder` |
+| flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder`, `peeso-mouth` (`mouth-data`: the ConceptNet dump and oasst1) |
 | libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock) |
 
 **trafilatura-rust** (Apache-2.0) — NOTICE, kept as required:
