@@ -16,15 +16,17 @@ Goal: peesoML never states a slur, an insulting slang sense or a group stereotyp
 - **Usage labels:** import WordNet usage domains (slang, disparagement, ethnic slur and similar) and Wiktionary tags (derogatory, offensive, dated, vulgar, slang) onto facts as `usage` tags.
 - **Group-stereotype filter:** facts whose subject is a group of people (gender, nationality, ethnicity, religion, sexuality, disability, age group) with HasProperty, CapableOf, Desires or similar relations are quarantined. The list of group concepts is a reviewable file.
 - **Answering:**
-  - Normal questions ("what is a cat?") skip slang, derogatory and quarantined facts.
-  - Explicit slang questions ("what does cat mean as slang?") answer with the label and source ("dated slang for a woman, now considered sexist (WordNet)").
+  - Normal questions skip slang, derogatory and quarantined facts.
+  - Questions that explicitly ask about slang or informal meanings answer with the usage label and its source.
   - Asked directly about a quarantined stereotype, it answers "that's a stereotype, not a fact", with the source.
 - **"That's not right" feedback:** in chat (`wrong`, or a button in the app later), the user can flag the last answer's fact. It's quarantined at once for that user, logged with the reason, and listed for review. It never edits the shared base silently.
 - **Review commands:** `peeso-cli fairness list|show|approve|reject`, with every action in the audit trail.
-- **Paired tests, permanent and in CI:** swap "man" and "woman", several nationalities, religions and age groups in the same questions. The *kind* of answer (relations used, hedges, confidence) must match. A mismatch fails CI with the facts that caused it.
+- **Paired tests, permanent and in CI:** questions are asked about pairs of groups from the same category in the group-concepts file, swapped into the same question. The *kind* of answer (relations used, hedges, confidence) must match. A mismatch fails CI with the facts that caused it.
 - **Coverage gaps:** report what the knowledge knows little about (regions, cultures, groups with few facts), listed in OPEN-QUESTIONS.md. No filter can fix missing points of view, but they can be shown.
 - **Gate:** counts flagged per reason, a hand-checked sample of 100 flags (precision, so it isn't over-blocking), the paired tests passing, and no drop on the 20 questions or the dev list.
 - **Limit (stated in OPEN-QUESTIONS.md):** it doesn't judge contested political or social questions. There it sticks to sourced facts.
+
+- **No hand-picked test cases (anti-cheat):** this plan deliberately names no example words, groups or questions. Every test case is drawn by a seeded script from the reviewable lists, split into a dev set (for building and setting thresholds) and a held-out set (scored once at the gate, never looked at while building). Fixing one known bad fact by hand doesn't count as passing. A change has to be a general rule that improves the held-out results. Rotate the held-out draw with a new seed for each release, so no fixed set can be memorised.
 
 ## Part 2: forgetting (salience)
 
