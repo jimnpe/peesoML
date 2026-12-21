@@ -12,12 +12,13 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 
 ## Stage 1: accounts and sign-in
 
+- **Adults only ([TERMS.md](TERMS.md)):** the first-time setup screen shows the full adults-only clause from `data/terms/adults-only.txt` with a tick box that is not ticked in advance, and setup can't continue until it is ticked. Account creation shows the same clause and needs an 18+ confirmation (self-confirmed, or by the admin for a household account). Both go in the audit trail: date and time, account, clause version (SHA-256 of the clause file), who confirmed (self or the admin), nothing else (`peeso-cli setup --accept-adults-only`, `account create <name> --confirm-18 | --confirmed-by <admin>`, `device add <name> --confirm-18 [--shared]`). No age bands, no accounts for minors.
 - **Passkeys first:** WebAuthn / FIDO2, covering platform passkeys (phone, laptop) and hardware keys (such as a YubiKey). A user can register several.
 - **Authenticator-app codes as the second factor:** TOTP (RFC 6238) for anyone signing in with a password. The TOTP secret is stored encrypted.
 - **Backup codes:** 10 single-use codes, shown once at setup, stored only as hashes. Using one is logged, and the user is reminded to make new ones.
 - **Username and password:** a normal sign-in option for everyone, hashed with Argon2id. Password alone works on the home network. A second factor (TOTP or a passkey) is required for admin accounts and for any sign-in from outside the home network, including MCP and the public address. Users are encouraged, but not forced, to add one at home too.
 - **Protection:** rate limits, slow-downs after failures, a lockout alert, and session timeouts. Sessions are tied to the device and can be revoked from a "your devices" list.
-- **Gate:** tests for each sign-in path, the backup-code single use, lockout and session revocation. Use an established, maintained WebAuthn library, and log its licence.
+- **Gate:** tests that setup and account creation can't finish without the 18+ tick and that each tick is logged with the clause version; tests for each sign-in path, the backup-code single use, lockout and session revocation. Use an established, maintained WebAuthn library, and log its licence.
 
 ## Stage 2: per-user encryption
 
