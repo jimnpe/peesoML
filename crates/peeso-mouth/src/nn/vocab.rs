@@ -54,7 +54,7 @@ pub fn tokens(text: &str) -> Vec<String> {
 }
 
 /// Tokens back to text: no space before punctuation or after an opening bracket, a capital at
-/// each sentence start and on "I", and the written form of any name in `cased` (lower-case
+/// each sentence start (not after a colon) and on "I", and the written form of any name in `cased` (lower-case
 /// phrase → as written), longest first.
 pub fn detokenise(toks: &[String], cased: &[(String, String)]) -> String {
     let mut out = String::new();
@@ -93,9 +93,35 @@ pub fn detokenise(toks: &[String], cased: &[(String, String)]) -> String {
         if start {
             *w = crate::phrasing::capitalise(w);
         }
-        start = w.ends_with(['.', '?', '!', ':']);
+        start = w.ends_with(['.', '?', '!']);
     }
     words.join(" ")
+}
+
+/// Words that writers capitalise inside a sentence (at least 3 times and in over two thirds of
+/// their uses), from the training sentences: lower-case → written form. Used with
+/// [`detokenise`] so "upper egypt" comes out "Upper Egypt".
+pub fn casing<'a>(sentences: impl Iterator<Item = &'a str>) -> Vec<(String, String)> {
+    let mut seen: HashMap<String, (u32, u32, String)> = HashMap::new();
+    for s in sentences {
+        let mut start = true;
+        for w in s.split_whitespace() {
+            let bare = w.trim_matches(|c: char| !c.is_alphanumeric());
+            if !start && !bare.is_empty() && bare.chars().all(|c| c.is_alphabetic()) {
+                let e = seen.entry(bare.to_lowercase()).or_insert((0, 0, String::new()));
+                if bare.chars().next().is_some_and(char::is_uppercase) {
+                    e.0 += 1;
+                    e.2 = bare.to_string();
+                } else {
+                    e.1 += 1;
+                }
+            }
+            start = w.ends_with(['.', '?', '!']);
+        }
+    }
+    let mut out: Vec<(String, String)> = seen.into_iter().filter(|(_, (up, low, _))| *up >= 3 && *up > 2 * *low).map(|(k, (_, _, w))| (k, w)).collect();
+    out.sort();
+    out
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

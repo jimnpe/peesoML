@@ -44,6 +44,10 @@ pub fn decode(m: &Mouth, v: &Vocab, src: &[String], o: Options) -> Result<Vec<Ve
         .iter()
         .zip(&ids)
         .map(|(w, &id)| {
+            // Tags are never copied (a tag the vocabulary lacks would otherwise be said).
+            if w.starts_with('<') {
+                return UNK as usize;
+            }
             if id != UNK {
                 return id as usize;
             }
@@ -131,17 +135,32 @@ fn sample(p: &[f32], t: f32, rng: &mut Rng) -> usize {
 }
 
 /// How to write the frame's names after decoding (lower-case → written form): the frame's own
-/// spelling when it has capitals, else the capitals most writers use (`cased`).
-pub fn names(frame: &crate::Frame, cased: &crate::surface::Cased) -> Vec<(String, String)> {
+/// spelling when it has capitals, else the capitals most writers use for the whole name
+/// (`cased`), else, for a name of two or more words that are all words writers capitalise (`words`, from
+/// [`super::vocab::casing`]), each word so. Only the frame's names are recased.
+pub fn names(frame: &crate::Frame, cased: &crate::surface::Cased, words: &[(String, String)]) -> Vec<(String, String)> {
+    let word = |w: &str| words.binary_search_by(|(k, _)| k.as_str().cmp(w)).ok().map(|i| words[i].1.clone());
     frame
         .concepts()
         .iter()
         .filter_map(|c| {
             let low = c.to_lowercase();
-            if *c != low {
+            // A Wikipedia title capitalises its first letter whatever the word: "Deterministic
+            // algorithm" says nothing, "Marie Claire Tchecola" and "Sentosa" do.
+            let title_only = low.contains(' ') && c.chars().skip(1).collect::<String>() == low.chars().skip(1).collect::<String>();
+            if *c != low && !title_only {
                 return Some((low, c.to_string()));
             }
-            cased.get(&low).map(|s| (low, s.clone()))
+            if let Some(s) = cased.get(&low) {
+                return Some((low, s.clone()));
+            }
+            // Single words are left alone: "diamond" and "apple" are capitalised in many
+            // Wikipedia sentences but are mostly common nouns.
+            if !low.contains(' ') {
+                return None;
+            }
+            let shown: Option<Vec<String>> = low.split(' ').map(word).collect();
+            shown.map(|w| (low, w.join(" ")))
         })
         .collect()
 }

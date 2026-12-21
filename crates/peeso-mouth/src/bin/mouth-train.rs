@@ -15,8 +15,8 @@ use std::time::Instant;
 use peeso_mouth::nn::batch::Example;
 use peeso_mouth::nn::decode::{Options, decode, names};
 use peeso_mouth::nn::model::{Config, parameters};
-use peeso_mouth::nn::train::{Trainer, buckets, fits, loss, save};
-use peeso_mouth::nn::vocab::{Vocab, detokenise};
+use peeso_mouth::nn::train::{Trainer, buckets, fits, loss, save, save_casing};
+use peeso_mouth::nn::vocab::{Vocab, casing, detokenise};
 use peeso_mouth::surface::parse_articles;
 use peeso_mouth::{Pair, mix};
 
@@ -101,6 +101,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let shares = mix::plan(&train, hw_social);
     let in_mix: Vec<&Example> = ex.iter().zip(&train).filter(|(_, p)| use_social || !mix::social(p.frame.reply)).map(|(e, _)| e).collect();
     let v = Vocab::build(in_mix.iter().flat_map(|e| [e.src.as_slice(), e.tgt.as_slice()]), o.min_count, o.vocab);
+    let casing = casing(train.iter().filter(|p| matches!(p.source.as_str(), "simplewiki" | "handwritten")).map(|p| p.text.as_str()));
+    save_casing(&o.out, &casing)?;
+    if std::env::var_os("MOUTH_CASING_ONLY").is_some() {
+        say(format!("casing table: {} words", casing.len()));
+        return Ok(());
+    }
     let cfg = Config::small(v.len());
     let mut tr = Trainer::new(cfg, o.lr)?;
     let params = parameters(&tr.vars);
@@ -141,7 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         for &i in idx.iter().step_by((idx.len() / o.samples.max(1)).max(1)).take(o.samples) {
             let f = &pairs[i].frame;
             let out = decode(&tr.model, &v, &set[i].src, Options { beam: 1, ..Default::default() })?;
-            let said = out.first().map(|t| detokenise(t, &names(f, &cased))).unwrap_or_default();
+            let said = out.first().map(|t| detokenise(t, &names(f, &cased, &casing))).unwrap_or_default();
             md.push_str(&format!("| {name} | `{}` | {} | {} |\n", set[i].src.join(" ").replace('|', "/"), pairs[i].text.replace('|', "/"), said.replace('|', "/")));
         }
     }

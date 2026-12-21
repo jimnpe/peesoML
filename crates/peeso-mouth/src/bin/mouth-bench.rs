@@ -13,7 +13,7 @@ use peeso_mouth::Pair;
 use peeso_mouth::nn::batch::Example;
 use peeso_mouth::nn::decode::{Options, decode, names};
 use peeso_mouth::nn::train::{fits, load};
-use peeso_mouth::nn::vocab::detokenise;
+use peeso_mouth::nn::vocab::{detokenise, tokens};
 use peeso_mouth::surface::parse_articles;
 
 fn kb(field: &str) -> u64 {
@@ -42,20 +42,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let (rss0, anon0) = (kb("VmRSS:"), kb("RssAnon:"));
     let t = Instant::now();
-    let (m, v) = load(&model)?;
+    let l = load(&model)?;
+    let (m, v) = (&l.model, &l.vocab);
     let load_ms = t.elapsed().as_secs_f64() * 1000.0;
     let size = fs::metadata(model.join("model.safetensors"))?.len();
     let mut times = Vec::new();
+    // Rough signs only (Phase 3 is the real check): the sentence equals the reference, and
+    // every name in the frame appears in it.
+    let (mut same, mut named, mut total) = (0usize, 0usize, 0usize);
     let mut md = format!("# Mouth samples (beam {beam}, held-out frames)\n\n| set | frame | reference | mouth |\n|---|---|---|---|\n");
     for (name, set) in &sets {
         let every = (set.len() / n.max(1)).max(1);
         for (k, p) in set.iter().step_by(every).take(n).enumerate() {
             let src = Example::new(p).src;
             let t = Instant::now();
-            let out = decode(&m, &v, &src, Options { beam, ..Default::default() })?;
+            let out = decode(m, v, &src, Options { beam, ..Default::default() })?;
             times.push(t.elapsed().as_secs_f64() * 1000.0);
+            let best = out.first().map(|w| w.join(" ")).unwrap_or_default();
+            total += 1;
+            same += usize::from(best == tokens(&p.text).join(" "));
+            let padded = format!(" {best} ");
+            named += usize::from(p.frame.concepts().iter().all(|c| padded.contains(&format!(" {} ", tokens(p.frame.say(c)).join(" ")))));
             if k < samples / sets.len() {
-                let said = out.first().map(|w| detokenise(w, &names(&p.frame, &cased))).unwrap_or_default();
+                let said = out.first().map(|w| detokenise(w, &names(&p.frame, &cased, &l.casing))).unwrap_or_default();
                 md.push_str(&format!("| {name} | `{}` | {} | {} |\n", src.join(" ").replace('|', "/"), p.text.replace('|', "/"), said.replace('|', "/")));
             }
         }
@@ -64,6 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pct = |q: f64| times.get(((times.len() as f64 - 1.0) * q).round() as usize).copied().unwrap_or(0.0);
     println!("model file {:.1} MB, load {load_ms:.0} ms", size as f64 / 1e6);
     println!("sentences {}, beam {beam}, threads {}: median {:.1} ms, p95 {:.1} ms, max {:.1} ms", times.len(), std::env::var("RAYON_NUM_THREADS").unwrap_or_else(|_| "all".into()), pct(0.5), pct(0.95), pct(1.0));
+    println!("same as reference {same}/{total}, every frame name said {named}/{total}");
     println!("memory added: rss {} KB (peak rss {} KB), anon {} KB", kb("VmRSS:").saturating_sub(rss0), kb("VmHWM:"), kb("RssAnon:").saturating_sub(anon0));
     if let Some(out) = get("--out") {
         fs::write(out, md)?;

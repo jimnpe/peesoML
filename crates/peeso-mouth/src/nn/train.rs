@@ -94,6 +94,20 @@ pub fn loss(m: &Mouth, ex: &[&Example], v: &Vocab, size: usize) -> Result<f32> {
     Ok((total / words.max(1) as f64) as f32)
 }
 
+/// A loaded model: the network, its vocabulary and its casing table.
+pub struct Loaded {
+    pub model: Mouth,
+    pub vocab: Vocab,
+    pub casing: Vec<(String, String)>,
+}
+
+/// Writes the casing table (see [`super::vocab::casing`]) beside the weights.
+pub fn save_casing(dir: &Path, casing: &[(String, String)]) -> Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join("casing.json"), serde_json::to_string(casing).map_err(candle_core::Error::wrap)?)?;
+    Ok(())
+}
+
 pub fn save(dir: &Path, vars: &VarMap, cfg: &Config, v: &Vocab) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     vars.save(dir.join("model.safetensors"))?;
@@ -103,10 +117,11 @@ pub fn save(dir: &Path, vars: &VarMap, cfg: &Config, v: &Vocab) -> Result<()> {
 }
 
 /// Loads a saved model read-only (memory-mapped weights).
-pub fn load(dir: &Path) -> Result<(Mouth, Vocab)> {
+pub fn load(dir: &Path) -> Result<Loaded> {
     let cfg: Config = serde_json::from_str(&std::fs::read_to_string(dir.join("config.json"))?).map_err(candle_core::Error::wrap)?;
     let v = Vocab::load(&dir.join("vocab.json"))?;
     // SAFETY: the weights file is only read, and the model directory is never written while loaded.
     let vb = unsafe { VarBuilder::from_mmaped_safetensors(&[dir.join("model.safetensors")], DType::F32, &device())? };
-    Ok((Mouth::new(cfg, vb)?, v))
+    let casing = std::fs::read_to_string(dir.join("casing.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    Ok(Loaded { model: Mouth::new(cfg, vb)?, vocab: v, casing })
 }

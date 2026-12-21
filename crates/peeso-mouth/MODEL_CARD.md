@@ -13,7 +13,7 @@ in as each phase lands.
 | Size | `Config::small`: embeddings 256, encoder 256 per direction, decoder 512. 5,322,241 parameters with a 10,004-token vocabulary (21 MB of f32). |
 | Library | candle 0.11.1 (`candle-core`, `candle-nn`; MIT OR Apache-2.0), CPU only, default features off. |
 | Decoding | Greedy or beam search in test mode (deterministic); optional seeded low-temperature sampling. Frame tags are never said. |
-| Weights | `model.safetensors` + `config.json` + `vocab.json`, read-only, memory-mapped. Never updated from live chats. |
+| Weights | `model.safetensors` + `config.json` + `vocab.json` + `casing.json`, read-only, memory-mapped. Never updated from live chats. |
 
 ## Training data
 
@@ -60,7 +60,17 @@ hand-written line at random.
 
 ## Training
 
-Phase 2: see `train.log` beside the weights and the Phase 2 report. CPU only.
+Phase 2 model `model-v4` (2026-12-21): 2 epochs of 210,901 pairs (6,592 steps, batch 64,
+AdamW lr 0.001 then 0.0005, gradient clip 1.0), 88 min on 4 CPU threads. Held-out loss per
+word: rare subjects 0.139, new combinations 0.216. File 21.3 MB, loads in under 50 ms.
+On 2 threads: greedy 15.6 ms median (p95 35 ms), beam 3 40 ms median (p95 94 ms, over the
+50 ms budget); 25 MB extra memory. Rough signs on 400 held-out frames: 43% word for word the
+reference, 86.5% say every frame name. Not yet checked for faithfulness (Phase 3), not used
+by chat.
+
+Capitals: the network writes lower-case tokens; names get their capitals from the frame,
+the article table, or (names of two words or more) words Wikipedia writers capitalise
+(`casing.json`).
 
 ## Limits
 
@@ -68,5 +78,9 @@ Phase 2: see `train.log` beside the weights and the Phase 2 report. CPU only.
   memory. Sentences that fail the faithfulness check are never shown (Phase 3).
 - Never phrases "I don't know", sensitive replies, credit lines, or audit and memory
   commands.
-- English only. The generated wording still has article and agreement mistakes (see the
-  Phase 1 follow-up report), which the model can learn.
+- English only. The generated wording still has article and agreement mistakes, which the
+  model learned ("A VCR is a one type of …").
+- Seen in samples, to be caught by the check: dropped hedges ("A diamond can be blue." →
+  "A diamond is blue."), wrong relation wording ("A bagpipes is a kind of best.").
+- Never trained on social replies: it writes nonsense for them, so they must stay
+  hand-written.
