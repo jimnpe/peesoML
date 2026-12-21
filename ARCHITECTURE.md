@@ -19,13 +19,13 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 9. `online`: Reads single web pages on request (polite fetcher, robots.txt, trafilatura-rust behind `MainText`), extracts facts with fixed pattern rules and quarantines them in a removable `online.hdc` overlay. Never stores page text, never writes another image; peesoML works unchanged without it.
 10. `watch`: The Watching phase. Learns which device readings come before a failure from a bounded, offline slice of a public dataset (first: Backblaze Drive Stats, SMART readings of a few drive models) as counted facts labelled "observed", credited to the dataset, in a removable `watch.hdc`. Tested on held-out whole devices against baselines. Fixed counting rules only: no neural network, no gradient descent; never writes another image.
 
-11. `peeso-mouth`: The mouth, the second system below. A small CPU recurrent network (GRU/LSTM or RWKV-style, attention over the input frame, a copy mechanism; no transformers) that turns a meaning frame (what the HDC memory decided) into a sentence. Depends on `answer`, `online` and `storage-mmap`; no HDC crate depends on it. Off by default; every sentence is checked against its frame and falls back to the templates. Built in gated phases from 2026-12-20 (Phase 1: the frame and the training pairs).
+11. `peeso-converse`: The conversational engine, the second system below. A small CPU recurrent network (GRU/LSTM or RWKV-style, attention over the input frame, a copy mechanism; no transformers) that turns a meaning frame (what the HDC memory decided) into a sentence. Depends on `answer`, `online` and `storage-mmap`; no HDC crate depends on it. Off by default; every sentence is checked against its frame and falls back to the templates. Built in gated phases from 2026-12-20 (Phase 1: the frame and the training pairs).
 
 ## Two-system design
-peesoML has two systems with separate jobs. The first is the HDC memory; the second, the mouth (`peeso-mouth`), is being built in gated phases (2026-12-20, jim's spec) and stays off by default until it passes its gate.
+peesoML has two systems with separate jobs. The first is the HDC memory; the second, the conversational engine (`peeso-converse`), is being built in gated phases (2026-12-20, jim's spec) and stays off by default until it passes its gate.
 
 1. **HDC memory (fast, authoritative).** `hdc-math`, `storage-mmap`, `snn-kernel`, `codec-lang`, `wonder` and `answer`. Holds facts, concept associations, sources and confidence. It has the final say on what is true: any answer's facts and its source credit come from here.
-2. **Neural phrasing network, the mouth (`peeso-mouth`; small, CPU-only).** Learns phrasing only. Its only input is the meaning frame. It never stores facts or sources, is never consulted for truth or credit, never adds a fact, never removes a hedge and never writes a source: credit labels are put in by the system at markers. It never phrases "I don't know", careful replies on sensitive topics, credit lines, or audit and memory commands.
+2. **Neural phrasing network, the conversational engine (`peeso-converse`; small, CPU-only).** Learns phrasing only. Its only input is the meaning frame. It never stores facts or sources, is never consulted for truth or credit, never adds a fact, never removes a hedge and never writes a source: credit labels are put in by the system at markers. It never phrases "I don't know", careful replies on sensitive topics, credit lines, or audit and memory commands.
 
 Rules that bind both systems:
 - **Learning direction.** The network learns only from replays that the HDC memory selects during idle "dreaming". It never learns from live input (user queries, feedback or freshly read books).
@@ -39,10 +39,10 @@ Rules that bind both systems:
 | HDC online | `online.hdc` (+ `.records`, `.names`, `.edgecredits`, `.source`) | Yes (`peeso-cli online read`, `memory`) | Yes |
 | HDC personal | `personal.hdc` (+ `.lang`) | Yes (feedback) | Yes |
 | HDC reading | `wonder.hdc`, its book registry and source-credit files, `wonder_data/` | Yes (`wonder`) | Yes |
-| Network base (mouth) | shipped weights (Phase 2 on); training pairs are built with `mouth-data` and kept outside the repo | No | Yes (answers use the templates) |
+| Network base (conversational engine) | shipped weights (Phase 2 on); training pairs are built with `converse-data` and kept outside the repo | No | Yes (answers use the templates) |
 | Network personal (future) | per-user weight layer, replay queue | Yes (dreaming only) | Yes |
 
-- **One-way dependency.** HDC crates never import the network. The network crate (`peeso-mouth`) reads HDC outputs through public contracts, and writes only its own files.
+- **One-way dependency.** HDC crates never import the network. The network crate (`peeso-converse`) reads HDC outputs through public contracts, and writes only its own files.
 - **No book text for the network either.** Replays are drawn from what the HDC memory holds (concept vectors, sequences, sources, counts), never from stored passages.
 - **Phrasing sources (the only text the network may learn from):** sentences generated from the base graph (e.g. ConceptNet surface text and `.lang` realizations); Simple English Wikipedia (CC BY-SA, credited); Apache-licensed conversation data; and hand-written replies. Never book text.
 - The "no neural-net weights / gradient descent" rule in `wonder` and the HDC crates stays in force; it scopes those crates, not the whole project.

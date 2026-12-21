@@ -470,7 +470,7 @@ unzip -p data_Q1_2023.zip 'data_Q1_2023/2023-*.csv' | peeso-cli watch slice --mo
 peeso-cli watch run --slice slice2023 --out watch.hdc --dataset "Backblaze Drive Stats 2023 Q1-Q4 (4 models, train drives)" --report report.md
 peeso-cli watch drives --facts watch.hdc            # or --device /dev/sda
 
-### 13. The mouth (`peeso-mouth`, in progress, off)
+### 13. The conversational engine (`peeso-converse`, in progress, off)
 
 A small CPU recurrent network that will turn what the memory decided (a *meaning frame*: reply
 type, question type, subject and sense, relation, ranked objects, confidence tier, credit, the
@@ -478,24 +478,24 @@ user's own words) into a natural sentence. It never decides anything: every sent
 checked against its frame and fall back to the templates. Phase 1 builds the frame and the
 training pairs from the decided phrasing sources only (chat's own replies over the base graph
 in varied wording, ConceptNet surface text, Simple English Wikipedia lead sentences whose fact
-covers the whole sentence, short OpenAssistant replies, `data/mouth/handwritten.tsv`), with a
+covers the whole sentence, short OpenAssistant replies, `data/converse/handwritten.tsv`), with a
 held-out set of subjects that never appear in training and a second one of new fact
 combinations for common subjects. Phase 2 trains the network (a GRU pointer-generator in
-candle, CPU only; see [MODEL_CARD.md](crates/peeso-mouth/MODEL_CARD.md)). Phase 3 checks
+candle, CPU only; see [MODEL_CARD.md](crates/peeso-converse/MODEL_CARD.md)). Phase 3 checks
 every sentence against its frame (required words, nothing new) and falls back to beam search,
 then to the template; social, "I don't know", sensitive, credit, audit and memory replies
 never reach it. Chat doesn't use it yet.
 
 ```bash
-cargo build --release -p peeso-mouth
-target/release/mouth-data --out mouth-data --conceptnet-dump conceptnet-assertions-5.7.0.csv.gz \
+cargo build --release -p peeso-converse
+target/release/converse-data --out converse-data --conceptnet-dump conceptnet-assertions-5.7.0.csv.gz \
   --wordnet WordNet-3.0/dict --concepts conceptnet.hdc --lod lod_base.hdc --pack it-basics.hdc \
   --seed data/common_sense_seed.toml --simplewiki simplewiki-latest-pages-articles.xml.bz2 \
   --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
-target/release/mouth-train --data mouth-data --out mouth-model --epochs 2 --lr 0.001
-RAYON_NUM_THREADS=2 target/release/mouth-bench --model mouth-model --data mouth-data --out samples.md
-RAYON_NUM_THREADS=2 target/release/mouth-check --model mouth-model --data mouth-data \
-  --concepts conceptnet.hdc --wordnet WordNet-3.0/dict --out mouth-check
+target/release/converse-train --data converse-data --out converse-model --epochs 2 --lr 0.001
+RAYON_NUM_THREADS=2 target/release/converse-bench --model converse-model --data converse-data --out samples.md
+RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data converse-data \
+  --concepts conceptnet.hdc --wordnet WordNet-3.0/dict --out converse-check
 ```
 
 ## Architecture & Module Boundaries
@@ -515,7 +515,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
 | [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, `watch`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
-| [`peeso-mouth`](crates/peeso-mouth/CONTRACT.md) | Phrasing (in progress) | Meaning frame, training pairs (`mouth-data`); later the recurrent network and its faithfulness check | Training on book text, adding facts, dropping hedges, writing sources, transformers; no HDC crate depends on it |
+| [`peeso-converse`](crates/peeso-converse/CONTRACT.md) | Phrasing (in progress) | Meaning frame, training pairs (`converse-data`); later the recurrent network and its faithfulness check | Training on book text, adding facts, dropping hedges, writing sources, transformers; no HDC crate depends on it |
 | [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).

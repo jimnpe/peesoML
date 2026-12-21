@@ -11,7 +11,7 @@ members = [
     "crates/wonder",
     "crates/answer",
     "crates/watch",
-    "crates/peeso-mouth",
+    "crates/peeso-converse",
 ]
 
 [workspace.package]

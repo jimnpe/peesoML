@@ -1345,7 +1345,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "peeso-mouth"
+name = "peeso-converse"
 version = "0.2.1"
 dependencies = [
  "answer",

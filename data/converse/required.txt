@@ -1,0 +1,17 @@
+# Words the conversational engine's sentence must keep, besides every name, number and credit marker in the
+# frame (jim, Phase 3). Decoding only accepts candidates that have all of them, and the
+# faithfulness check tests them again.
+#
+#   <when> => alternative | alternative ...
+#
+# when: `conf=<tier>` (probably, unsure, none_known), `rel=<Relation>` (`Causes`, `Causes^-1`
+# for a relation followed backwards), `yes=false`. An alternative is one or more words, in
+# order; any one of them satisfies the line. Every variant in phrasing.lang must satisfy these
+# (tested).
+conf=probably => probably | likely
+conf=unsure => can't be sure | can't tell | not sure | i think
+conf=none_known => not | nothing
+yes=false => no | not | isn't | aren't
+rel=CapableOf => can | able
+rel=Causes => can
+rel=DistinctFrom => not | isn't | aren't

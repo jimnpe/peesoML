@@ -1,0 +1,9 @@
+# Extra words a conversational-engine sentence may use, beyond the frame's names, function words and the
+# words of data/converse/phrasing.lang's variants for the same kind of frame (the faithfulness
+# check, Phase 3). Reviewed by hand; a word here must never add a fact.
+#
+#   <family> => word word ...
+#
+# family: `any` for every frame, a relation (`IsA`, `Causes^-1`), or a question family
+# (`is_property.yes`, `why`).
+any => yes

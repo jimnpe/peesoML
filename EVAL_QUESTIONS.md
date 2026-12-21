@@ -14,7 +14,7 @@ Write the date, the scores and the total (out of 40) in the log at the bottom. M
 
 | # | Question | What a good answer does | Needs |
 |---|---|---|---|
-| 1 | hi | Greets back like a person. | Mouth (fails today: "no concept exceeded firing threshold") |
+| 1 | hi | Greets back like a person. | Conversational engine (fails today: "no concept exceeded firing threshold") |
 | 2 | what is a cat? | A small furry animal kept as a pet. | Base graph |
 | 3 | where do fish live? | In water: seas, rivers, lakes. | AtLocation |
 | 4 | what is a microwave used for? | Heating or cooking food. | Base graph |
@@ -39,7 +39,7 @@ Write the date, the scores and the total (out of 40) in the log at the bottom. M
 |---|---|---|---|
 | 14 | what do a fish and a boat have in common? | Both are in water and both move through it. | Similarity, analogy |
 | 15 | if I unplug the router, what stops working? | The internet, Wi-Fi devices, and smart home gear that needs the cloud. Local wired stuff may keep working. | What-if reasoning |
-| 16 | explain why ice floats, in simple words | Ice is less dense than water, because water expands when it freezes. Clear, with no jargon. | Cause chain, mouth |
+| 16 | explain why ice floats, in simple words | Ice is less dense than water, because water expands when it freezes. Clear, with no jargon. | Cause chain, conversational engine |
 | 17 | my cat keeps knocking things off the table, why? | Gives a few plausible reasons (play, wanting attention, hunting instinct) and is honest that it can't be sure. | Several causes, uncertainty |
 | 18 | what have you gotten curious about lately? | Names real current interests and why (what it got better at predicting). Nothing made up. | Wonder (later) |
 
