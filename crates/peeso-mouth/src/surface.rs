@@ -8,6 +8,9 @@
 //!   weight ≥ 1.0, the answering image's cut-off.
 
 use std::collections::HashMap;
+
+use crate::Pair;
+use crate::frame::{Entity, Frame, Object, Question, ReplyType};
 use std::io::{self, BufRead};
 
 use serde_json::Value;
@@ -148,6 +151,41 @@ pub fn parse_articles(text: &str) -> Articles {
             let f: Vec<&str> = l.split('\t').collect();
             let n = |i: usize| f.get(i)?.parse().ok();
             Some((f.first()?.to_string(), ArticleCounts { a: n(1)?, an: n(2)?, bare: n(3)? }))
+        })
+        .collect()
+}
+
+fn question_for(relation: &str) -> Question {
+    match relation {
+        "UsedFor" | "CapableOf" => Question::UsedFor,
+        "AtLocation" => Question::Where,
+        "Causes" => Question::Effects,
+        "Antonym" | "DistinctFrom" => Question::Opposite,
+        _ => Question::WhatIs,
+    }
+}
+
+/// Most surface pairs kept per subject, so a few well-described concepts don't dominate.
+const SURFACE_PER_SUBJECT: u32 = 4;
+
+/// Surface pairs as training pairs: a one-fact frame and the crowd's sentence.
+pub fn to_pairs(pairs: &[SurfacePair], licence: &str) -> Vec<Pair> {
+    let mut per: HashMap<&str, u32> = HashMap::new();
+    pairs
+        .iter()
+        .filter(|s| {
+            let n = per.entry(s.start.as_str()).or_default();
+            *n += 1;
+            *n <= SURFACE_PER_SUBJECT
+        })
+        .map(|s| {
+            let mut f = Frame::social(ReplyType::Answer);
+            f.question = question_for(&s.relation);
+            f.subject = Some(Entity { name: s.start.clone(), sense: None });
+            f.relation = Some(s.relation.clone());
+            f.objects = vec![Object { name: s.end.clone(), relation: None, via: None, via_relation: None, label: None }];
+            f.credit = vec![format!("ConceptNet 5.7 ({}; {})", s.dataset, s.license)];
+            Pair { source: "surface".into(), licence: licence.into(), attribution: Some("ConceptNet 5.7 surface text".into()), frame: f, text: s.sentence.clone(), template: None }
         })
         .collect()
 }

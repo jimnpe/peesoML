@@ -16,7 +16,7 @@ use std::process::{Command, Stdio};
 use std::time::Instant;
 
 use answer::{Answerer, Config, Sources};
-use peeso_mouth::frame::{Entity, Frame, Object, Question, ReplyType, Slang};
+use peeso_mouth::frame::{Frame, Question, ReplyType, Slang};
 use peeso_mouth::phrasing::{Variants, fnv, realise};
 use peeso_mouth::surface::{self, Articles, SurfacePair};
 use peeso_mouth::{Pair, convo, generate, handwritten, split, wiki, wikitext};
@@ -92,40 +92,6 @@ fn surface_data(o: &Opts) -> io::Result<(Articles, Vec<SurfacePair>)> {
     let rows: String = p.iter().map(|p| format!("{}\t{}\t{}\t{}\t{}\t{}\n", p.start, p.relation, p.end, p.sentence, p.dataset, p.license)).collect();
     fs::write(&sur, rows)?;
     Ok((a, p))
-}
-
-fn question_for(relation: &str) -> Question {
-    match relation {
-        "UsedFor" | "CapableOf" => Question::UsedFor,
-        "AtLocation" => Question::Where,
-        "Causes" => Question::Effects,
-        "Antonym" | "DistinctFrom" => Question::Opposite,
-        _ => Question::WhatIs,
-    }
-}
-
-/// Most surface pairs kept per subject, so a few well-described concepts don't dominate.
-const SURFACE_PER_SUBJECT: u32 = 4;
-
-fn surface_pairs(pairs: &[SurfacePair]) -> Vec<Pair> {
-    let mut per: HashMap<&str, u32> = HashMap::new();
-    pairs
-        .iter()
-        .filter(|s| {
-            let n = per.entry(s.start.as_str()).or_default();
-            *n += 1;
-            *n <= SURFACE_PER_SUBJECT
-        })
-        .map(|s| {
-            let mut f = Frame::social(ReplyType::Answer);
-            f.question = question_for(&s.relation);
-            f.subject = Some(Entity { name: s.start.clone(), sense: None });
-            f.relation = Some(s.relation.clone());
-            f.objects = vec![Object { name: s.end.clone(), relation: None, via: None, via_relation: None, label: None }];
-            f.credit = vec![format!("ConceptNet 5.7 ({}; {})", s.dataset, s.license)];
-            Pair { source: "surface".into(), licence: CN_LICENCE.into(), attribution: Some("ConceptNet 5.7 surface text".into()), frame: f, text: s.sentence.clone(), template: None }
-        })
-        .collect()
 }
 
 /// Concepts to ask about: askable names with at least 5 stored edges, a fixed sample by hash.
@@ -258,7 +224,7 @@ fn main() -> io::Result<()> {
     let mut stats: BTreeMap<String, u64> = BTreeMap::new();
     let (articles, sp) = surface_data(&o)?;
     stats.insert("articles known".into(), articles.len() as u64);
-    let mut pairs = surface_pairs(&sp);
+    let mut pairs = surface::to_pairs(&sp, CN_LICENCE);
     eprintln!("surface: {} pairs ({:.0?})", pairs.len(), started.elapsed());
     let (g, n) = graph_pairs(&o, &v, &articles, &slang)?;
     stats.insert("graph: subjects asked".into(), n as u64);
