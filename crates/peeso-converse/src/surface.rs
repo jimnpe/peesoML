@@ -258,6 +258,8 @@ pub fn to_pairs(pairs: &[SurfacePair], licence: &str) -> Vec<Pair> {
             f.relation = Some(s.relation.clone());
             f.objects = vec![Object { name: s.end.clone(), relation: None, via: None, via_relation: None, label: None }];
             f.credit = vec![format!("ConceptNet 5.7 ({}; {})", s.dataset, s.license)];
+            // A property the writer hedged ("Peppers can be red.") is a "can be" frame.
+            f.maybe = s.relation == "HasProperty" && crate::split::words(&s.sentence).iter().any(|w| w == "can");
             Pair { source: "surface".into(), licence: licence.into(), attribution: Some("ConceptNet 5.7 surface text".into()), frame: f, text: s.sentence.clone(), template: None }
         })
         .collect()

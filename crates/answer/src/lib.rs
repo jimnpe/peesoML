@@ -56,12 +56,29 @@ pub struct Config {
     pub seed_match: f32,
     /// Share of a remembered record's subject words the question must name.
     pub recall: f32,
+    /// A single-source HasProperty fact at or above this weight is said plainly ("is");
+    /// below it, "can be". Facts with two or more agreeing sources are always plain.
+    /// Chosen on the dev list (`answer-dev`).
+    pub strong: f32,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5 }
+        Self { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5, strong: STRONG }
     }
+}
+
+/// The dev-chosen strong-fact weight (see [`Config::strong`]).
+pub const STRONG: f32 = f32::INFINITY;
+
+/// Whether a fact is strong enough to be said without "can be".
+pub fn strong(f: &Fact, cfg: &Config) -> bool {
+    f.sources >= 2 || f.weight >= cfg.strong
+}
+
+/// Whether a HasProperty answer hedges: some fact of that relation is not strong.
+pub fn hedged(facts: &[Fact], cfg: &Config) -> bool {
+    facts.iter().any(|f| f.relation == storage_mmap::Relation::HasProperty && !strong(f, cfg))
 }
 
 /// Whether a reply states facts or says it doesn't know.
@@ -152,8 +169,11 @@ impl Answerer {
     fn dont_know(&mut self, intent: Intent) -> Reply {
         self.last = Credit::NoFacts;
         // "is X Y?" with no fact linking them: not knowing of one is not a no (DECISIONS 2026-12-21).
-        let say = if matches!(intent, Intent::IsProperty(..)) { "none_known" } else { "unknown" };
-        Reply { text: self.templates.say(say, &[]), facts: Vec::new(), intent, tier: Tier::DontKnow }
+        let text = match &intent {
+            Intent::IsProperty(x, y) => self.templates.say("none_known", &[("x", x), ("y", y)]),
+            _ => self.templates.say("unknown", &[]),
+        };
+        Reply { text, facts: Vec::new(), intent, tier: Tier::DontKnow }
     }
 
     fn recall(&mut self, line: &str, intent: Intent) -> Option<Reply> {
@@ -216,7 +236,7 @@ impl Answerer {
             _ if hedged.is_some() => hedged.unwrap_or_default(),
             Intent::WhatIf(x) => reason::what_if_reply(&self.templates, x, &facts),
             Intent::Why(_) => reason::why_reply(&self.templates, &facts),
-            _ => render::reply(&self.templates, &intent, &facts),
+            _ => render::reply(&self.templates, &intent, &facts, crate::hedged(&facts, &self.cfg)),
         };
         // A fact read online is never used without saying where it was read.
         let online: Vec<&String> = facts.iter().flat_map(|f| &f.credits).filter(|c| c.starts_with(ONLINE_CREDIT)).collect();

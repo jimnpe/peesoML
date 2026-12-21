@@ -1,0 +1,106 @@
+//! How names are written and what kind they are, the same at data time and at run time.
+//!
+//! `converse-data` builds the table from its grammar (WordNet's capitalised lemmas, the
+//! capitals ConceptNet's writers used, mass nouns from Simple English Wikipedia usage) and
+//! writes it as `names.tsv`; the model directory keeps a copy. The table gives:
+//! - the written form of a name ("kent" → "Kent", "silent night" → "Silent Night"), else
+//!   each word's own capital ("czech ice hockey forward" → "Czech ice hockey forward");
+//! - its kind: `proper` (a name: no article) or `mass` (its head word takes no article),
+//!   which the frame carries to the network as a tag after the name.
+
+use std::collections::HashMap;
+use std::fs;
+use std::io;
+use std::path::Path;
+
+use crate::Frame;
+
+#[derive(Clone, Debug, Default)]
+pub struct NameTable {
+    shown: HashMap<String, String>,
+    kind: HashMap<String, &'static str>,
+}
+
+pub const PROPER: &str = "proper";
+pub const MASS: &str = "mass";
+
+impl NameTable {
+    pub fn insert_shown(&mut self, low: &str, shown: &str) {
+        self.shown.insert(low.to_string(), shown.to_string());
+    }
+
+    pub fn insert_kind(&mut self, low: &str, kind: &'static str) {
+        self.kind.insert(low.to_string(), kind);
+    }
+
+    pub fn parse(text: &str) -> Self {
+        let mut t = Self::default();
+        for l in text.lines() {
+            let f: Vec<&str> = l.split('\t').collect();
+            let Some(low) = f.first().filter(|x| !x.is_empty()) else { continue };
+            if let Some(s) = f.get(1).filter(|s| !s.is_empty()) {
+                t.insert_shown(low, s);
+            }
+            match f.get(2) {
+                Some(&"proper") => t.insert_kind(low, PROPER),
+                Some(&"mass") => t.insert_kind(low, MASS),
+                _ => {}
+            }
+        }
+        t
+    }
+
+    pub fn load(path: &Path) -> io::Result<Self> {
+        Ok(Self::parse(&fs::read_to_string(path)?))
+    }
+
+    pub fn to_tsv(&self) -> String {
+        let mut keys: Vec<&String> = self.shown.keys().chain(self.kind.keys()).collect();
+        keys.sort();
+        keys.dedup();
+        keys.iter().map(|k| format!("{k}\t{}\t{}\n", self.shown.get(*k).map_or("", String::as_str), self.kind.get(*k).copied().unwrap_or(""))).collect()
+    }
+
+    /// The name as written: its own entry, else each word's capital where the word has one.
+    pub fn shown(&self, name: &str) -> String {
+        if let Some(s) = self.shown.get(name) {
+            return s.clone();
+        }
+        if !name.contains(' ') {
+            return name.to_string();
+        }
+        name.split(' ').map(|w| self.shown.get(w).filter(|s| s.contains(char::is_uppercase)).cloned().unwrap_or_else(|| w.to_string())).collect::<Vec<_>>().join(" ")
+    }
+
+    /// `proper` for a name, `mass` when its head word takes no article.
+    pub fn kind(&self, name: &str) -> Option<&'static str> {
+        if self.kind.get(name) == Some(&PROPER) {
+            return Some(PROPER);
+        }
+        let head = name.rsplit(' ').next().unwrap_or(name);
+        self.kind.get(name).or_else(|| self.kind.get(head)).copied().filter(|k| *k == MASS)
+    }
+
+    /// Puts each concept's kind on the frame (concepts said in the user's own word get none).
+    pub fn annotate(&self, f: &mut Frame) {
+        let kinds: Vec<(String, String)> = f.concepts().into_iter().filter(|c| f.say(c) == *c).filter_map(|c| Some((c.to_string(), self.kind(c)?.to_string()))).collect();
+        f.kinds = kinds.into_iter().collect();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shown_and_kinds() {
+        let t = NameTable::parse("kent\tKent\tproper\nczech\tCzech\t\nwater\t\tmass\nsilent night\tSilent Night\tproper\n");
+        assert_eq!(t.shown("kent"), "Kent");
+        assert_eq!(t.shown("czech ice hockey forward"), "Czech ice hockey forward");
+        assert_eq!(t.shown("dog"), "dog");
+        assert_eq!(t.kind("silent night"), Some(PROPER));
+        assert_eq!(t.kind("salt water"), Some(MASS));
+        assert_eq!(t.kind("dog"), None);
+        assert_eq!(NameTable::parse(&t.to_tsv()).to_tsv(), t.to_tsv());
+    }
+}

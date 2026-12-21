@@ -17,7 +17,6 @@ use peeso_converse::nn::decode::{Options, decode, names};
 use peeso_converse::nn::model::{Config, parameters};
 use peeso_converse::nn::train::{Trainer, buckets, fits, loss, save, save_casing};
 use peeso_converse::nn::vocab::{Vocab, casing, detokenise};
-use peeso_converse::surface::parse_articles;
 use peeso_converse::{Pair, mix};
 
 struct Opts {
@@ -139,8 +138,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         say(format!("  held-out loss {:.3}, combos {:.3}", loss(&tr.model, &he, &v, 64)?, loss(&tr.model, &ce, &v, 64)?));
     }
     save(&o.out, &tr.vars, &cfg, &v)?;
+    // The name table goes with the model: chat reads the same written forms and kinds.
+    if o.data.join("names.tsv").exists() {
+        fs::copy(o.data.join("names.tsv"), o.out.join("names.tsv"))?;
+    }
     say(format!("final held-out loss {:.3}, combos {:.3}; {steps} steps, {:.0} s", loss(&tr.model, &he, &v, 64)?, loss(&tr.model, &ce, &v, 64)?, t0.elapsed().as_secs_f64()));
-    let cased = fs::read_to_string(o.data.join("articles.tsv")).map(|t| parse_articles(&t).1).unwrap_or_default();
+    let cased = peeso_converse::names::NameTable::load(&o.data.join("names.tsv")).unwrap_or_default();
     let mut md = String::from("# Conversational engine samples (greedy, held-out frames)\n\n| set | frame | reference | engine |\n|---|---|---|---|\n");
     for (name, set, pairs) in [("rare", &hx, &held), ("combo", &cx, &combos)] {
         let idx: Vec<usize> = (0..set.len()).filter(|&i| fits(&set[i])).collect();

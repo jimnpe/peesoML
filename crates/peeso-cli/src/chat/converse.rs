@@ -19,7 +19,6 @@ use peeso_converse::check::Checker;
 use peeso_converse::phrasing::Variants;
 use peeso_converse::required::Rules;
 use peeso_converse::speak::{Path as Way, Speaker, with_credit};
-use peeso_converse::surface::parse_articles;
 use peeso_converse::{generate, split};
 
 /// Shown instead of a reply the content settings don't allow.
@@ -105,9 +104,9 @@ fn speaker(s: &Settings, lists: Lists, allow: Allowance) -> io::Result<Speaker> 
     let variants = Variants::load(&conv.join("phrasing.lang"))?;
     let allowed = Allowed::build(&variants, &fs::read_to_string(conv.join("allowed.txt"))?).map_err(err)?;
     let checker = Checker { rules: Rules::load(&conv.join("required.txt"))?, allowed, memory: None, grammar: None, content: Some((lists, allow)) };
-    let (_, cased) = parse_articles(&fs::read_to_string(s.model.join("articles.tsv")).unwrap_or_default());
+    let names = peeso_converse::names::NameTable::load(&s.model.join("names.tsv")).unwrap_or_default();
     let sensitive = split::parse_list(&fs::read_to_string(conv.join("sensitive.txt"))?);
     let loaded = peeso_converse::nn::train::load(&s.model).map_err(|e| err(format!("conversational engine model {}: {e}", s.model.display())))?;
-    Ok(Speaker { loaded, checker, cased, sensitive, beam: 3, budget_ms: BUDGET_MS })
+    Ok(Speaker { loaded, checker, names, sensitive, beam: 3, budget_ms: BUDGET_MS })
 }
 

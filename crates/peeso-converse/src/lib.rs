@@ -18,6 +18,7 @@ pub mod generate;
 pub mod grammar;
 pub mod handwritten;
 pub mod mix;
+pub mod names;
 pub mod nn;
 pub mod phrasing;
 pub mod required;
@@ -25,6 +26,7 @@ pub mod route;
 pub mod speak;
 pub mod split;
 pub mod surface;
+pub mod usage;
 pub mod wiki;
 pub mod wikitext;
 

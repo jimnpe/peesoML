@@ -158,10 +158,10 @@ fn sample(p: &[f32], t: f32, rng: &mut Rng) -> usize {
 }
 
 /// How to write the frame's names after decoding (lower-case → written form): the frame's own
-/// spelling when it has capitals, else the capitals most writers use for the whole name
-/// (`cased`), else, for a name of two or more words that are all words writers capitalise (`words`, from
+/// spelling when it has capitals, else the name table's written form (the whole name, or
+/// each word's own capital), else, for a name of two or more words that are all words writers capitalise (`words`, from
 /// [`super::vocab::casing`]), each word so. Only the frame's names are recased.
-pub fn names(frame: &crate::Frame, cased: &crate::surface::Cased, words: &[(String, String)]) -> Vec<(String, String)> {
+pub fn names(frame: &crate::Frame, table: &crate::names::NameTable, words: &[(String, String)]) -> Vec<(String, String)> {
     let word = |w: &str| words.binary_search_by(|(k, _)| k.as_str().cmp(w)).ok().map(|i| words[i].1.clone());
     frame
         .concepts()
@@ -174,8 +174,9 @@ pub fn names(frame: &crate::Frame, cased: &crate::surface::Cased, words: &[(Stri
             if *c != low && !title_only {
                 return Some((low, c.to_string()));
             }
-            if let Some(s) = cased.get(&low) {
-                return Some((low, s.clone()));
+            let shown = table.shown(&low);
+            if shown != low {
+                return Some((low, shown));
             }
             // Single words are left alone: "diamond" and "apple" are capitalised in many
             // Wikipedia sentences but are mostly common nouns.

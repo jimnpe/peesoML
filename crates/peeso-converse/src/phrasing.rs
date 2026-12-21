@@ -104,9 +104,13 @@ impl Variants {
     pub fn key(&self, f: &Frame) -> Option<String> {
         let rel = format!("{}{}", f.relation.as_deref().unwrap_or("-"), if f.incoming { "^-1" } else { "" });
         let n = f.objects.len();
-        let keys = match (f.question, f.confidence) {
+        let base: Vec<String> = match (f.question, f.confidence) {
             (Question::IsProperty, Confidence::NoneKnown) => vec!["is_property.none_known".to_string()],
-            (Question::IsProperty, _) => vec![format!("is_property.{}", if f.yes? { "yes" } else { "no" })],
+            // "is a disease an illness?" names a kind: "Yes, a disease is an illness."
+            (Question::IsProperty, _) => {
+                let yn = if f.yes? { "yes" } else { "no" };
+                vec![format!("is_property.{yn}.{rel}"), format!("is_property.{yn}")]
+            }
             (Question::Common, _) => vec![format!("common.{rel}")],
             (Question::WhatIf, _) => {
                 let (d, t) = (f.objects.iter().any(|o| o.via.is_none()), f.objects.iter().any(|o| o.via.is_some()));
@@ -115,6 +119,8 @@ impl Variants {
             (_, Confidence::Probably) => vec![format!("{rel}@probably")],
             _ => vec![rel],
         };
+        // A frame that says "can be" uses only its own variants.
+        let keys: Vec<String> = if f.maybe { base.iter().map(|k| format!("{k}.maybe")).collect() } else { base };
         keys.into_iter().find(|k| !self.get(k, n).is_empty())
     }
 }

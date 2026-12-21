@@ -225,10 +225,16 @@ fn main() -> io::Result<()> {
     let slang: Vec<(String, String)> = fs::read_to_string("data/converse/slang.tsv")?.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t')).map(|(a, b)| (a.into(), b.into())).collect();
     let mut stats: BTreeMap<String, u64> = BTreeMap::new();
     let (articles, cased, sp) = surface_data(&o)?;
-    let g = match &o.wordnet {
+    let mut g = match &o.wordnet {
         Some(dict) => Grammar::load(dict, articles, cased)?,
         None => Grammar::from_articles(articles),
     };
+    // Mass nouns by how Simple English Wikipedia writes them.
+    if let Some(sw) = &o.simplewiki {
+        g.usage = peeso_converse::usage::count(sw)?;
+        stats.insert("simplewiki: words counted (seen 3+ times)".into(), g.usage.len() as u64);
+        eprintln!("usage: {} words ({:.0?})", g.usage.len(), started.elapsed());
+    }
     let mut kept: Vec<SurfacePair> = Vec::new();
     for p in sp {
         match surface::rejected(&p, &formulas) {
@@ -261,6 +267,13 @@ fn main() -> io::Result<()> {
     }
     let before = pairs.len();
     pairs.retain(|p| !split::sensitive(p, &sens));
+    // Each name's kind (proper, mass) goes into the frame, from the table chat will use.
+    let heads: HashSet<String> = pairs.iter().flat_map(|p| p.frame.concepts().into_iter().map(|c| c.rsplit(' ').next().unwrap_or(c).to_string())).collect();
+    let table = g.table(heads.iter().map(String::as_str));
+    for p in &mut pairs {
+        table.annotate(&mut p.frame);
+    }
+    fs::write(o.out.join("names.tsv"), table.to_tsv())?;
     stats.insert("dropped: sensitive topic, profanity or adult content".into(), (before - pairs.len()) as u64);
     let all = count_by_source(&pairs);
     let (train, held, dropped) = split::split(pairs);

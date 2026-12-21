@@ -55,6 +55,10 @@ fn every_phrasing_variant_passes_the_check() {
     frames.push(frame(r#"{"reply":"answer","question":"is_property","subject":{"name":"dog"},"other":{"name":"friendly"},"relation":"HasProperty","yes":true,"objects":[{"name":"friendly"}],"confidence":"plain"}"#));
     frames.push(frame(r#"{"reply":"answer","question":"is_property","subject":{"name":"dog"},"other":{"name":"cruel"},"relation":"Antonym","yes":false,"objects":[{"name":"kind"}],"confidence":"plain"}"#));
     frames.push(peeso_converse::generate::none_known("dog", "green"));
+    frames.push(frame(r#"{"reply":"answer","question":"is_property","subject":{"name":"dog"},"other":{"name":"animal"},"relation":"IsA","yes":true,"objects":[{"name":"animal"}],"confidence":"plain"}"#));
+    for f in [fact("HasProperty", &["friendly"], ""), frame(r#"{"reply":"answer","question":"is_property","subject":{"name":"dog"},"other":{"name":"friendly"},"relation":"HasProperty","yes":true,"objects":[{"name":"friendly"}],"confidence":"plain"}"#)] {
+        frames.push(Frame { maybe: true, ..f });
+    }
     let mut checked = 0;
     for f in &frames {
         let key = v.key(f).unwrap_or_else(|| panic!("no variants for {f:?}"));
@@ -92,7 +96,13 @@ fn rejects_anything_added_or_dropped() {
     fails(&mut c, &credited, "A dog is an animal.", "missing: {credit1}");
     fails(&mut c, &credited, "A dog is an animal {credit1} {credit2}.", "credit marker not in the frame");
     let none = peeso_converse::generate::none_known("dog", "green");
-    assert!(c.check(&none, "Not that I know of.").ok());
+    assert!(c.check(&none, "Not that I know of: nothing I know says a dog is green.").ok());
+    // The subject is always required, so a sentence about another subject never passes.
+    fails(&mut c, &none, "Not that I know of.", "missing: dog");
+    let mut maybe = fact("HasProperty", &["friendly"], "");
+    maybe.maybe = true;
+    assert!(c.check(&maybe, "A dog can be friendly.").ok());
+    fails(&mut c, &maybe, "A dog is friendly.", "missing: can");
     fails(&mut c, &none, "Yes, a dog is green.", "missing: not");
 }
 
@@ -102,7 +112,7 @@ fn speaker() -> Speaker {
     let vars = VarMap::new();
     let model = Network::new(Config { vocab: vocab.len(), emb: 8, enc: 8, dec: 16 }, VarBuilder::from_varmap(&vars, DType::F32, &device())).unwrap();
     let sensitive = parse_list(&std::fs::read_to_string(root("data/converse/sensitive.txt")).unwrap());
-    Speaker { loaded: Loaded { model, vocab, casing: Vec::new() }, checker: checker(), cased: Default::default(), sensitive, beam: 3, budget_ms: f64::INFINITY }
+    Speaker { loaded: Loaded { model, vocab, casing: Vec::new() }, checker: checker(), names: Default::default(), sensitive, beam: 3, budget_ms: f64::INFINITY }
 }
 
 #[test]

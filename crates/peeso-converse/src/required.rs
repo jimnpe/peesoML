@@ -52,6 +52,7 @@ impl Rules {
             Some(("conf", c)) => c == conf,
             Some(("rel", r)) => r == rel && f.confidence != Confidence::NoneKnown,
             Some(("yes", "false")) => f.yes == Some(false),
+            Some(("maybe", "true")) => f.maybe,
             _ => false,
         }
     }
@@ -60,13 +61,13 @@ impl Rules {
 /// Everything the sentence for `f` must contain.
 pub fn required(f: &Frame, rules: &Rules) -> Vec<Group> {
     let mut out: Vec<Group> = Vec::new();
-    // A "not that I know of" reply needs no names: it states no fact about them.
-    // A yes/no reply names the subject and the asked property; its objects are the evidence.
+    // Every reply names its subject (jim, 2026-12-21), "not that I know of" too. A yes/no
+    // reply names the subject and the asked property; its objects are the evidence.
     let names: Vec<&str> = match f.question {
         Question::IsProperty => f.subject.iter().chain(&f.other).map(|e| e.name.as_str()).collect(),
         _ => f.concepts(),
     };
-    if f.confidence != Confidence::NoneKnown {
+    {
         for c in names {
             let t = tokens(f.say(c));
             if !t.is_empty() && !out.iter().any(|g| g[0] == t) {

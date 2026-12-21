@@ -187,6 +187,11 @@ fn run_dev(args: &[String]) -> io::Result<()> {
             println!("best with ratio {ratio:.1}: {}", line(c, n));
         }
     }
+    let (strong, judged) = dev::strong_cutoff(&prepared, &best);
+    println!("\nStrong-fact cut-off (single-source HasProperty facts shown, judged one by one): {strong} (in use: {})", answer::STRONG);
+    for (q, ans, w, v) in &judged {
+        println!("- {q} -> {ans}: weight {w:.2}, {}", v.name());
+    }
     let (rt, rrows) = dev::sweep_recall(&mut a, &items)?;
     println!("\nrecall threshold | correct | wrong | don't know\n---|---|---|---");
     for r in &rrows {

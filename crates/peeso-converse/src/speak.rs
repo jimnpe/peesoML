@@ -16,7 +16,7 @@ use crate::nn::train::Loaded;
 use crate::nn::vocab::detokenise;
 use crate::required::required;
 use crate::route::{Route, route};
-use crate::surface::Cased;
+use crate::names::NameTable;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -55,7 +55,8 @@ pub struct Spoken {
 pub struct Speaker {
     pub loaded: Loaded,
     pub checker: Checker,
-    pub cased: Cased,
+    /// Written forms and kinds of names (the data's `names.tsv`, kept with the model).
+    pub names: NameTable,
     pub sensitive: Vec<Vec<String>>,
     pub beam: usize,
     /// Time for one answer, in ms (jim: 50).
@@ -81,9 +82,12 @@ impl Speaker {
             out.ms = t.elapsed().as_secs_f64() * 1000.0;
             return Ok(out);
         }
-        let src = source(f);
+        // The frame as the network was trained on it: with each name's kind.
+        let mut tagged = f.clone();
+        self.names.annotate(&mut tagged);
+        let src = source(&tagged);
         let req = required(f, &self.checker.rules);
-        let shown_names = names(f, &self.cased, &self.loaded.casing);
+        let shown_names = names(f, &self.names, &self.loaded.casing);
         // Hardly any training sentence is more than 20 tokens longer than its frame (0.3%); a
         // candidate still missing a required word stops there instead of running on.
         let max_len = (src.len() + 20).min(60);

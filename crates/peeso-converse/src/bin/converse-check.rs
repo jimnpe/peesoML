@@ -51,7 +51,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&out)?;
     let (articles, cased) = parse_articles(&fs::read_to_string(data.join("articles.tsv")).unwrap_or_default());
     let grammar = match get("--wordnet") {
-        Some(d) => Some(Grammar::load(Path::new(&d), articles, cased.clone())?),
+        Some(d) => Some(Grammar::load(Path::new(&d), articles, cased)?),
         None => None,
     };
     let memory = match get("--concepts") {
@@ -62,7 +62,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let allowed = Allowed::build(&variants, &fs::read_to_string("data/converse/allowed.txt")?)?;
     let checker = Checker { rules: Rules::load(Path::new("data/converse/required.txt"))?, allowed, memory, grammar, content: None };
     let sensitive = split::parse_list(&fs::read_to_string("data/converse/sensitive.txt")?);
-    let mut sp = Speaker { loaded: load(&model)?, checker, cased, sensitive, beam: 3, budget_ms };
+    let names = peeso_converse::names::NameTable::load(&data.join("names.tsv")).unwrap_or_default();
+    let mut sp = Speaker { loaded: load(&model)?, checker, names, sensitive, beam: 3, budget_ms };
     let mut report = format!("# Conversational engine check (budget {budget_ms} ms per answer)\n\n");
     let mut log = File::create(out.join("rejections.jsonl"))?;
     let mut shown = File::create(out.join("shown.jsonl"))?;
@@ -106,8 +107,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut wrong_ok = 0;
         for (i, p) in picked.iter().enumerate() {
             let other = (1..picked.len()).map(|k| picked[(i + k) % picked.len()]).find(|o| subject(o) != subject(p));
-            if other.is_some_and(|o| sp.checker.check(&p.frame, &o.text).ok()) {
+            if let Some(o) = other.filter(|o| sp.checker.check(&p.frame, &o.text).ok()) {
                 wrong_ok += 1;
+                writeln!(log, "{}", serde_json::json!({"set": name, "wrong_subject_passed": o.text, "frame": p.frame}))?;
             }
         }
         let total = picked.len().max(1);

@@ -74,8 +74,12 @@ impl Templates {
         Self::fill(body, &[("x", x), ("list", &join(list))])
     }
 
-    pub fn yes_no(&self, yes: bool, x: &str, y: &str, list: &[String]) -> String {
-        let name = if yes { "Yes" } else { "No" };
+    pub fn yes_no(&self, yes: bool, maybe: bool, x: &str, y: &str, list: &[String]) -> String {
+        let name = match (yes, maybe) {
+            (true, true) if self.templates.contains_key("YesMaybe") => "YesMaybe",
+            (true, _) => "Yes",
+            _ => "No",
+        };
         let body = self.templates.get(name).map_or(if yes { "Yes." } else { "No." }, String::as_str);
         Self::fill(body, &[("x", x), ("y", y), ("list", &join(list))])
     }

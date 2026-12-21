@@ -14,7 +14,6 @@ use peeso_converse::nn::batch::Example;
 use peeso_converse::nn::decode::{Options, decode, names};
 use peeso_converse::nn::train::{fits, load};
 use peeso_converse::nn::vocab::{detokenise, tokens};
-use peeso_converse::surface::parse_articles;
 
 fn kb(field: &str) -> u64 {
     let s = fs::read_to_string("/proc/self/status").unwrap_or_default();
@@ -35,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(2)
     };
     let (n, beam, samples) = (num("--n", 200), num("--beam", 3), num("--samples", 50));
-    let cased = fs::read_to_string(data.join("articles.tsv")).map(|t| parse_articles(&t).1).unwrap_or_default();
+    let cased = peeso_converse::names::NameTable::load(&data.join("names.tsv")).unwrap_or_default();
     let mut sets: Vec<(&str, Vec<Pair>)> = vec![("rare", read(&data.join("heldout.jsonl"))), ("combo", read(&data.join("heldout_combos.jsonl")))];
     for (_, s) in sets.iter_mut() {
         s.retain(|p| fits(&Example::new(p)));

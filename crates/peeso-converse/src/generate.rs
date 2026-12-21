@@ -101,6 +101,12 @@ pub fn frame(a: &Answerer, reply: &Reply) -> Option<Frame> {
     if q == Question::IsProperty {
         f.yes = Some(facts.iter().any(|x| x.relation != storage_mmap::Relation::Antonym));
     }
+    // "can be" exactly when chat's own reply says it (`answer::hedged`).
+    let hedged = answer::hedged(facts, &a.cfg);
+    f.maybe = match q {
+        Question::IsProperty => f.yes == Some(true) && hedged && facts.iter().all(|x| x.relation != storage_mmap::Relation::IsA),
+        _ => hedged && main.relation == storage_mmap::Relation::HasProperty,
+    };
     if q == Question::Why && f.objects.len() > 1 {
         f.confidence = Confidence::Unsure;
     }

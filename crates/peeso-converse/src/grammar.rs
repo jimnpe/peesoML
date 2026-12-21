@@ -26,6 +26,8 @@ pub struct Grammar {
     /// article): no article, no plural.
     proper: HashSet<String>,
     pub articles: Articles,
+    /// Simple English Wikipedia usage (mass nouns), when the dump was read.
+    pub usage: crate::usage::Usage,
 }
 
 /// Abstract-noun endings that usually take no article ("happiness", "gravity", "swimming").
@@ -120,9 +122,36 @@ impl Grammar {
         article(&self.articles, name).map(|a| a.is_empty())
     }
 
-    /// The concept as it should be written ("paris" → "Paris").
+    /// The concept as it should be written ("paris" → "Paris"; else each word's own capital:
+    /// "czech ice hockey forward" → "Czech ice hockey forward"). Same rule as
+    /// [`crate::names::NameTable::shown`].
     pub fn shown(&self, name: &str) -> String {
-        self.cased.get(name).cloned().unwrap_or_else(|| name.to_string())
+        if let Some(s) = self.cased.get(name) {
+            return s.clone();
+        }
+        if !name.contains(' ') {
+            return name.to_string();
+        }
+        name.split(' ').map(|w| self.cased.get(w).filter(|s| s.contains(char::is_uppercase)).cloned().unwrap_or_else(|| w.to_string())).collect::<Vec<_>>().join(" ")
+    }
+
+    /// The name table for run time: written forms, names, and the mass nouns among `heads`
+    /// and among the words Wikipedia shows often enough.
+    pub fn table<'a>(&'a self, heads: impl Iterator<Item = &'a str>) -> crate::names::NameTable {
+        let mut t = crate::names::NameTable::default();
+        for (low, shown) in &self.cased {
+            t.insert_shown(low, shown);
+        }
+        for p in &self.proper {
+            t.insert_kind(p, crate::names::PROPER);
+        }
+        let words = self.usage.iter().filter(|(_, (n, _))| *n >= crate::usage::MIN_SEEN).map(|(w, _)| w.as_str());
+        for w in heads.chain(words) {
+            if !w.contains(' ') && !self.is_proper(w) && self.is_mass(w) {
+                t.insert_kind(w, crate::names::MASS);
+            }
+        }
+        t
     }
 
     /// Whether `name` is a plural noun ("dales", "geese", "students").
@@ -164,12 +193,22 @@ impl Grammar {
 
     /// A noun with no article in the singular: writers wrote it bare, or (with too little to
     /// tell) its last word was, or it looks abstract or is only an adjective.
+    ///
+    /// Wikipedia usage of the head word decides when there is enough of it (`usage::mass`);
+    /// otherwise a word writers did put "a"/"an" before is countable, and the rest are mass
+    /// only when they look abstract or are only adjectives. (ConceptNet's sentences leave the
+    /// article out of most names, so a bare count says nothing: "tumor" 19 bare, 0 "a".)
     pub fn is_mass(&self, name: &str) -> bool {
         let head = Self::head(name);
-        match article(&self.articles, name).or_else(|| (head != name).then(|| article(&self.articles, head)).flatten()) {
-            Some(a) => a.is_empty(),
-            None => (!self.nouns.contains(head) && self.adjectives.contains(head)) || MASS_ENDINGS.iter().any(|e| head.ends_with(e)),
+        let plural = self.plural_of.get(head).cloned().unwrap_or_else(|| format!("{head}s"));
+        if let Some(m) = crate::usage::mass(&self.usage, head, &plural) {
+            return m;
         }
+        let counted = |n: &str| article(&self.articles, n).is_some_and(|a| !a.is_empty());
+        if counted(name) || counted(head) {
+            return false;
+        }
+        (!self.nouns.contains(head) && self.adjectives.contains(head)) || MASS_ENDINGS.iter().any(|e| head.ends_with(e))
     }
 
     /// "a" or "an" by sound.
@@ -217,6 +256,9 @@ mod tests {
         a.insert("water".into(), ArticleCounts { a: 0, an: 0, bare: 9, caps: 0, lower: 9 });
         a.insert("cherry".into(), ArticleCounts { a: 4, an: 0, bare: 2, caps: 0, lower: 6 });
         let mut g = Grammar::from_articles(a);
+        // Wikipedia usage decides mass nouns; the bare ConceptNet count alone does not.
+        g.usage.insert("water".into(), (500, 2));
+        g.usage.insert("tumor".into(), (100, 20));
         g.nouns.extend(["dale", "cherry", "mouse", "news", "firewall"].map(String::from));
         g.adjectives.insert("african".into());
         g.singular_of.insert("mice".into(), "mouse".into());
@@ -229,6 +271,7 @@ mod tests {
         assert_eq!(g.with_article("usb"), "a usb");
         assert_eq!(g.with_article("unicorn"), "a unicorn");
         assert_eq!(g.with_article("water"), "water");
+        assert_eq!(g.with_article("tumor"), "a tumor");
         assert_eq!(g.with_article("happiness"), "happiness");
         assert_eq!(g.with_article("jerusalem cherry"), "a Jerusalem cherry");
         assert_eq!(g.with_article("paris"), "Paris");

@@ -20,7 +20,7 @@ fn pack_facts_are_answered_with_their_credit() {
     assert!(fs::read_to_string(format!("{}.source", image.display())).unwrap().contains("dataset = Test pack v1"));
 
     let templates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/answer.lang");
-    let cfg = Config { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5 };
+    let cfg = Config { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5, ..Config::default() };
     let with = Sources { packs: vec![image.clone()], ..Sources::default() };
     let mut a = Answerer::open_sources(&with, &templates, &root.join("p1.hdc"), cfg).unwrap();
     assert_eq!(a.answer("what is a firewall used for?").unwrap().text, "Firewall is used for blocking unwanted connections.");

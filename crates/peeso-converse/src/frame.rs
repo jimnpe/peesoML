@@ -137,6 +137,12 @@ pub struct Frame {
     /// Chat marked the reply as a careful one on a sensitive topic: never phrased by the conversational engine.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sensitive: bool,
+    /// A HasProperty answer with a fact that is not strong: it says "can be" (jim, 2026-12-21).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub maybe: bool,
+    /// Concept name → `proper` or `mass` (`names::NameTable::annotate`), for the articles.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub kinds: std::collections::BTreeMap<String, String>,
 }
 
 impl Frame {
@@ -157,6 +163,8 @@ impl Frame {
             slang: Vec::new(),
             options: Vec::new(),
             sensitive: false,
+            maybe: false,
+            kinds: Default::default(),
         }
     }
 
@@ -188,16 +196,25 @@ impl Frame {
         let enum_name = |v: &dyn erased::Name| v.name();
         let mut t = vec![tag(&format!("reply={}", enum_name(&self.reply))), tag(&format!("q={}", enum_name(&self.question)))];
         t.push(tag(&format!("conf={}", enum_name(&self.confidence))));
+        if self.maybe {
+            t.push(tag("maybe"));
+        }
+        // The concept's words, then its kind tag when it has one.
+        let name = |n: &str| {
+            let mut w = words(self.say(n));
+            w.extend(self.kinds.get(n).map(|k| tag(k)));
+            w
+        };
         if let Some(s) = &self.subject {
             t.push(tag("subj"));
-            t.extend(words(self.say(&s.name)));
+            t.extend(name(&s.name));
             if let Some(sense) = &s.sense {
                 t.push(tag(&format!("sense={sense}")));
             }
         }
         if let Some(o) = &self.other {
             t.push(tag("other"));
-            t.extend(words(self.say(&o.name)));
+            t.extend(name(&o.name));
         }
         if let Some(r) = &self.relation {
             t.push(tag(&format!("rel={r}{}", if self.incoming { "^-1" } else { "" })));
@@ -207,17 +224,17 @@ impl Frame {
         }
         if let Some(p) = &self.parent {
             t.push(tag("parent"));
-            t.extend(words(p));
+            t.extend(name(p));
         }
         for o in &self.objects {
             t.push(tag("obj"));
             if let Some(r) = &o.relation {
                 t.push(tag(&format!("rel={r}")));
             }
-            t.extend(words(self.say(&o.name)));
+            t.extend(name(&o.name));
             if let Some(v) = &o.via {
                 t.push(tag(&format!("via={}", o.via_relation.as_deref().unwrap_or("depends"))));
-                t.extend(words(self.say(v)));
+                t.extend(name(v));
             }
             if let Some(l) = o.label {
                 t.push(format!("{{credit{}}}", l + 1));
