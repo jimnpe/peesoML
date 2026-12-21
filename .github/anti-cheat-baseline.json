@@ -1,0 +1,15 @@
+{
+  "decision": "2026-12-18 — anti_cheat FAIL for the neuron memory (seed 8060116191791222033)",
+  "made_up": {
+    "model_minus_repeat_previous": 0.1891,
+    "se": 0.0047,
+    "seed_sd": 0.0072,
+    "seed_sd_note": "standard deviation over 30 fresh seeds (101-130) of the made-up language, measured 2026-12-21 (mean 0.1876, min 0.1709, max 0.1973)"
+  },
+  "pool": {
+    "model_minus_repeat_previous": 0.0000,
+    "se": 0.0000,
+    "seed_sd": 0.0,
+    "seed_sd_note": "the dev split chose carryover 1.0, so the model equals repeat-previous on every item and every seed"
+  }
+}

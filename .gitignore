@@ -4,4 +4,8 @@ data/conceptnet/
 
 wonder_data/
 wikidata_cache/
+
+# personal notes stay out of this public repo
+PLAN-personal.md
+*.personal.md
 mouth-data/
