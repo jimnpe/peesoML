@@ -1,6 +1,7 @@
 //! `peeso-cli chat` (the answering REPL), `peeso-cli answer-dev` (cut-off sweep) and
 //! `peeso-cli memory` (see, search, edit and delete personal records).
 
+mod converse;
 mod memory;
 mod memory_online;
 mod web;
@@ -22,6 +23,7 @@ struct Opts {
     min_shared: usize,
     search: bool,
     inherit: bool,
+    conv: converse::Settings,
 }
 
 fn parse(args: &[String]) -> Opts {
@@ -36,6 +38,7 @@ fn parse(args: &[String]) -> Opts {
         min_shared: answer::sense_pool::MIN_SHARED,
         search: false,
         inherit: false,
+        conv: converse::Settings::new(),
     };
     let mut i = 0;
     while i < args.len() {
@@ -69,6 +72,19 @@ fn parse(args: &[String]) -> Opts {
             "--seed-match" => o.cfg.seed_match = num(v),
             "--recall-threshold" => o.cfg.recall = num(v),
             "--min-shared" => o.min_shared = num(v) as usize,
+            "--converse" => o.conv.on = match v.as_str() {
+                "on" => true,
+                "off" => false,
+                _ => {
+                    eprintln!("--converse takes on or off");
+                    process::exit(2)
+                }
+            },
+            "--converse-model" => o.conv.model = PathBuf::from(v),
+            "--data" => o.conv.data = PathBuf::from(v),
+            "--accounts" => o.conv.accounts = PathBuf::from(v),
+            "--account" => o.conv.account = Some(v.clone()),
+            "--device" => o.conv.device = Some(v.clone()),
             other => {
                 eprintln!("Unknown option: {other}");
                 process::exit(2);
@@ -107,6 +123,10 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     // Search is off unless asked for; it writes only to the online overlay.
     let mut web = o.search.then(|| web::Web::new(o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))));
     let mut logged = std::collections::HashSet::new();
+    let mut gate = converse::Gate::open(&o.conv, o.personal.with_file_name("converse-rejections.log"))?;
+    if gate.on() {
+        eprintln!("The conversational engine is on (model {}).", o.conv.model.display());
+    }
     eprintln!(
         "peesoML chat ready ({} remembered; plain {}, ratio {}, seed match {}, recall {}). Type `exit` to leave.",
         a.personal.count(), o.cfg.plain, o.cfg.ratio, o.cfg.seed_match, o.cfg.recall
@@ -133,10 +153,12 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         if o.echo {
             println!("> {q}");
         }
+        // The engine phrases replies that state facts; search acts only on "I don't know".
         let text = match web.as_mut() {
-            Some(w) => w.answer(&mut a, q, reply)?,
-            None => reply.text,
+            Some(w) if reply.tier == answer::Tier::DontKnow => w.answer(&mut a, q, reply)?,
+            _ => gate.say(&a, &reply)?,
         };
+        let text = if gate.allowed(&text) { text } else { converse::WITHHELD.to_string() };
         println!("{text}");
         io::stdout().flush()?;
     }

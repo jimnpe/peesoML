@@ -1,0 +1,9 @@
+[package]
+name = "content"
+version.workspace = true
+edition.workspace = true
+description = "Content levels (general, profanity, adult-factual, sensitive), accounts, devices and the 18+ confirmation"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

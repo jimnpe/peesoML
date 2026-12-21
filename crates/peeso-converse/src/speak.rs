@@ -3,7 +3,7 @@
 //! Decoding is constrained to the frame's required words. Every rejected sentence is kept
 //! with its reasons, for the log.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use candle_core::Result;
 use serde::Serialize;
@@ -27,6 +27,8 @@ pub enum Path {
     Beam,
     /// No candidate passed: chat's template.
     Template,
+    /// Out of time (greedy failed and beam could not finish within the budget): the template.
+    Deadline,
     /// Never sent to the conversational engine (social, "I don't know", sensitive, credit, audit, memory).
     Bypass,
 }
@@ -56,7 +58,13 @@ pub struct Speaker {
     pub cased: Cased,
     pub sensitive: Vec<Vec<String>>,
     pub beam: usize,
+    /// Time for one answer, in ms (jim: 50).
+    pub budget_ms: f64,
 }
+
+/// Beam 3 takes about this many times as long as greedy did on the same frame (Phase 3:
+/// greedy p50 17 ms, beam path p50 110 ms including its greedy try).
+pub const BEAM_COST: f64 = 4.0;
 
 impl Speaker {
     /// The reply for `f`; `template` is chat's own sentence, used when the conversational engine is bypassed
@@ -76,8 +84,24 @@ impl Speaker {
         // candidate still missing a required word stops there instead of running on.
         let max_len = (src.len() + 20).min(60);
         let mut tried: Vec<String> = Vec::new();
+        let deadline = self.budget_ms.is_finite().then(|| t + Duration::from_secs_f64(self.budget_ms / 1000.0));
         for (stage, beam) in [(Path::Greedy, 1), (Path::Beam, self.beam)] {
-            for words in decode(&self.loaded.model, &self.loaded.vocab, &src, &req, Options { beam, max_len, ..Default::default() })? {
+            if stage == Path::Beam {
+                // Beam only when it can finish in the time left; otherwise the template now.
+                let spent = t.elapsed().as_secs_f64() * 1000.0;
+                if self.budget_ms - spent < BEAM_COST * spent {
+                    out.path = Path::Deadline;
+                    out.ms = t.elapsed().as_secs_f64() * 1000.0;
+                    return Ok(out);
+                }
+            }
+            let found = decode(&self.loaded.model, &self.loaded.vocab, &src, &req, Options { beam, max_len, deadline, ..Default::default() })?;
+            if found.is_empty() && deadline.is_some_and(|d| Instant::now() >= d) {
+                out.path = Path::Deadline;
+                out.ms = t.elapsed().as_secs_f64() * 1000.0;
+                return Ok(out);
+            }
+            for words in found {
                 let sentence = detokenise(&words, &shown_names);
                 if tried.contains(&sentence) {
                     continue;

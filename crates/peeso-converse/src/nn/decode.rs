@@ -3,6 +3,8 @@
 //! copy distribution over the frame's tokens, so a frame word outside the vocabulary can
 //! still be said.
 
+use std::time::Instant;
+
 use candle_core::{Result, Tensor};
 
 use super::model::{Encoded, Network};
@@ -18,11 +20,13 @@ pub struct Options {
     /// 0 for deterministic decoding; otherwise sample (one candidate) at this temperature.
     pub temperature: f32,
     pub seed: u64,
+    /// Stop (with no candidate) once this time has passed.
+    pub deadline: Option<Instant>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { beam: 3, max_len: 60, temperature: 0.0, seed: 1 }
+        Self { beam: 3, max_len: 60, temperature: 0.0, seed: 1, deadline: None }
     }
 }
 
@@ -74,6 +78,9 @@ pub fn decode(m: &Network, v: &Vocab, src: &[String], required: &[Group], o: Opt
     let mut done: Vec<(f32, Vec<String>)> = Vec::new();
     let mut batched: Option<(usize, Encoded)> = None;
     for _ in 0..o.max_len {
+        if o.deadline.is_some_and(|d| Instant::now() >= d) {
+            return Ok(Vec::new());
+        }
         let k = live.len();
         if batched.as_ref().is_none_or(|(bk, _)| *bk != k) {
             batched = Some((k, enc1.repeat(k)?));

@@ -4,7 +4,7 @@
 //! grammar flags in the training sentences for the next data pass.
 //!
 //!   converse-check --model MODEL_DIR --data DATA_DIR [--concepts cn.hdc] [--wordnet dict]
-//!     [--n 500] [--out DIR]
+//!     [--n 500] [--budget 50] [--out DIR]   (report.md, samples.md, shown.jsonl, rejections.jsonl)
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -45,6 +45,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::process::exit(2)
     };
     let n: usize = get("--n").and_then(|v| v.parse().ok()).unwrap_or(500);
+    // Time for one answer in ms; `inf` for none (Phase 3 measured without one).
+    let budget_ms: f64 = get("--budget").and_then(|v| v.parse().ok()).unwrap_or(50.0);
     let out = PathBuf::from(get("--out").unwrap_or_else(|| ".".into()));
     fs::create_dir_all(&out)?;
     let (articles, cased) = parse_articles(&fs::read_to_string(data.join("articles.tsv")).unwrap_or_default());
@@ -58,11 +60,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let variants = Variants::load(Path::new("data/converse/phrasing.lang"))?;
     let allowed = Allowed::build(&variants, &fs::read_to_string("data/converse/allowed.txt")?)?;
-    let checker = Checker { rules: Rules::load(Path::new("data/converse/required.txt"))?, allowed, memory, grammar };
+    let checker = Checker { rules: Rules::load(Path::new("data/converse/required.txt"))?, allowed, memory, grammar, content: None };
     let sensitive = split::parse_list(&fs::read_to_string("data/converse/sensitive.txt")?);
-    let mut sp = Speaker { loaded: load(&model)?, checker, cased, sensitive, beam: 3 };
-    let mut report = String::from("# Conversational engine Phase 3 check\n\n");
+    let mut sp = Speaker { loaded: load(&model)?, checker, cased, sensitive, beam: 3, budget_ms };
+    let mut report = format!("# Conversational engine check (budget {budget_ms} ms per answer)\n\n");
     let mut log = File::create(out.join("rejections.jsonl"))?;
+    let mut shown = File::create(out.join("shown.jsonl"))?;
     let mut samples = String::from("| set | path | reference | shown |\n|---|---|---|---|\n");
     for (name, file) in [("rare", "heldout.jsonl"), ("combo", "heldout_combos.jsonl")] {
         let set: Vec<Pair> = read(&data.join(file)).into_iter().filter(|p| fits(&Example::new(p))).collect();
@@ -83,6 +86,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
                 writeln!(log, "{}", serde_json::json!({"set": name, "frame": p.frame, "stage": r.stage, "sentence": r.sentence, "reasons": r.reasons}))?;
             }
+            writeln!(shown, "{}", serde_json::json!({"set": name, "path": s.path, "ms": s.ms, "frame": p.frame, "reference": p.text, "template": template, "shown": s.text}))?;
             for f in &s.flags {
                 *flags.entry(f.clone()).or_default() += 1;
             }
@@ -107,12 +111,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         let total = picked.len().max(1);
-        report += &format!("## {name} held-out set: {} frames\n\npath | share | p50 ms | p95 ms\n---|---|---|---\n", picked.len());
+        report += &format!("## {name} held-out set: {} frames\n\npath | share | p50 ms | p95 ms | p99 ms\n---|---|---|---|---\n", picked.len());
         for (k, c) in &paths {
             let t = times.get_mut(k).expect("same keys");
-            report += &format!("{k} | {:.1}% ({c}) | {:.1} | {:.1}\n", 100.0 * *c as f64 / total as f64, pct(t, 0.5), pct(t, 0.95));
+            report += &format!("{k} | {:.1}% ({c}) | {:.1} | {:.1} | {:.1}\n", 100.0 * *c as f64 / total as f64, pct(t, 0.5), pct(t, 0.95), pct(t, 0.99));
         }
-        let needed_beam = paths.get("beam").copied().unwrap_or(0) + paths.get("template").copied().unwrap_or(0);
+        let needed_beam = ["beam", "template", "deadline"].iter().map(|k| paths.get(*k).copied().unwrap_or(0)).sum::<usize>();
+        let mut all: Vec<f64> = times.values().flatten().copied().collect();
+        report += &format!("all | 100% | {:.1} | {:.1} | {:.1}\n", pct(&mut all, 0.5), pct(&mut all, 0.95), pct(&mut all, 0.99));
         report += &format!("\nNeeded beam (greedy failed): {:.1}%\n\nRejection reasons (all candidates):\n\n", 100.0 * needed_beam as f64 / total as f64);
         for (k, c) in &reasons {
             report += &format!("- {k}: {c}\n");

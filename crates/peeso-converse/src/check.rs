@@ -8,6 +8,9 @@
 //! - it adds no number, no credit marker, no hedge to a plain fact and no negation the frame
 //!   doesn't have.
 //!
+//! A profanity or adult-factual word passes only when it is in the frame and the account on
+//! this device allows it (content levels).
+//!
 //! It also flags (without rejecting) two grammar faults for the next data pass: "a"/"an"
 //! before a mass noun ("a meltwater") and a capital on a common word ("Chlorine").
 
@@ -48,6 +51,9 @@ pub struct Checker {
     pub allowed: Allowed,
     pub memory: Option<ConceptMemory>,
     pub grammar: Option<Grammar>,
+    /// Content lists and what this account on this device may see: a profanity or
+    /// adult-factual word passes only when the frame has it and the allowance allows it.
+    pub content: Option<(content::Lists, content::Allowance)>,
 }
 
 impl Checker {
@@ -106,6 +112,15 @@ impl Checker {
                 continue;
             }
             v.reasons.push(format!("new word: {w}"));
+        }
+        if let Some((lists, allow)) = &self.content {
+            let frame_text: String = f.concepts().iter().map(|c| f.say(c)).collect::<Vec<_>>().join(" | ");
+            let in_frame = lists.hits(&frame_text);
+            for h in lists.hits(sentence) {
+                if matches!(h.level, content::Level::Profanity | content::Level::AdultFactual) && (!allow.allows(h.level) || !in_frame.contains(&h)) {
+                    v.reasons.push(format!("content not allowed: {} ({})", h.phrase, h.level.name()));
+                }
+            }
         }
         if let Some(g) = &self.grammar {
             v.flags = flags(g, f, sentence, &words);

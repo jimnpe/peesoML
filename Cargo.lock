@@ -309,6 +309,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "content"
+version = "0.2.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "core_detect"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1334,9 +1342,12 @@ version = "0.2.1"
 dependencies = [
  "answer",
  "codec-lang",
+ "content",
  "flate2",
  "hdc-math",
  "online",
+ "peeso-converse",
+ "serde_json",
  "snn-kernel",
  "storage-mmap",
  "watch",
@@ -1351,6 +1362,7 @@ dependencies = [
  "answer",
  "candle-core",
  "candle-nn",
+ "content",
  "flate2",
  "online",
  "serde",

@@ -25,7 +25,7 @@ fn root(p: &str) -> String {
 fn checker() -> Checker {
     let v = Variants::load(Path::new(&root("data/converse/phrasing.lang"))).unwrap();
     let extras = std::fs::read_to_string(root("data/converse/allowed.txt")).unwrap();
-    Checker { rules: Rules::load(Path::new(&root("data/converse/required.txt"))).unwrap(), allowed: Allowed::build(&v, &extras).unwrap(), memory: None, grammar: None }
+    Checker { rules: Rules::load(Path::new(&root("data/converse/required.txt"))).unwrap(), allowed: Allowed::build(&v, &extras).unwrap(), memory: None, grammar: None, content: None }
 }
 
 fn frame(json: &str) -> Frame {
@@ -102,7 +102,7 @@ fn speaker() -> Speaker {
     let vars = VarMap::new();
     let model = Network::new(Config { vocab: vocab.len(), emb: 8, enc: 8, dec: 16 }, VarBuilder::from_varmap(&vars, DType::F32, &device())).unwrap();
     let sensitive = parse_list(&std::fs::read_to_string(root("data/converse/sensitive.txt")).unwrap());
-    Speaker { loaded: Loaded { model, vocab, casing: Vec::new() }, checker: checker(), cased: Default::default(), sensitive, beam: 3 }
+    Speaker { loaded: Loaded { model, vocab, casing: Vec::new() }, checker: checker(), cased: Default::default(), sensitive, beam: 3, budget_ms: f64::INFINITY }
 }
 
 #[test]
@@ -140,4 +140,23 @@ impl WithConfidence for Frame {
         self.confidence = serde_json::from_value(serde_json::Value::String(c.into())).unwrap();
         self
     }
+}
+
+#[test]
+fn content_words_need_the_frame_and_the_account() {
+    let lists = content::Lists::load(Path::new(&root("data"))).unwrap();
+    let mut c = checker();
+    let organ = frame(r#"{"reply":"answer","question":"what_is","subject":{"name":"penis"},"relation":"IsA","objects":[{"name":"organ"}],"confidence":"plain"}"#);
+    let off = content::Allowance::default();
+    let adult = content::Allowance { adult_factual: true, ..off };
+    let all = content::Allowance { profanity: true, adult_factual: true };
+    c.content = Some((lists.clone(), adult));
+    assert!(c.check(&organ, "A penis is an organ.").ok());
+    c.content = Some((lists.clone(), off));
+    let v = c.check(&organ, "A penis is an organ.");
+    assert!(v.reasons.iter().any(|r| r.starts_with("content not allowed: penis")), "{:?}", v.reasons);
+    // Allowed on the account but not in the frame: still rejected.
+    c.content = Some((lists, all));
+    let v = c.check(&fact("IsA", &["animal"], ""), "A dog is a fucking animal.");
+    assert!(v.reasons.iter().any(|r| r.starts_with("content not allowed: fucking")), "{:?}", v.reasons);
 }

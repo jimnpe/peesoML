@@ -216,7 +216,11 @@ fn main() -> io::Result<()> {
     fs::create_dir_all(&o.out)?;
     let started = Instant::now();
     let v = Variants::load(Path::new("data/converse/phrasing.lang"))?;
-    let sens = split::parse_list(&fs::read_to_string("data/converse/sensitive.txt")?);
+    // Sensitive topics, profanity and sexual or adult content never reach the conversational engine's data.
+    let mut sens = split::parse_list(&fs::read_to_string("data/converse/sensitive.txt")?);
+    for list in ["data/content/profanity.txt", "data/content/adult-factual.txt"] {
+        sens.extend(split::parse_list(&fs::read_to_string(list)?));
+    }
     let formulas = surface::parse_formulas(&fs::read_to_string("data/converse/formulas.txt")?);
     let slang: Vec<(String, String)> = fs::read_to_string("data/converse/slang.tsv")?.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once('\t')).map(|(a, b)| (a.into(), b.into())).collect();
     let mut stats: BTreeMap<String, u64> = BTreeMap::new();
@@ -257,7 +261,7 @@ fn main() -> io::Result<()> {
     }
     let before = pairs.len();
     pairs.retain(|p| !split::sensitive(p, &sens));
-    stats.insert("dropped: sensitive topic".into(), (before - pairs.len()) as u64);
+    stats.insert("dropped: sensitive topic, profanity or adult content".into(), (before - pairs.len()) as u64);
     let all = count_by_source(&pairs);
     let (train, held, dropped) = split::split(pairs);
     let (train, combos, dropped_combos) = split::split_combos(train);

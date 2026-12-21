@@ -12,6 +12,7 @@ members = [
     "crates/answer",
     "crates/watch",
     "crates/peeso-converse",
+    "crates/content",
 ]
 
 [workspace.package]
