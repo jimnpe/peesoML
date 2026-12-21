@@ -516,7 +516,6 @@ target/release/converse-data --out converse-data --conceptnet-dump conceptnet-as
   --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
 target/release/converse-train --data converse-data --out converse-model --epochs 2 --lr 0.001
 RAYON_NUM_THREADS=2 target/release/converse-bench --model converse-model --data converse-data --out samples.md
-cp converse-data/articles.tsv converse-model/
 RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data converse-data \
   --wordnet WordNet-3.0/dict --budget 50 --out converse-check
 ```

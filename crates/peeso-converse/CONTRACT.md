@@ -36,8 +36,9 @@ default until it passes its gate. See MODEL_CARD.md.
   training. Kept outside the repository: they hold CC BY-SA text.
 - A model directory (`converse-train`): `model.safetensors`, `config.json`, `vocab.json`,
   `train.log`. Loaded read-only (memory-mapped); `nn::decode` gives up to `beam` candidate
-  sentences, deterministic unless a temperature is set. For chat the directory also holds
-  the data's `articles.tsv` (names as Wikipedia writes them).
+  sentences, deterministic unless a temperature is set. The directory also holds the
+  data's `names.tsv` (`names::NameTable`: written forms and proper/mass kinds of names),
+  copied there by `converse-train`; the same table annotates frames at data and run time.
 - Budgets: model file under 100 MB, under 50 ms per sentence on 2 cores, under 150 MB extra
   memory (`converse-bench`).
 - Credit labels are never written by the conversational engine: sentences carry `{credit1}`, `{credit2}` …
