@@ -42,7 +42,7 @@ stereotypes are.
 
 ### Known limits of the check
 
-- **Too broad for age.** A hand-checked stratified sample of 100 quarantined group facts found 18 real stereotypes, 74 harmless facts and 8 facts that aren't about people at all. Age makes up about 70% of the quarantine, mostly "a child can walk" or "babies can sleep". These are held back because CapableOf about children is in the stereotype rule like any other group. This is waiting for jim's choice.
+- **Too broad for age.** A hand-checked stratified sample of 100 quarantined group facts found 18 real stereotypes, 74 harmless facts and 8 facts that aren't about people at all. Age makes up about 70% of the quarantine, mostly "a child can walk" or "babies can sleep". These are held back because CapableOf about children is in the stereotype rule like any other group. jim decided on 2026-12-22 to keep the strict rule, because it fails safe (DECISIONS.md). A narrower evaluative-word rule raised precision to 45% but would have shown about 75 more stereotypes. Any future attempt must not increase missed stereotypes on a fresh held-out set, and it must raise precision.
 - **Words whose first WordNet sense is a group** but which mean a thing in the fact: "ottoman" (furniture), "white" (the colour), "Kansas" (the state), "pueblo" (the building). So "are kansas flat?" is answered as a stereotype.
 - **Crowd IsA facts about groups are not held back** (for example "finns IsA peace makers"). IsA isn't in the stereotype relation list, because dictionary IsA facts ("a Finn is a European") are the ones that answer "what is an X?".
 - **"Wrong" flags every fact of the last answer,** not only the one that was wrong. The user can't yet pick one.
@@ -52,6 +52,5 @@ stereotypes are.
 
 ### Questions for jim
 
-1. Age: keep the rule as specified (all stereotype relations), or narrow it for age (for example HasProperty and Desires only, so "children can walk" is shown again)?
-2. Should "chiefly derogatory" and "sometimes derogatory" hide a fact, or show it with the label?
-3. Should "wrong" ask which fact was wrong when an answer used more than one?
+1. Should "chiefly derogatory" and "sometimes derogatory" hide a fact, or show it with the label?
+2. Should "wrong" ask which fact was wrong when an answer used more than one?
