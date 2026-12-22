@@ -63,11 +63,12 @@ pub fn gerund(w: &str) -> String {
     let vowel = |c: char| "aeiou".contains(c);
     let c: Vec<char> = w.chars().collect();
     let n = c.len();
+    let stem = |k: usize| c[..n - k].iter().collect::<String>();
     if n >= 2 && w.ends_with("ie") {
-        return format!("{}ying", &w[..n - 2]);
+        return format!("{}ying", stem(2));
     }
     if n >= 3 && w.ends_with('e') && !w.ends_with("ee") && !w.ends_with("oe") && !w.ends_with("ye") {
-        return format!("{}ing", &w[..n - 1]);
+        return format!("{}ing", stem(1));
     }
     // One vowel then one consonant at the end of a one-syllable word: double it.
     let groups = c.windows(2).filter(|p| !vowel(p[0]) && vowel(p[1])).count() + usize::from(c.first().is_some_and(|x| vowel(*x)));
@@ -217,8 +218,8 @@ mod tests {
         assert_eq!(bare(&d, "running shoe"), Some(false));
         assert_eq!(bare(&d, "party"), Some(false));
         assert_eq!(bare(&d, "religion"), None);
-        let g: Vec<String> = ["meet", "make", "die", "get", "visit", "see", "run", "agree", "fix", "play", "swim"].iter().map(|w| gerund(w)).collect();
-        assert_eq!(g, ["meeting", "making", "dying", "getting", "visiting", "seeing", "running", "agreeing", "fixing", "playing", "swimming"]);
+        let g: Vec<String> = ["café", "meet", "make", "die", "get", "visit", "see", "run", "agree", "fix", "play", "swim"].iter().map(|w| gerund(w)).collect();
+        assert_eq!(g, ["caféing", "meeting", "making", "dying", "getting", "visiting", "seeing", "running", "agreeing", "fixing", "playing", "swimming"]);
         assert_eq!(verbal(&d, "eat food").as_deref(), Some("eating food"));
         assert_eq!(verbal(&d, "party"), None);
         let d: Dictionary = [("physics".to_string(), Count::Plural)].into_iter().collect();

@@ -32,7 +32,7 @@ pub struct DevItem {
 pub fn load(path: &Path) -> io::Result<Vec<DevItem>> {
     Ok(fs::read_to_string(path)?
         .lines()
-        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#') && !unlabelled(l))
         .filter_map(|l| {
             let mut c = l.split('\t');
             let (kind, question) = (c.next()?.trim().to_string(), c.next()?.trim().to_string());
@@ -42,6 +42,16 @@ pub fn load(path: &Path) -> io::Result<Vec<DevItem>> {
             Some(DevItem { kind, question, expected })
         })
         .collect())
+}
+
+/// A drawn line whose expected answer is still `?`.
+fn unlabelled(line: &str) -> bool {
+    line.split('\t').nth(2).is_some_and(|e| e.trim() == "?")
+}
+
+/// How many drawn lines still wait for a label.
+pub fn waiting(path: &Path) -> io::Result<usize> {
+    Ok(fs::read_to_string(path)?.lines().filter(|l| !l.starts_with('#') && unlabelled(l)).count())
 }
 
 /// Outcome counts for one setting.
