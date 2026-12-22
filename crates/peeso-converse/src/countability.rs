@@ -52,6 +52,12 @@ const PHRASE_LINKS: [&str; 14] = ["to", "off", "on", "up", "out", "in", "into", 
 /// (`Some(false)`), or does not say (`None`). None for a mass noun, a plural-only noun, an
 /// adjective used as a noun ("evil") or an action phrase ("going to party", "eating food");
 /// one for a counted noun ("a running shoe": its first word is not a verb said as one).
+/// Whether the dictionary lists `w` as plural. A field name in "-ics" ("physics") is often
+/// also the plural form of an old noun ("physic"), so the dictionary's word there is ignored.
+pub fn plural(d: &Dictionary, w: &str) -> bool {
+    d.get(w) == Some(&Count::Plural) && !w.ends_with("ics")
+}
+
 pub fn bare(d: &Dictionary, name: &str) -> Option<bool> {
     let words: Vec<&str> = name.split(' ').collect();
     let (first, head) = (words[0], words[words.len() - 1]);
@@ -63,6 +69,7 @@ pub fn bare(d: &Dictionary, name: &str) -> Option<bool> {
         }
     }
     match d.get(head)? {
+        Count::Plural if head.ends_with("ics") => None,
         Count::Mass | Count::Plural => Some(true),
         Count::Adjective if words.len() == 1 => Some(true),
         Count::Count => Some(false),
@@ -176,6 +183,8 @@ mod tests {
         assert_eq!(bare(&d, "running shoe"), Some(false));
         assert_eq!(bare(&d, "party"), Some(false));
         assert_eq!(bare(&d, "religion"), None);
+        let d: Dictionary = [("physics".to_string(), Count::Plural)].into_iter().collect();
+        assert!(!plural(&d, "physics") && bare(&d, "physics").is_none());
         assert_eq!(classify("===Etymology===\nfrom x\n===Noun===\n{{en-noun|-|head=x}}\n"), Some(Count::Mass));
     }
 }

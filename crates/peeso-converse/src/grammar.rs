@@ -199,7 +199,7 @@ impl Grammar {
             return false;
         }
         let head = Self::head(name);
-        if self.singular_of.contains_key(head) || self.dict.get(head) == Some(&crate::countability::Count::Plural) {
+        if self.singular_of.contains_key(head) || crate::countability::plural(&self.dict, head) {
             return true;
         }
         if self.is_proper(name) || !head.ends_with('s') || head.ends_with("ss") || head.ends_with("us") || head.ends_with("is") {
