@@ -54,3 +54,21 @@ stereotypes are.
 
 1. Should "chiefly derogatory" and "sometimes derogatory" hide a fact, or show it with the label?
 2. Should "wrong" ask which fact was wrong when an answer used more than one?
+
+## Licence policy (CONTRIBUTING.md)
+
+These sources were in use before the policy and are on none of its lists, or state no licence.
+Nothing has been removed. Each one needs jim's review:
+
+| Source | Licence or terms | Used for |
+|---|---|---|
+| ArchWiki | GNU FDL 1.3 or later | online facts |
+| WordNet 3.0 | its own permissive licence (use, copy, modify and distribute with the notice) | senses, word classes, usage labels, group list |
+| Backblaze Drive Stats | its own terms (cite the source, don't sell the data itself) | `watch.hdc` |
+| W3C RDF, RDFS and OWL vocabularies | W3C licence, recorded as "unknown" in the image | `lod_base.hdc` |
+| NixOS Wiki and Node.js "Learn" pages | none stated on the pages | held-out test pages, outside the repository |
+
+One rule also needs settling before the dataset work: ARCHITECTURE.md lets the phrasing network
+learn only from Apache-licensed conversation data, besides the base graph, Simple English
+Wikipedia and hand-written replies. The policy would also allow CC BY and CC BY-SA conversation
+data (MultiWOZ, Taskmaster, Schema-Guided Dialogue).

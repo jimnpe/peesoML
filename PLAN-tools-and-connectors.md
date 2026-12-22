@@ -46,12 +46,17 @@ Gate: every tool has exact-answer tests, including edge cases (leap years, time-
 - **Licence gate,** checked before anything is read:
   - **GitHub:** the LICENSE file and the repository's SPDX licence tag.
   - **Websites:** licence markers in the page (`rel="license"` links, Creative Commons tags, schema.org licence fields) and any licence or terms page linked from the site.
-  - **Known licence:** it's recorded with the source and shown in credit.
-  - **Unknown or unclear:** the source is held and the user is asked. It never guesses.
+  - The licence found is then checked against the lists in [CONTRIBUTING.md](CONTRIBUTING.md#licence-policy):
+    - **Allowlist** (public domain, CC0, Unlicense, MIT, BSD, ISC, Zlib, Apache-2.0, CC BY 3.0/4.0): accepted, recorded with the source and shown in credit.
+    - **Allowed with conditions** (CC BY-SA, LGPL, MPL, GPL, AGPL, ODbL): accepted with its conditions recorded (credit, share-alike, kept in its own file). AI model and output licences are held for review, case by case.
+    - **Blocklist** (any NC, any ND, research-only or academic-only, no licence stated, site terms that forbid reuse or AI training): refused, with the reason shown.
+  - **Re-uploads** inherit the original licence, so the original source is the one checked.
+  - **Unknown or unclear:** the source is held for review. It never guesses. What peesoML itself ships or trains on is held for jim. On a user's own device, the user is asked.
 - **Danger zone (off by default):** a setting under Advanced that allows sources without a confirmed licence. Turning it on shows this notice, which the user must accept:
 
   > "This is not supported and we don't recommend it. Sources added this way have no confirmed licence and are for your personal use only. We understand some research needs it, so the choice is yours."
 
+  - It covers only sources that are held or state no licence. The rest of the blocklist (NC, ND, research-only, terms that forbid reuse or AI training) stays refused.
   - Everything added this way is tagged "licence unverified" in credit and in `peeso memory`.
   - Unverified sources can never be put in a shared knowledge pack, exported or sent anywhere.
   - Turning the setting on or off, and every unverified source added, is recorded in the audit trail.
