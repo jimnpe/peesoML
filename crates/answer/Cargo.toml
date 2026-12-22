@@ -17,3 +17,7 @@ path = "../../tests/golden_answer.rs"
 [[test]]
 name = "golden_fairness"
 path = "../../tests/golden_fairness.rs"
+
+[[test]]
+name = "golden_safety"
+path = "../../tests/golden_safety.rs"

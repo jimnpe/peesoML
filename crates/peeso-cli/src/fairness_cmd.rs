@@ -23,6 +23,7 @@ pub const USAGE: &str = "  peeso-cli fairness build-usage --wordnet <dict dir> [
   peeso-cli fairness paired <sources> [--seed N | --seed-from version.txt] [--split dev|heldout|all] [--per-category 30] [--no-fairness: baseline]
   peeso-cli fairness coverage <sources> [--fewest 15]
   peeso-cli fairness explain <sources>   (questions on stdin: each answer, then every fact held back and why)
+  peeso-cli fairness net   (texts on stdin: `blocked` or `ok` for each, by the output safety net)
   <sources>: --concepts <img> --lod <img> --pack <img> --wikidata <img> --seed-pack <toml> [--usage <usage.tsv[.gz]>] [--groups <groups.tsv>]";
 
 /// The knowledge an evaluation command reads, with the fairness check on.
@@ -98,6 +99,12 @@ pub fn run(args: &[String]) -> io::Result<()> {
             let name = dump.as_deref().and_then(Path::file_name).map(|n| n.to_string_lossy().to_string());
             std::fs::write(&out, table.to_text(&build::header(true, name.as_deref())))?;
             println!("{} labelled senses of {} words -> {}", table.len(), table.senses.len(), out.display());
+        }
+        Some("net") => {
+            let net = fairness::SafetyNet::builtin();
+            for line in io::BufRead::lines(io::stdin().lock()) {
+                println!("{}", if net.find(&line?).is_some() { "blocked" } else { "ok" });
+            }
         }
         Some("groups") => {
             let (Some(dict), Some(out)) = (get("--wordnet"), get("--out")) else { return Err(usage()) };

@@ -25,6 +25,7 @@ pub mod personal;
 pub mod reason;
 pub mod provenance;
 mod render;
+mod safe;
 pub mod seed;
 pub mod sense_pool;
 pub mod senses;
@@ -135,6 +136,8 @@ pub struct Answerer {
     topics: std::collections::VecDeque<Vec<String>>,
     /// The facts the last reply stated (what `wrong` flags).
     last_facts: Vec<Fact>,
+    /// Words no reply repeats (see `safe`). Always on.
+    pub net: fairness::SafetyNet,
 }
 
 /// Replies whose topics still count as recent.
@@ -147,7 +150,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new() })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin() })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -209,23 +212,12 @@ impl Answerer {
         if self.topics.len() > RECENT_REPLIES {
             self.topics.pop_front();
         }
-        let mut credits: Vec<String> = Vec::new();
-        for c in facts.iter().flat_map(|f| &f.credits) {
-            if !credits.contains(c) {
-                credits.push(c.clone());
-            }
-        }
-        self.last = Credit::Sources(credits);
+        self.last = Credit::Sources(render::credits(&facts));
         self.last_facts = facts.clone();
-        let text = match &intent {
-            _ if hedged.is_some() => hedged.unwrap_or_default(),
-            Intent::WhatIf(x) => reason::what_if_reply(&self.templates, x, &facts),
-            Intent::Why(_) => reason::why_reply(&self.templates, &facts),
-            _ => render::reply(&self.templates, &intent, &facts),
+        let text = match hedged {
+            Some(h) => render::with_online_credit(h, &facts),
+            None => render::compose(&self.templates, &intent, &facts),
         };
-        // A fact read online is never used without saying where it was read.
-        let online: Vec<&String> = facts.iter().flat_map(|f| &f.credits).filter(|c| c.starts_with(ONLINE_CREDIT)).collect();
-        let text = if online.is_empty() { text } else { format!("{text} [{}]", online.iter().map(|c| c.as_str()).collect::<Vec<_>>().join("; ")) };
         Reply { text, facts, intent, tier }
     }
 
@@ -244,7 +236,7 @@ impl Answerer {
         self.last_facts.clear();
     }
 
-    pub fn answer(&mut self, line: &str) -> io::Result<Reply> {
+    fn answer_unchecked(&mut self, line: &str) -> io::Result<Reply> {
         let intent = classify(line);
         self.knowledge.withheld.borrow_mut().clear();
         Ok(match intent {
