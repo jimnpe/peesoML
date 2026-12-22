@@ -8,7 +8,12 @@ hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 codec-lang = { path = "../codec-lang" }
 wonder = { path = "../wonder" }
+fairness = { path = "../fairness" }
 
 [[test]]
 name = "golden_answer"
 path = "../../tests/golden_answer.rs"
+
+[[test]]
+name = "golden_fairness"
+path = "../../tests/golden_fairness.rs"

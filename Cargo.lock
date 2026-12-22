@@ -22,6 +22,7 @@ name = "answer"
 version = "0.2.1"
 dependencies = [
  "codec-lang",
+ "fairness",
  "hdc-math",
  "storage-mmap",
  "wonder",
@@ -251,6 +252,15 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "fairness"
+version = "0.2.1"
+dependencies = [
+ "bzip2",
+ "flate2",
+ "storage-mmap",
 ]
 
 [[package]]
@@ -642,6 +652,7 @@ version = "0.2.1"
 dependencies = [
  "answer",
  "codec-lang",
+ "fairness",
  "flate2",
  "hdc-math",
  "online",

@@ -22,6 +22,7 @@ struct Opts {
     min_shared: usize,
     search: bool,
     inherit: bool,
+    fairness: Option<fairness::Paths>,
 }
 
 fn parse(args: &[String]) -> Opts {
@@ -36,10 +37,16 @@ fn parse(args: &[String]) -> Opts {
         min_shared: answer::sense_pool::MIN_SHARED,
         search: false,
         inherit: false,
+        fairness: Some(fairness::Paths::default()),
     };
     let mut i = 0;
     while i < args.len() {
         let flag = args[i].as_str();
+        if flag == "--no-fairness" {
+            o.fairness = None;
+            i += 1;
+            continue;
+        }
         if flag == "--echo" || flag == "--no-senses" || flag == "--search" || flag == "--inherit" || flag == "--no-inherit" {
             // Inheritance is off unless asked for; --no-inherit is kept for old scripts.
             o.inherit = (o.inherit || flag == "--inherit") && flag != "--no-inherit";
@@ -69,6 +76,16 @@ fn parse(args: &[String]) -> Opts {
             "--seed-match" => o.cfg.seed_match = num(v),
             "--recall-threshold" => o.cfg.recall = num(v),
             "--min-shared" => o.min_shared = num(v) as usize,
+            "--usage" | "--groups" | "--reviewed" | "--fairness-dir" => {
+                let p = o.fairness.get_or_insert_with(fairness::Paths::default);
+                let v = PathBuf::from(v);
+                match flag {
+                    "--usage" => p.usage = Some(v),
+                    "--groups" => p.groups = v,
+                    "--fairness-dir" => p.set_dir(&v),
+                    _ => p.reviewed = v,
+                }
+            }
             other => {
                 eprintln!("Unknown option: {other}");
                 process::exit(2);
@@ -103,6 +120,7 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     let o = parse(args);
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
     (a.knowledge.senses, a.knowledge.min_shared, a.knowledge.inherit) = (o.senses, o.min_shared, o.inherit);
+    a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open(p, &o.personal)).transpose()?;
     let merge_log = o.personal.with_file_name("sense-merges.log");
     // Search is off unless asked for; it writes only to the online overlay.
     let mut web = o.search.then(|| web::Web::new(o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))));
@@ -149,6 +167,7 @@ fn run_dev(args: &[String]) -> io::Result<()> {
     let tmp = std::env::temp_dir().join(format!("peeso_answer_dev_{}.hdc", process::id()));
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &tmp, o.cfg)?;
     (a.knowledge.senses, a.knowledge.min_shared) = (o.senses, o.min_shared);
+    a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open(p, &tmp)).transpose()?;
     let items = dev::load(&o.dev)?;
     let prepared = dev::prepare(&a, &items);
     let (best, mut rows) = dev::sweep(&prepared, o.cfg);

@@ -13,6 +13,7 @@ watch = { path = "../watch" }
 wonder = { path = "../wonder" }
 wikidata = { path = "../wikidata" }
 online = { path = "../online" }
+fairness = { path = "../fairness" }
 flate2 = "1.1.11"
 
 [[test]]

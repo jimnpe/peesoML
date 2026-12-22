@@ -5,6 +5,7 @@
 #   build-base <what>  core | conceptnet | wikidata | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   memory <cmd>       see, search, edit and delete what it knows about you
+#   fairness <cmd>     list, show, approve or reject "that's not right" flags (see peeso-cli fairness)
 #   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
 #   audit              updates, rollbacks and personal-memory changes
 #   health | version | flags
@@ -27,6 +28,8 @@ flags() {
     [ -f "$d/common_sense_seed.toml" ] && f+=(--seed "$d/common_sense_seed.toml")
   done
   f+=(--templates "${PEESO_SHARE:-/opt/peeso/share}/data/answer.lang")
+  # The fairness check: shipped lists and usage table; review decisions are kept with the config.
+  f+=(--fairness-dir "${PEESO_SHARE:-/opt/peeso/share}/data/fairness" --reviewed /data/config/fairness.reviewed.tsv)
   echo "${f[@]}"
 }
 
@@ -51,6 +54,7 @@ case "$cmd" in
     # shellcheck disable=SC2046
     exec peeso-cli chat $(flags) --personal "$personal" "$@" ;;
   memory) exec peeso-cli memory "$@" --personal "$personal" ;;
+  fairness) exec peeso-cli fairness "$@" --personal "$personal" --reviewed /data/config/fairness.reviewed.tsv ;;
   watch)
     facts=$(ls "$root"/*/watch.hdc 2>/dev/null | head -1 || true)
     [ -n "$facts" ] || { echo "peesoML: no watch.hdc built yet (run build-base watch first)" >&2; exit 1; }

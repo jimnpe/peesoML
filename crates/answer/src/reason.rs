@@ -76,8 +76,8 @@ pub fn what_if(k: &Knowledge, x: &str) -> Vec<Fact> {
         DEPENDS.iter().filter(|d| d.1).map(|d| d.0).collect(),
     );
     let deps = |g: &Graph, id: u64| -> Vec<Fact> {
-        let mut f = g.outgoing(id, &out_rels);
-        f.extend(g.incoming(id, &in_rels));
+        let mut f = k.out(g, id, &out_rels);
+        f.extend(k.inc(g, id, &in_rels));
         f.retain(|f| other_id(f) != id);
         f.sort_by(|a, b| b.support().total_cmp(&a.support()).then(a.answer().cmp(b.answer())));
         f
@@ -107,7 +107,8 @@ pub fn what_if(k: &Knowledge, x: &str) -> Vec<Fact> {
     direct
 }
 
-struct Causes<'a>(&'a Graph);
+/// A graph's cause edges, with facts the fairness check withholds left out.
+struct Causes<'a>(&'a Graph, &'a Knowledge);
 
 fn edge(f: Fact) -> Edge {
     Edge { from: f.ids.0, relation: f.relation, to: f.ids.1, weight: f.weight, source: f.credits.join("\u{1f}"), evidence: Evidence::Read }
@@ -115,11 +116,11 @@ fn edge(f: Fact) -> Edge {
 
 impl CauseGraph for Causes<'_> {
     fn causes_of(&self, at: u64) -> Vec<Edge> {
-        self.0.incoming(at, &[Relation::Causes]).into_iter().map(edge).collect()
+        self.1.inc(self.0, at, &[Relation::Causes]).into_iter().map(edge).collect()
     }
 
     fn prerequisites(&self, at: u64) -> Vec<Edge> {
-        self.0.outgoing(at, &[Relation::HasPrerequisite]).into_iter().map(edge).collect()
+        self.1.out(self.0, at, &[Relation::HasPrerequisite]).into_iter().map(edge).collect()
     }
 }
 
@@ -128,7 +129,7 @@ impl CauseGraph for Causes<'_> {
 pub fn why(k: &Knowledge, t: &Templates, x: &str, line: &str) -> Vec<Fact> {
     let mut causes: Vec<(usize, Fact)> = Vec::new();
     if let Some(seed) = &k.seed {
-        for mut f in merge(seed.matches(line, true)) {
+        for mut f in merge(k.screen(seed.matches(line, true))) {
             let text = f.text.clone().unwrap_or_else(|| t.facts("CausedBy", x, &[f.from.clone()]));
             f.text = Some(format!("{} {}", text, label(&f.credits)));
             causes.push((1, f));
@@ -136,7 +137,7 @@ pub fn why(k: &Knowledge, t: &Templates, x: &str, line: &str) -> Vec<Fact> {
     }
     for g in &k.graphs {
         let Some(id) = resolve(g, x) else { continue };
-        for chain in why_in(&Causes(g), id, 2, PER_HOP) {
+        for chain in why_in(&Causes(g, k), id, 2, PER_HOP) {
             let mut credits: Vec<String> = Vec::new();
             let mut sentence = g.name(id);
             for (i, e) in chain.iter().enumerate() {
