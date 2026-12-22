@@ -19,6 +19,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 9. `online`: Reads single web pages on request (polite fetcher, robots.txt, trafilatura-rust behind `MainText`), extracts facts with fixed pattern rules and quarantines them in a removable `online.hdc` overlay. Never stores page text, never writes another image; peesoML works unchanged without it.
 10. `watch`: The Watching phase. Learns which device readings come before a failure from a bounded, offline slice of a public dataset (first: Backblaze Drive Stats, SMART readings of a few drive models) as counted facts labelled "observed", credited to the dataset, in a removable `watch.hdc`. Tested on held-out whole devices against baselines. Fixed counting rules only: no neural network, no gradient descent; never writes another image.
 11. `fairness`: The fairness check on knowledge. Tags facts with usage labels (slang, derogatory, slur, vulgar, informal, dated) from WordNet usage domains and Wiktionary sense labels, quarantines facts that state a property of a group of people (reviewable list in `data/fairness/`), and keeps the user's "that's not right" flags and the review decisions. Fixed rules over reviewable lists; never edits a base image: tags and quarantines are side files that answering reads. It also holds the output safety net (`fairness::safety`): every reply is checked against a hashed word list, built into the binary, before it is shown. No neural network, no classifier.
+12. `understand`: What a line means, by fixed rules: other wordings of the questions `answer` knows, small talk, follow-ups over the last five questions, numbers, units, dates and times. It has no facts and never answers; `answer` asks itself the plain question it returns, only when its own exact rules had no answer. It also owns the two local lists of questions chat could not answer (`<personal>.missed`, `<personal>.thoughts`). Depends on no other crate, no learning, nothing loaded at startup.
 
 ## Two-system design
 peesoML has two systems with separate jobs. Only the first exists today; the second is planned and **must not be built yet**.
@@ -38,6 +39,7 @@ Rules that bind both systems:
 | HDC online | `online.hdc` (+ `.records`, `.names`, `.edgecredits`, `.source`) | Yes (`peeso-cli online read`, `memory`) | Yes |
 | HDC personal | `personal.hdc` (+ `.lang`) | Yes (feedback) | Yes |
 | HDC fairness | `usage.tsv` (built by `peeso-cli fairness build-usage`), `data/fairness/` lists | No | Yes (answers then show untagged facts; rebuild with `fairness build-usage`) |
+| Open questions | `<personal>.missed`, `<personal>.thoughts` | Yes (`chat`; `peeso-cli missed`, `think`) | Yes (the lists are lost) |
 | HDC fairness flags | `<personal>.flags`, `fairness.reviewed.tsv`, `fairness.audit.log` | Yes (`wrong` in chat, `peeso-cli fairness approve/reject`) | Yes (flags and reviews are lost) |
 | HDC reading | `wonder.hdc`, its book registry and source-credit files, `wonder_data/` | Yes (`wonder`) | Yes |
 | Network base (future) | shipped weights | No | Reinstall |

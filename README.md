@@ -345,6 +345,29 @@ came from. Records are the authoritative store; `personal.hdc` is a plain HDC im
 in `personal.hdc.audit.log` (date, action, record id, never the content). Sentences remembered in
 the old format (`personal.hdc.lang`) are moved into records on first open.
 
+**Understanding** (crate `understand`, plain rules, no learning). When the exact rules have no
+answer, a table of general sentence shapes recognises other wordings of the same question types
+("any idea where I'd find a kettle?") and asks the plain question instead. The last five questions
+are kept for the session, so "what is it used for?", "what about cups?" and "and where?" work; when
+nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line. "I've got something
+to tell you" is answered with "Go ahead", and what follows, like any plain statement about yourself,
+is met with an offer to remember it; nothing is remembered without a yes. A day counted from now
+("next Tuesday") is worked out from the date it was said when it is recalled. Numbers, durations
+and units are read too, but nothing uses them yet.
+
+**What it couldn't answer.** Every such question is kept in `personal.hdc.missed`, on your own
+machine only (`--no-missed` turns it off). `peeso-cli missed list | label <id> <type> [key words] |
+ignore <id> | delete <id> | export` reviews them. With `chat --think`, it says "I'll think about
+that tonight" once a question is in the queue (`personal.hdc.thoughts`, at most 20), and the next
+session reports each one back, also when there was no luck. Thinking means asking again of what is
+known by then, plus a new search if you had agreed to one. `peeso-cli think` does it from a nightly
+job; without one, it happens when the next chat starts. `think list` and `think delete <id>` show
+and change the queue.
+
+Tests: `scripts/understand_test.py` (seeded wordings, follow-ups and small talk against the real
+knowledge, any two builds), `scripts/extract_test.py` (dates, times, numbers and units against
+Duckling's examples) and the conversations in `tests/stories/`.
+
 ```bash
 peeso-cli compile-conceptnet --input conceptnet-assertions-5.7.0.csv.gz --out conceptnet.hdc --min-weight 1.0 --max-nodes 2000000
 peeso-cli compile-lod --catalog lod_bootstrap/lod-data.json --rdf-dir lod_bootstrap/rdf --out lod_base.hdc
@@ -396,6 +419,7 @@ title as subject ("Btrfs is a … file system"); other sites are skipped and the
 patterns are off (`--general-patterns` turns them on for comparison only).
 
 **Search** (`chat --search`, off by default): when an answer would be "I don't know", peesoML
+asks "Want me to look it up?" and searches only on a yes (`--search-always` skips the question). It
 looks the question's concept, and nothing else, up on Wikipedia (by title) and ArchWiki (its
 search), reads one page each, keeps the lead facts in `online.hdc` and answers "According to
 the ArchWiki page on X: …". Every query is shown and logged; `peeso-cli online log` lists them.

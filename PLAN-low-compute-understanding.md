@@ -36,7 +36,27 @@ Everything heavy is **precomputed at build time**. Nothing is trained or indexed
 - **Rasa Open Source** (Apache 2.0, in maintenance mode). Before Stage 1 starts, review its intent, slot and dialogue-policy design and its test formats. Reuse ideas where they fit the budget and the rules, and log in DECISIONS.md what we took, what we didn't, and why. Any code or data taken keeps its notice in THIRD_PARTY_NOTICES.md.
 - **Tock** (Apache 2.0). Don't adopt the platform: it needs a JVM and MongoDB, which the budget rules out. The missed-questions review in Stage 1 is modelled on Tock Studio's labelling screen (see a sentence with the detected intent and its confidence, correct it, validate it), as a CLI.
 
+### What the Rasa review found (2026-12-22)
+
+Read at commit 60a3cff of Rasa Open Source: the docs on intents, slots, forms, policies, fallback and testing, and the example bots.
+
+| Rasa's idea | Taken? | How, or why not |
+|---|---|---|
+| Few intents, with the detail in the slots ("avoid intent confusion") | Yes | Ten question types, each with one or two concepts. A new wording is a new sentence shape, never a new type |
+| Rule policy first, learned policies after it, by priority | Yes, the rule half | Fixed order, cheapest first. There are no learned policies |
+| Forms: the bot asks, and the next message fills the slot. Anything else is answered as usual | Yes | "What do you mean by it?", "Want me to remember that?" and "Want me to look it up?" wait for one turn only |
+| `max_history` (5 in its example) | Yes | The last five questions, concepts only |
+| Test stories: whole conversations as tests | Yes, in our own format | `tests/stories/`, comparing the actual replies, not action names |
+| Out-of-scope messages as a test set | Yes | 1,823 real messages to Rasa's own help bot, which peesoML should say it doesn't know |
+| Two-stage fallback: "did you mean…?", then ask to rephrase | Stage 3 | It needs a confidence, which rules don't have |
+| Real messages over generated ones | Yes | The missed-questions log, and a set written by friends (still needed) |
+| DIET classifier, TED policy, response selector | No | Neural networks, and TED is a transformer: PRINCIPLES.md rules them out |
+| Slot types, domain files, action server, tracker stores | No | They serve business bots, and need extra services |
+| Sessions that expire after an hour, slots carried over | No | A chat session is one process. Only personal memory outlives it |
+
 ## Stage 1: free wins (rules, follow-ups, extractors)
+
+Status: built on 2026-12-22, waiting for review. Results are in DECISIONS.md.
 
 - **More question patterns:** expand the rule-based question types from the missed-questions log, as general patterns (not one per question). Cost: a few string checks.
 - **Follow-up memory:** a ring buffer of the last 5 turns' meaning frames (subject, sense, relation). "It", "they", "that", "what about X?" and "and where?" resolve against it. Cost: a few hundred bytes per session.

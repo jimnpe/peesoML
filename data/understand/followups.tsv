@@ -1,0 +1,35 @@
+# Follow-up questions, for the understanding tests (scripts/understand_test.py).
+# first question<TAB>follow-up<TAB>the full question it stands for. {x} and {y} are drawn with
+# a seed. A follow-up counts as understood when it gets the answer the full question gets at the
+# same point of the conversation. `?` as the full question means nothing earlier fits, so the
+# right reply asks back or says it doesn't know. Written on 2026-12-22, before any Stage 1 rule.
+what is {x}?	what is it used for?	what is {x} used for?
+what is {x}?	and where is it?	where is {x}?
+what is {x}?	and where?	where is {x}?
+what is {x}?	where can I find it?	where is {x}?
+what is {x}?	what does it cause?	what does {x} cause?
+what is {x}?	what's the opposite of that?	what is the opposite of {x}?
+what is {x}?	what about {y}?	what is {y}?
+what is {x}?	and {y}?	what is {y}?
+what is {x}?	how about {y}?	what is {y}?
+what is {x} used for?	and what is it?	what is {x}?
+what is {x} used for?	where do they go?	where is {x}?
+what is {x} used for?	what about {y}?	what is {y} used for?
+what is {x} used for?	and {y}?	what is {y} used for?
+where is {x}?	what are they?	what is {x}?
+where is {x}?	what about {y}?	where is {y}?
+where is {x}?	and {y}?	where is {y}?
+where is {x}?	what is it for?	what is {x} used for?
+what does {x} cause?	and what causes it?	what causes {x}?
+what does {x} cause?	what about {y}?	what does {y} cause?
+what causes {x}?	what is that?	what is {x}?
+what causes {x}?	and {y}?	what causes {y}?
+what is the opposite of {x}?	and of {y}?	what is the opposite of {y}?
+what is the opposite of {x}?	what about {y}?	what is the opposite of {y}?
+what is the opposite of {x}?	what is it?	what is {x}?
+hello	what is it?	?
+hello	where are they?	?
+hello	and {y}?	?
+hello	what about that?	?
+hello	what is that used for?	?
+thanks	where is it?	?

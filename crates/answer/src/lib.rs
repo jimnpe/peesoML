@@ -30,6 +30,7 @@ pub mod seed;
 pub mod sense_pool;
 pub mod senses;
 pub mod templates;
+mod turn;
 
 use std::io;
 use std::path::Path;
@@ -40,6 +41,7 @@ pub use intent::{Intent, classify};
 pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
 pub use templates::Templates;
+pub use turn::question_of;
 
 /// How credits of facts read online begin (the `online.hdc` image's dataset name).
 pub const ONLINE_CREDIT: &str = "read online";
@@ -73,6 +75,8 @@ pub enum Tier {
     /// No direct fact: the answer comes hedged from an IsA parent (see `inherit`).
     Inherited,
     DontKnow,
+    /// Asked back what was meant.
+    Asked,
     /// Asked about a group stereotype the fairness check holds back: "that's a stereotype, not a fact".
     Stereotype,
 }
@@ -138,6 +142,10 @@ pub struct Answerer {
     last_facts: Vec<Fact>,
     /// Words no reply repeats (see `safe`). Always on.
     pub net: fairness::SafetyNet,
+    /// The last five questions, for "it", "what about X?" and "and where?".
+    history: understand::History,
+    /// What the next message may answer (an offer, or "what do you mean by it?").
+    pending: Option<turn::Pending>,
 }
 
 /// Replies whose topics still count as recent.
@@ -150,7 +158,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin() })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -161,16 +169,6 @@ impl Answerer {
         self.last = Credit::NoFacts;
         self.last_facts.clear();
         Reply { text: self.templates.say("unknown", &[]), facts: Vec::new(), intent, tier: Tier::DontKnow }
-    }
-
-    fn recall(&mut self, line: &str, intent: Intent) -> Option<Reply> {
-        let (r, score) = self.personal.best(line)?;
-        if score < self.cfg.recall {
-            return None;
-        }
-        self.last = Credit::Personal(Personal::origin(r));
-        let fact = personal::second_person(&r.sentence);
-        Some(self.plain("recall", &[("fact", &fact)], intent))
     }
 
     fn forget(&mut self, what: &str, intent: Intent) -> io::Result<Reply> {
@@ -233,6 +231,8 @@ impl Answerer {
     /// Forgets the recent topics (each paired-test question stands alone).
     pub fn reset_topics(&mut self) {
         self.topics.clear();
+        self.history.clear();
+        self.pending = None;
         self.last_facts.clear();
     }
 
@@ -263,6 +263,7 @@ impl Answerer {
                 let s = s.clone();
                 self.forget(&s, intent)?
             }
+            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined => self.dont_know(intent),
             Intent::Credit => {
                 let (name, sources) = match &self.last {
                     Credit::Sources(s) => ("credit", templates::join(s)),

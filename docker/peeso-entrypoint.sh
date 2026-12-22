@@ -4,6 +4,8 @@
 #   serve              (default) check the base is built, then stay up for `docker exec`
 #   build-base <what>  core | conceptnet | wikidata | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
+#   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
+#   think              think about the questions chat (--think) put off, e.g. from a nightly job
 #   memory <cmd>       see, search, edit and delete what it knows about you
 #   fairness <cmd>     list, show, approve or reject "that's not right" flags (see peeso-cli fairness)
 #   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
@@ -53,6 +55,12 @@ case "$cmd" in
     need_base; mkdir -p "$user_dir"
     # shellcheck disable=SC2046
     exec peeso-cli chat $(flags) --personal "$personal" "$@" ;;
+  missed) exec peeso-cli missed "$@" --personal "$personal" ;;
+  think)
+    case "${1:-}" in list | delete) exec peeso-cli think "$@" --personal "$personal" ;; esac
+    need_base; mkdir -p "$user_dir"
+    # shellcheck disable=SC2046
+    exec peeso-cli think $(flags) --personal "$personal" "$@" ;;
   memory) exec peeso-cli memory "$@" --personal "$personal" ;;
   fairness) exec peeso-cli fairness "$@" --personal "$personal" --reviewed /data/config/fairness.reviewed.tsv ;;
   watch)

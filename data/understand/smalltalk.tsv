@@ -1,0 +1,58 @@
+# Small talk and openings, for the understanding tests (scripts/understand_test.py).
+# act<TAB>line. Written on 2026-12-22, before any Stage 1 rule. The script adds the greeting,
+# goodbye, thanks, mood and "are you a bot" examples of Rasa Open Source (Apache 2.0) from a
+# checkout of it, and splits every act into dev and held-out halves with a seed.
+share	I've got an idea
+share	I have an idea
+share	i've got something to tell you
+share	I have something to tell you
+share	can I tell you something?
+share	guess what
+share	I want to tell you something
+share	let me tell you something
+share	you won't believe what happened
+share	I've got news
+share	I have some good news
+share	want to hear something?
+share	there's something I want to share
+share	I need to tell you something
+share	so I had an idea
+share	I just had a thought
+share	can I share something with you?
+share	I was thinking about something
+share	hey, I've got a story for you
+share	mind if I tell you something?
+thanks	thanks
+thanks	thank you
+thanks	thanks a lot
+thanks	cheers
+thanks	thanks, that helped
+thanks	thank you so much
+thanks	great, thanks
+thanks	ok thanks
+thanks	ta
+thanks	much appreciated
+howareyou	how are you?
+howareyou	how's it going?
+howareyou	how are you doing today?
+howareyou	what's up?
+howareyou	you ok?
+howareyou	how have you been?
+howareyou	how are things?
+howareyou	how do you feel?
+whoareyou	who are you?
+whoareyou	what are you?
+whoareyou	what's your name?
+whoareyou	are you a robot?
+whoareyou	are you human?
+whoareyou	tell me about yourself
+whoareyou	what can you do?
+whoareyou	what can I ask you?
+bye	bye
+bye	goodbye
+bye	see you later
+bye	good night
+bye	talk to you later
+bye	I'm off now
+bye	that's all for today
+bye	i have to go

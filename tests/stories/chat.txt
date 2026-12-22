@@ -1,0 +1,79 @@
+# The small pack these stories run on is in tests/golden_stories.rs.
+
+## follow-ups
+> what is a kettle?
+Kettle is container.
+> what's it used for?
+Kettle is used for boiling water.
+> and where?
+Kettle can be found in kitchen.
+> what about a lamp?
+Lamp can be found in desk.
+> what does it do?
+Lamp is used for giving light.
+> where did you learn that?
+That came from Story pack v1 (AGPL-3.0 (part of peesoML)) [{dir}/facts.txt line 5].
+
+## it means nothing yet
+> what is it?
+What do you mean by "it"?
+> the lamp
+Lamp is device.
+> why?
+I don't know.
+
+## other wordings
+> hey, can you tell me what a kettle is please?
+Kettle is container.
+> any idea where I'd find a kettle?
+Kettle can be found in kitchen.
+> what leads to rust?
+Rust can be caused by water.
+
+## sharing something
+> I've got something to tell you
+Go ahead, I'm listening.
+> My cat is called Rex. It rained all day.
+Got it. Want me to remember that your cat is called Rex?
+> yes please
+OK, I'll remember that your cat is called Rex.
+> what is my cat called?
+You told me that your cat is called Rex.
+
+## saying no
+> my email is me@example.com
+Want me to remember that your email is me@example.com?
+> no thanks
+OK.
+> what is my email?
+I don't know.
+
+## an offer lasts one turn
+> my bike is in the shed
+Want me to remember that your bike is in the shed?
+> what is a lamp?
+Lamp is device.
+> yes
+I don't know.
+
+## days are counted from when they were said
+> remember that my exam is in 7 days
+OK, I'll remember that your exam is in 7 days.
+> when is my exam?
+You told me that your exam is in 7 days. You said that on {today}, so it means {+7}.
+
+## small talk
+> hey, how are you?
+Everything's working here, thanks. What would you like to know?
+> I'm so tired
+I'm sorry to hear that. You can tell me about it if you like.
+> thanks, bye
+You're welcome.
+
+## a problem is not a fact to keep
+> I'm trying to fix my lamp
+I don't know.
+> I have a question
+Go ahead, I'm listening.
+> what is a lamp?
+Lamp is device.

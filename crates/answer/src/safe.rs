@@ -35,7 +35,7 @@ fn term(x: &str) -> String {
 impl Answerer {
     /// Answers a line; no reply contains a word the safety net blocks.
     pub fn answer(&mut self, line: &str) -> io::Result<Reply> {
-        let reply = self.answer_unchecked(line)?;
+        let reply = self.turn(line)?;
         let asked = match &reply.intent {
             Intent::WhatIs(x) | Intent::Slang(x) => Some(term(x)),
             Intent::Unknown(_) if !matches!(self.last, Credit::Personal(_)) => asked_meaning(line),
@@ -53,6 +53,7 @@ impl Answerer {
     fn without_the_word(&mut self, mut reply: Reply) -> Reply {
         let rest = match &reply.intent {
             Intent::Remember(_) => Some(self.templates.say("net_remembered", &[])),
+            Intent::Told(_) => Some(self.templates.say("net_offer", &[])),
             Intent::Forget(_) => Some(self.templates.say("net_forgotten", &[])),
             Intent::Wrong(_) => Some(self.templates.say("net_flagged", &[])),
             _ if matches!(self.last, Credit::Personal(_)) => Some(self.templates.say("net_recall", &[])),
