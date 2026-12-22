@@ -17,7 +17,8 @@ One rule per line. If a task conflicts with one of these, stop and ask jim.
 ## Respect for sources
 - Book text is never stored. It keeps concept vectors, counts and source IDs only.
 - Books come from Project Gutenberg's official mirrors and catalog, never by crawling the site.
-- Every licence is respected, and CC BY-SA sources are credited.
+- Every licence is respected in everything peesoML ships, fetches or shares. Material a user imports themselves through the danger zone is their own responsibility, stays personal, and is never shipped or shared.
+- CC BY-SA sources are credited.
 
 ## The user
 - Personal data stays on hardware the user owns. Anything sensitive is anonymized on the device before it leaves.
