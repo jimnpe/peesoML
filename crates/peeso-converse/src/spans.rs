@@ -19,7 +19,7 @@ use crate::required::plural;
 /// A fact span must be seen at least this often in training to be trusted (fixed beforehand).
 pub const MIN_SEEN: u32 = 3;
 
-const ROLES: [&str; 4] = ["S", "Y", "P", "O"];
+const ROLES: [&str; 8] = ["S", "Y", "P", "O", "S+", "Y+", "P+", "O+"];
 
 /// Finite verbs of the phrasings and of common English answers: a sentence needs one.
 const VERBS: [&str; 88] = [
@@ -55,8 +55,18 @@ fn names(f: &Frame) -> Vec<(Vec<String>, &'static str)> {
         if let Some(last) = pl.last_mut() {
             *last = plural(last);
         }
+        // The plural is its own role ("O+"), so "are both cookies" and "are both cookie" differ.
+        let plural_role = match role {
+            "S" => "S+",
+            "Y" => "Y+",
+            "P" => "P+",
+            "O" => "O+",
+            _ => "V+",
+        };
+        if pl != t {
+            out.push((pl, plural_role));
+        }
         out.push((t, role));
-        out.push((pl, role));
     };
     if let Some(s) = &f.subject {
         add(&s.name, "S");
@@ -152,13 +162,13 @@ pub fn read(f: &Frame, sentence: &str) -> Read {
             *n += 1;
             // The subject may open each sentence of a why chain; anything else is said as
             // often as the frame has it (a direct dependent can also be the "through" one).
-            if *n > times(f, &base) && *role != "S" {
+            if *n > times(f, &base) && !role.starts_with('S') {
                 reasons.push(format!("repeated: {}", t.join(" ")));
             }
             raw.extend(t.iter().cloned());
             // "People eat because of hunger": the subject of a goal is itself an action.
             clause_verb |= *role == "S" && f.relation.as_deref() == Some("MotivatedByGoal");
-            if skel.last().map(String::as_str) != Some(role) || *role == "S" {
+            if skel.last().map(String::as_str) != Some(role) || role.starts_with('S') {
                 skel.push(role.to_string());
                 clause.push(role.to_string());
             }
@@ -189,7 +199,7 @@ pub fn read(f: &Frame, sentence: &str) -> Read {
             reasons.push(format!("partial name: {w}"));
         }
         // "O and O", "O, O or O": one list.
-        let list_word = matches!(w, "and" | "or") && skel.last().is_some_and(|r| r == "O") && names.iter().any(|(t, r)| *r == "O" && words[i + 1..].starts_with(t));
+        let list_word = matches!(w, "and" | "or") && skel.last().is_some_and(|r| r.starts_with('O')) && names.iter().any(|(t, r)| r.starts_with('O') && words[i + 1..].starts_with(t));
         if !list_word {
             clause_verb |= is_verb(w);
             skel.push(w.to_string());

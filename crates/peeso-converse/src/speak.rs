@@ -82,7 +82,11 @@ impl Speaker {
             out.ms = t.elapsed().as_secs_f64() * 1000.0;
             return Ok(out);
         }
-        // The frame as the network was trained on it: with each name's kind.
+        // Actions said as actions; then the frame as the network was trained on it: with each
+        // name's kind.
+        let mut said = f.clone();
+        self.names.verbal(&mut said);
+        let f = &said;
         let mut tagged = f.clone();
         self.names.annotate(&mut tagged);
         let src = source(&tagged);

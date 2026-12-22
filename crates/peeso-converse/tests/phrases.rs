@@ -40,6 +40,9 @@ fn written() -> Vec<(Frame, String)> {
     for (s, o) in [("returning to work", "going off strike"), ("rain", "cloud"), ("fire", "spark")] {
         frames.push(fact("causes_of", s, "Causes", &[o], r#","incoming":true"#));
     }
+    for (s, y, o) in [("cat", "dog", "pet"), ("oak", "pine", "tree"), ("apple", "pear", "fruit")] {
+        frames.push(frame(&format!(r#"{{"reply":"answer","question":"common","subject":{{"name":"{s}"}},"other":{{"name":"{y}"}},"relation":"IsA","objects":[{{"name":"{o}"}}],"confidence":"plain"}}"#)));
+    }
     let mut out = Vec::new();
     for f in frames {
         let Some(key) = v.key(&f) else { continue };
@@ -84,6 +87,10 @@ fn written_phrasings_pass_and_pair_41_fails() {
     assert!(v.reasons.iter().any(|r| r.starts_with("partial name")), "{:?}", v.reasons);
     assert!(v.reasons.iter().any(|r| r.starts_with("fragment")), "{:?}", v.reasons);
     assert!(c.check(&f, "Going off strike can cause returning to work.").ok());
+    // Plurals agree: "are both cookies", never "are both cookie".
+    let both = frame(r#"{"reply":"answer","question":"common","subject":{"name":"cat"},"other":{"name":"dog"},"relation":"IsA","objects":[{"name":"pet"}],"confidence":"plain"}"#);
+    assert!(c.check(&both, "A cat and a dog are both pets.").ok());
+    assert!(!c.check(&both, "A cat and a dog are both pet.").ok());
     // Repeated and leftover clauses.
     let isa = fact("what_is", "dog", "IsA", &["animal"], "");
     assert!(!c.check(&isa, "A dog is an animal. A dog is an animal.").ok());

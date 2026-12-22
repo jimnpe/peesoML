@@ -151,6 +151,7 @@ fn graph_pairs(o: &Opts, v: &Variants, g: &Grammar, slang: &[(String, String)]) 
                 f.slang.push(Slang { said: said.clone(), means: means.clone() });
             }
         }
+        peeso_converse::names::verbal(&g.dict, &mut f);
         for text in realise(v, &f, g, seed, o.per_frame) {
             out.push(Pair { source: "graph".into(), licence: CN_LICENCE.into(), attribution: Some("generated from the base graph".into()), frame: f.clone(), text, template: Some(template.clone()) });
         }

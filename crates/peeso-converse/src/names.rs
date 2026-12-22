@@ -97,8 +97,35 @@ impl NameTable {
 
     /// Puts each concept's kind on the frame (concepts said in the user's own word get none).
     pub fn annotate(&self, f: &mut Frame) {
-        let kinds: Vec<(String, String)> = f.concepts().into_iter().filter(|c| f.say(c) == *c).filter_map(|c| Some((c.to_string(), self.kind(c)?.to_string()))).collect();
+        let mut kinds: Vec<(String, String)> = f.concepts().into_iter().filter(|c| f.say(c) == *c).filter_map(|c| Some((c.to_string(), self.kind(c)?.to_string()))).collect();
+        // What something is a kind of is counted ("a language"), as `phrasing::fill` writes it.
+        if f.relation.as_deref() == Some("IsA") {
+            let objects: Vec<&str> = f.objects.iter().map(|o| o.name.as_str()).collect();
+            kinds.retain(|(c, k)| !(k == MASS && objects.contains(&c.as_str()) && crate::countability::both(&self.dict, c)));
+        }
         f.kinds = kinds.into_iter().collect();
+    }
+
+    /// Says actions as actions (`countability::verbal`) where the relation names them as
+    /// things; generated frames get this before they are written, chat's before it speaks.
+    pub fn verbal(&self, f: &mut Frame) {
+        verbal(&self.dict, f);
+    }
+}
+
+pub fn verbal(dict: &crate::countability::Dictionary, f: &mut Frame) {
+    // jim (2026-12-22): after "used for", "can cause", "needs" and the like an action is said
+    // as one ("meeting new people", not "meet new people").
+    let things = matches!(f.relation.as_deref(), Some("UsedFor" | "Causes" | "HasPrerequisite" | "CausesDesire" | "HasSubevent" | "HasFirstSubevent" | "HasLastSubevent"));
+    if !things && f.question != crate::frame::Question::WhatIf {
+        return;
+    }
+    let names: Vec<String> = f.concepts().into_iter().filter(|c| f.say(c) == *c).map(str::to_string).collect();
+    for c in names {
+        if let Some(said) = crate::countability::verbal(dict, &c) {
+            f.kinds.remove(&c);
+            f.slang.push(crate::frame::Slang { said, means: c });
+        }
     }
 }
 

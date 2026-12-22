@@ -149,7 +149,15 @@ pub fn fill(body: &str, f: &Frame, g: &Grammar, and: &str) -> Option<String> {
     // The user's own word is said as given; a concept gets its article.
     let with = |name: &str| -> String {
         let said = f.say(name);
-        if said != name { g.with_article(said) } else { g.with_article(name) }
+        // An action said as one ("meeting new people") takes no article.
+        let action = crate::countability::gerund(name.split(' ').next().unwrap_or(name));
+        if said != name && said.split(' ').next() == Some(action.as_str()) {
+            said.to_string()
+        } else if said != name {
+            g.with_article(said)
+        } else {
+            g.with_article(name)
+        }
     };
     let bare = |name: &str| -> String {
         let said = f.say(name);
@@ -179,7 +187,10 @@ pub fn fill(body: &str, f: &Frame, g: &Grammar, and: &str) -> Option<String> {
     put("{s}", Some(with(&subj)))?;
     put("{X}", Some(capitalise(&x)))?;
     put("{x}", Some(x))?;
-    put("{alist}", Some(join(&f.objects.iter().map(|o| with(&o.name)).collect::<Vec<_>>(), and)))?;
+    // "Malayalam is a language": what something is a kind of is counted, even where the
+    // dictionary also has an uncounted sense ("Language is ...").
+    let member = |name: &str| if f.relation.as_deref() == Some("IsA") && f.say(name) == name && g.counted_sense(name) { format!("{} {}", g.a_or_an(&g.shown(name)), g.shown(name)) } else { with(name) };
+    put("{alist}", Some(join(&f.objects.iter().map(|o| member(&o.name)).collect::<Vec<_>>(), and)))?;
     put("{plist}", Some(join(&f.objects.iter().map(|o| if f.say(&o.name) != o.name { f.say(&o.name).to_string() } else { g.plural(&o.name) }).collect::<Vec<_>>(), and)))?;
     put("{orlist}", Some(join(&objects, "or")))?;
     put("{list}", Some(join(&objects, and)))?;

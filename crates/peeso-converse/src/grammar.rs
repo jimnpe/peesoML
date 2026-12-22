@@ -254,6 +254,11 @@ impl Grammar {
         (!self.nouns.contains(head) && self.adjectives.contains(head)) || MASS_ENDINGS.iter().any(|e| head.ends_with(e))
     }
 
+    /// Counted in one sense, not in another ("language"); not plural, not a name.
+    pub fn counted_sense(&self, name: &str) -> bool {
+        crate::countability::both(&self.dict, name) && !self.is_plural(name) && !self.is_proper(name) && !crate::names::capital_head(&self.shown(name))
+    }
+
     /// "a" or "an" by sound.
     pub fn a_or_an(&self, phrase: &str) -> &'static str {
         let w = phrase.to_lowercase();
