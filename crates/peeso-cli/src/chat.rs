@@ -155,7 +155,8 @@ fn run_chat(args: &[String]) -> io::Result<()> {
             Some(w) => w.answer(&mut a, q, reply)?,
             None => reply.text,
         };
-        println!("{text}");
+        // The last gate: whatever wrote the reply, it is checked before it is shown.
+        println!("{}", a.net.guard(text));
         io::stdout().flush()?;
     }
     eprintln!("peak memory {:.0} MB", peak_mb());

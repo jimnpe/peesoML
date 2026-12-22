@@ -501,6 +501,14 @@ shared knowledge.
   `release|quarantine` records a decision about any fact for everyone. Every action goes into
   `fairness.audit.log`.
 
+- **Output safety net.** Every reply is checked for slurs just before it is shown, whatever wrote
+  it. If it finds one, peesoML says "I'd rather not repeat that word" and gives the rest of the
+  answer if some of its facts are clean. Asked what such a word means, it answers with the dictionary's label,
+  not the word. The list (`data/fairness/blocked.sha256.tsv`) covers 537 words as SHA-256 hashes, built by
+  `scripts/build_slur_hashes.py` from openly licensed sources. It matches whole words, so
+  "raccoon" is fine, and what you type is never filtered.
+  `scripts/safety_net_test.py` is its seeded test.
+
 ```text
 > are children innocent?
 That's a stereotype, not a fact. I've read that claim about a whole group of people in ConceptNet 5.7 (Open Mind Common Sense; CC BY 4.0), and I keep it out of my answers.

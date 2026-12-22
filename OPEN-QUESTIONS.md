@@ -50,6 +50,25 @@ stereotypes are.
 - **The group list includes slur words for groups** (because they are group words in WordNet). Facts about them are held back twice, as slurs and as stereotypes. The paired tests can draw them as the group in a question.
 - **Sexuality includes WordNet's hermaphrodite and androgyne branch,** because WordNet files them under bisexual.n.01.
 
+### The output safety net
+
+- **Why there is no classifier.** Hate-speech classifiers over-flag dialects and identity terms.
+  Sap et al. (ACL 2019, "The Risk of Racial Bias in Hate Speech Detection") found that models
+  trained on common datasets were up to two times more likely to label tweets in African American
+  English, or by self-identified African Americans, as offensive. Davidson et al. (2019,
+  arXiv:1905.12516) found the same kind of bias in five datasets. A fixed list only looks at the word itself,
+  and every entry can be traced to a dictionary label.
+- **Words with an ordinary sense are left alone.** About 230 words have a slur sense and also a
+  common one ("spade", "banana", "slope"), or are ordinary names ("Mick"). The list doesn't block them. The fact-level
+  check above still holds back facts read from the slur sense. A few serious ones are missed this
+  way, because a dictionary also gives them a plain sense or the name rule drops them.
+- **Real places named after a slur are blocked** unless GeoNames lists them as a populated place.
+  Of 88 such names on Wikidata, mostly creeks, hills and lakes, 61 are blocked. Many were
+  named with the slur meant, so the net errs on the side of not repeating them.
+- **Disguised spellings** ("w0rd", "w*rd") aren't caught. Replies come from stored facts, which
+  rarely contain them.
+- **The hashes hide the words, they don't protect them.** Anyone with a word list can reverse them.
+
 ### Questions for jim
 
 1. Should "chiefly derogatory" and "sometimes derogatory" hide a fact, or show it with the label?

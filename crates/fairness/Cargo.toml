@@ -9,3 +9,4 @@ storage-mmap = { path = "../storage-mmap" }
 bzip2 = "0.6"
 # Reads the committed usage table (`data/fairness/usage.tsv.gz`).
 flate2 = "1.1.11"
+sha2 = "0.11.3"

@@ -47,13 +47,15 @@ impl Web {
     pub fn answer(&mut self, a: &mut Answerer, question: &str, reply: Reply) -> io::Result<String> {
         let Some(query) = concept(&reply.intent).filter(|_| reply.tier == Tier::DontKnow).map(str::to_string) else { return Ok(reply.text) };
         let names: Vec<&str> = self.providers.iter().map(|p| p.name()).collect();
-        println!("(not known offline; searching {} for \"{query}\")", names.join(" and "));
+        // A word the safety net blocks is looked up like any other, but not repeated here.
+        let shown = |s: &str| if a.net.find(s).is_some() { "the term you asked about".to_string() } else { format!("\"{s}\"") };
+        println!("(not known offline; searching {} for {})", names.join(" and "), shown(&query));
         // The dominant sense's own Wikipedia title (a Wikidata sitelink), and words for choosing
         // on a disambiguation page; only the concept or that title is sent anywhere.
         let context = a.knowledge.sense_words(&query, question).iter().flat_map(|w| words(w)).collect();
         let q = Query { wikipedia_title: a.knowledge.wikipedia_title(&query, question), context, ..Query::new(&query) };
         if let Some(t) = &q.wikipedia_title {
-            println!("(Wikipedia title from Wikidata: \"{t}\")");
+            println!("(Wikipedia title from Wikidata: {})", shown(t));
         }
         let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;
         let mut store = Store::open(&self.overlay)?;

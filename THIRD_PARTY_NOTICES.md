@@ -25,6 +25,9 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | WordNet 3.0, Princeton University (NLTK's `corpora/wordnet.zip`; its README and LICENSE both say 3.0, checked 2026-12-22, SHA-256 `cbda5ea6…46ab59`) | WordNet 3.0 licence (SPDX `WordNet`: permissive, keep the notice) | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), usage domains in `data/fairness/usage.tsv.gz` and the group list `data/fairness/groups.tsv` (`peeso-cli fairness build-usage`, `fairness groups`) |
 | English Wiktionary (pages-articles dump of 2026-12) | CC BY-SA 4.0 (text), by Wiktionary contributors; credit and share-alike | `data/fairness/usage.tsv.gz`: per labelled sense only its labels (slang, derogatory, ...), the sense number and a bag of words; no definitions. The file is a derived work under CC BY-SA 4.0, credited in its header, and answers that use a label name Wiktionary and the sense |
 | W3C RDF, RDFS and OWL vocabularies (`lod_bootstrap/rdf`) | W3C Document/Software licence; recorded as "unknown" in the image's `.source` because the LOD catalog names none | `lod_base.hdc` |
+| dsojevic/profanity-list, `en.json` (SHA-256 `bcf8bfc0…9c502c`, read 2026-12-22) | MIT, Copyright (c) 2021 David Sojevic (LICENSE checked at the source; it doesn't say where its words come from) | `scripts/build_slur_hashes.py`: a second opinion on words a dictionary already labels, and their spellings; never a source on its own. Only hashes are kept |
+| GeoNames places (as packaged in geonamescache 3.0.2 from PyPI, itself MIT) | CC BY 4.0, https://www.geonames.org; credit | `scripts/build_slur_hashes.py` (hashes of place names that contain a listed word) and `scripts/safety_net_test.py`; the files are kept outside the repository |
+| Wikidata given names and animal breeds | CC0 1.0 | `scripts/build_slur_hashes.py`: ordinary names are kept off the list |
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |
 | English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
 | ArchWiki pages (online facts and saved test pages) | GNU FDL 1.3 or later | as above |
@@ -52,6 +55,23 @@ OTHER RIGHTS. The name of Princeton University or Princeton may not be used in a
 publicity pertaining to distribution of the software and/or database. Title to copyright in this
 software, database and any associated documentation shall at all times remain with Princeton
 University and LICENSEE agrees to preserve same."
+
+**The safety net's list** (`data/fairness/blocked.sha256.tsv`) is a derived work of Wiktionary under
+CC BY-SA 4.0 (labels by Wiktionary contributors, https://en.wiktionary.org), with WordNet 3.0 labels
+(notice above), GeoNames (CC BY 4.0) and Wikidata (CC0).
+
+**dsojevic/profanity-list** — "MIT License. Copyright (c) 2021 David Sojevic. Permission is hereby
+granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions: The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE."
 
 **Backblaze Drive Stats** — "The Drive Stats dataset is open source and available for you to
 download below, all we ask is the following: Cite Backblaze as the source if you use the data,
@@ -117,6 +137,7 @@ https://snapshot.debian.org).
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump), `fairness` (Wiktionary dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder`, `fairness` (`usage.tsv.gz`) |
+| sha2 | 0.11 | MIT OR Apache-2.0 | `fairness`: hashes a reply's words for the output safety net |
 | libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock) |
 
 **trafilatura-rust** (Apache-2.0) — NOTICE, kept as required:

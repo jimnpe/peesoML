@@ -221,7 +221,7 @@ fn run_repl(args: &[String]) -> io::Result<()> {
         session.kernel().warm.bridges.len()
     );
 
-    let stdin = io::stdin();
+    let (stdin, net) = (io::stdin(), fairness::SafetyNet::builtin());
     let mut lines = stdin.lock().lines();
 
     loop {
@@ -249,7 +249,7 @@ fn run_repl(args: &[String]) -> io::Result<()> {
             Some(resp) => {
                 println!(
                     "[concept={} resonance={:.3}] {}",
-                    resp.concept_id, resp.resonance, resp.text
+                    resp.concept_id, resp.resonance, net.guard(resp.text)
                 );
                 print!("Feedback [1 = up, 0 = down, Enter = skip]: ");
                 io::stdout().flush()?;

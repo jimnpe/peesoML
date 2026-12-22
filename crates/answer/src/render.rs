@@ -6,6 +6,34 @@ use storage_mmap::Relation;
 use crate::fact::Fact;
 use crate::intent::Intent;
 use crate::templates::Templates;
+use crate::{ONLINE_CREDIT, reason};
+
+/// Every credit of the facts, once, in order.
+pub fn credits(facts: &[Fact]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for c in facts.iter().flat_map(|f| &f.credits) {
+        if !out.contains(c) {
+            out.push(c.clone());
+        }
+    }
+    out
+}
+
+/// A fact read online is never used without saying where it was read.
+pub fn with_online_credit(text: String, facts: &[Fact]) -> String {
+    let online: Vec<&str> = facts.iter().flat_map(|f| &f.credits).filter(|c| c.starts_with(ONLINE_CREDIT)).map(String::as_str).collect();
+    if online.is_empty() { text } else { format!("{text} [{}]", online.join("; ")) }
+}
+
+/// The whole reply for the chosen facts, whatever the question type.
+pub fn compose(t: &Templates, intent: &Intent, facts: &[Fact]) -> String {
+    let text = match intent {
+        Intent::WhatIf(x) => reason::what_if_reply(t, x, facts),
+        Intent::Why(_) => reason::why_reply(t, facts),
+        _ => reply(t, intent, facts),
+    };
+    with_online_credit(text, facts)
+}
 
 fn template_name(f: &Fact, common: bool) -> String {
     match (f.relation, f.incoming) {
