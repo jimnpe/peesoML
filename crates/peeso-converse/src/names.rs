@@ -25,6 +25,9 @@ pub fn capital_head(shown: &str) -> bool {
 pub struct NameTable {
     shown: HashMap<String, String>,
     kind: HashMap<String, &'static str>,
+    /// The dictionary's uncounted words (`countability.tsv` beside the table): mass,
+    /// plural-only, adjective and verb, for names the table has never seen.
+    pub dict: crate::countability::Dictionary,
 }
 
 pub const PROPER: &str = "proper";
@@ -57,7 +60,9 @@ impl NameTable {
     }
 
     pub fn load(path: &Path) -> io::Result<Self> {
-        Ok(Self::parse(&fs::read_to_string(path)?))
+        let mut t = Self::parse(&fs::read_to_string(path)?);
+        t.dict = crate::countability::load(&path.with_file_name("countability.tsv")).unwrap_or_default();
+        Ok(t)
     }
 
     pub fn to_tsv(&self) -> String {
@@ -82,6 +87,9 @@ impl NameTable {
     pub fn kind(&self, name: &str) -> Option<&'static str> {
         if self.kind.get(name) == Some(&PROPER) || capital_head(&self.shown(name)) {
             return Some(PROPER);
+        }
+        if crate::countability::bare(&self.dict, name) == Some(true) {
+            return Some(MASS);
         }
         let head = name.rsplit(' ').next().unwrap_or(name);
         self.kind.get(name).or_else(|| self.kind.get(head)).copied().filter(|k| *k == MASS)

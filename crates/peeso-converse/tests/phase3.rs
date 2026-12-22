@@ -25,7 +25,7 @@ fn root(p: &str) -> String {
 fn checker() -> Checker {
     let v = Variants::load(Path::new(&root("data/converse/phrasing.lang"))).unwrap();
     let extras = std::fs::read_to_string(root("data/converse/allowed.txt")).unwrap();
-    Checker { rules: Rules::load(Path::new(&root("data/converse/required.txt"))).unwrap(), allowed: Allowed::build(&v, &extras).unwrap(), memory: None, grammar: None, content: None }
+    Checker { rules: Rules::load(Path::new(&root("data/converse/required.txt"))).unwrap(), allowed: Allowed::build(&v, &extras).unwrap(), memory: None, grammar: None, content: None, spans: None }
 }
 
 fn frame(json: &str) -> Frame {

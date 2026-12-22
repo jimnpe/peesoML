@@ -139,8 +139,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     save(&o.out, &tr.vars, &cfg, &v)?;
     // The name table goes with the model: chat reads the same written forms and kinds.
-    if o.data.join("names.tsv").exists() {
-        fs::copy(o.data.join("names.tsv"), o.out.join("names.tsv"))?;
+    for f in ["names.tsv", "spans.tsv", "countability.tsv"].iter().filter(|f| o.data.join(f).exists()) {
+        fs::copy(o.data.join(f), o.out.join(f))?;
     }
     say(format!("final held-out loss {:.3}, combos {:.3}; {steps} steps, {:.0} s", loss(&tr.model, &he, &v, 64)?, loss(&tr.model, &ce, &v, 64)?, t0.elapsed().as_secs_f64()));
     let cased = peeso_converse::names::NameTable::load(&o.data.join("names.tsv")).unwrap_or_default();

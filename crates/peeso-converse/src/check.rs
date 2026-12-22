@@ -11,6 +11,9 @@
 //! A profanity or adult-factual word passes only when it is in the frame and the account on
 //! this device allows it (content levels).
 //!
+//! Phrase rules (`spans`): every frame name is said whole, in a sentence whose skeleton is a
+//! fact span seen in training for that kind of frame; no fragment, no repeated name or clause.
+//!
 //! It also flags (without rejecting) two grammar faults for the next data pass: "a"/"an"
 //! before a mass noun ("a meltwater") and a capital on a common word ("Chlorine").
 
@@ -54,6 +57,9 @@ pub struct Checker {
     /// Content lists and what this account on this device may see: a profanity or
     /// adult-factual word passes only when the frame has it and the allowance allows it.
     pub content: Option<(content::Lists, content::Allowance)>,
+    /// Fact spans learned from training (`spans.tsv`): when loaded, each sentence of the reply
+    /// must be a known span for this kind of frame. The phrase rules run either way.
+    pub spans: Option<crate::spans::Spans>,
 }
 
 impl Checker {
@@ -117,6 +123,13 @@ impl Checker {
         let low = sentence.to_lowercase();
         if ["yes, it is:", "yes, they are:"].iter().any(|p| low.starts_with(p)) {
             v.reasons.push("old yes form: yes, it is:".into());
+        }
+        // jim (2026-12-22): phrases, not words. A name only whole, in a known fact span; no
+        // fragment, nothing said twice.
+        let r = crate::spans::read(f, sentence);
+        v.reasons.extend(r.reasons);
+        if let Some(sp) = &self.spans {
+            v.reasons.extend(sp.unknown(f, &r.skeleton).into_iter().map(|p| format!("unknown span: {p}")));
         }
         if let Some((lists, allow)) = &self.content {
             let frame_text: String = f.concepts().iter().map(|c| f.say(c)).collect::<Vec<_>>().join(" | ");

@@ -12,6 +12,7 @@
 
 pub mod allowed;
 pub mod check;
+pub mod countability;
 pub mod convo;
 pub mod frame;
 pub mod generate;
@@ -23,6 +24,7 @@ pub mod nn;
 pub mod phrasing;
 pub mod required;
 pub mod route;
+pub mod spans;
 pub mod speak;
 pub mod split;
 pub mod surface;

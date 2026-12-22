@@ -66,7 +66,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let variants = Variants::load(Path::new("data/converse/phrasing.lang"))?;
     let allowed = Allowed::build(&variants, &fs::read_to_string("data/converse/allowed.txt")?)?;
-    let checker = Checker { rules: Rules::load(Path::new("data/converse/required.txt"))?, allowed, memory, grammar, content: None };
+    let spans = get("--spans").map(PathBuf::from).unwrap_or_else(|| model.join("spans.tsv"));
+    let spans = Some(peeso_converse::spans::Spans::load(&spans).map_err(|e| format!("{}: {e}", spans.display()))?);
+    let checker = Checker { rules: Rules::load(Path::new("data/converse/required.txt"))?, allowed, memory, grammar, content: None, spans };
     let sensitive = split::parse_list(&fs::read_to_string("data/converse/sensitive.txt")?);
     let names = peeso_converse::names::NameTable::load(&data.join("names.tsv")).unwrap_or_default();
     let mut sp = Speaker { loaded: load(&model)?, checker, names, sensitive, beam: 3, budget_ms };

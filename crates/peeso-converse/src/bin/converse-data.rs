@@ -5,7 +5,7 @@
 //!
 //!   converse-data --out DIR [--conceptnet-dump assertions.csv.gz] [--wordnet WordNet-3.0/dict]
 //!     [--concepts cn.hdc] [--lod lod.hdc]... [--pack it.hdc]... [--seed data/common_sense_seed.toml]
-//!     [--simplewiki simplewiki-…-pages-articles.xml.bz2] [--oasst oasst_ready.messages.jsonl.gz]
+//!     [--simplewiki simplewiki-…-pages-articles.xml.bz2] [--countability countability.tsv] [--oasst oasst_ready.messages.jsonl.gz]
 //!     [--subjects 12000] [--per-frame 3] [--compare old-train.jsonl]
 //!
 //! The dump is read once and cached as DIR/articles.tsv and DIR/surface.tsv.
@@ -37,6 +37,8 @@ struct Opts {
     wordnet: Option<PathBuf>,
     sources: Sources,
     simplewiki: Option<PathBuf>,
+    /// Wiktionary's countability (`countability.tsv`, from `examples/countability.rs`).
+    countability: Option<PathBuf>,
     oasst: Option<PathBuf>,
     compare: Option<PathBuf>,
     subjects: usize,
@@ -63,6 +65,7 @@ fn opts() -> Opts {
             "--pack" => o.sources.packs.push(p),
             "--seed" => o.sources.seed = Some(p),
             "--simplewiki" => o.simplewiki = Some(p),
+            "--countability" => o.countability = Some(p),
             "--oasst" => o.oasst = Some(p),
             "--compare" => o.compare = Some(p),
             "--subjects" => o.subjects = v.parse().unwrap_or_else(|_| die("--subjects: not a number")),
@@ -229,6 +232,10 @@ fn main() -> io::Result<()> {
         Some(dict) => Grammar::load(dict, articles, cased)?,
         None => Grammar::from_articles(articles),
     };
+    if let Some(c) = &o.countability {
+        g.dict = peeso_converse::countability::load(c)?;
+        fs::write(o.out.join("countability.tsv"), peeso_converse::countability::tsv(&g.dict, true))?;
+    }
     // Mass nouns by how Simple English Wikipedia writes them.
     if let Some(sw) = &o.simplewiki {
         g.usage = peeso_converse::usage::count(sw)?;

@@ -33,6 +33,8 @@ pub struct Grammar {
     countable: HashSet<String>,
     /// The data's name table, when the check should judge kinds by it (`converse-check`).
     pub kinds: Option<crate::names::NameTable>,
+    /// Wiktionary's countability (`countability.tsv`), when read: it decides first.
+    pub dict: crate::countability::Dictionary,
 }
 
 /// WordNet lexicographer files of things counted one by one: noun.animal, noun.artifact,
@@ -197,7 +199,7 @@ impl Grammar {
             return false;
         }
         let head = Self::head(name);
-        if self.singular_of.contains_key(head) {
+        if self.singular_of.contains_key(head) || self.dict.get(head) == Some(&crate::countability::Count::Plural) {
             return true;
         }
         if self.is_proper(name) || !head.ends_with('s') || head.ends_with("ss") || head.ends_with("us") || head.ends_with("is") {
@@ -236,6 +238,9 @@ impl Grammar {
     /// article out of most names, so a bare count says nothing: "tumor" 19 bare, 0 "a".)
     pub fn is_mass(&self, name: &str) -> bool {
         let head = Self::head(name);
+        if let Some(m) = crate::countability::bare(&self.dict, name) {
+            return m;
+        }
         if self.countable.contains(head) {
             return false;
         }
@@ -286,37 +291,5 @@ impl Grammar {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::surface::ArticleCounts;
-
-    #[test]
-    fn articles_plurals_and_names() {
-        let mut a = Articles::new();
-        a.insert("water".into(), ArticleCounts { a: 0, an: 0, bare: 9, caps: 0, lower: 9 });
-        a.insert("cherry".into(), ArticleCounts { a: 4, an: 0, bare: 2, caps: 0, lower: 6 });
-        let mut g = Grammar::from_articles(a);
-        // Wikipedia usage decides mass nouns; the bare ConceptNet count alone does not.
-        g.usage.insert("water".into(), (500, 2));
-        g.usage.insert("tumor".into(), (100, 20));
-        g.nouns.extend(["dale", "cherry", "mouse", "news", "firewall"].map(String::from));
-        g.adjectives.insert("african".into());
-        g.singular_of.insert("mice".into(), "mouse".into());
-        g.plural_of.insert("mouse".into(), "mice".into());
-        g.proper.insert("paris".into());
-        g.cased.insert("paris".into(), "Paris".into());
-        g.cased.insert("jerusalem cherry".into(), "Jerusalem cherry".into());
-        assert_eq!(g.with_article("firewall"), "a firewall");
-        assert_eq!(g.with_article("hour"), "an hour");
-        assert_eq!(g.with_article("usb"), "a usb");
-        assert_eq!(g.with_article("unicorn"), "a unicorn");
-        assert_eq!(g.with_article("water"), "water");
-        assert_eq!(g.with_article("tumor"), "a tumor");
-        assert_eq!(g.with_article("happiness"), "happiness");
-        assert_eq!(g.with_article("jerusalem cherry"), "a Jerusalem cherry");
-        assert_eq!(g.with_article("paris"), "Paris");
-        assert_eq!(g.with_article("african"), "african");
-        assert!(g.is_plural("dales") && g.is_plural("mice") && !g.is_plural("news") && !g.is_plural("glass"));
-        assert_eq!((g.plural("mouse"), g.plural("cherry"), g.plural("box"), g.plural("day")), ("mice".into(), "cherries".into(), "boxes".into(), "days".into()));
-    }
-}
+#[path = "grammar_tests.rs"]
+mod tests;

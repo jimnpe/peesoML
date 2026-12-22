@@ -104,7 +104,7 @@ pub fn missing<'a>(words: &[String], groups: &'a [Group]) -> Vec<&'a Group> {
 }
 
 /// A regular English plural (only to accept "movies" for "movie"; irregular ones are not).
-fn plural(w: &str) -> String {
+pub fn plural(w: &str) -> String {
     if w.ends_with('y') && !w.ends_with("ay") && !w.ends_with("ey") && !w.ends_with("oy") && !w.ends_with("uy") {
         format!("{}ies", &w[..w.len() - 1])
     } else if w.ends_with('s') || w.ends_with('x') || w.ends_with("ch") || w.ends_with("sh") {

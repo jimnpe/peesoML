@@ -103,7 +103,7 @@ fn speaker(s: &Settings, lists: Lists, allow: Allowance) -> io::Result<Speaker> 
     let conv = s.data.join("converse");
     let variants = Variants::load(&conv.join("phrasing.lang"))?;
     let allowed = Allowed::build(&variants, &fs::read_to_string(conv.join("allowed.txt"))?).map_err(err)?;
-    let checker = Checker { rules: Rules::load(&conv.join("required.txt"))?, allowed, memory: None, grammar: None, content: Some((lists, allow)) };
+    let checker = Checker { rules: Rules::load(&conv.join("required.txt"))?, allowed, memory: None, grammar: None, content: Some((lists, allow)), spans: Some(peeso_converse::spans::Spans::load(&s.model.join("spans.tsv"))?) };
     let names = peeso_converse::names::NameTable::load(&s.model.join("names.tsv")).unwrap_or_default();
     let sensitive = split::parse_list(&fs::read_to_string(conv.join("sensitive.txt"))?);
     let loaded = peeso_converse::nn::train::load(&s.model).map_err(|e| err(format!("conversational engine model {}: {e}", s.model.display())))?;
