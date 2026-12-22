@@ -12,11 +12,13 @@ Two policies apply to everything that comes from outside the project: the
 This covers every outside crate, tool, dataset, word list, model, page and service that
 peesoML uses, trains on, tests with or ships. The licence gate
 ([PLAN-tools-and-connectors.md](PLAN-tools-and-connectors.md), Stage 3) applies the same lists
-to sources a user adds.
+to sources a user adds. The one exception is its [danger zone](#the-danger-zone).
 
 ### Allowed
 
 Public domain, CC0, Unlicense, MIT, BSD, ISC, Zlib, Apache-2.0, CC BY 3.0 and CC BY 4.0.
+The WordNet licence (SPDX `WordNet`) counts as one of these: it is permissive and asks only that
+its notice is kept.
 
 Keep the notices and credit each licence asks for in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -26,9 +28,11 @@ Keep the notices and credit each licence asks for in
 | Licence | Condition |
 |---|---|
 | CC BY-SA | Credit the source, and keep anything derived from it in its own file under the same licence |
+| GNU FDL | Credit the page or document, and keep any copied or adapted text in its own file under the FDL |
 | ODbL | Credit the source, and share any derived database under ODbL |
 | LGPL, MPL, GPL, AGPL | Check that the exact version can be combined with AGPL-3.0. If it can't (GPL-2.0-only, for example), run it as a separate program and don't link it |
 | AI model licences, and licences or terms on AI output | jim reviews each one. Nothing is used before that |
+| Custom data terms (a dataset or site with its own terms instead of a standard licence, such as Backblaze Drive Stats or the W3C vocabularies) | jim reviews each one, case by case. The terms are quoted or linked in THIRD_PARTY_NOTICES.md with the date they were read |
 
 ### Blocked
 
@@ -50,6 +54,18 @@ Keep the notices and credit each licence asks for in
   licence applies to all of it.
 - **Record it.** What is used goes in THIRD_PARTY_NOTICES.md. Each decision, including
   rejections, goes in DECISIONS.md.
+
+### Saved test pages
+
+Web pages saved for testing stay on the local machine, are used for tests only, and are never
+committed, shipped or trained on.
+
+### The danger zone
+
+The planned "danger zone" setting (PLAN-tools-and-connectors.md, Stage 3) lets a user import any
+source on their own device, at their own responsibility. It changes nothing for contributors:
+material imported that way is never exported, never put in a shared pack and never used to train
+anything peesoML ships.
 
 ## Dataset checklist
 

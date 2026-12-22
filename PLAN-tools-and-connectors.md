@@ -48,18 +48,18 @@ Gate: every tool has exact-answer tests, including edge cases (leap years, time-
   - **Websites:** licence markers in the page (`rel="license"` links, Creative Commons tags, schema.org licence fields) and any licence or terms page linked from the site.
   - The licence found is then checked against the lists in [CONTRIBUTING.md](CONTRIBUTING.md#licence-policy):
     - **Allowlist** (public domain, CC0, Unlicense, MIT, BSD, ISC, Zlib, Apache-2.0, CC BY 3.0/4.0): accepted, recorded with the source and shown in credit.
-    - **Allowed with conditions** (CC BY-SA, LGPL, MPL, GPL, AGPL, ODbL): accepted with its conditions recorded (credit, share-alike, kept in its own file). AI model and output licences are held for review, case by case.
-    - **Blocklist** (any NC, any ND, research-only or academic-only, no licence stated, site terms that forbid reuse or AI training): refused, with the reason shown.
+    - **Allowed with conditions** (CC BY-SA, GNU FDL, LGPL, MPL, GPL, AGPL, ODbL): accepted with its conditions recorded (credit, share-alike, kept in its own file). AI model and output licences, and custom data terms, are held for review, case by case.
+    - **Blocklist** (any NC, any ND, research-only or academic-only, no licence stated, site terms that forbid reuse or AI training): refused, with the reason shown, unless the user has turned on the danger zone below.
   - **Re-uploads** inherit the original licence, so the original source is the one checked.
   - **Unknown or unclear:** the source is held for review. It never guesses. What peesoML itself ships or trains on is held for jim. On a user's own device, the user is asked.
-- **Danger zone (off by default):** a setting under Advanced that allows sources without a confirmed licence. Turning it on shows this notice, which the user must accept:
+- **Danger zone (off by default):** a setting under Advanced. While it's on, the user may import any source, whatever its licence or site terms. Turning it on shows this notice, which the user must accept:
 
-  > "This is not supported and we don't recommend it. Sources added this way have no confirmed licence and are for your personal use only. We understand some research needs it, so the choice is yours."
+  > "This is not supported and we don't recommend it. Sources added this way have no confirmed licence and are for your personal use only. You're responsible for how you use them."
 
-  - It covers only sources that are held or state no licence. The rest of the blocklist (NC, ND, research-only, terms that forbid reuse or AI training) stays refused.
-  - Everything added this way is tagged "licence unverified" in credit and in `peeso memory`.
-  - Unverified sources can never be put in a shared knowledge pack, exported or sent anywhere.
-  - Turning the setting on or off, and every unverified source added, is recorded in the audit trail.
+  - Everything imported this way is tagged "licence unverified/personal" in credit and in `peeso-cli memory`.
+  - It is never exported, never put in a shared knowledge pack, and never used to train anything peesoML ships.
+  - It still goes through the fairness check, the slur safety net and the account's content levels.
+  - Every import and every change to the setting is recorded in the audit trail.
 
 ## Stage 4: peesoML's own API, plus custom connectors
 

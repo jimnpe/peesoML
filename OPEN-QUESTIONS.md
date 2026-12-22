@@ -55,20 +55,16 @@ stereotypes are.
 1. Should "chiefly derogatory" and "sometimes derogatory" hide a fact, or show it with the label?
 2. Should "wrong" ask which fact was wrong when an answer used more than one?
 
-## Licence policy (CONTRIBUTING.md)
+## Licence policy (CONTRIBUTING.md): settled
 
-These sources were in use before the policy and are on none of its lists, or state no licence.
-Nothing has been removed. Each one needs jim's review:
+jim settled these on 2026-12-22 (DECISIONS.md). They are kept here because the sources were in
+use before the policy existed.
 
-| Source | Licence or terms | Used for |
-|---|---|---|
-| ArchWiki | GNU FDL 1.3 or later | online facts |
-| WordNet 3.0 | its own permissive licence (use, copy, modify and distribute with the notice) | senses, word classes, usage labels, group list |
-| Backblaze Drive Stats | its own terms (cite the source, don't sell the data itself) | `watch.hdc` |
-| W3C RDF, RDFS and OWL vocabularies | W3C licence, recorded as "unknown" in the image | `lod_base.hdc` |
-| NixOS Wiki and Node.js "Learn" pages | none stated on the pages | held-out test pages, outside the repository |
-
-One rule also needs settling before the dataset work: ARCHITECTURE.md lets the phrasing network
-learn only from Apache-licensed conversation data, besides the base graph, Simple English
-Wikipedia and hand-written replies. The policy would also allow CC BY and CC BY-SA conversation
-data (MultiWOZ, Taskmaster, Schema-Guided Dialogue).
+| Source | Outcome |
+|---|---|
+| ArchWiki | GNU FDL 1.3 or later: allowed with conditions |
+| WordNet | peesoML reads WordNet 3.0 (Princeton, as packaged by NLTK). Its licence is permissive and recorded with its notice. ConceptNet's own WordNet facts come from WordNet 3.1 and are credited through ConceptNet |
+| Backblaze Drive Stats | custom data terms, reviewed case by case |
+| W3C RDF, RDFS and OWL vocabularies | custom data terms, reviewed case by case |
+| NixOS Wiki, Node.js "Learn" and every other saved test page | local only, test only, never committed |
+| CC BY and CC BY-SA conversation data | the conversational engine may learn from it, with credit in the model card and THIRD_PARTY_NOTICES.md |
