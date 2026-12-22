@@ -54,3 +54,17 @@ stereotypes are.
 
 1. Should "chiefly derogatory" and "sometimes derogatory" hide a fact, or show it with the label?
 2. Should "wrong" ask which fact was wrong when an answer used more than one?
+
+## Licence policy (CONTRIBUTING.md): settled
+
+jim settled these on 2026-12-22 (DECISIONS.md). They are kept here because the sources were in
+use before the policy existed.
+
+| Source | Outcome |
+|---|---|
+| ArchWiki | GNU FDL 1.3 or later: allowed with conditions |
+| WordNet | peesoML reads WordNet 3.0 (Princeton, as packaged by NLTK). Its licence is permissive and recorded with its notice. ConceptNet's own WordNet facts come from WordNet 3.1 and are credited through ConceptNet |
+| Backblaze Drive Stats | custom data terms, reviewed case by case |
+| W3C RDF, RDFS and OWL vocabularies | custom data terms, reviewed case by case |
+| NixOS Wiki, Node.js "Learn" and every other saved test page | local only, test only, never committed |
+| CC BY and CC BY-SA conversation data | the conversational engine may learn from it, with credit in the model card and THIRD_PARTY_NOTICES.md |

@@ -21,8 +21,8 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Name | Licence | Where it is used |
 |---|---|---|
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
-| ConceptNet 5.7 | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
-| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), usage domains in `data/fairness/usage.tsv.gz` and the group list `data/fairness/groups.tsv` (`peeso-cli fairness build-usage`, `fairness groups`) |
+| ConceptNet 5.7 (its WordNet facts come from WordNet 3.1, dataset `/d/wordnet/3.1`) | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
+| WordNet 3.0, Princeton University (NLTK's `corpora/wordnet.zip`; its README and LICENSE both say 3.0, checked 2026-12-22, SHA-256 `cbda5ea6…46ab59`) | WordNet 3.0 licence (SPDX `WordNet`: permissive, keep the notice) | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), usage domains in `data/fairness/usage.tsv.gz` and the group list `data/fairness/groups.tsv` (`peeso-cli fairness build-usage`, `fairness groups`) |
 | English Wiktionary (pages-articles dump of 2026-12) | CC BY-SA 4.0 (text), by Wiktionary contributors; credit and share-alike | `data/fairness/usage.tsv.gz`: per labelled sense only its labels (slang, derogatory, ...), the sense number and a bag of words; no definitions. The file is a derived work under CC BY-SA 4.0, credited in its header, and answers that use a label name Wiktionary and the sense |
 | W3C RDF, RDFS and OWL vocabularies (`lod_bootstrap/rdf`) | W3C Document/Software licence; recorded as "unknown" in the image's `.source` because the LOD catalog names none | `lod_base.hdc` |
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |

@@ -1,6 +1,6 @@
 # PLAN: understanding the user with little to no extra compute
 
-Status: planned. Build in the stages below, stopping after each one for review. This plan replaces the heavier options discussed for Stage 1 of PLAN-conversation.md (no JVM, no database, no extra services). Follow PRINCIPLES.md, DECISIONS.md and the anti-cheat rule (seeded dev and held-out draws, general rules only).
+Status: planned. Build in the stages below, stopping after each one for review. **This plan replaces the heavier Stage 1 options in PLAN-conversation.md** (no JVM, no database, no extra services). Where the two differ on understanding, this one applies. Follow PRINCIPLES.md, DECISIONS.md and the anti-cheat rule (seeded dev and held-out draws, general rules only).
 
 ## The budget (hard limits, checked in CI)
 
@@ -30,6 +30,11 @@ Each layer runs **only if the cheaper one before it failed**, so the common case
 8. **"Did you mean…?"** (when still unsure)
 
 Everything heavy is **precomputed at build time**. Nothing is trained or indexed while answering.
+
+## Before building: what to learn from Rasa and Tock
+
+- **Rasa Open Source** (Apache 2.0, in maintenance mode). Before Stage 1 starts, review its intent, slot and dialogue-policy design and its test formats. Reuse ideas where they fit the budget and the rules, and log in DECISIONS.md what we took, what we didn't, and why. Any code or data taken keeps its notice in THIRD_PARTY_NOTICES.md.
+- **Tock** (Apache 2.0). Don't adopt the platform: it needs a JVM and MongoDB, which the budget rules out. The missed-questions review in Stage 1 is modelled on Tock Studio's labelling screen (see a sentence with the detected intent and its confidence, correct it, validate it), as a CLI.
 
 ## Stage 1: free wins (rules, follow-ups, extractors)
 

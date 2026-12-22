@@ -45,7 +45,7 @@ Rules that bind both systems:
 
 - **One-way dependency.** HDC crates never import the network. The network crate (future) may read HDC outputs through public contracts, and writes only its own files.
 - **No book text for the network either.** Replays are drawn from what the HDC memory holds (concept vectors, sequences, sources, counts), never from stored passages.
-- **Phrasing sources (the only text the network may learn from):** sentences generated from the base graph (e.g. ConceptNet surface text and `.lang` realizations); Simple English Wikipedia (CC BY-SA, credited); Apache-licensed conversation data; and hand-written replies. Never book text.
+- **Phrasing sources (the only text the network may learn from):** sentences generated from the base graph (e.g. ConceptNet surface text and `.lang` realizations); Simple English Wikipedia (CC BY-SA, credited); conversation data under Apache-2.0, CC BY or CC BY-SA that passed the dataset checklist in CONTRIBUTING.md, credited in the model card and THIRD_PARTY_NOTICES.md; and hand-written replies. Never book text.
 - The "no neural-net weights / gradient descent" rule in `wonder` and the HDC crates stays in force; it scopes those crates, not the whole project.
 
 ## Coding & Verification Standards
