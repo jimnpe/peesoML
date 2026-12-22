@@ -553,7 +553,10 @@ Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), 
 
 ## Plans
 
-Work is built in gated phases, each stopping for review. Public plans, not built yet:
+Work is built in gated phases, each stopping for review. Public plans, not built yet unless noted:
+- [PLAN-brain-like-learning.md](PLAN-brain-like-learning.md): fairness check (built), forgetting, and prediction everywhere.
+- [PLAN-conversation.md](PLAN-conversation.md): real conversation (understand, think, want, say).
+- [PLAN-low-compute-understanding.md](PLAN-low-compute-understanding.md): understanding the user with little to no extra compute. It replaces the heavier Stage 1 options in PLAN-conversation.md.
 - [PLAN-mannerisms.md](PLAN-mannerisms.md): sarcasm, slang, idioms and other non-literal language.
 - [PLAN-package-tracking.md](PLAN-package-tracking.md): package tracking.
 - [PLAN-runner-and-locksmith.md](PLAN-runner-and-locksmith.md): runner and locksmith (automatic unlocking of encrypted storage).
