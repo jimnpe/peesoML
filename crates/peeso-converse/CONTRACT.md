@@ -39,6 +39,10 @@ default until it passes its gate. See MODEL_CARD.md.
   sentences, deterministic unless a temperature is set. The directory also holds the
   data's `names.tsv` (`names::NameTable`: written forms and proper/mass kinds of names),
   copied there by `converse-train`; the same table annotates frames at data and run time.
+  Beside it go `countability.tsv` (Wiktionary's uncounted words: mass, plural only,
+  adjective, verb; `countability`) and `spans.tsv` (the fact spans the check accepts per kind
+  of frame, from `converse-spans`; `spans`). Chat will not turn the engine on without
+  `spans.tsv`.
 - Budgets: model file under 100 MB, under 50 ms per sentence on 2 cores, under 150 MB extra
   memory (`converse-bench`).
 - Credit labels are never written by the conversational engine: sentences carry `{credit1}`, `{credit2}` …

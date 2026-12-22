@@ -509,11 +509,14 @@ target/release/peeso-cli audit --accounts accounts.json
 ```
 
 ```bash
-cargo build --release -p peeso-converse
+cargo build --release -p peeso-converse --bins --example countability
+# Once: Wiktionary's countability (enwiktionary-latest-pages-articles.xml.bz2, about 8 min).
+target/release/examples/countability enwiktionary-latest-pages-articles.xml.bz2 countability.tsv
 target/release/converse-data --out converse-data --conceptnet-dump conceptnet-assertions-5.7.0.csv.gz \
   --wordnet WordNet-3.0/dict --concepts conceptnet.hdc --lod lod_base.hdc --pack it-basics.hdc \
   --seed data/common_sense_seed.toml --simplewiki simplewiki-latest-pages-articles.xml.bz2 \
-  --oasst 2023-04-12_oasst_ready.messages.jsonl.gz
+  --oasst 2023-04-12_oasst_ready.messages.jsonl.gz --countability countability.tsv
+target/release/converse-spans --data converse-data
 target/release/converse-train --data converse-data --out converse-model --epochs 2 --lr 0.001
 RAYON_NUM_THREADS=2 target/release/converse-bench --model converse-model --data converse-data --out samples.md
 RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data converse-data \
