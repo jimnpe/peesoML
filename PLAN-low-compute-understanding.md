@@ -1,0 +1,74 @@
+# PLAN: understanding the user with little to no extra compute
+
+Status: planned. Build in the stages below, stopping after each one for review. This plan replaces the heavier options discussed for Stage 1 of PLAN-conversation.md (no JVM, no database, no extra services). Follow PRINCIPLES.md, DECISIONS.md and the anti-cheat rule (seeded dev and held-out draws, general rules only).
+
+## The budget (hard limits, checked in CI)
+
+Compared with today's `chat` on the same benchmark (bench/2026-12-19-tiers: 200 dev questions plus the 50-turn chat, 2 cores):
+
+| Measure | Allowed increase |
+|---|---|
+| Median answer time | ≤ 0.5 ms |
+| p95 answer time | ≤ 5 ms |
+| Peak memory (RSS) | ≤ 20 MB |
+| Startup time | ≤ 0.05 s |
+| Extra processes, containers or services | none |
+
+Also run once under a 256 MB memory limit. If any stage breaks the budget, it stops and reports. It isn't merged.
+
+## The core idea: cheapest first, and only when needed
+
+Each layer runs **only if the cheaper one before it failed**, so the common case costs nothing new:
+
+1. **Exact match** (today's path)
+2. **Rules and templates** (expanded question patterns)
+3. **Follow-up memory** (resolve "it", "they", "that")
+4. **Extractors** (dates, times, numbers, units)
+5. **Tiny grammar** (for longer, well-formed sentences)
+6. **Linear intent classifier** (for messy phrasing)
+7. **Semantic lookup** (Numberbatch, for unknown words)
+8. **"Did you mean…?"** (when still unsure)
+
+Everything heavy is **precomputed at build time**. Nothing is trained or indexed while answering.
+
+## Stage 1: free wins (rules, follow-ups, extractors)
+
+- **More question patterns:** expand the rule-based question types from the missed-questions log, as general patterns (not one per question). Cost: a few string checks.
+- **Follow-up memory:** a ring buffer of the last 5 turns' meaning frames (subject, sense, relation). "It", "they", "that", "what about X?" and "and where?" resolve against it. Cost: a few hundred bytes per session.
+- **Extractors:** dates, times, durations, numbers and units ("next Tuesday", "in 3 hours", "512 GB") as compiled Rust rules (regex or finite-state). Port the *rules* from Duckling (licence checked and logged); don't run Duckling as a service. Cost: microseconds.
+- **Missed-questions log:** every question that ends in "I don't know" or "did you mean…?" is appended to a local file on the user's own server, never sent anywhere. Review it with `peeso-cli missed list|label|ignore`, a command-line version of Tock Studio's labelling screen: tag the intent and key words, and labels feed the dev list and the classifier.
+
+## Stage 2: tiny grammar
+
+- Only for sentences the rules don't catch, and only up to a set length.
+- Compare two options and pick the one that fits the budget:
+  1. A Grammatical Framework (GF) English grammar compiled at build time, run through GF's C runtime (licence: LGPL/BSD runtime; check the Rust binding situation).
+  2. A small hand-written Rust grammar for the question shapes peeso actually supports.
+- Log the choice and its timings. If GF can't meet the budget, use option 2.
+
+## Stage 3: linear intent classifier
+
+- **Not a neural network:** a linear model (logistic regression or naive Bayes) over character n-grams and matched concept IDs. A few hundred KB, scored in microseconds.
+- Trained at build time on the dev list plus labelled missed questions only. Never on scraped chat.
+- Used only when rules and grammar both fail. Below a confidence margin, it hands over to "did you mean…?" instead of guessing.
+
+## Stage 4: semantic lookup (Numberbatch), lazy and compressed
+
+- ConceptNet Numberbatch, English only (CC BY-SA 4.0, credited), compressed at build time to **512-bit codes** (about 32 MB on disk), plus an int8 copy for re-ranking only if the budget allows.
+- **Memory-mapped and opened lazily:** the file isn't touched until the first unknown word, and the OS page cache, not peeso's own memory, holds what's used.
+- **Precomputed neighbours:** each concept's top 20 neighbours are stored at build time, so known words need no search at all.
+- **Plain scan first.** Use FlyHash only if it clearly beats a plain scan within the budget.
+- **It only proposes candidates.** The graph, sense choice and Antonym edges decide, and answers still come from the graph or memory with credit.
+
+## Gates for each stage
+
+- **Budget:** the table above, measured the same way as the 2026-12-19 benchmark.
+- **Understanding:** on held-out rephrasings (drawn by script, plus a set written by friends), report correct, asked ("did you mean…?") and **confidently wrong**. Confidently wrong must not rise.
+- **No regressions:** the 20 questions, the dev list, the paired fairness tests and the anti-cheat suite.
+
+## Deliberately left out (they cost compute)
+
+- The Tock platform (JVM, MongoDB) and any always-running NLU service.
+- Neural intent models.
+- Full 10,240-bit hypervectors for Numberbatch.
+- Turning the conversational engine on by default. It stays optional.
