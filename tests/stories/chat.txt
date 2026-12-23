@@ -77,3 +77,31 @@ I don't know.
 Go ahead, I'm listening.
 > what is a lamp?
 Lamp is device.
+
+## sums, the date and two questions at once
+> what's 15% of 80?
+That's 12.
+> where did you learn that?
+I worked that out myself.
+> what day is it?
+It's {today}.
+> what is a lamp and where is it?
+Lamp is device. Lamp can be found in desk.
+> what is a lamp and what is a zorb?
+Lamp is device. I don't know the answer to "what is a zorb?".
+
+## did you mean
+> wat is a kettle used for
+Did you mean "what is kettle used for?"
+> yes
+Kettle is used for boiling water.
+> wat is a kettle used for
+Did you mean "what is kettle used for?"
+> no
+OK.
+> wat is a zorb used for
+I don't know.
+> please book me a table for two at eight
+I don't know.
+> i am so grateful for your help
+You're welcome.

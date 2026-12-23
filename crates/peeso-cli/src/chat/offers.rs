@@ -35,6 +35,8 @@ pub struct Offers {
     /// What this session put in the log and the queue, so it can be taken back.
     noted: Vec<String>,
     queued: Vec<String>,
+    /// The miss of this turn, not yet in the log: the question and what it was taken for.
+    late: Option<(String, String)>,
 }
 
 fn today() -> String {
@@ -55,7 +57,7 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new() }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new(), late: None }
     }
 
     /// The reply to `line`, with what is offered or promised when there is no answer.
@@ -72,8 +74,7 @@ impl Offers {
         }
         let reply = a.answer(line)?;
         if self.missed && matches!(reply.tier, Tier::DontKnow | Tier::Asked) {
-            Log::open(&self.personal)?.add(line, &guess(&reply), &today())?;
-            self.noted.push(line.to_string());
+            self.late = Some((line.to_string(), guess(&reply)));
         }
         if reply.tier != Tier::DontKnow || concept(&reply.intent).is_none() {
             return Ok(reply.text);
@@ -88,6 +89,16 @@ impl Offers {
             }
             Search::Off => self.promise(a, &question, reply.text.clone(), false),
         }
+    }
+
+    /// Writes this turn's miss to the log. Called once the reply is on the screen, so nobody
+    /// waits for the disk.
+    pub fn settle(&mut self) -> io::Result<()> {
+        if let Some((question, guess)) = self.late.take() {
+            Log::open(&self.personal)?.add(&question, &guess, &today())?;
+            self.noted.push(question);
+        }
+        Ok(())
     }
 
     /// After a message from someone in crisis, nothing of the conversation is kept: what this

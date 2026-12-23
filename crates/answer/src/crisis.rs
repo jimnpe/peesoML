@@ -133,6 +133,7 @@ impl Answerer {
             for id in self.personal.session.clone() {
                 self.personal.delete(id, "drop-conversation")?;
             }
+            self.aliases.drop_session()?;
             self.crisis = Some(who);
             if self.place.basis == Basis::Guess && self.place.may_look_up {
                 self.place.basis = Basis::Looking;

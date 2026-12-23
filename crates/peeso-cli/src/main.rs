@@ -2,7 +2,6 @@ use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 use std::process;
-
 use codec_lang::semantic::IndexingConfig;
 use storage_mmap::Relation;
 use peeso_cli::{index_concepts, indexed_path, ConceptNetOptions, Feedback, PeesoSession, compile_base, compile_conceptnet, compile_lod};
@@ -18,11 +17,13 @@ fn print_usage() {
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]\n  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run (legacy: SNN tiers, retired for answering 2026-12-19; use chat) --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
     eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)] [--pack <pack.hdc>]... [--inherit] [--fairness-dir data/fairness --usage <usage.tsv[.gz]> --groups <groups.tsv> --reviewed fairness.reviewed.tsv | --no-fairness]");
-    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE);
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE, guess_cmd::USAGE, near_cmd::USAGE);
 }
 mod audit_cmd;
 mod chat;
 mod fairness_cmd;
+mod guess_cmd;
+mod near_cmd;
 mod online_cmd;
 mod pack_cmd;
 mod setup_cmd;
@@ -32,9 +33,7 @@ mod wikidata_cmd;
 fn run_compile(args: &[String]) -> io::Result<()> {
     let mut seed = PathBuf::from(DEFAULT_SEED);
     let mut out = PathBuf::from("base.hdc");
-    let mut positional = Vec::new();
-    let mut i = 0;
-
+    let (mut positional, mut i) = (Vec::new(), 0);
     while i < args.len() {
         match args[i].as_str() {
             "--seed" if i + 1 < args.len() => {
@@ -55,14 +54,12 @@ fn run_compile(args: &[String]) -> io::Result<()> {
             }
         }
     }
-
     if let Some(p0) = positional.first() {
         seed = PathBuf::from(p0);
     }
     if let Some(p1) = positional.get(1) {
         out = PathBuf::from(p1);
     }
-
     let count = compile_base(&seed, &out)?;
     println!("Compiled {count} seed triples -> {}", out.display());
     Ok(())
@@ -72,9 +69,7 @@ fn run_compile_lod(args: &[String]) -> io::Result<()> {
     let mut catalog = PathBuf::from("lod-data.json");
     let mut rdf_dir = PathBuf::from("./rdf_dumps");
     let mut out = PathBuf::from("lod_base.hdc");
-    let mut max_nodes: usize = 1_000_000;
-    let mut i = 0;
-
+    let (mut max_nodes, mut i): (usize, usize) = (1_000_000, 0);
     while i < args.len() {
         match args[i].as_str() {
             "--catalog" if i + 1 < args.len() => {
@@ -281,12 +276,14 @@ fn main() {
         "compile-conceptnet" | "index-concepts" => run_compile_conceptnet(&args[1..]),
         "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
-        "chat" | "answer-dev" | "memory" | "sense-ranks" | "missed" | "think" => chat::dispatch(&args[1], &args[2..]),
+        "chat" | "answer-dev" | "memory" | "sense-ranks" | "missed" | "alias" | "think" => chat::dispatch(&args[1], &args[2..]),
         "wikidata-fetch" | "compile-wikidata" => wikidata_cmd::run(&args[1], &args[2..]),
         "online" => online_cmd::run(&args[2..]),
         "compile-pack" => pack_cmd::run(&args[2..]),
         "watch" => watch_cmd::run(&args[2..]),
         "fairness" => fairness_cmd::run(&args[2..]),
+        "train-guess" => guess_cmd::run(&args[2..]),
+        "compile-near" => near_cmd::run(&args[2..]),
         "setup" => setup_cmd::run(&args[2..]),
         "audit" => audit_cmd::run(&args[2..]),
         _ => {

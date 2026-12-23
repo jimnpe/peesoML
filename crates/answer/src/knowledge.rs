@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 use storage_mmap::Relation;
 
+use crate::near::Near;
 use crate::fact::{Fact, merge, rank};
 use crate::graph::Graph;
 use crate::intent::Intent;
@@ -59,6 +60,8 @@ pub struct Knowledge {
     pub withheld: std::cell::RefCell<Vec<(Fact, fairness::Assessment)>>,
     /// The question asks for slang or informal meanings: labelled facts are let through.
     pub labelled_ok: std::cell::Cell<bool>,
+    /// Words close in meaning, when `<first image>.near` is there.
+    pub near: Option<Near>,
 }
 
 const OUT: bool = false;
@@ -109,7 +112,18 @@ impl Knowledge {
             fairness: None,
             withheld: Default::default(),
             labelled_ok: Default::default(),
+            near: s.conceptnet.first().map(|p| Near::beside(p)),
         })
+    }
+
+    /// Whether a source has a concept of this name (`exact`: no dictionary forms).
+    pub(crate) fn names(&self, x: &str, exact: bool) -> bool {
+        self.graphs.iter().chain(&self.packs).chain(&self.online).any(|g| if exact { g.resolve_exact(x) } else { g.resolve(x) }.is_some())
+    }
+
+    /// Whether the fairness lists have `x`, or its singular, as a group of people.
+    pub(crate) fn group(&self, x: &str) -> bool {
+        self.fairness.as_ref().is_some_and(|f| [x, x.strip_suffix('s').unwrap_or(x)].iter().any(|w| !f.groups.categories_of(w).is_empty()))
     }
 
     /// Every graph id named `x`, and the winning sense(s) among them (empty with senses off).

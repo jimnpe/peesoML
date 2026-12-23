@@ -21,6 +21,7 @@ use crate::setup_cmd::Settings;
 
 pub const USAGE: &str = "  peeso-cli chat ... [--search | --search-always] [--think] [--no-missed] [--country <code>] [--locate] [--no-crisis-lookup]   ask before looking things up, or always look them up; think about open questions later; keep no missed-questions log
   peeso-cli missed list [open|labelled|ignored] | label <id> <type> [key words] | ignore <id> | delete <id> | export  [--personal personal.hdc]
+  peeso-cli alias list | delete <word>  [--personal personal.hdc]
   peeso-cli think [chat's source options] | think list | think delete <id>  [--personal personal.hdc]";
 
 struct Opts {
@@ -152,6 +153,7 @@ pub fn dispatch(cmd: &str, args: &[String]) -> io::Result<()> {
         "answer-dev" => devlist::run_dev(args),
         "sense-ranks" => run_sense_ranks(args),
         "missed" => review::missed(args),
+        "alias" => review::alias(args),
         "think" => run_think(args),
         _ => memory::run(args),
     }
@@ -240,7 +242,8 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         // The last gate: whatever wrote the reply, it is checked before it is shown.
         println!("{}", a.net.guard(text));
         io::stdout().flush()?;
-        // Only now, so the reply never waits for it.
+        // Only now, so the reply never waits for them.
+        offers.settle()?;
         if a.place.wants_lookup() {
             lookup.now();
         }

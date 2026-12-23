@@ -1,0 +1,36 @@
+//! Which stretches of a line could name the thing it is about, when the grammar couldn't tell.
+
+use crate::question::CUES;
+use crate::text::words;
+
+/// Whether a word is probably part of how it is asked: an adverb, or one letter away from a
+/// word of the grammar ("wat", "plaes").
+pub fn hazy(word: &str) -> bool {
+    let near = |cue: &str| {
+        let (a, b) = if cue.len() > word.len() { (cue, word) } else { (word, cue) };
+        let start = a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).count();
+        let (a, b) = (&a.as_bytes()[start..], &b.as_bytes()[start..]);
+        match a.len() - b.len() {
+            0 => a.get(1..) == b.get(1..) || (a.len() > 1 && a[0] == b[1] && a[1] == b[0] && a[2..] == b[2..]),
+            1 => a[1..] == *b,
+            _ => false,
+        }
+    };
+    (word.len() > 4 && word.ends_with("ly")) || (word.len() > 2 && CUES.iter().any(|c| c.len() > 3 && near(c)))
+}
+
+/// The stretches of a line that could name a concept, longest first: up to four words, none
+/// of them one the grammar uses.
+pub fn spans(line: &str) -> Vec<String> {
+    let w = words(line);
+    let mut out: Vec<String> = Vec::new();
+    for n in (1..=4).rev() {
+        for s in w.windows(n).filter(|s| s.iter().all(|x| !CUES.contains(x.as_str()))) {
+            let s = s.join(" ");
+            if !out.contains(&s) {
+                out.push(s);
+            }
+        }
+    }
+    out
+}

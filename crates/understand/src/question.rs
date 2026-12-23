@@ -3,7 +3,10 @@
 //! of general sentence shapes. The result says which plain question was meant; the answerer
 //! asks itself that plain question.
 
-use crate::shape::{fit, strip_end, strip_start};
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
+use crate::shape::{Shape, fit, strip_end, strip_start};
 use crate::text::{phrase, words};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,11 +60,12 @@ const OPENERS: [&str; 24] = [
     "then", "right", "peeso", "by the way", "quick question", "one more thing", "sorry", "also",
 ];
 /// Asking politely, or saying that one wonders: the question itself follows.
-const ASKING: [&str; 34] = [
+const ASKING: [&str; 39] = [
     "can you tell me", "could you tell me", "can you please tell me", "could you please tell me", "would you tell me", "will you tell me",
     "can you explain", "could you explain", "can you please explain", "could you please explain", "can you say", "please tell me", "tell me", "explain", "do you know", "do you happen to know",
     "i would like to know", "i would love to know", "i want to know", "i need to know", "i wonder", "i was wondering", "i am wondering", "wondering",
     "i do not know", "i am not sure", "i forgot", "i am curious", "any idea", "any clue", "do you have any idea", "have you any idea", "remind me", "i have no idea",
+    "let me know", "would you let me know", "could you let me know", "can you let me know", "please let me know",
 ];
 /// The statement that follows is what is being asked about ("do you think ice is cold").
 const CLAIMING: [&str; 16] = [
@@ -79,10 +83,14 @@ const TAGS: [&str; 12] = [
 /// How often or how sure: no part of the concept.
 const HOW_OFTEN: [&str; 10] = ["exactly", "usually", "normally", "generally", "typically", "really", "actually", "often", "always", "mostly"];
 
+const HESITATING: [&str; 5] = ["um", "uh", "er", "erm", "hmm"];
+/// Stand for no thing in particular.
+const NOBODY: [&str; 10] = ["somebody", "someone", "anybody", "anyone", "everybody", "everyone", "nobody", "something", "anything", "nothing"];
+
 use Kind::*;
 
 /// The shapes, most specific first. The slots are the concepts.
-const SHAPES: [(Kind, &str); 93] = [
+const SHAPES: [(Kind, &str); 97] = [
     (Common, "what do|does {x} and {y} have in common"),
     (Common, "what do|does {x} have in common with {y}"),
     (Common, "what {x} and {y} have in common"),
@@ -168,19 +176,44 @@ const SHAPES: [(Kind, &str); 93] = [
     (WhatIf, "suppose|imagine|say {x} breaks|stops|fails|dies|disappears [working] what [would] happens|happen"),
     (What, "what does|do|did {x} mean"),
     (What, "what is|are meant by {x}"),
-    (What, "what [kind|sort|type] [of] [thing|things] is|are {x}"),
+    (What, "what kind|sort|type [of] [thing|things] is|are {x}"),
     (What, "what {x} is|are|means|mean"),
     (What, "what is|are|would|do [you] [say] [the] definition|meaning|description of {x}"),
+    (What, "how do|does|would|should you|i|we|people|one define|describe|explain {x}"),
+    (What, "[what] [is] [the|a|an] [short|brief|quick|simple|exact|dictionary] definition|meaning|explanation|description of|for|to {x} [is]"),
+    (What, "what i|you|we|people mean by {x}"),
     (What, "what do|can|could you know|tell|say [me|us] about {x}"),
     (What, "give me [a|the|some] [quick|short|brief|simple] description|definition|explanation|summary|idea of {x}"),
     (What, "about|describe|define {x}"),
     (What, "{x} what is|are it|that|they|those"),
+    (What, "who is|are a|an {x}"),
     (What, "what is|are {x}"),
 ];
+
+static GRAMMAR: LazyLock<Vec<(Kind, Shape<'static>)>> = LazyLock::new(|| SHAPES.iter().map(|(k, s)| (*k, Shape::new(s))).collect());
+
+/// Said before a word one asks about, no part of it ("what does the word churlish mean").
+const NAMING: [&str; 12] = ["the word", "the term", "the phrase", "the expression", "the name", "the acronym", "this word", "word", "term", "a word", "the words", "something called"];
+
+/// Every word the grammar uses, so not one that names the thing asked about.
+pub(crate) static CUES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
+    let shapes = SHAPES.iter().flat_map(|(_, s)| s.split([' ', '|', '[', ']'])).filter(|w| !w.starts_with('{'));
+    let around = [&OPENERS[..], &ASKING, &CLAIMING, &CLOSERS, &TAGS, &HOW_OFTEN, &HESITATING, &NOBODY, &NAMING, &OWN].into_iter().flatten().flat_map(|p| p.split(' '));
+    shapes.chain(around).filter(|w| !w.is_empty()).collect()
+});
 
 /// Words that belong to the person, not to a concept: such a question is about the user's own
 /// thing, which only personal memory can answer.
 const OWN: [&str; 5] = ["my", "our", "your", "mine", "yours"];
+
+/// The words of a line without what carries no meaning: "hey, can you tell me … please".
+pub fn strip_talk(line: &str) -> Vec<String> {
+    let mut w = words(line);
+    strip_start(&mut w, &OPENERS);
+    strip_end(&mut w, &CLOSERS);
+    strip_start(&mut w, &ASKING);
+    w
+}
 
 /// The question a line asks, in any wording the shapes cover.
 pub fn read(line: &str) -> Option<Question> {
@@ -194,7 +227,7 @@ pub fn read(line: &str) -> Option<Question> {
     let claimed = strip_start(&mut w, &CLAIMING);
     let tagged = strip_end(&mut w, &TAGS);
     let last = w.last().cloned();
-    w.retain(|x| !HOW_OFTEN.contains(&x.as_str()));
+    w.retain(|x| !HOW_OFTEN.contains(&x.as_str()) && !HESITATING.contains(&x.as_str()));
     // "is ice always" is unfinished, and a line of nothing but such words is no question.
     if w.is_empty() || last.is_some_and(|l| HOW_OFTEN.contains(&l.as_str()) && w.len() < 3) {
         return None;
@@ -202,14 +235,15 @@ pub fn read(line: &str) -> Option<Question> {
     if asked && w[0] == "what" && w.len() == 1 {
         return None;
     }
-    let found = SHAPES.iter().find_map(|(k, s)| fit(s, &w).map(|slots| (*k, slots)));
-    let (kind, slots) = match found {
+    let found = GRAMMAR.iter().find_map(|(k, s)| s.fit(&w).map(|slots| (*k, slots)));
+    let (kind, mut slots) = match found {
         Some(f) => f,
         // Told to explain a bare thing: "explain bread to me".
         None if asked && w.len() <= 3 && line_starts_explaining(line) => (What, fit("{x}", &w)?),
         None if asked || claimed || tagged => (Property, fit("{x} is|are {y}", &w)?),
         None => (Property, property(&w)?),
     };
+    strip_start(&mut slots.x, &NAMING);
     let own = |v: &[String]| v.iter().any(|w| OWN.contains(&w.as_str()));
     if own(&slots.x) || own(&slots.y) {
         return None;

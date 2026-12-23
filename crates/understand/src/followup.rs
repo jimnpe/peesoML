@@ -17,7 +17,8 @@ const CLOSERS: [&str; 6] = ["then", "though", "please", "exactly", "instead", "t
 /// The same question about something else.
 const SWAP: [&str; 5] = ["what|how about {x}", "how bout {x}", "[and] of|for|with {x}", "same|likewise [question] for|with|about {x}", "or {x}"];
 /// Another question about the same thing, said with its question word alone.
-const SHORT: [(Kind, &str); 7] = [
+const SHORT: [(Kind, &str); 8] = [
+    (Kind::UsedFor, "what do|does they|it|that|those|these do"),
     (Kind::Where, "where [is|are|to] [it|they|that]"),
     (Kind::UsedFor, "what for"),
     (Kind::UsedFor, "used for what"),
@@ -58,6 +59,12 @@ impl History {
 
     pub fn last(&self) -> Option<&Question> {
         self.turns.front()
+    }
+
+    /// Whether `line` is another question about the same thing ("what do they do").
+    pub fn asks_more(line: &str) -> bool {
+        let w = words(line);
+        SHORT.iter().any(|(_, s)| fit(s, &w).is_some())
     }
 
     /// What `line` means as a follow-up, or `None` when it stands on its own.

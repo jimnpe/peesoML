@@ -1,5 +1,5 @@
-//! Understanding, Stage 1: getting what the user means from fixed rules, without learning and
-//! without heavy work. Every part is plain text in, plain data out:
+//! Understanding: getting what the user means from fixed rules, and where they fail from one
+//! small linear classifier, without heavy work. Every part is plain text in, plain data out:
 //!
 //! - `question`: many wordings of the question types peesoML can answer, as general sentence
 //!   shapes ("what do you use X for" → what X is used for).
@@ -8,6 +8,9 @@
 //! - `followup`: a ring buffer of the last five questions, so "it", "what about X?" and "and
 //!   where?" resolve.
 //! - `number`, `amount`, `when`: numbers, durations, units, dates and times.
+//! - `guess`, `spans`: for lines the rules miss, a linear classifier's guess at the question, and
+//!   the words that may name its concept.
+//! - `sums`, `asknow`: sums, and questions for the clock ("what day is it").
 //! - `missed`, `thoughts`: two local files, the questions it couldn't answer and the ones it
 //!   promised to think about.
 //!
@@ -15,16 +18,20 @@
 //! excepted, which are a few string checks).
 
 pub mod amount;
+pub mod asknow;
 pub mod calendar;
 pub mod clock;
 pub mod crisis;
 pub mod day;
 pub mod followup;
+pub mod guess;
 pub mod missed;
 pub mod number;
 pub mod question;
 pub mod shape;
+pub mod spans;
 pub mod store;
+pub mod sums;
 pub mod talk;
 pub mod text;
 pub mod thoughts;

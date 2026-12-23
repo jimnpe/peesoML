@@ -1,0 +1,128 @@
+//! What the classifier's guess leads to. Small talk it is sure of gets its usual line. A
+//! question it recognises is asked back in plain words, and only when that plain question has
+//! an answer; the user decides whether it was meant.
+
+use std::io;
+
+use understand::guess::{Guesser, NONE, builtin};
+use understand::question::{self, Kind, Question};
+use understand::spans;
+use understand::text::words;
+use understand::Act;
+
+use crate::turn::Pending;
+use crate::{Answerer, Credit, Intent, Reply, Tier};
+
+/// How sure the classifier must be, chosen on the validation parts of CLINC150 and MASSIVE and
+/// on the dev half of the reworded questions.
+const SURE_TALK: f32 = 0.5;
+/// Higher for questions about peesoML: people ask about bots and names in general too.
+const SURE_ABOUT_ME: f32 = 0.7;
+const ME: [&str; 7] = ["you", "your", "yours", "yourself", "u", "ur", "ai"];
+const SURE_ASK: f32 = 0.5;
+/// Added to what a word says about the kind of question when it is probably no concept.
+const HAZY: f32 = 2.0;
+/// Longer lines are stories, not questions.
+const MAX_WORDS: usize = 16;
+/// How many possible concepts are tried.
+const TRIES: usize = 4;
+
+pub(crate) fn act(line: &str) -> Option<Act> {
+    let g = Some(line).filter(|l| words(l).len() <= MAX_WORDS).map(|l| builtin().guess(l)).filter(|g| g.p >= SURE_TALK)?;
+    Some(match g.class.as_str() {
+        "greeting" => Act::Greeting,
+        "bye" => Act::Bye,
+        "thanks" => Act::Thanks,
+        "howareyou" => Act::HowAreYou,
+        // "How do I build a bot?" is about bots, not about this one.
+        "whoareyou" if g.p >= SURE_ABOUT_ME && words(line).iter().any(|w| ME.contains(&w.as_str())) => Act::WhoAreYou,
+        "opening" => Act::Opening,
+        _ => return None,
+    })
+}
+
+fn kind(class: &str) -> Option<Kind> {
+    Some(match class {
+        "what" => Kind::What,
+        "used" => Kind::UsedFor,
+        "where" => Kind::Where,
+        "effects" => Kind::Effects,
+        "causes" => Kind::Causes,
+        "opposite" => Kind::Opposite,
+        "whatif" => Kind::WhatIf,
+        "common" => Kind::Common,
+        "property" => Kind::Property,
+        _ => return None,
+    })
+}
+
+/// The stretches of the line that may be the concept, likeliest first: words that say nothing
+/// about the kind of question, and the longest such stretch before its parts.
+fn concepts(g: &Guesser, line: &str, class: &str) -> Vec<String> {
+    let mut found: Vec<(f32, String)> = spans::spans(line).into_iter().map(|s| (s.split(' ').map(|w| g.pull(w, class) + if spans::hazy(w) { HAZY } else { 0.0 }).fold(f32::MIN, f32::max), s)).collect();
+    found.sort_by(|a, b| a.0.total_cmp(&b.0));
+    found.into_iter().take(TRIES).map(|f| f.1).collect()
+}
+
+/// The two likeliest concepts that don't overlap, in the order they were said.
+fn pair<'a>(line: &str, found: &'a [String]) -> Option<(&'a str, &'a str)> {
+    let line = format!(" {} ", words(line).join(" "));
+    let at = |s: &str| line.find(&format!(" {s} "));
+    let single = |s: &&String| !s.contains(' ');
+    let mut two = found.iter().filter(single);
+    let (a, b) = (two.next()?, two.next()?);
+    Some(if at(a)? < at(b)? { (a, b) } else { (b, a) })
+}
+
+impl Answerer {
+    /// "Did you mean …?", when the classifier recognises a question that has an answer.
+    pub(crate) fn did_you_mean(&mut self, line: &str) -> io::Result<Option<Reply>> {
+        let g = builtin();
+        if words(line).len() > MAX_WORDS {
+            return Ok(None);
+        }
+        // The grammar understood it: there is just no answer.
+        let known = |x: &str| self.knowledge.names(x, false);
+        if question::read(line).is_some_and(|q| known(&q.x) && (q.y.is_empty() || known(&q.y))) {
+            return Ok(None);
+        }
+        let guess = g.guess(line);
+        let Some(kind) = kind(&guess.class).filter(|_| guess.p >= SURE_ASK && guess.class != NONE) else { return Ok(None) };
+        // Nothing is guessed about groups of people.
+        if spans::spans(line).iter().any(|s| self.knowledge.group(s)) {
+            return Ok(None);
+        }
+        let mut found = concepts(g, line, &guess.class);
+        // Never a part of a known name: "nuclear engineering" isn't about "nuclear".
+        let names: Vec<String> = spans::spans(line).into_iter().filter(|s| s.contains(' ') && self.knowledge.names(s, true)).collect();
+        found.retain(|x| !names.iter().any(|n| n != x && format!(" {n} ").contains(&format!(" {x} "))));
+        let asked: Vec<Question> = if matches!(kind, Kind::Common | Kind::Property) {
+            pair(line, &found).map(|(x, y)| Question::new(kind, x, y)).into_iter().collect()
+        } else {
+            found.iter().map(|x| Question::new(kind, x, "")).collect()
+        };
+        for q in asked {
+            let q = q.plain();
+            if self.has_answer(&q)? {
+                return Ok(Some(self.ask_meant(q)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether the plain question has an answer from facts. Leaves no trace of having asked.
+    pub(crate) fn has_answer(&mut self, plain: &str) -> io::Result<bool> {
+        let topics = self.topics.clone();
+        let r = self.answer_unchecked(plain)?;
+        self.topics = topics;
+        self.last = Credit::NoFacts;
+        self.last_facts.clear();
+        Ok(r.tier == Tier::Plain)
+    }
+
+    pub(crate) fn ask_meant(&mut self, plain: String) -> Reply {
+        let text = self.templates.say("did_you_mean", &[("q", &plain)]);
+        self.pending = Some(Pending::Meant(plain.clone()));
+        Reply { text, facts: Vec::new(), intent: Intent::Unclear(plain), tier: Tier::Asked }
+    }
+}

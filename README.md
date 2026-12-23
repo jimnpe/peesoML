@@ -345,15 +345,28 @@ came from. Records are the authoritative store; `personal.hdc` is a plain HDC im
 in `personal.hdc.audit.log` (date, action, record id, never the content). Sentences remembered in
 the old format (`personal.hdc.lang`) are moved into records on first open.
 
-**Understanding** (crate `understand`, plain rules, no learning). When the exact rules have no
+**Understanding** (crate `understand`: plain rules first, then one small linear classifier). When the exact rules have no
 answer, a table of general sentence shapes recognises other wordings of the same question types
 ("any idea where I'd find a kettle?") and asks the plain question instead. The last five questions
 are kept for the session, so "what is it used for?", "what about cups?" and "and where?" work; when
 nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line. "I've got something
 to tell you" is answered with "Go ahead", and what follows, like any plain statement about yourself,
 is met with an offer to remember it; nothing is remembered without a yes. A day counted from now
-("next Tuesday") is worked out from the date it was said when it is recalled. Numbers, durations
-and units are read too, but nothing uses them yet.
+("next Tuesday") is worked out from the date it was said when it is recalled. Sums ("what
+is 15% of 80?"), the date and the time are worked out on the spot, and two questions in one line get two
+answers.
+
+**"Did you mean …?"** When the rules can't read a line, a linear classifier (256 KB, no neural network)
+guesses which question it is, and peesoML asks before answering. It asks too when a word has no facts but
+one close in meaning has: "what is a pickaxe used for?" may lead to a question about shovels. Closeness only
+proposes; the facts, the sense and known opposites decide, and nothing is asked that has no answer. Once you
+say yes, your word is kept (`peeso-cli alias list | delete <word>`). The close words need one more file,
+built once in a few minutes:
+
+```bash
+curl -fLO https://conceptnet.s3.amazonaws.com/downloads/2019/numberbatch/numberbatch-en-19.08.txt.gz
+peeso-cli compile-near --numberbatch numberbatch-en-19.08.txt.gz --concepts conceptnet.hdc
+```
 
 <a id="someone-in-crisis"></a>**Someone in crisis.** peesoML is no substitute for a person. If a message says that someone wants to
 die or hurt themselves, it gives the helpline for the country you are in, drops that conversation from
@@ -387,7 +400,9 @@ job; without one, it happens when the next chat starts. `think list` and `think 
 and change the queue.
 
 Tests: `scripts/understand_test.py` (seeded wordings, follow-ups and small talk against the real
-knowledge, any two builds), `scripts/extract_test.py` (dates, times, numbers and units against
+knowledge, any two builds), `scripts/reworded_test.py` (the same wordings with typos, missing words and
+synonyms), `scripts/outside_test.py` (other people's wording from CLINC150 and MASSIVE, and words without
+facts), `scripts/extract_test.py` (dates, times, numbers and units against
 Duckling's examples) and the conversations in `tests/stories/`.
 
 ```bash

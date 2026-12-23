@@ -7,6 +7,8 @@
 //!   missed delete <id>                      remove it for good
 //!   missed export                           the labelled ones, as lines for the dev list
 //!
+//!   alias list | alias delete <word>        words confirmed after "Did you mean …?"
+//!
 //!   think [source options]                  think about the waiting questions now (for a nightly
 //!                                           job); chat reports the outcome next time
 //!   think list | think delete <id>          see or remove what is queued
@@ -76,6 +78,23 @@ pub fn missed(args: &[String]) -> io::Result<()> {
             }
         }
         other => return Err(bad(format!("unknown missed command {other} (list, label, ignore, delete, export)"))),
+    }
+    Ok(())
+}
+
+/// `alias list` and `alias delete <word>`: words confirmed after "Did you mean …?".
+pub fn alias(args: &[String]) -> io::Result<()> {
+    let (path, rest) = personal(args)?;
+    let mut all = answer::alias::Aliases::open(&path)?;
+    match rest.first().copied().unwrap_or("list") {
+        "list" if all.items.is_empty() => println!("No confirmed words."),
+        "list" => all.items.iter().for_each(|a| println!("{} means {} (confirmed on {})", a.said, a.meant, a.date)),
+        "delete" if rest.len() > 1 => {
+            let said = rest[1..].join(" ");
+            let gone = all.delete(&said)?;
+            println!("{}", if gone { format!("Deleted {said}.") } else { format!("No confirmed word {said}.") });
+        }
+        _ => return Err(bad("use `alias list` or `alias delete <word>`")),
     }
     Ok(())
 }

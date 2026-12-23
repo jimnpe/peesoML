@@ -12,6 +12,9 @@ what the user tells it as structured records the user can list, search, edit and
   of both ends; format `PEEDGEI2`, `PEEDGEI1` without senses is still read). Only edges are read.
 - Optional `<image>.senseranks`: WordNet 3.0's sense order per word and sense tag (with the
   WordNet licence notice), for sense ties.
+- Optional `<image>.near`: each word's 20 nearest concepts, worked out by `peeso-cli compile-near` from
+  ConceptNet Numberbatch (CC BY-SA 4.0). Mapped at the first word without facts; no vectors are read.
+- `<personal>.aliases` (optional): words the user confirmed after "Did you mean …?".
 - Read-only Linked Open Data images (`lod_base.hdc`) with their `.lang` labels and `.source`.
 - The seed pack `data/common_sense_seed.toml` (cause → effect triples, tokens, explanations).
 - `data/answer.lang`: reply templates (`template <Relation> => "..."`, `say <name> => "..."`).
@@ -29,6 +32,11 @@ what the user tells it as structured records the user can list, search, edit and
 - Other wordings, small talk, follow-ups and plain statements (`turn`, with the `understand` crate's
   rules): each step runs only when the cheaper one before it had no answer. A statement is
   remembered only after the user says yes to the offer, which lasts one turn.
+- Sums and the clock (`own`), and two questions in one line, each answered on its own.
+- "Did you mean …?" (`guess`, `similar`): a question the classifier recognised, or the same question about
+  a word close in meaning. It is asked only when the plain question has an answer from facts, and never
+  about a word some source calls the opposite. The user's yes gives that answer; for another word it
+  is also kept as an alias.
 - A crisis message (`crisis`, found by `understand::crisis`) is answered before every other step, with
   a number from `data/crisis/lines.tsv` for the known country only. Nothing of that conversation is kept.
 - `personal.hdc.records`: one tab-separated record per line (id, date, source, subject,
