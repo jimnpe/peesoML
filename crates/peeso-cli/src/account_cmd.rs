@@ -10,7 +10,7 @@ use content::accounts::Store;
 use content::{Level, clause_version};
 
 pub const USAGE: &str = "  peeso-cli setup --accept-adults-only [--accounts accounts.json] [--terms data/terms]
-  peeso-cli account create <name> (--confirm-18 | --confirmed-by <admin>) [--admin] | set <name> profanity|adult-factual on|off | list  [--accounts accounts.json]
+  peeso-cli account create <name> (--confirm-18 | --confirmed-by <admin>) [--admin] [--country <code> --personal personal.hdc] | set <name> profanity|adult-factual on|off | list  [--accounts accounts.json]
   peeso-cli device add <name> --confirm-18 [--shared] | set <name> profanity|adult-factual on|off --by <admin>  [--accounts accounts.json]";
 
 fn die(msg: &str) -> ! {
@@ -48,18 +48,36 @@ pub fn run(cmd: &str, args: &[String]) -> io::Result<()> {
     let terms = PathBuf::from(get("--terms").unwrap_or_else(|| "data/terms".into()));
     let mut s = Store::open(&store_path)?;
     let pos: Vec<&str> = args.iter().map(String::as_str).take_while(|a| !a.starts_with("--")).collect();
+    // The country and crisis-lookup settings live beside the personal store (`setup_cmd`).
     match (cmd, pos.as_slice()) {
+        // Without the tick, `setup` shows or changes the country settings, and points to the
+        // adults-only clause while first-time setup is not done.
+        ("setup", []) if !flag("--accept-adults-only") => {
+            crate::setup_cmd::run(args)?;
+            if s.setup.is_none() {
+                println!("\nFirst-time setup is not done: read the adults-only clause and confirm with `peeso-cli setup --accept-adults-only`.");
+            }
+        }
         ("setup", []) => {
             let (text, v) = clause(&terms, false)?;
             println!("{text}\n");
             s.accept_setup(flag("--accept-adults-only"), &v).map_err(|e| { eprintln!("{e}. Run again with --accept-adults-only to confirm."); e })?;
             println!("Setup confirmed (clause {}).", &v[..12]);
+            if flag("--country") || flag("--crisis-lookup") {
+                crate::setup_cmd::run(args)?;
+            }
         }
         ("account", ["create", name]) => {
             let (text, v) = clause(&terms, false)?;
             println!("{text}\n");
             s.create_account(name, flag("--confirm-18"), get("--confirmed-by").as_deref(), flag("--admin"), &v)?;
             println!("Account {name} created. Profanity and adult-factual content are off.");
+            // `--country <code> [--personal <file>]`: the account's country for the crisis line.
+            if let Some(c) = get("--country") {
+                let mut rest = vec!["--country".to_string(), c];
+                rest.extend(get("--personal").map(|p| ["--personal".to_string(), p]).into_iter().flatten());
+                crate::setup_cmd::run(&rest)?;
+            }
         }
         ("account", ["set", name, lvl, state]) => {
             s.set_account_level(name, level(lvl), on_off(state))?;

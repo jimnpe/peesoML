@@ -24,6 +24,7 @@ One rule per line. If a task conflicts with one of these, stop and ask jim.
 - peesoML is for adults only (18+). Setup and every account need a logged 18+ confirmation (self-confirmed, or by the admin for household accounts). No age bands, no accounts for minors. It does not verify ages and is not designed or tested for children.
 - Profanity and adult-factual content (frank health, anatomy and relationship facts) are each opt-in per account and off by default; shared voice devices stay at general unless an admin changes that device. Erotic, flirtatious or roleplay content is never produced, at any setting.
 - Personal data stays on hardware the user owns. Anything sensitive is anonymized on the device before it leaves.
+- Safety overrides privacy in crisis cases: when someone may be in danger and no country is set, peesoML may look up the country from the IP address to give the right helpline. Only that request leaves the device, never what was said. It is disclosed, logged, and can be switched off.
 - Its wants are about tasks, never about the user. It never says it misses the user, never makes them feel guilty, and never tries to keep them talking.
 - Empathy changes its tone. It is never used to persuade.
 - Affect signals can be inspected ("why are you being careful?") and adjusted or switched off by the user.

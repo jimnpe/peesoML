@@ -1,0 +1,36 @@
+name: helplines reminder
+
+# Every quarter, opens an issue that lists the crisis helplines with their sources and last-checked
+# dates, so that somebody re-verifies them. While an earlier one is still open, no second one is made.
+on:
+  schedule:
+    - cron: "23 7 1 1,4,7,10 *" # 1 January, April, July and October, 07:23 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only print the checklist
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          TITLE: Re-verify the crisis helplines
+        run: |
+          python3 scripts/helplines_check.py > checklist.md
+          cat checklist.md
+          [ "$DRY_RUN" != "true" ] || exit 0
+          open=$(gh issue list --state open --limit 500 --json title --jq "[.[] | select(.title | startswith(\"$TITLE\"))] | length")
+          [ "$open" = 0 ] || { echo "An earlier reminder is still open."; exit 0; }
+          gh issue create --title "$TITLE ($(date -u +%Y-%m))" --body-file checklist.md

@@ -49,6 +49,8 @@ pub enum Intent {
     Unclear(String),
     /// The user turned down an offer.
     Declined,
+    /// Someone may be thinking of suicide or self-harm.
+    Crisis,
     /// Any other question: answered from personal memory if it matches, else "I don't know".
     Unknown(String),
 }

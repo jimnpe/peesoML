@@ -66,6 +66,16 @@ impl Log {
         self.save()
     }
 
+    /// Takes back one [`Log::add`].
+    pub fn undo(&mut self, question: &str) -> io::Result<()> {
+        let key = normalise(question);
+        for m in self.items.iter_mut().filter(|m| normalise(&m.question) == key) {
+            m.times = m.times.saturating_sub(1);
+        }
+        self.items.retain(|m| m.times > 0);
+        self.save()
+    }
+
     fn change(&mut self, id: u32, f: impl FnOnce(&mut Missed)) -> io::Result<&Missed> {
         let at = self.items.iter().position(|m| m.id == id).ok_or_else(|| none(id))?;
         f(&mut self.items[at]);

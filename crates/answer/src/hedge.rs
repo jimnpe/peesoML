@@ -1,6 +1,6 @@
 //! Property hedging (DECISIONS 2026-12-21): "can be" unless every property fact is strong.
 
-use crate::{Config, Fact};
+use crate::{Config, Fact, Intent, Templates};
 
 /// The dev-chosen strong-fact weight (see [`Config::strong`]).
 pub const STRONG: f32 = f32::INFINITY;
@@ -13,4 +13,13 @@ pub fn strong(f: &Fact, cfg: &Config) -> bool {
 /// Whether a HasProperty answer hedges: some fact of that relation is not strong.
 pub fn hedged(facts: &[Fact], cfg: &Config) -> bool {
     facts.iter().any(|f| f.relation == storage_mmap::Relation::HasProperty && !strong(f, cfg))
+}
+
+/// "I don't know", or for "is X Y?" with no fact linking them "not that I know of": not
+/// knowing of one is not a no (DECISIONS 2026-12-21).
+pub fn dont_know(t: &Templates, intent: &Intent) -> String {
+    match intent {
+        Intent::IsProperty(x, y) => t.say("none_known", &[("x", x), ("y", y)]),
+        _ => t.say("unknown", &[]),
+    }
 }

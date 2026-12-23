@@ -84,6 +84,10 @@ impl Templates {
         Self::fill(body, &[("x", x), ("y", y), ("list", &join(list))])
     }
 
+    pub fn has(&self, name: &str) -> bool {
+        self.lines.contains_key(name)
+    }
+
     /// A hand-written line; "I don't know." when the template file lacks it.
     pub fn say(&self, name: &str, vars: &[(&str, &str)]) -> String {
         let body = self.lines.get(name).map_or("I don't know.", String::as_str);
