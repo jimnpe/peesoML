@@ -26,14 +26,15 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
 - `search::Provider` (`Wikipedia` by title, `ArchWiki` OpenSearch) and `search::search`: one
   page per provider per question; every query logged to `<overlay>.search.log`.
 
-- `country::look_up` (`chat --locate`): the country code of this machine's public IP address from
+- `country::look_up` (in a crisis with no country set, and `chat --locate`): the country code of this machine's public IP address from
   api.country.is. Nothing is added to the request and the address in the answer is dropped.
 
 ## Forbidden Operations
 - **Never store page text**: no sentence, paragraph or span is written to any file; raw text
   is dropped after extraction.
 - **Never write a base image** (`base.hdc`, `conceptnet.hdc`, `wikidata.hdc`, `personal.hdc`).
-- Never look up the country unless asked (`--locate`).
+- Never look up the country except in a crisis with none set (unless switched off) or when asked
+  (`--locate`). That request alone has a generic User-Agent, so it doesn't say whose it is.
 - Never search unless asked (`--search`) and the answer would be "I don't know"; never send
   anything but the concept.
 - Never crawl, never follow links on its own, never fetch what robots.txt disallows, never

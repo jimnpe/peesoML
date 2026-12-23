@@ -75,6 +75,7 @@ pub struct HttpFetcher {
     agent: ureq::Agent,
     robots: HashMap<String, Robots>,
     last: HashMap<String, Instant>,
+    gap: Duration,
 }
 
 impl Default for HttpFetcher {
@@ -85,18 +86,29 @@ impl Default for HttpFetcher {
 
 impl HttpFetcher {
     pub fn new() -> Self {
+        Self::with(USER_AGENT, 30, MIN_GAP)
+    }
+
+    /// For the one request of a country lookup: a User-Agent that doesn't name peesoML (in a
+    /// crisis the request alone would say too much), a short timeout, and no pause between
+    /// robots.txt and the request.
+    pub fn for_country() -> Self {
+        Self::with("country-lookup/1", 5, Duration::ZERO)
+    }
+
+    fn with(user_agent: &str, seconds: u64, gap: Duration) -> Self {
         let config = ureq::Agent::config_builder()
-            .user_agent(USER_AGENT)
-            .timeout_connect(Some(Duration::from_secs(10)))
-            .timeout_global(Some(Duration::from_secs(30)))
+            .user_agent(user_agent)
+            .timeout_connect(Some(Duration::from_secs(seconds.min(10))))
+            .timeout_global(Some(Duration::from_secs(seconds)))
             .max_redirects(3)
             .http_status_as_error(false)
             .build();
-        Self { agent: config.into(), robots: HashMap::new(), last: HashMap::new() }
+        Self { agent: config.into(), robots: HashMap::new(), last: HashMap::new(), gap }
     }
 
     fn wait(&mut self, site: &str) {
-        let delay = self.robots.get(site).and_then(|r| r.crawl_delay).map_or(MIN_GAP, |d| MIN_GAP.max(Duration::from_secs_f32(d.min(60.0))));
+        let delay = self.robots.get(site).and_then(|r| r.crawl_delay).map_or(self.gap, |d| self.gap.max(Duration::from_secs_f32(d.min(60.0))));
         if let Some(last) = self.last.get(site)
             && last.elapsed() < delay
         {

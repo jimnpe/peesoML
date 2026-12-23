@@ -1,6 +1,7 @@
 //! `peeso-cli chat` (the answering REPL), `peeso-cli answer-dev` (cut-off sweep) and
 //! `peeso-cli memory` (see, search, edit and delete personal records).
 
+mod devlist;
 mod memory;
 mod memory_online;
 mod offers;
@@ -8,14 +9,17 @@ mod place;
 mod review;
 mod web;
 
-use std::io::{self, BufRead, Write};
+use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process;
 
-use answer::{Answerer, Config, Sources, dev};
+use answer::{Answerer, Config, Sources};
 use offers::{Offers, Search};
+use place::{Event, Lookup};
 
-pub const USAGE: &str = "  peeso-cli chat ... [--search | --search-always] [--think] [--no-missed]   ask before looking things up, or always look them up; think about open questions later; keep no missed-questions log
+use crate::setup_cmd::Settings;
+
+pub const USAGE: &str = "  peeso-cli chat ... [--search | --search-always] [--think] [--no-missed] [--country <code>] [--locate] [--no-crisis-lookup]   ask before looking things up, or always look them up; think about open questions later; keep no missed-questions log
   peeso-cli missed list [open|labelled|ignored] | label <id> <type> [key words] | ignore <id> | delete <id> | export  [--personal personal.hdc]
   peeso-cli think [chat's source options] | think list | think delete <id>  [--personal personal.hdc]";
 
@@ -33,6 +37,7 @@ struct Opts {
     think: bool,
     country: Option<String>,
     locate: bool,
+    crisis_lookup: bool,
     inherit: bool,
     fairness: Option<fairness::Paths>,
 }
@@ -50,8 +55,9 @@ fn parse(args: &[String]) -> Opts {
         search: Search::Off,
         missed: true,
         think: false,
-        country: std::env::var("PEESO_COUNTRY").ok().filter(|c| !c.trim().is_empty()),
+        country: None,
         locate: false,
+        crisis_lookup: true,
         inherit: false,
         fairness: Some(fairness::Paths::default()),
     };
@@ -63,13 +69,14 @@ fn parse(args: &[String]) -> Opts {
             i += 1;
             continue;
         }
-        if matches!(flag, "--search" | "--search-always" | "--no-missed" | "--think" | "--locate") {
+        if matches!(flag, "--search" | "--search-always" | "--no-missed" | "--think" | "--locate" | "--no-crisis-lookup") {
             match flag {
                 "--search" if o.search == Search::Off => o.search = Search::Ask,
                 "--search-always" => o.search = Search::Always,
                 "--no-missed" => o.missed = false,
                 "--think" => o.think = true,
                 "--locate" => o.locate = true,
+                "--no-crisis-lookup" => o.crisis_lookup = false,
                 _ => {}
             }
             i += 1;
@@ -121,6 +128,10 @@ fn parse(args: &[String]) -> Opts {
         }
         i += 2;
     }
+    // Set for this run, else for this container, else at setup.
+    let kept = Settings::open(&o.personal);
+    o.country = o.country.or_else(|| std::env::var("PEESO_COUNTRY").ok().filter(|c| !c.trim().is_empty())).or(kept.country);
+    o.crisis_lookup &= kept.crisis_lookup;
     let s = &o.sources;
     // ConceptNet is the default source only when no knowledge source was named at all, so a
     // base without ConceptNet (the container's first-run base) still answers.
@@ -138,7 +149,7 @@ fn peak_mb() -> f64 {
 pub fn dispatch(cmd: &str, args: &[String]) -> io::Result<()> {
     match cmd {
         "chat" => run_chat(args),
-        "answer-dev" => run_dev(args),
+        "answer-dev" => devlist::run_dev(args),
         "sense-ranks" => run_sense_ranks(args),
         "missed" => review::missed(args),
         "think" => run_think(args),
@@ -184,20 +195,34 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     for line in offers.report(&mut a)? {
         println!("{}", a.net.guard(line));
     }
-    // A country that was set is never second-guessed by a lookup.
-    let mut place = (o.locate && o.country.is_none()).then(|| place::Lookup::start(&o.personal, online::country::look_up));
-    let stdin = io::stdin();
-    for line in stdin.lock().lines() {
-        let line = line?;
+    a.place.may_look_up = o.crisis_lookup && o.country.is_none();
+    let mut lookup = Lookup::new(&o.personal);
+    if o.country.is_none() {
+        if a.place.may_look_up {
+            eprintln!("(no country set: if someone seems to be in danger, it is looked up from your IP address, to give the right helpline. `peeso-cli setup` explains and changes this)");
+        }
+        if o.locate {
+            lookup.daily();
+        }
+    }
+    lookup.read_lines();
+    while let Some(event) = lookup.next() {
+        let line = match event {
+            Event::Line(l) => l?,
+            Event::Country(found) => {
+                if let Some(text) = a.located(found.as_deref()) {
+                    println!("{}", a.net.guard(text));
+                    io::stdout().flush()?;
+                }
+                continue;
+            }
+        };
         let q = line.trim();
         if q.is_empty() {
             continue;
         }
         if matches!(q, "exit" | "quit" | ":q") {
             break;
-        }
-        if let Some(found) = place.as_mut().and_then(place::Lookup::take) {
-            a.place.set(&found);
         }
         let text = offers.turn(&mut a, q)?;
         // After answering: the benchmark's clock stops at the echoed question.
@@ -215,70 +240,10 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         // The last gate: whatever wrote the reply, it is checked before it is shown.
         println!("{}", a.net.guard(text));
         io::stdout().flush()?;
-    }
-    eprintln!("peak memory {:.0} MB", peak_mb());
-    Ok(())
-}
-
-fn run_dev(args: &[String]) -> io::Result<()> {
-    let o = parse(args);
-    let tmp = std::env::temp_dir().join(format!("peeso_answer_dev_{}.hdc", process::id()));
-    let mut a = Answerer::open_sources(&o.sources, &o.templates, &tmp, o.cfg)?;
-    (a.knowledge.senses, a.knowledge.min_shared) = (o.senses, o.min_shared);
-    a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open(p, &tmp)).transpose()?;
-    let items = dev::load(&o.dev)?;
-    let prepared = dev::prepare(&a, &items);
-    let (best, mut rows) = dev::sweep(&prepared, o.cfg);
-    println!("{} knowledge questions. Score = right - 2 wrong (mixed and don't know 0).\n", prepared.items.len());
-    println!("plain | ratio | seed match | right | mixed | wrong | don't know | score\n---|---|---|---|---|---|---|---");
-    let line = |c: &Config, n: &dev::Counts| format!("{:.1} | {:.1} | {:.2} | {} | {} | {} | {} | {:.0}", c.plain, c.ratio, c.seed_match, n.right, n.mixed, n.wrong, n.dont_know, n.score());
-    rows.sort_by(|a, b| b.1.score().total_cmp(&a.1.score()).then(b.0.plain.total_cmp(&a.0.plain)).then(b.0.ratio.total_cmp(&a.0.ratio)).then(b.0.seed_match.total_cmp(&a.0.seed_match)));
-    for (c, n) in rows.iter().take(15) {
-        println!("{}", line(c, n));
-    }
-    println!("... ({} settings in all)", rows.len());
-    for ratio in dev::RATIO_GRID {
-        if let Some((c, n)) = rows.iter().find(|r| r.0.ratio == ratio) {
-            println!("best with ratio {ratio:.1}: {}", line(c, n));
+        // Only now, so the reply never waits for it.
+        if a.place.wants_lookup() {
+            lookup.now();
         }
-    }
-    let (rt, rrows) = dev::sweep_recall(&mut a, &items)?;
-    println!("\nrecall threshold | correct | wrong | don't know\n---|---|---|---");
-    for r in &rrows {
-        println!("{:.2} | {} | {} | {}", r.0, r.1, r.2, r.3);
-    }
-    println!("\nchosen: plain {:.1}, ratio {:.1}, seed match {:.2}, recall {rt:.2} (ties go to the more careful setting)", best.plain, best.ratio, best.seed_match);
-    println!("\nPer question at the chosen setting:");
-    for (item, intent, facts) in &prepared.items {
-        let (shown, tier) = answer::choose(intent, facts, &best);
-        let verdict = dev::judge(intent, &shown, tier, &item.expected).name();
-        let names: Vec<String> = shown.iter().map(|f| format!("{} ({:.1}, {} src)", f.answer(), f.confidence(), f.sources)).collect();
-        println!("- {} -> {verdict}: {}", item.question, names.join("; "));
-    }
-    // One-hop inheritance on the questions the chosen setting leaves at "I don't know".
-    let mut inh = dev::Counts::default();
-    println!("\nInheritance (one hop through IsA parents) on \"I don't know\" questions:");
-    for (item, intent, facts) in &prepared.items {
-        let (_, tier) = answer::choose(intent, facts, &best);
-        if tier != answer::Tier::DontKnow || !o.inherit {
-            continue;
-        }
-        let Some(h) = answer::inherit::inherit(&a.knowledge, &best, intent, &item.question) else { continue };
-        let v = dev::judge(intent, &h.facts, answer::Tier::Inherited, &item.expected);
-        dev::tally(&mut inh, v);
-        let list: Vec<&str> = h.facts.iter().map(|f| f.answer()).collect();
-        println!("- {} -> {} (as {}: {})", item.question, v.name(), h.parent.answer(), list.join(", "));
-    }
-    println!("inherited answers: {} right, {} mixed, {} wrong (each replaces a don't know; score change {:+.0})", inh.right, inh.mixed, inh.wrong, inh.score());
-    let mut merges: Vec<String> = a.knowledge.merges.borrow().clone();
-    merges.sort();
-    merges.dedup();
-    println!("\nSense merges (min shared facts {}): {}", o.min_shared, merges.len());
-    for m in &merges {
-        println!("- {m}");
-    }
-    for p in [".records", ".audit.log"].map(|x| PathBuf::from(format!("{}{x}", tmp.display()))).into_iter().chain([tmp.clone()]) {
-        let _ = std::fs::remove_file(p);
     }
     eprintln!("peak memory {:.0} MB", peak_mb());
     Ok(())

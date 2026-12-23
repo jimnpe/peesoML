@@ -1,11 +1,15 @@
 //! Which country this machine's internet connection is in, from its public IP address
-//! (`chat --locate`). One request to api.country.is, a free open-source service that says it
-//! keeps no logs. It sees the IP address and the User-Agent, as any site does; nothing the user
-//! wrote goes with it. Only the two-letter code is kept: the address in the answer is dropped.
+//! (in a crisis when no country is set, and with `chat --locate`). One request to api.country.is, a free open-source service that says it
+//! keeps no logs. It sees the IP address and a generic User-Agent; nothing the user wrote goes with it. Only the two-letter code is kept: the address in the answer is dropped.
 
 use crate::fetch::Fetcher;
 
-pub const SERVICE: &str = "https://api.country.is/";
+const SERVICE: &str = "https://api.country.is/";
+
+/// The service, or the user's own copy of it (`PEESO_COUNTRY_SERVICE`).
+pub fn service() -> String {
+    std::env::var("PEESO_COUNTRY_SERVICE").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| SERVICE.into())
+}
 
 /// The country code in `{"ip":"…","country":"NZ"}`.
 pub fn parse(json: &str) -> Option<String> {
@@ -16,7 +20,7 @@ pub fn parse(json: &str) -> Option<String> {
 
 /// `None` with the network off, or when the service doesn't know.
 pub fn look_up(fetcher: &mut dyn Fetcher) -> Option<String> {
-    let page = fetcher.fetch_json(SERVICE).ok()?;
+    let page = fetcher.fetch_json(&service()).ok()?;
     parse(&String::from_utf8_lossy(&page.html))
 }
 

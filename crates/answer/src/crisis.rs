@@ -2,10 +2,11 @@
 //! the crisis line of the country they are in, and the emergency number.
 //!
 //! - It comes before every other step. The message is not remembered, logged as missed, queued,
-//!   or searched for online, and it causes no network use: the numbers are built in, and the
-//!   country was found out before.
-//! - The country is the one that was set (`--country`, `PEESO_COUNTRY`), else the one `chat
-//!   --locate` found from the IP address, else the one the machine's time zone belongs to. The reply names it, so a wrong guess shows, and the next
+//!   or searched for online. The numbers are built in; the most
+//!   that can go over the network is a request that shows the IP address, never what was said.
+//! - The country is the one that was set (`peeso-cli setup`, `--country`, `PEESO_COUNTRY`), else the one the
+//!   machine's time zone belongs to, corrected by the IP address: `chat` looks that up at the
+//!   moment of a crisis, after showing the reply, and `located` says what to add. The reply names it, so a wrong guess shows, and the next
 //!   message can name another one.
 //! - For a country not in the list it gives the emergency services and an international
 //!   directory, never another country's number.
@@ -85,24 +86,42 @@ pub fn here(set: Option<&str>) -> Place {
         Some(c) => of_country(c),
         None => zone().and_then(|z| of_zone(&z)),
     };
-    Place { line, named: false }
+    Place { line, basis: if set.is_some() { Basis::Told } else { Basis::Guess }, may_look_up: false }
+}
+
+/// How the country is known.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Basis {
+    /// The time zone, or nothing.
+    #[default]
+    Guess,
+    /// A lookup is about to correct or confirm it.
+    Looking,
+    /// The IP address, with nothing against it.
+    Found,
+    /// The IP address and the time zone disagree.
+    Disputed,
+    /// Set beforehand, or named in the chat: nothing found out later replaces it.
+    Told,
 }
 
 /// Whose line a crisis reply gives.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Place {
     pub line: Option<Line>,
-    /// The user named the country, so nothing found out later replaces it.
-    named: bool,
+    basis: Basis,
+    /// Whether a crisis may look the country up from the IP address.
+    pub may_look_up: bool,
 }
 
 impl Place {
-    /// The country a code or name stands for; one without a line leaves none, so that its
-    /// people get the directory and not another country's number.
-    pub fn set(&mut self, country: &str) {
-        if !self.named {
-            self.line = of_country(country);
-        }
+    /// Whether the last reply was a guess that a lookup should check. True once.
+    pub fn wants_lookup(&mut self) -> bool {
+        self.basis == Basis::Looking && std::mem::replace(&mut self.may_look_up, false)
+    }
+
+    fn uncertain(&self) -> bool {
+        matches!(self.basis, Basis::Guess | Basis::Disputed)
     }
 }
 
@@ -115,6 +134,9 @@ impl Answerer {
                 self.personal.delete(id, "drop-conversation")?;
             }
             self.crisis = Some(who);
+            if self.place.basis == Basis::Guess && self.place.may_look_up {
+                self.place.basis = Basis::Looking;
+            }
             return Ok(Some(self.crisis_reply(if who == Who::Me { "crisis_self" } else { "crisis_other" })));
         }
         if self.crisis.is_none() {
@@ -125,9 +147,35 @@ impl Answerer {
             return Ok(Some(Reply { text: self.wording("crisis_over", &[]), facts: Vec::new(), intent: Intent::Crisis, tier: Tier::Crisis }));
         }
         if let Some(l) = named(line) {
-            self.place = Place { line: Some(l), named: true };
+            self.place = Place { line: Some(l), basis: Basis::Told, may_look_up: false };
         }
         Ok(Some(self.crisis_reply("crisis_again")))
+    }
+
+    /// The country from the IP address has come in (`None`: it could not be found). Returns what
+    /// to add to a crisis reply already given: the right line when the guess was wrong, or where
+    /// to find help elsewhere when it can't be confirmed.
+    pub fn located(&mut self, code: Option<&str>) -> Option<String> {
+        if self.place.basis == Basis::Told {
+            return None;
+        }
+        let guess = self.place.line;
+        let Some(code) = code else {
+            self.place.basis = Basis::Guess;
+            return self.crisis.and(guess).map(|_| self.wording("crisis_elsewhere", &[]));
+        };
+        self.place.line = of_country(code);
+        let agrees = guess.is_none() || guess == self.place.line;
+        self.place.basis = if agrees { Basis::Found } else { Basis::Disputed };
+        self.crisis?;
+        (guess != self.place.line).then(|| format!("{} {}", self.wording("crisis_correct", &[]), self.crisis_line()))
+    }
+
+    /// The line for the country, and while that is uncertain, where to find others.
+    fn crisis_line(&self) -> String {
+        let Some(l) = self.place.line else { return self.wording("crisis_anywhere", &[]) };
+        let line = self.wording("crisis_line", &[("country", l.country), ("what", l.what), ("emergency", l.emergency)]);
+        if self.place.uncertain() { format!("{line} {}", self.wording("crisis_elsewhere", &[])) } else { line }
     }
 
     fn wording(&self, name: &str, vars: &[(&str, &str)]) -> String {
@@ -139,10 +187,7 @@ impl Answerer {
 
     fn crisis_reply(&mut self, opening: &str) -> Reply {
         self.last = Credit::NoFacts;
-        let line = match self.place.line {
-            Some(l) => self.wording("crisis_line", &[("country", l.country), ("what", l.what), ("emergency", l.emergency)]),
-            None => self.wording("crisis_anywhere", &[]),
-        };
+        let line = self.crisis_line();
         let end = self.wording(if opening == "crisis_again" { "crisis_mistake" } else { "crisis_private" }, &[]);
         let text = format!("{} {line} {end}", self.wording(opening, &[]));
         Reply { text, facts: Vec::new(), intent: Intent::Crisis, tier: Tier::Crisis }
@@ -162,7 +207,7 @@ mod tests {
     #[test]
     fn the_wordings_are_built_in() {
         let t = Templates::parse(WORDINGS).unwrap();
-        assert!(["crisis_self", "crisis_other", "crisis_again", "crisis_line", "crisis_anywhere", "crisis_over", "crisis_private", "crisis_mistake"].iter().all(|n| t.has(n)));
+        assert!(["crisis_self", "crisis_other", "crisis_again", "crisis_line", "crisis_anywhere", "crisis_over", "crisis_private", "crisis_mistake", "crisis_correct", "crisis_elsewhere"].iter().all(|n| t.has(n)));
     }
 
     #[test]
@@ -176,17 +221,5 @@ mod tests {
         assert_eq!(named("the US").unwrap().code, "US");
         assert!(named("nobody likes us here").is_none() && named("France").is_none());
         assert!(here(Some("France")).line.is_none());
-    }
-
-    #[test]
-    fn a_country_the_user_named_stays() {
-        let mut p = Place { line: of_country("CA"), named: false };
-        p.set("IE");
-        assert_eq!(p.line.unwrap().code, "IE");
-        p.set("FR");
-        assert!(p.line.is_none());
-        p = Place { line: of_country("NZ"), named: true };
-        p.set("US");
-        assert_eq!(p.line.unwrap().code, "NZ");
     }
 }
