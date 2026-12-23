@@ -8,7 +8,6 @@ use storage_mmap::Relation;
 use peeso_cli::{index_concepts, indexed_path, ConceptNetOptions, Feedback, PeesoSession, compile_base, compile_conceptnet, compile_lod};
 
 const DEFAULT_SEED: &str = "data/common_sense_seed.toml";
-
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  peeso-cli compile-base [--seed <toml>] [--out <base.hdc>]");

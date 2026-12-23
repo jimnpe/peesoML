@@ -100,19 +100,7 @@ fn parse(args: &[String]) -> Opts {
             "--seed-match" => o.cfg.seed_match = num(v),
             "--recall-threshold" => o.cfg.recall = num(v),
             "--min-shared" => o.min_shared = num(v) as usize,
-            "--converse" => o.conv.on = match v.as_str() {
-                "on" => true,
-                "off" => false,
-                _ => {
-                    eprintln!("--converse takes on or off");
-                    process::exit(2)
-                }
-            },
-            "--converse-model" => o.conv.model = PathBuf::from(v),
-            "--data" => o.conv.data = PathBuf::from(v),
-            "--accounts" => o.conv.accounts = PathBuf::from(v),
-            "--account" => o.conv.account = Some(v.clone()),
-            "--device" => o.conv.device = Some(v.clone()),
+            "--converse" | "--converse-model" | "--data" | "--accounts" | "--account" | "--device" => o.conv.set(flag, v),
             "--usage" | "--groups" | "--reviewed" | "--fairness-dir" => {
                 let p = o.fairness.get_or_insert_with(fairness::Paths::default);
                 let v = PathBuf::from(v);

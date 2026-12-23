@@ -37,6 +37,22 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// One of chat's engine and content flags.
+    pub fn set(&mut self, flag: &str, v: &str) {
+        match flag {
+            "--converse" if matches!(v, "on" | "off") => self.on = v == "on",
+            "--converse" => {
+                eprintln!("--converse takes on or off");
+                std::process::exit(2)
+            }
+            "--converse-model" => self.model = PathBuf::from(v),
+            "--data" => self.data = PathBuf::from(v),
+            "--accounts" => self.accounts = PathBuf::from(v),
+            "--account" => self.account = Some(v.to_string()),
+            _ => self.device = Some(v.to_string()),
+        }
+    }
+
     /// Off unless `--converse on` or `PEESO_CONVERSE=1` (the flag wins).
     pub fn new() -> Self {
         let on = std::env::var("PEESO_CONVERSE").is_ok_and(|v| matches!(v.as_str(), "1" | "on" | "true"));

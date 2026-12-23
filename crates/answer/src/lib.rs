@@ -2,15 +2,14 @@
 //! knowledge source (ConceptNet, Linked Open Data, the seed pack), ranks them by the question
 //! type's relation priority, then agreeing sources, then weight, keeps only the dominant word
 //! sense, and shows the best answer plus any others whose support is within a set ratio of it
-//! (at most three). Below the confidence cut-off it says "I don't know". Credits the dataset of
-//! every fact in the last answer. What the user asks it to remember is kept as structured
-//! records (subject, relation, slot, value, sentence, date, source) that can be listed,
-//! searched, edited and deleted.
+//! (at most three). Below the confidence cut-off it says "I don't know". Credits each fact's
+//! dataset. What the user asks it to remember is kept as records that can be listed, searched,
+//! edited and deleted.
 //!
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
-//! every credit comes from the source's own metadata, and nothing is generated beyond the
-//! templates.
+//! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+mod hedge;
 pub mod dev;
 pub mod fact;
 pub mod fair;
@@ -37,6 +36,7 @@ use std::path::Path;
 
 pub use fact::Fact;
 pub use graph::Graph;
+pub use hedge::{STRONG, hedged, strong};
 pub use intent::{Intent, classify};
 pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
@@ -70,19 +70,6 @@ impl Default for Config {
     fn default() -> Self {
         Self { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5, strong: STRONG }
     }
-}
-
-/// The dev-chosen strong-fact weight (see [`Config::strong`]).
-pub const STRONG: f32 = f32::INFINITY;
-
-/// Whether a fact is strong enough to be said without "can be".
-pub fn strong(f: &Fact, cfg: &Config) -> bool {
-    f.sources >= 2 || f.weight >= cfg.strong
-}
-
-/// Whether a HasProperty answer hedges: some fact of that relation is not strong.
-pub fn hedged(facts: &[Fact], cfg: &Config) -> bool {
-    facts.iter().any(|f| f.relation == storage_mmap::Relation::HasProperty && !strong(f, cfg))
 }
 
 /// Whether a reply states facts or says it doesn't know.
