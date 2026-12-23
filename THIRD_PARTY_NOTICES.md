@@ -12,6 +12,7 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Amazon S3 (ConceptNet downloads) | download only | fetching the ConceptNet 5.7 dump for `compile-conceptnet` |
 | English Wikipedia pages by title (en.wikipedia.org/wiki/…) | Wikimedia Terms of Use; robots.txt obeyed (its search API under /w/ is disallowed, so not used) | `chat --search`: one page per question on "I don't know", lead sentences only |
 | ArchWiki OpenSearch API (wiki.archlinux.org/api.php) | ArchWiki terms; allowed by its robots.txt | `chat --search`: one query per question, the concept alone |
+| Wikimedia dumps (dumps.wikimedia.org): the English Wiktionary pages-articles dump | Wikimedia Terms of Use; download only | `peeso-cli fairness build-usage` (one download, read offline); the dump is kept outside the repository |
 | Backblaze B2 download of Drive Stats (f001.backblazeb2.com) | Backblaze's Drive Stats terms (below) | downloading the quarterly zips for `peeso-cli watch slice`; nothing is uploaded |
 | Wikimedia dumps (dumps.wikimedia.org) | Wikimedia Terms of Use; the official bulk route (no page-by-page fetching) | `converse-data --simplewiki`: one download of the Simple English Wikipedia articles dump (`simplewiki-latest-pages-articles.xml.bz2`, 2026-12-02) |
 | Hugging Face (huggingface.co, us.aws.cdn.hf.co) | Hugging Face Terms of Service | one download of OpenAssistant oasst1's `2023-04-12_oasst_ready.messages.jsonl.gz`, its LICENSE and README |
@@ -22,9 +23,13 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Name | Licence | Where it is used |
 |---|---|---|
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
-| ConceptNet 5.7 | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
-| WordNet 3.0 (as packaged by NLTK) | WordNet 3.0 licence | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), `converse-data --wordnet` (articles, mass nouns, plurals and names in the conversational engine's generated wording) |
+| ConceptNet 5.7 (its WordNet facts come from WordNet 3.1, dataset `/d/wordnet/3.1`) | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
+| WordNet 3.0, Princeton University (NLTK's `corpora/wordnet.zip`; its README and LICENSE both say 3.0, checked 2026-12-22, SHA-256 `cbda5ea6…46ab59`) | WordNet 3.0 licence (SPDX `WordNet`: permissive, keep the notice) | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), usage domains in `data/fairness/usage.tsv.gz` and the group list `data/fairness/groups.tsv` (`peeso-cli fairness build-usage`, `fairness groups`), `converse-data --wordnet` (articles, mass nouns, plurals and names in the conversational engine's generated wording) |
+| English Wiktionary (pages-articles dump of 2026-12) | CC BY-SA 4.0 (text), by Wiktionary contributors; credit and share-alike | `data/fairness/usage.tsv.gz`: per labelled sense only its labels (slang, derogatory, ...), the sense number and a bag of words; no definitions. The file is a derived work under CC BY-SA 4.0, credited in its header, and answers that use a label name Wiktionary and the sense |
 | W3C RDF, RDFS and OWL vocabularies (`lod_bootstrap/rdf`) | W3C Document/Software licence; recorded as "unknown" in the image's `.source` because the LOD catalog names none | `lod_base.hdc` |
+| dsojevic/profanity-list, `en.json` (SHA-256 `bcf8bfc0…9c502c`, read 2026-12-22) | MIT, Copyright (c) 2021 David Sojevic (LICENSE checked at the source; it doesn't say where its words come from) | `scripts/build_slur_hashes.py`: a second opinion on words a dictionary already labels, and their spellings; never a source on its own. Only hashes are kept |
+| GeoNames places (as packaged in geonamescache 3.0.2 from PyPI, itself MIT) | CC BY 4.0, https://www.geonames.org; credit | `scripts/build_slur_hashes.py` (hashes of place names that contain a listed word) and `scripts/safety_net_test.py`; the files are kept outside the repository |
+| Wikidata given names and animal breeds | CC0 1.0 | `scripts/build_slur_hashes.py`: ordinary names are kept off the list |
 | Project Gutenberg books | public domain in the USA; text is never stored | `wonder` |
 | English Wikipedia pages (online facts and the 30 saved test pages) | CC BY-SA 4.0 (text); facts extracted from them are credited with page title, URL and date | `online.hdc`; the saved test pages are kept outside the repository (`/mnt/project-files/knowledge-online/pages/`) and are never committed |
 | ArchWiki pages (online facts and saved test pages) | GNU FDL 1.3 or later | as above |
@@ -56,6 +61,23 @@ OTHER RIGHTS. The name of Princeton University or Princeton may not be used in a
 publicity pertaining to distribution of the software and/or database. Title to copyright in this
 software, database and any associated documentation shall at all times remain with Princeton
 University and LICENSEE agrees to preserve same."
+
+**The safety net's list** (`data/fairness/blocked.sha256.tsv`) is a derived work of Wiktionary under
+CC BY-SA 4.0 (labels by Wiktionary contributors, https://en.wiktionary.org), with WordNet 3.0 labels
+(notice above), GeoNames (CC BY 4.0) and Wikidata (CC0).
+
+**dsojevic/profanity-list** — "MIT License. Copyright (c) 2021 David Sojevic. Permission is hereby
+granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions: The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS",
+WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE."
 
 **Backblaze Drive Stats** — "The Drive Stats dataset is open source and available for you to
 download below, all we ask is the following: Cite Backblaze as the source if you use the data,
@@ -128,11 +150,13 @@ https://snapshot.debian.org).
 | serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible); `peeso-converse`: frames and pairs as JSON |
 | serde (derive) | 1 | MIT OR Apache-2.0 | `peeso-converse`: the meaning frame (already in the tree through legible) |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
-| bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
+| bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump), `fairness` (Wiktionary dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
-| flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder`, `peeso-converse` (`converse-data`: the ConceptNet dump and oasst1) |
 | candle-core, candle-nn | =0.11.1 (pinned), default features off | MIT OR Apache-2.0 | `peeso-converse`: the conversational engine network (CPU only). Their tree adds gemm and pulp (MIT), safetensors and tokenizers (Apache-2.0; tokenizers comes with candle-core and is not used), rayon, half, rand (MIT OR Apache-2.0); esaxx-rs without its C++ part |
 | libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock) |
+| flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder`, `fairness` (`usage.tsv.gz`), `peeso-converse` (`converse-data`: the ConceptNet dump and oasst1) |
+| sha2 | 0.11 | MIT OR Apache-2.0 | `fairness`: hashes a reply's words for the output safety net |
+| libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock), `understand` (local time) |
 
 **trafilatura-rust** (Apache-2.0) — NOTICE, kept as required:
 
@@ -154,3 +178,50 @@ Mozilla's Readability.js (Apache-2.0).
 
 Transitive crates are listed with their licences in `Cargo.lock`'s registry metadata; all
 come under the MIT, Apache-2.0, ISC, BSD or Unicode licences chosen by their authors.
+
+## Duckling (rules for numbers, durations, units, dates and times)
+
+The crate `understand` follows the English rules of [Duckling](https://github.com/facebook/duckling)
+(commit 59a13ff87b1aa8be6b93d387244f8636b26185c5), rewritten as plain Rust; no Duckling code is run.
+Its English example lists are read from a checkout by `scripts/extract_test.py` and are not part of
+this repository. BSD 3-Clause licence, kept as required:
+
+> BSD License
+>
+> For Duckling software
+>
+> Copyright (c) 2016-present, Facebook, Inc. All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification,
+> are permitted provided that the following conditions are met:
+>
+>  * Redistributions of source code must retain the above copyright notice, this
+>    list of conditions and the following disclaimer.
+>
+>  * Redistributions in binary form must reproduce the above copyright notice,
+>    this list of conditions and the following disclaimer in the documentation
+>    and/or other materials provided with the distribution.
+>
+>  * Neither the name Facebook nor the names of its contributors may be used to
+>    endorse or promote products derived from this software without specific
+>    prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+> ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+> WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+> DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+> ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+> (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+> LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+> ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+> (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+> SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## Rasa Open Source (ideas and test material)
+
+[Rasa Open Source](https://github.com/RasaHQ/rasa) (Apache-2.0, commit
+60a3cff9c08183760355b07bd60f5223d8916d6b). No code or data of it is part of this repository.
+`scripts/understand_test.py` reads example messages from a checkout: the greeting, goodbye, thanks,
+mood and "are you a bot" examples of its moodbot and formbot, and the messages to its own help bot in
+`data/test_nlu_no_responses/sara_nlu_data.yml`. The conversation tests in `tests/stories/` borrow the
+idea of its test stories, in a format of our own.

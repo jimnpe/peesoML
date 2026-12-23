@@ -33,7 +33,7 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 - **Embeddings into hypervectors:** YAMNet also outputs a compact embedding for every sound. Turn it into a sparse hypervector. This is the setting FlyHash was built for (a small, dense input expanded into a sparse code), so test FlyHash here against a plain random projection.
 - **Prototypes:** each label (glass, metal, plastic, ceramic, wood, "the dishwasher", "my server fan") is a bundle of the hypervectors of its examples. A new sound is matched to the nearest prototypes, with a margin check.
 - **Learning by being told:** the user can label a sound ("that was the dryer finishing"), and it becomes a new prototype from just a few examples. Taught labels are credited "told by user".
-- **Labelled sound sources:** Freesound, FSD50K and similar, through the licence gate one clip at a time. Each clip's licence is recorded. Non-commercial (NC) clips may be used for personal learning but are never put in shared packs.
+- **Labelled sound sources:** Freesound, FSD50K and similar, through the licence gate one clip at a time. Each clip's licence is recorded. Non-commercial (NC) and no-derivatives (ND) clips are blocked by the licence policy (CONTRIBUTING.md).
 - **Gate:** few-shot accuracy (5 and 20 examples per label) on held-out clips of materials, against a nearest-neighbour baseline on raw embeddings.
 
 ## Stage 4: machine health by ear (the IT box)

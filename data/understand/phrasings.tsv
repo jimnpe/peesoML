@@ -1,0 +1,138 @@
+# Ways people ask the same thing, for the understanding tests (scripts/understand_test.py).
+# kind<TAB>phrasing. {x} and {y} are concepts the script draws from ConceptNet with a seed.
+# The first line of each kind, marked `=`, is the plain question the others are compared with.
+# The script splits the phrasings of each kind into dev and held-out halves with a seed; rules
+# are written against the dev half only, and the held-out half is scored once per stage.
+# Written on 2026-12-22, before any Stage 1 rule.
+what	=what is {x}?
+what	can you tell me what {x} is?
+what	do you know what {x} is?
+what	what exactly is {x}?
+what	tell me about {x}
+what	explain {x} to me
+what	what do you know about {x}?
+what	what does {x} mean?
+what	could you explain what {x} is please?
+what	i'd like to know what {x} is
+what	what kind of thing is {x}?
+what	what is meant by {x}?
+what	wondering what {x} is
+what	hey, what is {x}?
+what	so what is {x} exactly?
+what	give me a quick description of {x}
+what	{x}, what is it?
+what	whats {x}
+what	i don't know what {x} is
+what	what's the definition of {x}?
+used	=what is {x} used for?
+used	what do you use {x} for?
+used	what can i use {x} for?
+used	what is the purpose of {x}?
+used	what can you do with {x}?
+used	what's the point of {x}?
+used	why would i need {x}?
+used	tell me what {x} is used for
+used	what do people use {x} for?
+used	how is {x} used?
+used	what is {x} good for?
+used	what would someone do with {x}?
+used	do you know what {x} is for?
+used	can you tell me the use of {x}?
+used	what are the uses of {x}?
+used	what would i use {x} for?
+where	=where is {x}?
+where	where can you find {x}?
+where	where would you find {x}?
+where	where do you find {x}?
+where	where is {x} usually found?
+where	where might i see {x}?
+where	in what places can i find {x}?
+where	do you know where {x} is?
+where	can you tell me where to find {x}?
+where	where should i look for {x}?
+where	where could {x} be?
+where	what's a good place to find {x}?
+where	where is {x} kept?
+where	where can {x} be found?
+where	any idea where {x} is?
+where	where would {x} normally be?
+effects	=what does {x} cause?
+effects	what can {x} cause?
+effects	what happens because of {x}?
+effects	what are the effects of {x}?
+effects	what does {x} lead to?
+effects	what is the result of {x}?
+effects	what comes from {x}?
+effects	what can {x} do to you?
+effects	what are the consequences of {x}?
+effects	what might {x} result in?
+effects	what will {x} bring about?
+effects	can you tell me what {x} causes?
+effects	what effect does {x} have?
+effects	what could happen from {x}?
+causes	=what causes {x}?
+causes	what can cause {x}?
+causes	what leads to {x}?
+causes	what is the cause of {x}?
+causes	why does {x} happen?
+causes	how does {x} happen?
+causes	what makes {x} happen?
+causes	where does {x} come from?
+causes	what are the causes of {x}?
+causes	what's behind {x}?
+causes	what brings on {x}?
+causes	do you know what causes {x}?
+causes	what might be causing {x}?
+causes	what is {x} caused by?
+causes	what results in {x}?
+causes	what's usually the reason for {x}?
+opposite	=what is the opposite of {x}?
+opposite	what's the reverse of {x}?
+opposite	give me the opposite of {x}
+opposite	which word is the opposite of {x}?
+opposite	can you give me an antonym for {x}?
+opposite	what is an antonym of {x}?
+opposite	{x} is the opposite of what?
+opposite	what word means the opposite of {x}?
+opposite	do you know the opposite of {x}?
+opposite	if something is not {x}, what is it?
+opposite	what would be the opposite of {x}?
+opposite	antonym of {x}
+property	=is {x} {y}?
+property	are {x} {y}?
+property	would you say {x} is {y}?
+property	is it true that {x} is {y}?
+property	do you think {x} is {y}?
+property	{x} is {y}, right?
+property	{x} is {y}, isn't it?
+property	can you tell me if {x} is {y}?
+property	is {x} usually {y}?
+property	do you know if {x} is {y}?
+property	i heard {x} is {y}, is that true?
+property	is {x} really {y}?
+property	i wonder if {x} is {y}
+property	so is {x} {y}?
+common	=what do {x} and {y} have in common?
+common	how are {x} and {y} alike?
+common	how is {x} similar to {y}?
+common	how is {x} like {y}?
+common	what's similar about {x} and {y}?
+common	in what way are {x} and {y} the same?
+common	what does {x} share with {y}?
+common	what do {x} and {y} share?
+common	what are the similarities between {x} and {y}?
+common	what links {x} and {y}?
+common	can you tell me what {x} and {y} have in common?
+common	do {x} and {y} have anything in common?
+whatif	=what happens if {x} stops working?
+whatif	what if {x} stops working?
+whatif	what if i didn't have {x}?
+whatif	what would happen without {x}?
+whatif	what needs {x}?
+whatif	what depends on {x}?
+whatif	what can't i do without {x}?
+whatif	what breaks if {x} breaks?
+whatif	what happens when there is no {x}?
+whatif	what would stop working without {x}?
+whatif	suppose {x} is gone, what happens?
+whatif	what relies on {x}?

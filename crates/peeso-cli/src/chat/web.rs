@@ -1,7 +1,7 @@
-//! `chat --search`: when an answer would be "I don't know", search Wikipedia and ArchWiki for
-//! the question's concept (and nothing else), keep what the pages' lead sentences say in the
-//! quarantine overlay, and answer again with the page named. Off by default; with the
-//! network off the answer stays "I don't know".
+//! Online search in `chat` (`--search`, `--search-always`; `offers` decides when it runs):
+//! search Wikipedia and ArchWiki for the question's concept (and nothing else), keep what the
+//! pages' lead sentences say in the quarantine overlay, and answer again with the page named.
+//! Off by default; with the network off the answer stays "I don't know".
 
 use std::io;
 use std::path::PathBuf;
@@ -24,7 +24,7 @@ pub struct Web {
 }
 
 /// The concept a knowledge question asks about: the whole search query.
-fn concept(intent: &Intent) -> Option<&str> {
+pub fn concept(intent: &Intent) -> Option<&str> {
     match intent {
         Intent::WhatIs(x) | Intent::UsedFor(x) | Intent::Where(x) | Intent::Effects(x) | Intent::CausesOf(x) | Intent::Why(x) | Intent::Opposite(x) | Intent::WhatIf(x) => Some(x),
         Intent::IsProperty(x, _) => Some(x),
@@ -42,18 +42,20 @@ impl Web {
         Self { overlay, providers: vec![Box::new(Wikipedia), Box::new(ArchWiki)], fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible) }
     }
 
-    /// The reply to show: `reply` itself unless it is "I don't know" about a concept and a
-    /// search finds lead facts that answer it.
-    pub fn answer(&mut self, a: &mut Answerer, question: &str, reply: Reply) -> io::Result<String> {
-        let Some(query) = concept(&reply.intent).filter(|_| reply.tier == Tier::DontKnow).map(str::to_string) else { return Ok(reply.text) };
+    /// Looks up the concept of a question that ended in "I don't know". `None` when the search
+    /// finds no lead facts that answer it.
+    pub fn answer(&mut self, a: &mut Answerer, question: &str, reply: &Reply) -> io::Result<Option<String>> {
+        let Some(query) = concept(&reply.intent).filter(|_| reply.tier == Tier::DontKnow).map(str::to_string) else { return Ok(None) };
         let names: Vec<&str> = self.providers.iter().map(|p| p.name()).collect();
-        println!("(not known offline; searching {} for \"{query}\")", names.join(" and "));
+        // A word the safety net blocks is looked up like any other, but not repeated here.
+        let shown = |s: &str| if a.net.find(s).is_some() { "the term you asked about".to_string() } else { format!("\"{s}\"") };
+        println!("(not known offline; searching {} for {})", names.join(" and "), shown(&query));
         // The dominant sense's own Wikipedia title (a Wikidata sitelink), and words for choosing
         // on a disambiguation page; only the concept or that title is sent anywhere.
         let context = a.knowledge.sense_words(&query, question).iter().flat_map(|w| words(w)).collect();
         let q = Query { wikipedia_title: a.knowledge.wikipedia_title(&query, question), context, ..Query::new(&query) };
         if let Some(t) = &q.wikipedia_title {
-            println!("(Wikipedia title from Wikidata: \"{t}\")");
+            println!("(Wikipedia title from Wikidata: {})", shown(t));
         }
         let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;
         let mut store = Store::open(&self.overlay)?;
@@ -64,7 +66,7 @@ impl Web {
         }
         store.save()?;
         if !self.overlay.exists() {
-            return Ok(reply.text);
+            return Ok(None);
         }
         a.knowledge.online = vec![Graph::open(&self.overlay)?];
         let again = a.answer(question)?;
@@ -74,6 +76,6 @@ impl Web {
             .filter(|(_, r)| again.facts.iter().any(|fact| fact.credits.iter().any(|c| c.contains(&r.url))))
             .map(|(provider, r)| format!("the {provider} page on {}", page_name(&r.title)))
             .collect();
-        Ok(if used.is_empty() { reply.text } else { format!("According to {}: {}", used.join(" and "), again.text) })
+        Ok((!used.is_empty()).then(|| format!("According to {}: {}", used.join(" and "), again.text)))
     }
 }

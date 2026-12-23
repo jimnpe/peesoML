@@ -1,0 +1,16 @@
+# With --think: a promise is made only for a question that is queued, and is reported once.
+
+## reported back, also without luck
+> what is a zorb?
+I don't know. I'll think about that tonight.
+> what is it used for?
+I don't know. I'll think about that tonight.
+> sing me a song
+I don't know.
+--- new session
+> hello
+I thought about "what is a zorb?" and "what is zorb used for?". No luck: I still don't know.
+Hi! What would you like to know?
+--- new session
+> hello
+Hi! What would you like to know?

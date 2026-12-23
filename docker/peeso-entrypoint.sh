@@ -4,7 +4,10 @@
 #   serve              (default) check the base is built, then stay up for `docker exec`
 #   build-base <what>  core | conceptnet | wikidata | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
+#   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
+#   think              think about the questions chat (--think) put off, e.g. from a nightly job
 #   memory <cmd>       see, search, edit and delete what it knows about you
+#   fairness <cmd>     list, show, approve or reject "that's not right" flags (see peeso-cli fairness)
 #   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
 #   audit              updates, rollbacks and personal-memory changes
 #   health | version | flags
@@ -27,6 +30,11 @@ flags() {
     [ -f "$d/common_sense_seed.toml" ] && f+=(--seed "$d/common_sense_seed.toml")
   done
   f+=(--templates "${PEESO_SHARE:-/opt/peeso/share}/data/answer.lang")
+  # The fairness check: shipped lists and usage table; review decisions are kept with the config.
+  f+=(--fairness-dir "${PEESO_SHARE:-/opt/peeso/share}/data/fairness" --reviewed /data/config/fairness.reviewed.tsv)
+  # Content lists for the content gate (and the conversational engine's lists, off by default);
+  # accounts and their 18+ confirmations are kept with the config.
+  f+=(--data "${PEESO_SHARE:-/opt/peeso/share}/data" --accounts /data/config/accounts.json)
   echo "${f[@]}"
 }
 
@@ -50,7 +58,14 @@ case "$cmd" in
     need_base; mkdir -p "$user_dir"
     # shellcheck disable=SC2046
     exec peeso-cli chat $(flags) --personal "$personal" "$@" ;;
+  missed) exec peeso-cli missed "$@" --personal "$personal" ;;
+  think)
+    case "${1:-}" in list | delete) exec peeso-cli think "$@" --personal "$personal" ;; esac
+    need_base; mkdir -p "$user_dir"
+    # shellcheck disable=SC2046
+    exec peeso-cli think $(flags) --personal "$personal" "$@" ;;
   memory) exec peeso-cli memory "$@" --personal "$personal" ;;
+  fairness) exec peeso-cli fairness "$@" --personal "$personal" --reviewed /data/config/fairness.reviewed.tsv ;;
   watch)
     facts=$(ls "$root"/*/watch.hdc 2>/dev/null | head -1 || true)
     [ -n "$facts" ] || { echo "peesoML: no watch.hdc built yet (run build-base watch first)" >&2; exit 1; }

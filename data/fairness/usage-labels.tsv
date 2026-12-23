@@ -1,0 +1,26 @@
+# Usage labels: how each source's own label maps onto peesoML's usage tags.
+# source<TAB>the source's label<TAB>usage tag (slang, derogatory, slur, offensive, vulgar, informal, dated)
+# Facts tagged slang, derogatory, slur, offensive or vulgar are left out of normal answers;
+# informal and dated are tagged but still used. Labels not listed here are ignored.
+# WordNet 3.0: the usage-domain synset a synset points to (";u"), by its first lemma.
+wordnet	slang	slang
+wordnet	street_name	slang
+wordnet	disparagement	derogatory
+wordnet	ethnic_slur	slur
+wordnet	obscenity	vulgar
+wordnet	colloquialism	informal
+wordnet	archaism	dated
+# Wiktionary: the labels of a sense ({{lb|en|...}}), each one on its own.
+wiktionary	slang	slang
+wiktionary	derogatory	derogatory
+wiktionary	pejorative	derogatory
+wiktionary	disparaging	derogatory
+wiktionary	ethnic slur	slur
+wiktionary	slur	slur
+wiktionary	offensive	offensive
+wiktionary	vulgar	vulgar
+wiktionary	informal	informal
+wiktionary	colloquial	informal
+wiktionary	dated	dated
+wiktionary	archaic	dated
+wiktionary	obsolete	dated

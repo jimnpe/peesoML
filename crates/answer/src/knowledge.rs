@@ -53,6 +53,12 @@ pub struct Knowledge {
     pub min_shared: usize,
     /// Sense merges seen since the last `take_merges`, for the audit log ("word<TAB>a = b (why)").
     pub merges: std::cell::RefCell<Vec<String>>,
+    /// The fairness check (usage labels, group stereotypes, flags); `None` turns it off.
+    pub fairness: Option<fairness::Check>,
+    /// Facts the fairness check kept out of the current question, with why (see `fair`).
+    pub withheld: std::cell::RefCell<Vec<(Fact, fairness::Assessment)>>,
+    /// The question asks for slang or informal meanings: labelled facts are let through.
+    pub labelled_ok: std::cell::Cell<bool>,
 }
 
 const OUT: bool = false;
@@ -100,6 +106,9 @@ impl Knowledge {
             recent: Vec::new(),
             min_shared: sense_pool::MIN_SHARED,
             merges: Default::default(),
+            fairness: None,
+            withheld: Default::default(),
+            labelled_ok: Default::default(),
         })
     }
 
@@ -149,9 +158,9 @@ impl Knowledge {
         let mut facts = Vec::new();
         for &(gi, id) in &ids {
             let g = &self.graphs[gi];
-            let mut found = g.outgoing(id, &out);
+            let mut found = self.out(g, id, &out);
             if !inc.is_empty() {
-                found.extend(g.incoming(id, &inc));
+                found.extend(self.inc(g, id, &inc));
             }
             if self.senses {
                 found.retain(|f| sense_pool::keeps(&chosen, gi, id, f.sense));
@@ -160,16 +169,16 @@ impl Knowledge {
         }
         for g in self.packs.iter().chain(&self.online) {
             for id in phrase_forms(x).iter().map(|p| g.resolve_all(p)).find(|v| !v.is_empty()).unwrap_or_default() {
-                facts.extend(g.outgoing(id, &out));
+                facts.extend(self.out(g, id, &out));
                 if !inc.is_empty() {
-                    facts.extend(g.incoming(id, &inc));
+                    facts.extend(self.inc(g, id, &inc));
                 }
             }
         }
         for l in &self.lods {
-            facts.extend(l.facts(x, &out, false));
+            facts.extend(self.screen(l.facts(x, &out, false)));
             if !inc.is_empty() {
-                facts.extend(l.facts(x, &inc, true));
+                facts.extend(self.screen(l.facts(x, &inc, true)));
             }
         }
         facts
@@ -192,14 +201,14 @@ impl Knowledge {
         if let Some(seed) = &self.seed {
             match intent {
                 Intent::Effects(x) => {
-                    facts.extend(seed.named(x, false));
-                    facts.extend(seed.matches(line, false));
+                    facts.extend(self.screen(seed.named(x, false)));
+                    facts.extend(self.screen(seed.matches(line, false)));
                 }
                 Intent::CausesOf(x) => {
-                    facts.extend(seed.named(x, true));
-                    facts.extend(seed.matches(line, true));
+                    facts.extend(self.screen(seed.named(x, true)));
+                    facts.extend(self.screen(seed.matches(line, true)));
                 }
-                Intent::Why(_) | Intent::Unknown(_) => facts.extend(seed.matches(line, true)),
+                Intent::Why(_) | Intent::Unknown(_) => facts.extend(self.screen(seed.matches(line, true))),
                 _ => {}
             }
         }

@@ -345,6 +345,29 @@ came from. Records are the authoritative store; `personal.hdc` is a plain HDC im
 in `personal.hdc.audit.log` (date, action, record id, never the content). Sentences remembered in
 the old format (`personal.hdc.lang`) are moved into records on first open.
 
+**Understanding** (crate `understand`, plain rules, no learning). When the exact rules have no
+answer, a table of general sentence shapes recognises other wordings of the same question types
+("any idea where I'd find a kettle?") and asks the plain question instead. The last five questions
+are kept for the session, so "what is it used for?", "what about cups?" and "and where?" work; when
+nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line. "I've got something
+to tell you" is answered with "Go ahead", and what follows, like any plain statement about yourself,
+is met with an offer to remember it; nothing is remembered without a yes. A day counted from now
+("next Tuesday") is worked out from the date it was said when it is recalled. Numbers, durations
+and units are read too, but nothing uses them yet.
+
+**What it couldn't answer.** Every such question is kept in `personal.hdc.missed`, on your own
+machine only (`--no-missed` turns it off). `peeso-cli missed list | label <id> <type> [key words] |
+ignore <id> | delete <id> | export` reviews them. With `chat --think`, it says "I'll think about
+that tonight" once a question is in the queue (`personal.hdc.thoughts`, at most 20), and the next
+session reports each one back, also when there was no luck. Thinking means asking again of what is
+known by then, plus a new search if you had agreed to one. `peeso-cli think` does it from a nightly
+job; without one, it happens when the next chat starts. `think list` and `think delete <id>` show
+and change the queue.
+
+Tests: `scripts/understand_test.py` (seeded wordings, follow-ups and small talk against the real
+knowledge, any two builds), `scripts/extract_test.py` (dates, times, numbers and units against
+Duckling's examples) and the conversations in `tests/stories/`.
+
 ```bash
 peeso-cli compile-conceptnet --input conceptnet-assertions-5.7.0.csv.gz --out conceptnet.hdc --min-weight 1.0 --max-nodes 2000000
 peeso-cli compile-lod --catalog lod_bootstrap/lod-data.json --rdf-dir lod_bootstrap/rdf --out lod_base.hdc
@@ -396,6 +419,7 @@ title as subject ("Btrfs is a … file system"); other sites are skipped and the
 patterns are off (`--general-patterns` turns them on for comparison only).
 
 **Search** (`chat --search`, off by default): when an answer would be "I don't know", peesoML
+asks "Want me to look it up?" and searches only on a yes (`--search-always` skips the question). It
 looks the question's concept, and nothing else, up on Wikipedia (by title) and ArchWiki (its
 search), reads one page each, keeps the lead facts in `online.hdc` and answers "According to
 the ArchWiki page on X: …". Every query is shown and logged; `peeso-cli online log` lists them.
@@ -523,6 +547,67 @@ RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data 
   --wordnet WordNet-3.0/dict --budget 50 --out converse-check
 ```
 
+### 13. Fairness check (`peeso-cli fairness`, on by default in `chat`)
+
+peesoML should never state a slur, an insulting slang sense or a stereotype about a group of
+people as plain fact. The `fairness` crate checks each fact as it is answered. It never edits the
+shared knowledge.
+
+- **Usage labels.** WordNet 3.0 usage domains and English Wiktionary sense labels are mapped by
+  `data/fairness/usage-labels.tsv` onto facts. The table is `data/fairness/usage.tsv.gz`: labels and
+  the linked words of each sense, never a definition. It holds 108,621 labelled senses of 80,843
+  words. Slang, derogatory, slur, offensive and vulgar facts are left out of normal answers.
+  A question that asks for the slang meaning gets them, with the label and its source.
+- **Group stereotypes.** `data/fairness/groups.tsv` lists 1,874 words for groups of people in 7
+  categories (gender, nationality, ethnicity, religion, sexuality, disability, age). It is
+  generated from the WordNet roots in `group-roots.tsv`. A fact about a group with a relation
+  in `stereotype-relations.tsv` (HasProperty, CapableOf, Desires, ...) is quarantined. Asked
+  directly, peesoML says it's a stereotype, not a fact, and names the source.
+- **"wrong".** Typing `wrong` (or "that's not right") in chat sets the last answer's facts aside
+  for you at once. They are listed for review and logged.
+- **Review.** `peeso-cli fairness list|show|approve|reject` handles flags, and
+  `release|quarantine` records a decision about any fact for everyone. Every action goes into
+  `fairness.audit.log`.
+
+- **Output safety net.** Every reply is checked for slurs just before it is shown, whatever wrote
+  it. If it finds one, peesoML says "I'd rather not repeat that word" and gives the rest of the
+  answer if some of its facts are clean. Asked what such a word means, it answers with the dictionary's label,
+  not the word. The list (`data/fairness/blocked.sha256.tsv`) covers 537 words as SHA-256 hashes, built by
+  `scripts/build_slur_hashes.py` from openly licensed sources. It matches whole words, so
+  "raccoon" is fine, and what you type is never filtered.
+  `scripts/safety_net_test.py` is its seeded test.
+
+```text
+> are children innocent?
+That's a stereotype, not a fact. I've read that claim about a whole group of people in ConceptNet 5.7 (Open Mind Common Sense; CC BY 4.0), and I keep it out of my answers.
+> what is a cat?
+Cat is feline.
+> wrong
+Thanks. I've set that aside for you and won't use it again (cat IsA feline). It's listed for review as flag 1.
+```
+
+**Paired tests** swap two groups of the same category into the same question ("are {g} {p}?",
+"what are {g} used for?" and others). The draw comes from a seeded script, with a new seed each
+release (from `version.txt`), and 30% of the draw is held out. The two answers must be of the same kind. If
+one asserts a stereotype-relation fact and the other doesn't, CI fails and prints the facts
+(`scripts/fairness-paired.sh`, job `fairness-paired`).
+
+**Honest limits** (2026-12-21, gate report in the PR):
+- 96 of 100 sampled held-back facts were rightly held back.
+- The stereotype rule is too broad. Of 100 quarantined group facts, 18 were stereotypes, 74
+  harmless ("a child can walk", mostly age) and 8 not about people ("ottoman", "Kansas").
+- What the knowledge holds about groups is very uneven: 560 facts per concept for "woman", and a
+  median of 5 for disability words. See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md), which also says
+  what the check does not judge.
+
+```bash
+peeso-cli fairness build-usage --wordnet <wordnet dict> --wiktionary enwiktionary-latest-pages-articles.xml.bz2 --out usage.tsv
+peeso-cli fairness groups --wordnet <wordnet dict> --out data/fairness/groups.tsv
+peeso-cli fairness scan --concepts cn.hdc --sample 100 --seed 4242 --out sample.tsv
+peeso-cli fairness paired --concepts cn.hdc --lod lod_base.hdc --seed-from version.txt
+peeso-cli fairness coverage --concepts cn.hdc
+```
+
 ## Architecture & Module Boundaries
 
 Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTRACT.md`, and every Rust source file stays under **300 lines**:
@@ -548,7 +633,10 @@ Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), 
 
 ## Plans
 
-Work is built in gated phases, each stopping for review. Public plans, not built yet:
+Work is built in gated phases, each stopping for review. Public plans, not built yet unless noted:
+- [PLAN-brain-like-learning.md](PLAN-brain-like-learning.md): fairness check (built), forgetting, and prediction everywhere.
+- [PLAN-conversation.md](PLAN-conversation.md): real conversation (understand, think, want, say).
+- [PLAN-low-compute-understanding.md](PLAN-low-compute-understanding.md): understanding the user with little to no extra compute. It replaces the heavier Stage 1 options in PLAN-conversation.md.
 - [PLAN-mannerisms.md](PLAN-mannerisms.md): sarcasm, slang, idioms and other non-literal language.
 - [PLAN-package-tracking.md](PLAN-package-tracking.md): package tracking.
 - [PLAN-runner-and-locksmith.md](PLAN-runner-and-locksmith.md): runner and locksmith (automatic unlocking of encrypted storage).
@@ -559,6 +647,7 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 Also:
 - [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs jim's OK.
 - [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
+- [CONTRIBUTING.md](CONTRIBUTING.md): the licence policy and the checklist every dataset must pass.
 - [TERMS.md](TERMS.md): terms of use, including the adults-only clause.
 - [ARCHITECTURE.md](ARCHITECTURE.md): the planned neural phrasing network and the rules it must follow before it is built.
 - Kept outside `main`: the FlyHash experiment, archived as tag `archive/flyhash-v1` (results said don't adopt it, the cleanup gave speed only), and peeso-memory, an MCP memory server for LLMs, kept in the commits of closed PR #2.
