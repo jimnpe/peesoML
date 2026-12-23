@@ -3,9 +3,14 @@
 //!
 //! 1. an answer to what I just asked or offered ("yes", or the name of the thing meant)
 //! 2. small talk, and follow-ups that lean on the last questions (a few string checks)
+//!    then sums, the clock, and two questions in one line (see `own`)
 //! 3. the exact rules (`answer_unchecked`)
 //! 4. other wordings of the same questions, asked again in the plain wording
-//! 5. something the user tells about themselves: an offer to remember it
+//! 5. the same question about a word close in meaning: asked back, or answered when the user
+//!    confirmed that word before (`similar`)
+//! 6. small talk the classifier recognises
+//! 7. something the user tells about themselves: an offer to remember it
+//! 8. a question the classifier recognises: "Did you mean …?"
 //!
 //! See the `understand` crate for the rules.
 
@@ -15,9 +20,9 @@ use understand::question::{self, Kind, Question};
 use understand::text::normalise;
 use understand::{Act, History, Resolved, talk};
 
-use crate::parse::{VERBS, parse, second_person};
-use crate::personal::content_words;
-use crate::{Answerer, Credit, Intent, Personal, Reply, Tier, classify};
+use crate::parse::{parse, second_person};
+use crate::told::{is_question, statements};
+use crate::{guess, Answerer, Credit, Intent, Personal, Reply, Tier, classify};
 
 /// What the next message may answer. It lasts one turn.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,23 +33,15 @@ pub enum Pending {
     Remember(Vec<String>),
     /// "What do you mean by it?": the question waiting for its concept.
     Which(Kind),
+    /// "Did you mean …?": the plain question.
+    Meant(String),
+    /// "Did you mean …?" with another word: what was said, what was meant, the plain question.
+    Instead(String, String, String),
 }
 
 /// Words that name no concept of their own: the plain rules would look up the word itself.
 const NO_CONCEPT: [&str; 18] =
     ["what", "it", "they", "them", "that", "those", "these", "you", "he", "she", "him", "her", "who", "me", "us", "we", "i", "this"];
-
-/// What starts a sentence about the user.
-const MINE: [&str; 6] = ["my", "our", "i", "we", "i've", "i'm"];
-/// Verbs that make "I …" a fact worth offering to remember.
-const I_DO: [&str; 28] = [
-    "am", "was", "have", "had", "live", "lived", "work", "worked", "like", "love", "hate", "prefer", "own", "use", "drive", "play", "study", "studied", "bought", "moved", "started", "grew", "keep", "always", "never", "usually", "take", "speak",
-];
-/// Words of someone who needs something now.
-const PASSING: [&str; 12] = ["problem", "problems", "trouble", "issue", "issues", "question", "questions", "help", "how", "what", "why", "something"];
-const ASKING: [&str; 21] = [
-    "what", "where", "when", "why", "who", "how", "which", "is", "are", "was", "were", "do", "does", "did", "can", "could", "would", "should", "will", "tell", "explain",
-];
 
 /// The question behind an intent, when it is one follow-ups can lean on.
 pub fn question_of(intent: &Intent) -> Option<Question> {
@@ -62,54 +59,6 @@ pub fn question_of(intent: &Intent) -> Option<Question> {
         Intent::CommonGround(x, y) => Some(Question::new(Kind::Common, x, y)),
         _ => None,
     }
-}
-
-fn is_question(line: &str) -> bool {
-    line.trim_end().ends_with('?') || normalise(line).split(' ').next().is_some_and(|w| ASKING.contains(&w))
-}
-
-/// Sentences end at a stop followed by a space, so "me@example.com" stays whole.
-fn sentences(line: &str) -> Vec<String> {
-    let mut out = vec![String::new()];
-    for w in line.split_whitespace() {
-        let last = out.last_mut().expect("never empty");
-        if !last.is_empty() {
-            last.push(' ');
-        }
-        last.push_str(w.trim_end_matches(['.', '!', ';']));
-        if w.ends_with(['.', '!', ';']) {
-            out.push(String::new());
-        }
-    }
-    out.retain(|s| !s.is_empty());
-    out
-}
-
-/// "I am trying", "I'm having".
-fn i_am_doing(w: &[String]) -> bool {
-    let at = match w[0].as_str() {
-        "i'm" | "we're" => 1,
-        "i" | "we" if w.get(1).is_some_and(|v| v == "am" || v == "are") => 2,
-        _ => return false,
-    };
-    w.get(at).is_some_and(|v| v.len() > 4 && v.ends_with("ing"))
-}
-
-/// The sentences of what the user told me that state something. `sharing`: they said they
-/// wanted to tell me something, so it needn't be about themselves.
-fn statements(line: &str, sharing: bool) -> Vec<String> {
-    sentences(line)
-        .into_iter()
-        .filter(|s| {
-            let w: Vec<String> = normalise(s).split(' ').map(|w| w.trim_matches(',').to_string()).collect();
-            let mine = MINE.contains(&w[0].as_str());
-            let i = matches!(w[0].as_str(), "i" | "we");
-            let does = if i { w.get(1).is_some_and(|v| I_DO.contains(&v.as_str())) } else { w.iter().skip(1).any(|v| VERBS.contains(&v.as_str())) || w[0].starts_with("i'") };
-            // "I'm installing it", "I have a problem": how things stand now, not a fact to keep.
-            let passing = i_am_doing(&w) || w.iter().any(|x| PASSING.contains(&x.as_str()));
-            w.len() >= 3 && !is_question(s) && (sharing || !passing) && does && (mine || sharing) && !content_words(s).is_empty() && !parse(s).subject.is_empty()
-        })
-        .collect()
 }
 
 impl Answerer {
@@ -141,7 +90,7 @@ impl Answerer {
         Ok(reply)
     }
 
-    fn steps(&mut self, line: &str) -> io::Result<Reply> {
+    pub(crate) fn steps(&mut self, line: &str) -> io::Result<Reply> {
         let exact = classify(line);
         // Commands about memory, credit and flags are never small talk or follow-ups.
         let command = matches!(exact, Intent::Remember(_) | Intent::Forget(_) | Intent::Credit | Intent::Wrong(_) | Intent::Slang(_));
@@ -149,6 +98,19 @@ impl Answerer {
         match self.pending.take() {
             Some(Pending::Remember(facts)) if !command => match talk::yes_no(&line) {
                 Some(true) => return self.remember_all(&facts),
+                Some(false) => return Ok(self.say("declined", Intent::Declined)),
+                None => {}
+            },
+            Some(Pending::Meant(plain)) if !command => match talk::yes_no(&line) {
+                Some(true) => line = plain,
+                Some(false) => return Ok(self.say("declined", Intent::Declined)),
+                None => {}
+            },
+            Some(Pending::Instead(said, meant, plain)) if !command => match talk::yes_no(&line) {
+                Some(true) => {
+                    self.aliases.add(&said, &meant)?;
+                    line = plain;
+                }
                 Some(false) => return Ok(self.say("declined", Intent::Declined)),
                 None => {}
             },
@@ -166,6 +128,12 @@ impl Answerer {
         if let Some(act) = talk::read(&line).filter(|_| exact != Intent::Frustration) {
             return Ok(self.small_talk(act));
         }
+        if let Some(r) = self.own_answer(&line) {
+            return Ok(r);
+        }
+        if let Some(r) = self.two_parts(&line)? {
+            return Ok(r);
+        }
         match self.history.resolve(&line) {
             // "Why?" after "I don't know" asks about that, not about the claim.
             Some(Resolved::Full(q)) if q.kind == Kind::Why && !matches!(self.last, Credit::Sources(_)) => {
@@ -181,19 +149,46 @@ impl Answerer {
             }
             None => {}
         }
+        // "What is my tax rate?" is about the user, not about tax rates.
+        if let Intent::WhatIs(x) | Intent::Where(x) = classify(&line)
+            && ["my", "our", "your"].iter().any(|own| normalise(&line).ends_with(&format!(" {own} {x}")))
+        {
+            let intent = classify(&line);
+            return Ok(match self.recall(&line, intent.clone()) {
+                Some(r) => r,
+                None => self.dont_know(intent),
+            });
+        }
         let empty = question_of(&classify(&line)).is_some_and(|q| NO_CONCEPT.contains(&q.x.as_str()));
-        let first = if empty { None } else { Some(self.answer_unchecked(&line)?) };
+        let mut first = if empty { None } else { Some(self.answer_unchecked(&line)?) };
         if let Some(r) = first.as_ref().filter(|r| r.tier != Tier::DontKnow) {
             return Ok(r.clone());
         }
         if let Some(q) = question::read(&line).filter(|q| !NO_CONCEPT.contains(&q.x.as_str())) {
             let plain = q.plain();
             if normalise(&plain) != normalise(&line) {
-                return self.answer_unchecked(&plain);
+                let r = self.answer_unchecked(&plain)?;
+                if r.tier != Tier::DontKnow {
+                    return Ok(r);
+                }
+                first = Some(r);
             }
+        }
+        // Nothing is guessed about a line with a blocked word: the safety net answers it.
+        if self.net.find(&line).is_some() {
+            return Ok(first.unwrap_or_else(|| self.dont_know(Intent::Unknown(normalise(&line)))));
+        }
+        if let Some(r) = self.similar(&line)? {
+            return Ok(r);
+        }
+        if let Some(act) = guess::act(&line) {
+            return Ok(self.small_talk(act));
         }
         if !statements(&line, false).is_empty() && !is_question(&line) {
             return Ok(self.told(&line, false));
+        }
+        if let Some(r) = self.did_you_mean(&line)? {
+            return Ok(r);
         }
         Ok(first.unwrap_or_else(|| self.dont_know(Intent::Unknown(normalise(&line)))))
     }
@@ -204,7 +199,7 @@ impl Answerer {
         self.plain(name, &[], intent)
     }
 
-    fn small_talk(&mut self, act: Act) -> Reply {
+    pub(crate) fn small_talk(&mut self, act: Act) -> Reply {
         let name = match act {
             Act::Greeting => return self.say("greeting", Intent::Greeting),
             Act::Thanks => "welcome",
@@ -223,30 +218,6 @@ impl Answerer {
             return self.plain(name, &[], Intent::Talk(act));
         }
         self.say(name, Intent::Talk(act))
-    }
-
-    /// The user told me something: heard, with an offer to remember what it states.
-    fn told(&mut self, line: &str, sharing: bool) -> Reply {
-        let facts = statements(line, sharing);
-        let mut text = if sharing { self.templates.say("heard", &[]) } else { String::new() };
-        if !facts.is_empty() {
-            let said: Vec<String> = facts.iter().map(|f| second_person(f)).collect();
-            let offer = self.templates.say("offer_remember", &[("fact", &said.join(", and that "))]);
-            text = format!("{text} {offer}").trim().to_string();
-            self.pending = Some(Pending::Remember(facts.clone()));
-        }
-        self.last = Credit::NoFacts;
-        self.last_facts.clear();
-        Reply { text, facts: Vec::new(), intent: Intent::Told(facts), tier: Tier::Plain }
-    }
-
-    fn remember_all(&mut self, facts: &[String]) -> io::Result<Reply> {
-        let mut said = Vec::new();
-        for f in facts {
-            said.push(self.personal.remember(f)?);
-        }
-        self.last = Credit::Personal(self.personal.records.last().map(crate::Personal::origin).unwrap_or_default());
-        Ok(self.plain("remembered", &[("fact", &said.join(", and that "))], Intent::Remember(facts.join(". "))))
     }
 }
 

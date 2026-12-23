@@ -20,34 +20,63 @@ pub struct Slots {
     pub y: Vec<String>,
 }
 
-/// Whether `words` fit `shape` from start to end, and what its slots hold.
-pub fn fit(shape: &str, words: &[String]) -> Option<Slots> {
-    let parts: Vec<&str> = shape.split(' ').collect();
-    let mut slots = Slots::default();
-    walk(&parts, words, &mut slots).then_some(slots)
+/// One word, or one gap, of a shape.
+enum Part<'a> {
+    /// These words; may it be left out?
+    Word(Vec<&'a str>, bool),
+    X,
+    Y,
 }
 
-fn walk(parts: &[&str], words: &[String], slots: &mut Slots) -> bool {
+/// A shape, split once.
+pub struct Shape<'a>(Vec<Part<'a>>);
+
+impl<'a> Shape<'a> {
+    pub fn new(text: &'a str) -> Self {
+        let part = |p: &'a str| match p {
+            "{x}" => Part::X,
+            "{y}" => Part::Y,
+            p => match p.strip_prefix('[').and_then(|p| p.strip_suffix(']')) {
+                Some(inner) => Part::Word(inner.split('|').collect(), true),
+                None => Part::Word(p.split('|').collect(), false),
+            },
+        };
+        Self(text.split(' ').map(part).collect())
+    }
+
+    /// Whether `words` fit from start to end, and what the slots hold.
+    pub fn fit(&self, words: &[String]) -> Option<Slots> {
+        let mut slots = Slots::default();
+        walk(&self.0, words, &mut slots).then_some(slots)
+    }
+}
+
+/// [`Shape::fit`] for a shape used once. Most fail on their first word, before being split.
+pub fn fit(shape: &str, words: &[String]) -> Option<Slots> {
+    let start = shape.split(' ').next().unwrap_or("");
+    if !start.starts_with(['[', '{']) && !words.first().is_some_and(|w| start.split('|').any(|c| c == w)) {
+        return None;
+    }
+    Shape::new(shape).fit(words)
+}
+
+fn walk(parts: &[Part], words: &[String], slots: &mut Slots) -> bool {
     let Some((part, rest)) = parts.split_first() else { return words.is_empty() };
-    if *part == "{x}" || *part == "{y}" {
+    let Part::Word(choices, optional) = part else {
         for n in 1..=words.len().min(MAX_SLOT) {
             if NOT_IN_SLOT.contains(&words[n - 1].as_str()) {
                 return false;
             }
             if walk(rest, &words[n..], slots) {
-                let slot = if *part == "{x}" { &mut slots.x } else { &mut slots.y };
+                let slot = if matches!(part, Part::X) { &mut slots.x } else { &mut slots.y };
                 *slot = words[..n].to_vec();
                 return true;
             }
         }
         return false;
-    }
-    let (choices, optional) = match part.strip_prefix('[').and_then(|p| p.strip_suffix(']')) {
-        Some(inner) => (inner, true),
-        None => (*part, false),
     };
-    let taken = words.first().is_some_and(|w| choices.split('|').any(|c| c == w));
-    (taken && walk(rest, &words[1..], slots)) || (optional && walk(rest, words, slots))
+    let taken = words.first().is_some_and(|w| choices.iter().any(|c| c == w));
+    (taken && walk(rest, &words[1..], slots)) || (*optional && walk(rest, words, slots))
 }
 
 /// Drops the longest of `phrases` the words start with, as often as one fits. Returns whether

@@ -186,4 +186,5 @@ def main():
                 print(f"{o}\t{g}\t{line}\t[{plain}]\t{reply[:140]}")
 
 
-main()
+if __name__ == "__main__":
+    main()

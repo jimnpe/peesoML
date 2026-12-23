@@ -47,6 +47,9 @@ pub enum Intent {
     Told(Vec<String>),
     /// A follow-up pointing at nothing said before ("it"): asked back which thing is meant.
     Unclear(String),
+    /// A sum, a question for the clock, or an answer that must stay as worded: two questions in
+    /// one line, or a personal alias.
+    Worked,
     /// The user turned down an offer.
     Declined,
     /// Someone may be thinking of suicide or self-harm.
@@ -62,7 +65,7 @@ const REMOVE_VERBS: [&str; 12] = ["unplug", "remove", "turn off", "switch off", 
 /// "if X <verb>": X going away.
 const GONE_VERBS: [&str; 14] = ["stops working", "stopped working", "stops", "breaks", "fails", "dies", "goes down", "goes out", "runs out", "is removed", "is gone", "is unplugged", "is turned off", "disappears"];
 /// Verbs that end a "where do X live" question (the location is asked of X, not the verb).
-const WHERE_VERBS: [&str; 10] = ["live", "lives", "go", "goes", "grow", "grows", "come from", "comes from", "stay", "stays"];
+const WHERE_VERBS: [&str; 8] = ["live", "lives", "go", "goes", "grow", "grows", "stay", "stays"];
 
 fn after<'a>(text: &'a str, prefixes: &[&str]) -> Option<&'a str> {
     prefixes.iter().find_map(|p| text.strip_prefix(p).filter(|r| r.is_empty() || r.starts_with(' ')).map(str::trim))
@@ -151,7 +154,7 @@ pub fn classify(line: &str) -> Intent {
             r.trim().strip_prefix("that ").unwrap_or(r.trim()).trim_end_matches(['.', '!']).to_string()
         }));
     }
-    if ["where did you learn", "where did you get", "how do you know", "what is your source", "source for that"].iter().any(|p| t.contains(p)) {
+    if ["where did you learn", "where did you get", "what is your source", "source for that"].iter().any(|p| t.contains(p)) || ["how do you know", "how do you know that", "how do you know this", "how do you know all that", "how do you know it"].contains(&t.as_str()) {
         return Intent::Credit;
     }
     let bare = t.trim_end_matches(" there").trim_end_matches(',');

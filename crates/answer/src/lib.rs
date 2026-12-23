@@ -10,26 +10,32 @@
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
 pub mod crisis;
-mod hedge;
 pub mod dev;
 pub mod fact;
 pub mod fair;
 pub mod graph;
+mod hedge;
 pub mod inherit;
 pub mod intent;
 pub mod knowledge;
 pub mod lod;
 pub mod names;
+pub mod near;
 pub mod parse;
 pub mod personal;
 pub mod reason;
 pub mod provenance;
+mod guess;
+pub mod alias;
+mod own;
 mod render;
 mod safe;
+mod similar;
 pub mod seed;
 pub mod sense_pool;
 pub mod senses;
 pub mod templates;
+mod told;
 mod turn;
 
 use std::io;
@@ -122,6 +128,8 @@ pub enum Credit {
     Sources(Vec<String>),
     /// Where the remembered record came from ("told by user on 2026-12-19 (record 3)").
     Personal(String),
+    /// Worked out here, from no source: the template that says how.
+    Own(&'static str),
     NoFacts,
 }
 
@@ -149,6 +157,8 @@ pub struct Answerer {
     history: understand::History,
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
+    /// "By X I mean Y", as confirmed in earlier chats.
+    pub aliases: alias::Aliases,
     /// Whose crisis line a crisis reply gives (see `crisis::here`).
     pub place: crisis::Place,
     /// Set once a message in this session sounded like a crisis: then only the line is given.
@@ -165,7 +175,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, place: Default::default(), crisis: None })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, aliases: alias::Aliases::open(personal)?, place: Default::default(), crisis: None })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -173,10 +183,8 @@ impl Answerer {
     }
 
     fn dont_know(&mut self, intent: Intent) -> Reply {
-        self.last = Credit::NoFacts;
-        let text = hedge::dont_know(&self.templates, &intent);
-        self.last_facts.clear();
-        Reply { text, facts: Vec::new(), intent, tier: Tier::DontKnow }
+        (self.last, self.last_facts) = (Credit::NoFacts, Vec::new());
+        Reply { text: hedge::dont_know(&self.templates, &intent), facts: Vec::new(), intent, tier: Tier::DontKnow }
     }
 
     fn forget(&mut self, what: &str, intent: Intent) -> io::Result<Reply> {
@@ -259,8 +267,7 @@ impl Answerer {
             }
             Intent::Greeting | Intent::Frustration => {
                 self.last = Credit::NoFacts;
-                let name = if intent == Intent::Greeting { "greeting" } else { "frustration" };
-                self.plain(name, &[], intent)
+                self.plain(if intent == Intent::Greeting { "greeting" } else { "frustration" }, &[], intent)
             }
             Intent::Remember(ref s) => {
                 let fact = self.personal.remember(s)?;
@@ -272,16 +279,8 @@ impl Answerer {
                 let s = s.clone();
                 self.forget(&s, intent)?
             }
-            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Crisis => self.dont_know(intent),
-            Intent::Credit => {
-                let (name, sources) = match &self.last {
-                    Credit::Sources(s) => ("credit", templates::join(s)),
-                    Credit::Personal(o) => ("credit_personal", o.clone()),
-                    Credit::NoFacts => ("credit_none", String::new()),
-                    Credit::Nothing => ("credit_nothing", String::new()),
-                };
-                self.plain(name, &[("sources", &sources)], intent)
-            }
+            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Worked | Intent::Crisis => self.dont_know(intent),
+            Intent::Credit => self.credit(intent),
             // Anything else: what the user told me first, then the seed pack.
             Intent::Unknown(_) => match self.recall(line, intent.clone()) {
                 Some(r) => r,

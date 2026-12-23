@@ -50,7 +50,14 @@ pub fn find(line: &str, now: Moment) -> Option<When> {
     if (0..t.len()).any(far) {
         return None;
     }
-    (0..t.len()).find_map(|i| read(&t, i, now))
+    (0..t.len()).find_map(|i| read_to(&t, i, now)).map(|w| w.0)
+}
+
+/// The date or time that all of `line` says: "next friday", but not "the friday market".
+pub fn whole(line: &str, now: Moment) -> Option<When> {
+    let t = tokens(line);
+    let (found, end) = read_to(&t, 0, now)?;
+    (end == t.len()).then_some(found)
 }
 
 /// Parts of the day, with the hours they cover.
@@ -65,7 +72,7 @@ fn part(t: &[Token], i: usize) -> Option<(Half, bool, usize)> {
 }
 
 /// Joins a day, a part of the day and a clock time that stand next to each other.
-fn read(t: &[Token], start: usize, now: Moment) -> Option<When> {
+fn read_to(t: &[Token], start: usize, now: Moment) -> Option<(When, usize)> {
     let (mut found, mut clock, mut half) = (None::<Day>, None::<Clock>, None::<Half>);
     let mut i = start;
     loop {
@@ -96,7 +103,7 @@ fn read(t: &[Token], start: usize, now: Moment) -> Option<When> {
     let Some(c) = clock else {
         // A part of the day alone is an interval; with a day, the day is what is known.
         let d = found?;
-        return Some(When { date: d.date, grain: d.grain, time: d.time, relative: d.relative, has_day: true });
+        return Some((When { date: d.date, grain: d.grain, time: d.time, relative: d.relative, has_day: true }, i));
     };
     let day = found.filter(|d| d.time.is_none());
     if day.is_some_and(|d| d.grain == Grain::Week) {
@@ -105,7 +112,8 @@ fn read(t: &[Token], start: usize, now: Moment) -> Option<When> {
     let date = day.map_or(now.date, |d| d.date);
     let time = c.at(half, day.is_none().then_some(now.time));
     let passed = day.is_none() && time <= now.time;
-    Some(When { date: if passed { date.plus(1) } else { date }, grain: Grain::Moment, time: Some(time), relative: day.is_some_and(|d| d.relative), has_day: day.is_some() })
+    let found = When { date: if passed { date.plus(1) } else { date }, grain: Grain::Moment, time: Some(time), relative: day.is_some_and(|d| d.relative), has_day: day.is_some() };
+    Some((found, i))
 }
 
 /// The day a sentence said on `said` means, when it is counted from that day ("my exam is next

@@ -48,7 +48,7 @@ Read at commit 60a3cff of Rasa Open Source: the docs on intents, slots, forms, p
 | `max_history` (5 in its example) | Yes | The last five questions, concepts only |
 | Test stories: whole conversations as tests | Yes, in our own format | `tests/stories/`, comparing the actual replies, not action names |
 | Out-of-scope messages as a test set | Yes | 1,823 real messages to Rasa's own help bot, which peesoML should say it doesn't know |
-| Two-stage fallback: "did you mean…?", then ask to rephrase | Stage 3 | It needs a confidence, which rules don't have |
+| Two-stage fallback: "did you mean…?", then ask to rephrase | Yes, the first half (Stage 3) | It asks once. After a "no" the next message is a new question |
 | Real messages over generated ones | Yes | The missed-questions log, and a set written by friends (still needed) |
 | DIET classifier, TED policy, response selector | No | Neural networks, and TED is a transformer: PRINCIPLES.md rules them out |
 | Slot types, domain files, action server, tracker stores | No | They serve business bots, and need extra services |
@@ -56,7 +56,7 @@ Read at commit 60a3cff of Rasa Open Source: the docs on intents, slots, forms, p
 
 ## Stage 1: free wins (rules, follow-ups, extractors)
 
-Status: built on 2026-12-22, waiting for review. Results are in DECISIONS.md.
+Status: built on 2026-12-22 and merged. Results are in DECISIONS.md.
 
 - **More question patterns:** expand the rule-based question types from the missed-questions log, as general patterns (not one per question). Cost: a few string checks.
 - **Follow-up memory:** a ring buffer of the last 5 turns' meaning frames (subject, sense, relation). "It", "they", "that", "what about X?" and "and where?" resolve against it. Cost: a few hundred bytes per session.
@@ -64,6 +64,8 @@ Status: built on 2026-12-22, waiting for review. Results are in DECISIONS.md.
 - **Missed-questions log:** every question that ends in "I don't know" or "did you mean…?" is appended to a local file on the user's own server, never sent anywhere. Review it with `peeso-cli missed list|label|ignore`, a command-line version of Tock Studio's labelling screen: tag the intent and key words, and labels feed the dev list and the classifier.
 
 ## Stage 2: tiny grammar
+
+Status: built on 2026-12-23, waiting for review. The hand-written Rust grammar was kept (DECISIONS.md).
 
 - Only for sentences the rules don't catch, and only up to a set length.
 - Compare two options and pick the one that fits the budget:
@@ -73,11 +75,15 @@ Status: built on 2026-12-22, waiting for review. Results are in DECISIONS.md.
 
 ## Stage 3: linear intent classifier
 
+Status: built on 2026-12-23, waiting for review. jim widened the training data to MASSIVE and CLINC150.
+
 - **Not a neural network:** a linear model (logistic regression or naive Bayes) over character n-grams and matched concept IDs. A few hundred KB, scored in microseconds.
 - Trained at build time on the dev list plus labelled missed questions only. Never on scraped chat.
 - Used only when rules and grammar both fail. Below a confidence margin, it hands over to "did you mean…?" instead of guessing.
 
 ## Stage 4: semantic lookup (Numberbatch), lazy and compressed
+
+Status: built on 2026-12-23, waiting for review. Only the precomputed neighbours are kept: chat loads no codes and scans nothing.
 
 - ConceptNet Numberbatch, English only (CC BY-SA 4.0, credited), compressed at build time to **512-bit codes** (about 32 MB on disk), plus an int8 copy for re-ranking only if the budget allows.
 - **Memory-mapped and opened lazily:** the file isn't touched until the first unknown word, and the OS page cache, not peeso's own memory, holds what's used.

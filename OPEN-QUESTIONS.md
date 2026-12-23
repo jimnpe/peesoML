@@ -79,14 +79,20 @@ stereotypes are.
 - **The wordings and the rules have the same author.** The held-out half was split off by a seed
   before any rule was written, but real people will phrase things nobody here thought of. The set
   written by friends is the real test, and it doesn't exist yet.
-- **"Where does X come from?"** is still answered as a place ("Grief can be found in war"). The exact
-  rules take it that way, and for coffee or a bird that is right. Telling the two apart needs the
-  concept's type.
-- **Numbers, durations and units** are read and tested, but no answer uses them yet.
 - **Hints of suicide.** Said directly, it is recognised (20 of 20 on an unseen set); hinted at, almost
   never (1 of 20), and then the reply is the usual one. Similarity (Stage 2) may help, if it adds no
   false alarms. The numbers in `data/crisis/lines.tsv` need checking again before every release, and
   only 8 countries have one.
+
+## Understanding, Stages 2 to 4
+
+- **The classifier leans on wordings it knows.** On reworded questions from the dev half it answers or asks
+  rightly 4 times in 5, on held-out ones 1 time in 3. More wordings by other people would help most: labelled
+  missed questions, and the set written by friends.
+- **Close is not the same.** A close word can be a sibling (viagra for cialis) or a narrower thing (airfield
+  for aerodrome). It is only ever asked, never assumed.
+- **"What is your source code?"** is taken for "what is your source?".
+- **The container** doesn't build `conceptnet.hdc.near` yet. It could be one of the dataset switches.
 
 ## Licence policy (CONTRIBUTING.md): settled
 

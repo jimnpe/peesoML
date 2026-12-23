@@ -1,6 +1,6 @@
 # `understand` Crate Contract
 
-What a line means, by fixed rules: other wordings of the questions peesoML can answer, small talk,
+What a line means, by fixed rules and, where they fail, one linear classifier: other wordings of the questions peesoML can answer, small talk,
 follow-ups, numbers, units, dates and times. Also the two local lists of questions chat couldn't
 answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 
@@ -16,6 +16,10 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
   towards yes. It only recognises; `answer` has the numbers.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.
   `talk::yes_no`: whether a line accepts or turns down an offer.
+- `sums::work_out`: what a sum comes to, only when the whole line is a sum. `asknow::read`: the time, date
+  or count of days a question for the clock asks about.
+- `guess::builtin().guess`: the likeliest class of a line and its probability; "none" for everything that
+  isn't for peesoML. A guess, so `answer` asks before acting on a question it names.
 - `History::resolve`: the full question a follow-up stands for, or the word nothing fits.
 - `number`, `amount`, `when`: values with their unit, date and exactness. A date that reads
   differently in different countries (3/4/2026) or a time in another zone is not read.
@@ -25,6 +29,7 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 - **NEVER answers.** It has no facts and no sources, and it depends on no other crate.
 - **NEVER sends or shares anything**, and no network access. The lists stay next to the personal
   store, and the user can read and delete every line of them.
-- No learning, no neural networks, no word lists written for one known question.
+- No neural networks, no learning while it runs, no word lists written for one known question. The
+  classifier is trained beforehand (`peeso-cli train-guess`) on public data and labelled missed questions.
 - No work before it is needed: no files opened, nothing built or indexed at startup.
 - `unsafe` only for `localtime_r` in `calendar`.

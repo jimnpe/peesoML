@@ -118,6 +118,11 @@ impl Graph {
         })
     }
 
+    /// The concept with exactly this name.
+    pub fn resolve_exact(&self, name: &str) -> Option<u64> {
+        self.names.first(name)
+    }
+
     /// Every concept a phrase names (the one [`Graph::resolve`] finds and any others with the
     /// same name).
     pub fn resolve_all(&self, phrase: &str) -> Vec<u64> {
