@@ -6,9 +6,10 @@ Status: planned. It applies to **every** plugin (vision, sound, connectors, docu
 
 Sensitive data (passwords, tokens, keys, personal details) is removed at the edge, by the plugin that first sees it. The rest of peesoML reasons only about placeholders, so the secret simply isn't there to leak into memory, logs, dreams, training data or other plugins. When an answer needs the real value, it is put back at the last moment and then wiped.
 
-## The honest promise
+## Scope of the promise
 
-No system can be literally impossible to cheat. Someone who controls the whole machine can read anything while it's live. The design goal is narrower and testable: **a plugin cannot skip, weaken or fake sanitization, and peesoML refuses to run one that tries.** That is achieved by putting enforcement in the host, not in the plugin, and by proving it with tests that run on every build.
+- **Physical security is the owner's job.** Once someone has physical access to a machine, only encryption still protects data. peesoML doesn't try to defend against its own owner or someone holding the hardware. (Stated in PRINCIPLES.md.)
+- **What this plan guarantees:** a plugin cannot skip, weaken or fake sanitization, peesoML refuses to run one that tries, and **whoever builds the sanitizer (including an AI coding agent) cannot make the tests pass without the sanitizer actually working.** See "Builder-proof tests" below.
 
 ## The rules (the specification)
 
@@ -55,7 +56,18 @@ Detectors are rules and checksums first (precise and cheap), plus an entropy che
   - **Restoration tests:** placeholders put back correctly only in the user's final answer, and never anywhere else.
 - **Runtime canaries:** the host occasionally plants canaries in live traffic (marked internally) and alerts if one is ever seen past the sanitizer. A single hit disables that plugin until fixed.
 
-### 6. Auditable without leaking
+### 6. Builder-proof tests (the builder can't cheat)
+
+The tests are written so that the agent or person building the sanitizer cannot pass them without a sanitizer that really works:
+
+- **Frozen and protected test suite:** the conformance suite lives in its own directory, protected by CODEOWNERS so changes need jim's approval, with file hashes checked in CI (like the anti-cheat suite). The builder may add tests but never edit, weaken, skip or delete existing ones.
+- **Secret seed:** the canary generator's seed comes from a CI secret the builder never sees, and changes every run. The canaries tested in CI are never in the repo, so they can't be special-cased.
+- **No special cases:** CI fails if sanitizer code contains a canary value, a test-only branch, a check for the test environment, or a hard-coded string from the generator. A static scan looks for these.
+- **Mutation testing:** CI deliberately breaks the sanitizer (removes a detector, disables the vault, skips the host pass) and the suite **must fail** for each mutant. A suite that still passes on broken code is itself a failure.
+- **Counts can't shrink:** CI fails if the number of tests, canary types or disguise types goes down, or if any allow-list, skip or ignore is added without jim's approval.
+- **Independent review:** before a sanitizer change merges, a separate reviewer (a fresh agent or a person who didn't write it) gets the diff and the spec, tries to find a bypass, and must report one way or the other.
+
+### 7. Auditable without leaking
 
 - The audit trail records which plugin ran, which placeholder *types* were created and restored, and any blocked attempt. Never the values.
 - `peeso-cli plugins status` shows each plugin's permissions, signature, sanitizer version and last conformance result.
