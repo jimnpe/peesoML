@@ -66,7 +66,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let seed = root.join("seed.toml");
     fs::write(&seed, "[bindings]\n\"froze\" = \"freeze\"\n\n[[triple]]\nid = 1\nlayer = 1\ncause = \"full_disk\"\neffect = \"system_freeze\"\ntokens = [\"disk\", \"full\", \"system\", \"freeze\"]\nresponse = \"A full disk stalls writes.\"\n").unwrap();
     let sources = Sources { conceptnet: vec![image.clone()], lod: Vec::new(), wikidata: Vec::new(), online: Vec::new(), packs: Vec::new(), seed: Some(seed) };
-    let cfg = Config { plain: 1.5, ratio: 0.5, seed_match: 0.5, recall: 0.5 };
+    let cfg = Config { plain: 1.5, ratio: 0.5, seed_match: 0.5, recall: 0.5, ..Config::default() };
 
     let mut a = Answerer::open_sources(&sources, &templates, &personal, cfg).unwrap();
     let mut ask = |q: &str| a.answer(q).unwrap().text;
@@ -74,8 +74,8 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     assert_eq!(ask("what is a cat?"), "Cat is pet and animal.", "animal is within half of pet; toy is below the cut-off");
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
     assert_eq!(ask("what's the opposite of hot?"), "The opposite of hot is cold.");
-    assert_eq!(ask("is fire hot?"), "Yes, fire is hot.");
-    assert_eq!(ask("is fire cold?"), "I don't know.");
+    assert_eq!(ask("is fire hot?"), "Yes, fire can be hot.", "one source and no dev cut-off: \"can be\"");
+    assert_eq!(ask("is fire cold?"), "Not that I know of: nothing I know says fire is cold.");
     assert_eq!(ask("what does rain cause?"), "Rain can cause flooding.");
     assert_eq!(ask("what do a cat and a dog have in common?"), "Cat and dog are both pet.");
     assert_eq!(

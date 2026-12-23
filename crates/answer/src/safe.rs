@@ -85,7 +85,7 @@ impl Answerer {
         if kept.is_empty() {
             return None;
         }
-        let text = render::compose(&self.templates, &reply.intent, &kept);
+        let text = render::compose(&self.templates, &reply.intent, &kept, crate::hedged(&kept, &self.cfg));
         self.net.find(&text).is_none().then(|| {
             self.last = Credit::Sources(render::credits(&kept));
             self.last_facts = kept.clone();

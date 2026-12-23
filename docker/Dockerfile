@@ -52,6 +52,9 @@ COPY packs/ /opt/peeso/share/packs/
 COPY lod_bootstrap/ /opt/peeso/share/lod_bootstrap/
 COPY data/wikidata/ /opt/peeso/share/data/wikidata/
 COPY data/fairness/ /opt/peeso/share/data/fairness/
+COPY data/content/ /opt/peeso/share/data/content/
+COPY data/converse/ /opt/peeso/share/data/converse/
+COPY data/terms/ /opt/peeso/share/data/terms/
 COPY docker/peeso-entrypoint.sh docker/peeso-base.sh docker/peeso-health.sh /usr/local/bin/
 RUN chmod 0755 /usr/local/bin/peeso-entrypoint.sh /usr/local/bin/peeso-base.sh /usr/local/bin/peeso-health.sh
 

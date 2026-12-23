@@ -53,7 +53,7 @@ fn replies_never_repeat_a_blocked_word() {
     fs::create_dir_all(&root).unwrap();
     let personal = root.join("personal.hdc");
     let sources = Sources { conceptnet: vec![image(&root)], ..Sources::default() };
-    let cfg = Config { plain: 1.0, ratio: 0.5, seed_match: 0.5, recall: 0.5 };
+    let cfg = Config { plain: 1.0, ratio: 0.5, seed_match: 0.5, recall: 0.5, ..Config::default() };
     let mut a = Answerer::open_sources(&sources, &repo("data/answer.lang"), &personal, cfg).unwrap();
     a.net = SafetyNet::default();
     a.net.block("zorb", "slur, offensive", "TestDict");

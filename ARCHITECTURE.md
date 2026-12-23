@@ -21,11 +21,14 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 11. `fairness`: The fairness check on knowledge. Tags facts with usage labels (slang, derogatory, slur, vulgar, informal, dated) from WordNet usage domains and Wiktionary sense labels, quarantines facts that state a property of a group of people (reviewable list in `data/fairness/`), and keeps the user's "that's not right" flags and the review decisions. Fixed rules over reviewable lists; never edits a base image: tags and quarantines are side files that answering reads. It also holds the output safety net (`fairness::safety`): every reply is checked against a hashed word list, built into the binary, before it is shown. No neural network, no classifier.
 12. `understand`: What a line means: a small grammar for other wordings of the questions `answer` knows, small talk, follow-ups over the last five questions, numbers, units, sums, dates and times, and questions for the clock, all by fixed rules. For lines the rules miss, one linear classifier (`guess`, 256 KB, built in), whose word is never final: `answer` asks "Did you mean …?". It has no facts and never answers facts; `answer` asks itself the plain question it returns, only when its own exact rules had no answer. It also owns the two local lists of questions chat could not answer (`<personal>.missed`, `<personal>.thoughts`). Depends on no other crate, no neural network, nothing loaded at startup. Words close in meaning (`<image>.near`, from ConceptNet Numberbatch) and the words a user confirmed (`<personal>.aliases`) belong to `answer`.
 
+11. `peeso-converse`: The conversational engine, the second system below. A small CPU recurrent network (GRU/LSTM or RWKV-style, attention over the input frame, a copy mechanism; no transformers) that turns a meaning frame (what the HDC memory decided) into a sentence. Depends on `answer`, `online`, `storage-mmap` and `content`; no HDC crate depends on it. Off by default; every sentence is checked against its frame and falls back to the templates. Built in gated phases from 2026-12-20 (Phase 1: the frame and the training pairs).
+12. `content`: Content levels (general, profanity, adult-factual, sensitive), the 18+ confirmation record, accounts and devices, and their audit trail. No HDC, no network; `peeso-cli` and `peeso-converse` read it.
+
 ## Two-system design
-peesoML has two systems with separate jobs. Only the first exists today; the second is planned and **must not be built yet**.
+peesoML has two systems with separate jobs. The first is the HDC memory; the second, the conversational engine (`peeso-converse`), is being built in gated phases (2026-12-20, jim's spec) and stays off by default until it passes its gate.
 
 1. **HDC memory (fast, authoritative).** `hdc-math`, `storage-mmap`, `snn-kernel`, `codec-lang`, `wonder` and `answer`. Holds facts, concept associations, sources and confidence. It has the final say on what is true: any answer's facts and its source credit come from here.
-2. **Neural phrasing network (later, small, CPU-only).** Learns phrasing and patterns only. It never stores facts or sources and is never consulted for truth or credit.
+2. **Neural phrasing network, the conversational engine (`peeso-converse`; small, CPU-only).** Learns phrasing only. Its only input is the meaning frame. It never stores facts or sources, is never consulted for truth or credit, never adds a fact, never removes a hedge and never writes a source: credit labels are put in by the system at markers. It never phrases "I don't know", careful replies on sensitive topics, credit lines, or audit and memory commands.
 
 Rules that bind both systems:
 - **Learning direction.** The network learns only from replays that the HDC memory selects during idle "dreaming". It never learns from live input (user queries, feedback or freshly read books).
@@ -44,10 +47,10 @@ Rules that bind both systems:
 | Open questions | `<personal>.missed`, `<personal>.thoughts` | Yes (`chat`; `peeso-cli missed`, `think`) | Yes (the lists are lost) |
 | HDC fairness flags | `<personal>.flags`, `fairness.reviewed.tsv`, `fairness.audit.log` | Yes (`wrong` in chat, `peeso-cli fairness approve/reject`) | Yes (flags and reviews are lost) |
 | HDC reading | `wonder.hdc`, its book registry and source-credit files, `wonder_data/` | Yes (`wonder`) | Yes |
-| Network base (future) | shipped weights | No | Reinstall |
+| Network base (conversational engine) | shipped weights (Phase 2 on); training pairs are built with `converse-data` and kept outside the repo | No | Yes (answers use the templates) |
 | Network personal (future) | per-user weight layer, replay queue | Yes (dreaming only) | Yes |
 
-- **One-way dependency.** HDC crates never import the network. The network crate (future) may read HDC outputs through public contracts, and writes only its own files.
+- **One-way dependency.** HDC crates never import the network. The network crate (`peeso-converse`) reads HDC outputs through public contracts, and writes only its own files.
 - **No book text for the network either.** Replays are drawn from what the HDC memory holds (concept vectors, sequences, sources, counts), never from stored passages.
 - **Phrasing sources (the only text the network may learn from):** sentences generated from the base graph (e.g. ConceptNet surface text and `.lang` realizations); Simple English Wikipedia (CC BY-SA, credited); conversation data under Apache-2.0, CC BY or CC BY-SA that passed the dataset checklist in CONTRIBUTING.md, credited in the model card and THIRD_PARTY_NOTICES.md; and hand-written replies. Never book text.
 - The "no neural-net weights / gradient descent" rule in `wonder` and the HDC crates stays in force; it scopes those crates, not the whole project.

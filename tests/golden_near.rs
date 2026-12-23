@@ -4,7 +4,7 @@
 use std::fs;
 use std::process::Command;
 
-use answer::{Answerer, Config, Sources, Tier, near};
+use answer::{Answerer, Config, Intent, Sources, Tier, near};
 
 const PACK: &str = "# Near pack v1
 sofa | UsedFor | sitting
@@ -46,6 +46,11 @@ fn proposes_a_close_word_and_keeps_what_was_confirmed() {
     ask("what is a settee used for?");
     assert_eq!(ask("yes"), "Sofa is used for sitting.");
     assert_eq!(open().answer("what is a settee used for?").unwrap().text, "By settee you mean sofa, as you told me. Sofa is used for sitting.");
+    // The conversational engine phrases only replies about one plain question: here it would
+    // drop "By settee you mean sofa", or mix up the two halves.
+    assert_eq!(open().answer("what is a settee used for?").unwrap().intent, Intent::Worked);
+    let two = open().answer("what is a sofa used for and what is a floor used for?").unwrap();
+    assert_eq!((two.text.as_str(), two.intent), ("Sofa is used for sitting. Floor is used for standing.", Intent::Worked));
     assert!(run(&["alias", "list", "--personal", "p.hdc"]).starts_with("settee means sofa"));
     assert_eq!(run(&["alias", "delete", "settee", "--personal", "p.hdc"]), "Deleted settee.\n");
     assert_eq!(run(&["alias", "list", "--personal", "p.hdc"]), "No confirmed words.\n");

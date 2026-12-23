@@ -47,7 +47,8 @@ pub enum Intent {
     Told(Vec<String>),
     /// A follow-up pointing at nothing said before ("it"): asked back which thing is meant.
     Unclear(String),
-    /// A sum, or a question for the clock.
+    /// A sum, a question for the clock, or an answer that must stay as worded: two questions in
+    /// one line, or a personal alias.
     Worked,
     /// The user turned down an offer.
     Declined,

@@ -12,7 +12,7 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 
 ## Stage 1: accounts and sign-in
 
-- **Adults only ([TERMS.md](TERMS.md)):** the first-time setup screen shows the full adults-only clause from `data/terms/adults-only.txt` with a tick box that is not ticked in advance, and setup can't continue until it is ticked. Account creation shows the same clause and needs an 18+ confirmation (self-confirmed, or by the admin for a household account). Both go in the audit trail: date and time, account, clause version (SHA-256 of the clause file), nothing else. No age bands, no accounts for minors.
+- **Adults only ([TERMS.md](TERMS.md)):** the first-time setup screen shows the full adults-only clause from `data/terms/adults-only.txt` with a tick box that is not ticked in advance, and setup can't continue until it is ticked. Account creation shows the same clause and needs an 18+ confirmation (self-confirmed, or by the admin for a household account). Both go in the audit trail: date and time, account, clause version (SHA-256 of the clause file), who confirmed (self or the admin), nothing else (`peeso-cli setup --accept-adults-only`, `account create <name> --confirm-18 | --confirmed-by <admin>`, `device add <name> --confirm-18 [--shared]`). No age bands, no accounts for minors.
 - **Passkeys first:** WebAuthn / FIDO2, covering platform passkeys (phone, laptop) and hardware keys (such as a YubiKey). A user can register several.
 - **Authenticator-app codes as the second factor:** TOTP (RFC 6238) for anyone signing in with a password. The TOTP secret is stored encrypted.
 - **Backup codes:** 10 single-use codes, shown once at setup, stored only as hashes. Using one is logged, and the user is reminded to make new ones.

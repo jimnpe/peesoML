@@ -1,0 +1,55 @@
+# Adult-factual: words tagged `adult-factual` (content levels): frank, factual health, anatomy
+# and relationship information. An account sees such facts only after it opts in, never on a
+# shared device unless the admin allows it, and the conversational engine is never trained on them. Erotic,
+# flirtatious or roleplay content is never produced at any setting. One word or phrase per
+# line, matched as whole words.
+penis
+penises
+vagina
+vaginas
+vulva
+clitoris
+testicle
+testicles
+scrotum
+foreskin
+circumcision
+erection
+erections
+ejaculation
+ejaculate
+semen
+sperm
+orgasm
+orgasms
+masturbation
+masturbate
+intercourse
+sexual intercourse
+contraception
+contraceptive
+condom
+condoms
+birth control
+menstruation
+menstrual
+period pain
+ovulation
+erectile dysfunction
+libido
+std
+stds
+sti
+sexually transmitted
+genital
+genitals
+genitalia
+anus
+anal
+nipple
+nipples
+puberty
+virginity
+foreplay
+erotic
+erotica

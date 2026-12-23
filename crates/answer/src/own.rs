@@ -76,7 +76,8 @@ impl Answerer {
             _ => format!("{} {}", missing(first), b.text),
         };
         let tier = if known(&b) { b.tier } else { a.tier };
-        Ok(Some(Reply { text, facts: a.facts.into_iter().chain(b.facts).collect(), intent: b.intent, tier }))
+        // Neither half's question covers both halves' facts, so nothing may rephrase them as one.
+        Ok(Some(Reply { text, facts: a.facts.into_iter().chain(b.facts).collect(), intent: Intent::Worked, tier }))
     }
 
     /// "Where did you learn that?"

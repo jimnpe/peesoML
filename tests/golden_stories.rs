@@ -39,7 +39,7 @@ fn repo(path: &str) -> PathBuf {
 fn chat(dir: &Path, personal: &Path, extra: &[&str], lines: &[&str]) -> String {
     let mut p = Command::new(env!("CARGO_BIN_EXE_peeso-cli"))
         .args(["chat", "--no-fairness", "--pack"]).arg(dir.join("pack.hdc"))
-        .arg("--templates").arg(repo("data/answer.lang")).arg("--personal").arg(personal).args(extra)
+        .arg("--templates").arg(repo("data/answer.lang")).arg("--data").arg(repo("data")).arg("--personal").arg(personal).args(extra)
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
     p.stdin.take().unwrap().write_all((lines.join("\n") + "\n").as_bytes()).unwrap();
     let out = p.wait_with_output().unwrap();
@@ -143,7 +143,7 @@ fn country_service(answer: &'static str, delay: u64) -> (String, std::sync::mpsc
 fn crisis(name: &str, zone: &str, service: &str, extra: &[&str]) -> (Vec<String>, String) {
     let dir = root(name);
     let p = Command::new(env!("CARGO_BIN_EXE_peeso-cli"))
-        .args(["chat", "--no-fairness", "--pack"]).arg(dir.join("pack.hdc")).arg("--templates").arg(repo("data/answer.lang"))
+        .args(["chat", "--no-fairness", "--pack"]).arg(dir.join("pack.hdc")).arg("--templates").arg(repo("data/answer.lang")).arg("--data").arg(repo("data"))
         .arg("--personal").arg(dir.join("p.hdc")).args(extra).env("TZ", zone).env_remove("PEESO_COUNTRY").env("PEESO_COUNTRY_SERVICE", service)
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn();
     let mut p = p.unwrap();

@@ -25,7 +25,8 @@ impl Answerer {
         if let Some(meant) = self.aliases.get(&q.x).map(str::to_string) {
             let r = self.answer_unchecked(&Question::new(q.kind, &meant, "").plain())?;
             let text = self.templates.say("going_by", &[("x", &q.x), ("y", &meant), ("answer", &r.text)]);
-            return Ok((r.tier != Tier::DontKnow).then_some(Reply { text, ..r }));
+            // Not the question's own intent: a rephrased reply would lose "By X you mean Y".
+            return Ok((r.tier != Tier::DontKnow).then_some(Reply { text, intent: Intent::Worked, ..r }));
         }
         let Some(near) = &self.knowledge.near else { return Ok(None) };
         let tries = if q.kind == Kind::Causes { 1 } else { TRIES };
