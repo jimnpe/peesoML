@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 use storage_mmap::Relation;
 
+use crate::conflict::{self, Conflicts};
 use crate::near::Near;
 use crate::fact::{Fact, merge, rank};
 use crate::graph::Graph;
@@ -60,6 +61,8 @@ pub struct Knowledge {
     pub withheld: std::cell::RefCell<Vec<(Fact, fairness::Assessment)>>,
     /// The question asks for slang or informal meanings: labelled facts are let through.
     pub labelled_ok: std::cell::Cell<bool>,
+    /// Facts that contradict each other, from `<first image>.conflicts`.
+    pub conflicts: Conflicts,
     /// Words close in meaning, when `<first image>.near` is there.
     pub near: Option<Near>,
 }
@@ -112,6 +115,7 @@ impl Knowledge {
             fairness: None,
             withheld: Default::default(),
             labelled_ok: Default::default(),
+            conflicts: s.conceptnet.first().map(|p| Conflicts::open(&conflict::path_of(p))).transpose()?.unwrap_or_default(),
             near: s.conceptnet.first().map(|p| Near::beside(p)),
         })
     }

@@ -20,6 +20,8 @@ pub enum Reason {
     Flagged(u64),
     /// Quarantined for everyone after review (the reviewer's note).
     Reviewed(String),
+    /// A fact with stronger evidence rules it out (that fact).
+    Contradicted(String),
 }
 
 impl Reason {
@@ -28,6 +30,7 @@ impl Reason {
             Reason::Stereotype(_) => "group stereotype",
             Reason::Flagged(_) => "flagged by you",
             Reason::Reviewed(_) => "quarantined after review",
+            Reason::Contradicted(_) => "contradicted",
         }
     }
     pub fn describe(&self) -> String {
@@ -35,6 +38,7 @@ impl Reason {
             Reason::Stereotype(c) => format!("group stereotype ({c})"),
             Reason::Flagged(id) => format!("flagged by you (flag {id})"),
             Reason::Reviewed(n) => format!("quarantined after review ({n})"),
+            Reason::Contradicted(by) => format!("contradicted (stronger evidence: {by})"),
         }
     }
 }

@@ -14,6 +14,8 @@ what the user tells it as structured records the user can list, search, edit and
   WordNet licence notice), for sense ties.
 - Optional `<image>.near`: each word's 20 nearest concepts, worked out by `peeso-cli compile-near` from
   ConceptNet Numberbatch (CC BY-SA 4.0). Mapped at the first word without facts; no vectors are read.
+- Optional `<image>.conflicts`: facts that contradict each other with the evidence for both, worked out by
+  `peeso-cli conflicts`. Loaded whole (a few hundred lines); a broken line is an error.
 - `<personal>.aliases` (optional): words the user confirmed after "Did you mean …?".
 - Read-only Linked Open Data images (`lod_base.hdc`) with their `.lang` labels and `.source`.
 - The seed pack `data/common_sense_seed.toml` (cause → effect triples, tokens, explanations).
@@ -38,6 +40,8 @@ what the user tells it as structured records the user can list, search, edit and
   about a word some source calls the opposite. The user's yes gives that answer; for another word it
   is also kept as an alias. Small talk the classifier is nearly certain of is answered at once; a likely
   question about peesoML is asked back.
+- Both sides of a contradiction (`conflict`): said when the other side's evidence is as good or better. A
+  fact ruled out by its negative is quarantined. Negative facts are evidence only, never an answer.
 - A crisis message (`crisis`, found by `understand::crisis`) is answered before every other step, with
   a number from `data/crisis/lines.tsv` for the known country only. Nothing of that conversation is kept.
 - `personal.hdc.records`: one tab-separated record per line (id, date, source, subject,

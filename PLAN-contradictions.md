@@ -1,6 +1,6 @@
 # PLAN: contradiction handling
 
-Status: planned (jim, 2026-12-23). Built after Phase 5 of the conversation upgrades, on its own branch, stopping for review. Follow PRINCIPLES.md and DECISIONS.md.
+Status: built 2026-12-23, waiting for review. What the development conflicts changed about the plan is under [Built](#built). Follow PRINCIPLES.md and DECISIONS.md.
 
 Goal: when facts conflict, peesoML goes with the stronger evidence, keeps weak facts that contradict it out of answers, and says so when the evidence is really split.
 
@@ -59,6 +59,15 @@ Detection runs when images are built, so chat only looks up a list.
 - Precision of the quarantine on 100 drawn cases, marked blind. Harmless facts taken away are the main risk.
 - Controls, the dev list and the 20 questions: no answer changes, apart from detected conflicts.
 - The budgets, all tests, the paired fairness tests and the anti-cheat suite pass.
+
+## Built
+
+- `peeso-cli conflicts` writes `<image>.conflicts`; chat reads it when it is there. It finds 367 conflicts in ConceptNet and the IT pack, fewer than the first count, because the image leaves out facts below weight 1 and conflicts between word senses don't count.
+- **Quarantine is for a fact and its negative only.** On development conflicts the weaker side of the other kinds was too often true: "sun is a star" loses to "star is a sun" by 3 sources to 6, "rice is white" and "rice is black" both hold, and dropping the weaker of synonym and opposite removed as many right answers as wrong ones.
+- Opposite properties and words listed as both synonym and opposite: the reply gives both sides and says which has more behind it. The stronger side of two opposite properties is said plainly.
+- "Is a" both ways, and "is a" between opposites: listed for review, no effect on answers.
+- A lead in weight counts from 2: WordNet's facts all weigh 2 and OpenCyc's 1, so a lead of 1 only told which dataset a fact came from.
+- Not built: single-value Wikidata properties, because none of the relations the image keeps allows only one value.
 
 ## Limits
 

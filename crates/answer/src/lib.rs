@@ -9,6 +9,7 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+pub mod conflict;
 pub mod crisis;
 pub mod dev;
 pub mod fact;
@@ -232,16 +233,11 @@ impl Answerer {
             Some(h) => render::with_online_credit(h, &facts),
             None => render::compose(&self.templates, &intent, &facts, crate::hedged(&facts, &self.cfg)),
         };
-        Reply { text, facts, intent, tier }
-    }
-
-    /// "As a Y, X is probably used for Z." (template `inherit_<Relation>` of the parent's facts).
-    fn hedged_text(&self, intent: &Intent, h: &inherit::Inherited) -> String {
-        let x = render::subject(intent);
-        let y = h.parent.answer();
-        let list: Vec<String> = h.facts.iter().map(|f| f.answer().to_string()).collect();
-        let name = format!("inherit_{}", h.facts[0].relation.name());
-        self.templates.say(&name, &[("a", inherit::article(y)), ("y", y), ("x", x), ("list", &templates::join(&list))])
+        // Not to be rephrased, so that what the sources disagree on stays in.
+        match self.knowledge.conflicts.note(&self.templates, &intent, &facts, &text) {
+            Some(text) => Reply { text, facts, intent: Intent::Worked, tier },
+            None => Reply { text, facts, intent, tier },
+        }
     }
 
     /// Forgets the recent topics (each paired-test question stands alone).
