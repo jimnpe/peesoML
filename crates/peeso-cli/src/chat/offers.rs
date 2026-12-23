@@ -32,6 +32,9 @@ pub struct Offers {
     think: bool,
     /// The question of "Want me to look it up?", for the next message only.
     offered: Option<(String, Reply)>,
+    /// What this session put in the log and the queue, so it can be taken back.
+    noted: Vec<String>,
+    queued: Vec<String>,
 }
 
 fn today() -> String {
@@ -52,11 +55,14 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new() }
     }
 
     /// The reply to `line`, with what is offered or promised when there is no answer.
     pub fn turn(&mut self, a: &mut Answerer, line: &str, gate: &mut super::converse::Gate) -> io::Result<String> {
+        if understand::crisis::read(line).is_some() {
+            self.drop_session()?;
+        }
         if let Some((question, reply)) = self.offered.take() {
             match yes_no(line) {
                 Some(true) => return self.look_up(a, &question, &reply),
@@ -67,6 +73,7 @@ impl Offers {
         let reply = a.answer(line)?;
         if self.missed && matches!(reply.tier, Tier::DontKnow | Tier::Asked) {
             Log::open(&self.personal)?.add(line, &guess(&reply), &today())?;
+            self.noted.push(line.to_string());
         }
         if reply.tier != Tier::DontKnow || concept(&reply.intent).is_none() {
             // The conversational engine, when on, phrases it; otherwise chat's own sentence.
@@ -84,6 +91,23 @@ impl Offers {
         }
     }
 
+    /// After a message from someone in crisis, nothing of the conversation is kept: what this
+    /// session logged and queued goes (the answerer drops what it was told).
+    fn drop_session(&mut self) -> io::Result<()> {
+        self.offered = None;
+        if !self.noted.is_empty() {
+            let mut log = Log::open(&self.personal)?;
+            for q in self.noted.drain(..) {
+                log.undo(&q)?;
+            }
+        }
+        let mut queue = Queue::open(&self.personal)?;
+        for id in self.queued.drain(..).filter_map(|q| queue.find(&q)).collect::<Vec<_>>() {
+            queue.delete(id)?;
+        }
+        Ok(())
+    }
+
     fn look_up(&mut self, a: &mut Answerer, question: &str, reply: &Reply) -> io::Result<String> {
         let web = self.web.as_mut().expect("offered only with search on");
         match web.answer(a, question, reply)? {
@@ -97,8 +121,16 @@ impl Offers {
     }
 
     /// Adds "I'll think about that tonight." once the question is queued.
-    fn promise(&self, a: &Answerer, question: &str, text: String, search: bool) -> io::Result<String> {
-        if self.think && Queue::open(&self.personal)?.add(question, search, &today())? {
+    fn promise(&mut self, a: &Answerer, question: &str, text: String, search: bool) -> io::Result<String> {
+        if !self.think {
+            return Ok(text);
+        }
+        let mut queue = Queue::open(&self.personal)?;
+        let new = queue.find(question).is_none();
+        if queue.add(question, search, &today())? {
+            if new {
+                self.queued.push(question.to_string());
+            }
             return Ok(format!("{text} {}", a.templates.say("think", &[])));
         }
         Ok(text)

@@ -9,6 +9,7 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+pub mod crisis;
 mod hedge;
 pub mod dev;
 pub mod fact;
@@ -45,7 +46,6 @@ pub use turn::question_of;
 
 /// How credits of facts read online begin (the `online.hdc` image's dataset name).
 pub const ONLINE_CREDIT: &str = "read online";
-
 /// Most facts in one reply.
 pub const MAX_FACTS: usize = 3;
 
@@ -60,9 +60,8 @@ pub struct Config {
     pub seed_match: f32,
     /// Share of a remembered record's subject words the question must name.
     pub recall: f32,
-    /// A single-source HasProperty fact at or above this weight is said plainly ("is");
-    /// below it, "can be". Facts with two or more agreeing sources are always plain.
-    /// Chosen on the dev list (`answer-dev`).
+    /// A single-source HasProperty fact at or above this weight is said plainly, below it
+    /// "can be" (`hedge`); two or more agreeing sources are always plain.
     pub strong: f32,
 }
 
@@ -81,14 +80,15 @@ pub enum Tier {
     DontKnow,
     /// Asked back what was meant.
     Asked,
+    /// Someone may be in danger: the crisis line (see `crisis`).
+    Crisis,
     /// Asked about a group stereotype the fairness check holds back: "that's a stereotype, not a fact".
     Stereotype,
 }
 
 /// The facts a reply shows: the best-ranked usable fact, then the next ones of the same kind
-/// (relation and direction) whose support is within `ratio` of it, at most [`MAX_FACTS`].
-/// Other relations are not alternative answers to the same question ("dog is an animal" vs
-/// "dog can bark"), so they never ride along; comparing across them lost on the dev list.
+/// (relation and direction) within `ratio` of its support, at most [`MAX_FACTS`]. Other
+/// relations never ride along ("dog can bark" is no answer to "what is a dog?").
 pub fn select(ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
     let mut usable = ranked.iter().filter(|f| f.matched >= cfg.seed_match && f.confidence() >= cfg.plain);
     let Some(best) = usable.next() else { return (Vec::new(), Tier::DontKnow) };
@@ -99,9 +99,8 @@ pub fn select(ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
     (shown, Tier::Plain)
 }
 
-/// The facts a reply shows for any question type: causes ("why") and dependents ("what if")
-/// take every candidate above the confidence cut-off, up to [`MAX_FACTS`] (for "what if", up to
-/// that many direct and that many indirect ones); the rest use [`select`].
+/// The facts a reply shows: "why" and "what if" take every candidate above the cut-off, up to
+/// [`MAX_FACTS`] (for "what if", that many direct and indirect each); the rest use [`select`].
 pub fn choose(intent: &Intent, ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
     let usable = |f: &&Fact| f.matched >= cfg.seed_match && f.confidence() >= cfg.plain;
     let shown: Vec<Fact> = match intent {
@@ -150,6 +149,10 @@ pub struct Answerer {
     history: understand::History,
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
+    /// Whose crisis line a crisis reply gives (see `crisis::here`).
+    pub place: crisis::Place,
+    /// Set once a message in this session sounded like a crisis: then only the line is given.
+    crisis: Option<understand::crisis::Who>,
 }
 
 /// Replies whose topics still count as recent.
@@ -162,7 +165,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, place: Default::default(), crisis: None })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -171,11 +174,7 @@ impl Answerer {
 
     fn dont_know(&mut self, intent: Intent) -> Reply {
         self.last = Credit::NoFacts;
-        // "is X Y?" with no fact linking them: not knowing of one is not a no (DECISIONS 2026-12-21).
-        let text = match &intent {
-            Intent::IsProperty(x, y) => self.templates.say("none_known", &[("x", x), ("y", y)]),
-            _ => self.templates.say("unknown", &[]),
-        };
+        let text = hedge::dont_know(&self.templates, &intent);
         self.last_facts.clear();
         Reply { text, facts: Vec::new(), intent, tier: Tier::DontKnow }
     }
@@ -242,6 +241,7 @@ impl Answerer {
         self.topics.clear();
         self.history.clear();
         self.pending = None;
+        self.crisis = None;
         self.last_facts.clear();
     }
 
@@ -272,7 +272,7 @@ impl Answerer {
                 let s = s.clone();
                 self.forget(&s, intent)?
             }
-            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined => self.dont_know(intent),
+            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Crisis => self.dont_know(intent),
             Intent::Credit => {
                 let (name, sources) = match &self.last {
                     Credit::Sources(s) => ("credit", templates::join(s)),

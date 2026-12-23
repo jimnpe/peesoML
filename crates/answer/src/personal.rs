@@ -119,6 +119,8 @@ impl Record {
 pub struct Personal {
     path: PathBuf,
     pub records: Vec<Record>,
+    /// Ids remembered since this was opened.
+    pub(crate) session: Vec<u32>,
 }
 
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
@@ -129,7 +131,7 @@ impl Personal {
     pub fn open(path: &Path) -> io::Result<Self> {
         let text = fs::read_to_string(with_suffix(path, ".records")).unwrap_or_default();
         let records = text.lines().filter(|l| !l.starts_with('#')).filter_map(Record::from_line).collect();
-        let mut p = Self { path: path.to_path_buf(), records };
+        let mut p = Self { path: path.to_path_buf(), records, session: Vec::new() };
         p.migrate()?;
         Ok(p)
     }
@@ -172,6 +174,7 @@ impl Personal {
             return Err(io::Error::other("nothing to remember"));
         }
         let id = self.add(sentence, &today(), TOLD)?;
+        self.session.push(id);
         self.log("remember", id)?;
         self.save()?;
         Ok(second_person(sentence))
@@ -230,6 +233,7 @@ impl Personal {
     pub fn delete(&mut self, id: u32, how: &str) -> io::Result<Record> {
         let at = self.records.iter().position(|r| r.id == id).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("no record {id}")))?;
         let r = self.records.remove(at);
+        self.session.retain(|s| *s != id);
         self.log(how, id)?;
         self.save()?;
         Ok(r)

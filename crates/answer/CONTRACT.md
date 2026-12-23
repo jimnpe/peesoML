@@ -29,6 +29,8 @@ what the user tells it as structured records the user can list, search, edit and
 - Other wordings, small talk, follow-ups and plain statements (`turn`, with the `understand` crate's
   rules): each step runs only when the cheaper one before it had no answer. A statement is
   remembered only after the user says yes to the offer, which lasts one turn.
+- A crisis message (`crisis`, found by `understand::crisis`) is answered before every other step, with
+  a number from `data/crisis/lines.tsv` for the known country only. Nothing of that conversation is kept.
 - `personal.hdc.records`: one tab-separated record per line (id, date, source, subject,
   relation, slot, value, sentence); `personal.hdc`: each record's key vector, one node per
   record, rewritten from the records on every change with `storage-mmap`'s writer (personal
