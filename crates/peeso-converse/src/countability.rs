@@ -93,6 +93,25 @@ pub fn both(d: &Dictionary, name: &str) -> bool {
     d.get(name.rsplit(' ').next().unwrap_or(name)) == Some(&Count::Both)
 }
 
+/// A word counted in one sense and not in another ("language") whose regular plural is
+/// written at least `usage::MIN_SEEN` times ("languages"; never "insanities"): what something
+/// is a kind of takes "a"/"an" then ("Malayalam is a language").
+pub fn counted_sense(d: &Dictionary, usage: &crate::usage::Usage, name: &str) -> bool {
+    let head = name.rsplit(' ').next().unwrap_or(name);
+    both(d, name) && usage.get(&crate::required::plural(head)).is_some_and(|u| u.0 >= crate::usage::MIN_SEEN)
+}
+
+/// The dictionary as chat needs it beside the name table: the uncounted classes, and "both"
+/// only for words with a counted sense in use (the rest are written "mass").
+pub fn shipped(d: &Dictionary, usage: &crate::usage::Usage) -> Dictionary {
+    let keep = |w: &str, c: Count| match c {
+        Count::Count => None,
+        Count::Both if !counted_sense(d, usage, w) => Some(Count::Mass),
+        c => Some(c),
+    };
+    d.iter().filter_map(|(w, c)| Some((w.clone(), keep(w, *c)?))).collect()
+}
+
 pub fn bare(d: &Dictionary, name: &str) -> Option<bool> {
     let words: Vec<&str> = name.split(' ').collect();
     let (first, head) = (words[0], words[words.len() - 1]);

@@ -143,7 +143,6 @@ impl Grammar {
     fn head(name: &str) -> &str {
         name.rsplit(' ').next().unwrap_or(name)
     }
-
     /// Whether the concept is written as a name.
     pub fn is_proper(&self, name: &str) -> bool {
         self.proper.contains(name)
@@ -160,9 +159,8 @@ impl Grammar {
         article(&self.articles, name).map(|a| a.is_empty())
     }
 
-    /// The concept as it should be written ("paris" → "Paris"; else each word's own capital:
-    /// "czech ice hockey forward" → "Czech ice hockey forward"). Same rule as
-    /// [`crate::names::NameTable::shown`].
+    /// As written ("paris" → "Paris"; else each word's own capital: "Czech ice hockey
+    /// forward"), as [`crate::names::NameTable::shown`].
     pub fn shown(&self, name: &str) -> String {
         if let Some(s) = self.cased.get(name) {
             return s.clone();
@@ -173,10 +171,11 @@ impl Grammar {
         name.split(' ').map(|w| self.cased.get(w).filter(|s| s.contains(char::is_uppercase)).cloned().unwrap_or_else(|| w.to_string())).collect::<Vec<_>>().join(" ")
     }
 
-    /// The name table for run time: written forms, names, and the mass nouns among `heads`
-    /// and among the words Wikipedia shows often enough.
+    /// The run-time name table: written forms, names, mass nouns among `heads` and in usage.
     pub fn table<'a>(&'a self, heads: impl Iterator<Item = &'a str>) -> crate::names::NameTable {
+        // The dictionary chat loads beside the table: data and chat tag names alike.
         let mut t = crate::names::NameTable::default();
+        t.dict = crate::countability::shipped(&self.dict, &self.usage);
         for (low, shown) in &self.cased {
             t.insert_shown(low, shown);
         }
@@ -254,9 +253,9 @@ impl Grammar {
         (!self.nouns.contains(head) && self.adjectives.contains(head)) || MASS_ENDINGS.iter().any(|e| head.ends_with(e))
     }
 
-    /// Counted in one sense, not in another ("language"); not plural, not a name.
+    /// Counted in one sense, with its plural in use (`countability::counted_sense`).
     pub fn counted_sense(&self, name: &str) -> bool {
-        crate::countability::both(&self.dict, name) && !self.is_plural(name) && !self.is_proper(name) && !crate::names::capital_head(&self.shown(name))
+        crate::countability::counted_sense(&self.dict, &self.usage, name) && !self.is_plural(name) && !self.is_proper(name) && !crate::names::capital_head(&self.shown(name))
     }
 
     /// "a" or "an" by sound.

@@ -12,6 +12,7 @@
 
 pub mod allowed;
 pub mod check;
+pub mod compare;
 pub mod countability;
 pub mod convo;
 pub mod frame;

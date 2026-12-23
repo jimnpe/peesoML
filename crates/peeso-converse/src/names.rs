@@ -120,7 +120,8 @@ pub fn verbal(dict: &crate::countability::Dictionary, f: &mut Frame) {
     if !things && f.question != crate::frame::Question::WhatIf {
         return;
     }
-    let names: Vec<String> = f.concepts().into_iter().filter(|c| f.say(c) == *c).map(str::to_string).collect();
+    // The parent stays a thing: "as a drink, it can cause ...".
+    let names: Vec<String> = f.concepts().into_iter().filter(|c| f.say(c) == *c && f.parent.as_deref() != Some(*c)).map(str::to_string).collect();
     for c in names {
         if let Some(said) = crate::countability::verbal(dict, &c) {
             f.kinds.remove(&c);

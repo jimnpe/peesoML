@@ -181,30 +181,6 @@ fn count_by_source(pairs: &[Pair]) -> BTreeMap<String, usize> {
 }
 
 /// Words of a sentence without articles and "is/are", for matching wordings.
-fn gist(s: &str) -> HashSet<String> {
-    s.to_lowercase().split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !matches!(*w, "" | "a" | "an" | "the" | "is" | "are")).map(str::to_string).collect()
-}
-
-/// 30 frames from an older build next to what the current grammar says for them, in the same
-/// wording (the current variant whose words match the old sentence best).
-fn before_after(old: &Path, v: &Variants, g: &Grammar) -> io::Result<String> {
-    let mut seen = HashSet::new();
-    let mut rows: Vec<Pair> = read_jsonl(old)?.into_iter().filter(|p| p.source == "graph" && seen.insert(serde_json::to_string(&p.frame).unwrap_or_default())).collect();
-    rows.sort_by_key(|p| fnv(&p.text));
-    let mut out = String::from("| before | after |\n|---|---|\n");
-    let mut n = 0;
-    for p in &rows {
-        let old = gist(&p.text);
-        let overlap = |s: &String| gist(s).intersection(&old).count() * 100 / old.len().max(1) - gist(s).difference(&old).count();
-        let Some(new) = realise(v, &p.frame, g, fnv(&p.text), 20).into_iter().max_by_key(overlap) else { continue };
-        if new != p.text && n < 30 {
-            out += &format!("| {} | {new} |\n", p.text);
-            n += 1;
-        }
-    }
-    Ok(out)
-}
-
 fn epoch_mix(train: &[Pair], hw_social: usize) -> String {
     let shares = mix::plan(train, hw_social);
     let total: f64 = shares.iter().map(|s| s.per_epoch).sum();
@@ -235,13 +211,15 @@ fn main() -> io::Result<()> {
     };
     if let Some(c) = &o.countability {
         g.dict = peeso_converse::countability::load(c)?;
-        fs::write(o.out.join("countability.tsv"), peeso_converse::countability::tsv(&g.dict, true))?;
     }
     // Mass nouns by how Simple English Wikipedia writes them.
     if let Some(sw) = &o.simplewiki {
         g.usage = peeso_converse::usage::count(sw)?;
         stats.insert("simplewiki: words counted (seen 3+ times)".into(), g.usage.len() as u64);
         eprintln!("usage: {} words ({:.0?})", g.usage.len(), started.elapsed());
+    }
+    if o.countability.is_some() {
+        fs::write(o.out.join("countability.tsv"), peeso_converse::countability::tsv(&peeso_converse::countability::shipped(&g.dict, &g.usage), true))?;
     }
     let mut kept: Vec<SurfacePair> = Vec::new();
     for p in sp {
@@ -307,7 +285,7 @@ fn main() -> io::Result<()> {
     }
     r += &format!("- held-out subjects: {}\n- build time: {:.1?}\n\n{m}", held.iter().map(split::subject_key).collect::<HashSet<_>>().len(), started.elapsed());
     if let Some(old) = &o.compare {
-        fs::write(o.out.join("before_after.md"), before_after(old, &v, &g)?)?;
+        fs::write(o.out.join("before_after.md"), peeso_converse::compare::before_after(read_jsonl(old)?, &v, &g))?;
     }
     fs::write(o.out.join("report.md"), &r)?;
     print!("{r}");
