@@ -1,6 +1,6 @@
 //! Which replies may reach the conversational engine. Only answers, clarifying questions and yes/no replies
 //! do; everything else bypasses it before any decoding:
-//! - greetings, thanks, goodbyes and sympathy: a hand-written line picked at random;
+//! - greetings, thanks, goodbyes, sympathy and openers: a hand-written line picked at random;
 //! - "I don't know", acknowledgements, credit lines ("where did you learn that?"), audit
 //!   replies and memory commands: chat's own template;
 //! - anything on a sensitive topic (marked by chat, or naming a topic in
@@ -22,7 +22,7 @@ pub enum Route {
 /// Where the reply for `f` comes from; `sensitive` is the parsed `sensitive.txt`.
 pub fn route(f: &Frame, sensitive: &[Vec<String>]) -> Route {
     match f.reply {
-        ReplyType::Greeting | ReplyType::Thanks | ReplyType::Farewell | ReplyType::Sympathy => return Route::HandWritten,
+        ReplyType::Greeting | ReplyType::Thanks | ReplyType::Farewell | ReplyType::Sympathy | ReplyType::Opener => return Route::HandWritten,
         ReplyType::DontKnow | ReplyType::Ack | ReplyType::Credit | ReplyType::Audit | ReplyType::Memory => return Route::Template,
         ReplyType::Answer | ReplyType::Clarify => {}
     }

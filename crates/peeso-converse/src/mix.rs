@@ -1,6 +1,6 @@
 //! What one training epoch is made of (jim, 2026-12-21): ConceptNet surface sentences at most
 //! a quarter of each epoch, Wikipedia and hand-written pairs seen more often, and no social
-//! replies (greetings, thanks, goodbyes, sympathy) until there are [`SOCIAL_MIN`] hand-written
+//! replies (greetings, thanks, goodbyes, sympathy, openers) until there are [`SOCIAL_MIN`] hand-written
 //! ones: until then chat picks a hand-written line at random instead of asking the conversational engine.
 
 use crate::Pair;
@@ -17,7 +17,7 @@ pub const SOCIAL_MIN: usize = 300;
 pub const WEIGHTS: [(&str, f64); 5] = [("graph", 1.0), ("simplewiki", 2.0), ("handwritten", 20.0), ("surface", 1.0), ("oasst", 1.0)];
 
 pub fn social(reply: ReplyType) -> bool {
-    matches!(reply, ReplyType::Greeting | ReplyType::Thanks | ReplyType::Farewell | ReplyType::Sympathy)
+    matches!(reply, ReplyType::Greeting | ReplyType::Thanks | ReplyType::Farewell | ReplyType::Sympathy | ReplyType::Opener)
 }
 
 /// One source's place in the epoch.

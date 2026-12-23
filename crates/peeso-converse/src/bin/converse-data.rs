@@ -28,7 +28,6 @@ const SW_LICENCE: &str = "CC BY-SA 4.0 (Simple English Wikipedia)";
 const OA_LICENCE: &str = "Apache-2.0 (OpenAssistant oasst1)";
 /// Most connected concepts always asked about.
 const COMMON: usize = 2000;
-const HW_LICENCE: &str = "AGPL-3.0 (peesoML, hand-written)";
 
 #[derive(Default)]
 struct Opts {
@@ -249,7 +248,7 @@ fn main() -> io::Result<()> {
     let hw = handwritten::load(Path::new("data/converse/handwritten.tsv"))?;
     let hw_social = hw.iter().filter(|(f, _)| mix::social(f.reply)).count();
     for ((frame, text), author) in hw.into_iter().zip(authors) {
-        pairs.push(Pair { source: "handwritten".into(), licence: HW_LICENCE.into(), attribution: author, frame, text, template: None });
+        pairs.push(Pair { source: "handwritten".into(), licence: handwritten::licence(author.as_deref()).into(), attribution: author, frame, text, template: None });
     }
     let before = pairs.len();
     pairs.retain(|p| !split::sensitive(p, &sens));
