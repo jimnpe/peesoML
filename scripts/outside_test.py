@@ -104,7 +104,7 @@ def main():
         talk = [(i, t) for i, t, _ in lines if i in TALK and wanted("talk")]
         for (i, t), r in zip(talk, replies([t for _, t in talk], "t")):
             good = [lang[s] for act in TALK[i] for s in SAYS[act]]
-            judge("talk", t, r, any(r.startswith(g) for g in good))
+            judge("talk", t, r, any(r.startswith(g) for g in good) or "whoareyou" in TALK[i] and '"who are you?"' in r)
 
         meaning = []
         for i, t, slot in lines:

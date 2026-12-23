@@ -2,14 +2,13 @@
 """Training lines for the intent classifier, as class<TAB>line.
 
     intent_data.py --clinc data_full.json --massive en-US.jsonl --names conceptnet.hdc.names --seed N
-                   [--rasa <checkout>] [--part train|tune] [--missed missed.tsv] > intents.tsv
+                   [--part train|tune] [--missed missed.tsv] > intents.tsv
 
 From CLINC150 (CC BY 3.0) and MASSIVE (CC BY 4.0), their training parts only: small talk and
 definitions become our classes, every other request becomes "none", so the classifier learns
 what is not for it. Neither set asks what things are used for, where they are found and so on;
 those come from the dev half of data/understand/phrasings.tsv (split as in understand_test.py),
-filled with concepts drawn from ConceptNet's names. --rasa adds the dev half of the messages to
-Rasa's own help bot (Apache 2.0) to "none": people asking a bot about bots. `--part tune` writes the lines the cut-offs
+filled with concepts drawn from ConceptNet's names. `--part tune` writes the lines the cut-offs
 are chosen on: the sets' validation parts, CLINC150's out-of-scope lines among them.
 --missed adds the user's own labelled missed questions (`peeso-cli missed export`)."""
 import argparse
@@ -17,7 +16,7 @@ import json
 import random
 import re
 
-from understand_test import elsewhere, half, rows
+from understand_test import half, rows
 
 MAP = {"greeting": "greeting", "goodbye": "bye", "thank_you": "thanks", "are_you_a_bot": "whoareyou", "what_is_your_name": "whoareyou",
        "what_can_i_ask_you": "whoareyou", "definition": "what", "qa_definition": "what", "general_greet": "greeting"}
@@ -33,7 +32,6 @@ def main():
     for f in ("clinc", "massive", "names", "seed"):
         p.add_argument("--" + f, required=True)
     p.add_argument("--part", choices=["train", "tune"], default="train")
-    p.add_argument("--rasa")
     p.add_argument("--missed")
     a = p.parse_args()
     clinc_part, massive_part = ("train", "train") if a.part == "train" else ("val", "dev")
@@ -57,8 +55,6 @@ def main():
         for act, name in (("share", "opening"), ("howareyou", "howareyou")):
             talk = [[t] for k, t in rows("smalltalk.tsv") if k == act]
             out += [(name, t) for (t,) in half(talk, a.seed, "dev", "talk/" + act) for _ in range(FILLS // 4)]
-        if a.rasa:
-            out += [("none", t) for (t,) in half(elsewhere(a.rasa), a.seed, "dev", "elsewhere")]
         if a.missed:
             for row in open(a.missed, encoding="utf-8"):
                 label, question, _ = row.rstrip("\n").split("\t")

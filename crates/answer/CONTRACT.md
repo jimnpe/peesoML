@@ -36,7 +36,8 @@ what the user tells it as structured records the user can list, search, edit and
 - "Did you mean …?" (`guess`, `similar`): a question the classifier recognised, or the same question about
   a word close in meaning. It is asked only when the plain question has an answer from facts, and never
   about a word some source calls the opposite. The user's yes gives that answer; for another word it
-  is also kept as an alias.
+  is also kept as an alias. Small talk the classifier is nearly certain of is answered at once; a likely
+  question about peesoML is asked back.
 - A crisis message (`crisis`, found by `understand::crisis`) is answered before every other step, with
   a number from `data/crisis/lines.tsv` for the known country only. Nothing of that conversation is kept.
 - `personal.hdc.records`: one tab-separated record per line (id, date, source, subject,

@@ -13,11 +13,13 @@ use understand::Act;
 use crate::turn::Pending;
 use crate::{Answerer, Credit, Intent, Reply, Tier};
 
-/// How sure the classifier must be, chosen on the validation parts of CLINC150 and MASSIVE and
-/// on the dev half of the reworded questions.
-const SURE_TALK: f32 = 0.5;
-/// Higher for questions about peesoML: people ask about bots and names in general too.
-const SURE_ABOUT_ME: f32 = 0.7;
+/// How sure the classifier must be. The first two are the first steps above every wrong guess on
+/// the dev halves and the validation parts of CLINC150 and MASSIVE.
+const SURE_TALK: f32 = 0.95;
+/// Higher for questions about peesoML: people ask about bots, names and help in general too.
+const SURE_ABOUT_ME: f32 = 0.998;
+/// Less sure than that, it asks whether peesoML was meant.
+const ASK_ABOUT_ME: f32 = 0.7;
 const ME: [&str; 7] = ["you", "your", "yours", "yourself", "u", "ur", "ai"];
 const SURE_ASK: f32 = 0.5;
 /// Added to what a word says about the kind of question when it is probably no concept.
@@ -34,8 +36,7 @@ pub(crate) fn act(line: &str) -> Option<Act> {
         "bye" => Act::Bye,
         "thanks" => Act::Thanks,
         "howareyou" => Act::HowAreYou,
-        // "How do I build a bot?" is about bots, not about this one.
-        "whoareyou" if g.p >= SURE_ABOUT_ME && words(line).iter().any(|w| ME.contains(&w.as_str())) => Act::WhoAreYou,
+        "whoareyou" if g.p >= SURE_ABOUT_ME && addressed(line) => Act::WhoAreYou,
         "opening" => Act::Opening,
         _ => return None,
     })
@@ -74,6 +75,11 @@ fn pair<'a>(line: &str, found: &'a [String]) -> Option<(&'a str, &'a str)> {
     Some(if at(a)? < at(b)? { (a, b) } else { (b, a) })
 }
 
+/// "How do I build a bot?" is about bots, not about this one.
+fn addressed(line: &str) -> bool {
+    words(line).iter().any(|w| ME.contains(&w.as_str()))
+}
+
 impl Answerer {
     /// "Did you mean …?", when the classifier recognises a question that has an answer.
     pub(crate) fn did_you_mean(&mut self, line: &str) -> io::Result<Option<Reply>> {
@@ -87,6 +93,9 @@ impl Answerer {
             return Ok(None);
         }
         let guess = g.guess(line);
+        if guess.class == "whoareyou" && guess.p >= ASK_ABOUT_ME && addressed(line) {
+            return Ok(Some(self.ask_meant("who are you?".into())));
+        }
         let Some(kind) = kind(&guess.class).filter(|_| guess.p >= SURE_ASK && guess.class != NONE) else { return Ok(None) };
         // Nothing is guessed about groups of people.
         if spans::spans(line).iter().any(|s| self.knowledge.group(s)) {

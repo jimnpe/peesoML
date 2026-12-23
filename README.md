@@ -357,7 +357,8 @@ is 15% of 80?"), the date and the time are worked out on the spot, and two quest
 answers.
 
 **"Did you mean …?"** When the rules can't read a line, a linear classifier (256 KB, no neural network)
-guesses which question it is, and peesoML asks before answering. It asks too when a word has no facts but
+guesses which question it is, and peesoML asks before answering. Only small talk it is nearly certain of gets
+a reply at once. It asks too when a word has no facts but
 one close in meaning has: "what is a pickaxe used for?" may lead to a question about shovels. Closeness only
 proposes; the facts, the sense and known opposites decide, and nothing is asked that has no answer. Once you
 say yes, your word is kept (`peeso-cli alias list | delete <word>`). The close words need one more file,

@@ -221,12 +221,12 @@ this repository. BSD 3-Clause licence, kept as required:
 > (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 > SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## Rasa Open Source (ideas, test and training material)
+## Rasa Open Source (ideas and test material)
 
 [Rasa Open Source](https://github.com/RasaHQ/rasa) (Apache-2.0, commit
 60a3cff9c08183760355b07bd60f5223d8916d6b). No code or data of it is part of this repository.
 `scripts/understand_test.py` reads example messages from a checkout: the greeting, goodbye, thanks,
 mood and "are you a bot" examples of its moodbot and formbot, and the messages to its own help bot in
-`data/test_nlu_no_responses/sara_nlu_data.yml`. The dev half of the latter also taught the intent
-classifier what isn't for it (weights only, no message is kept). The conversation tests in `tests/stories/` borrow the
-idea of its test stories, in a format of our own.
+`data/test_nlu_no_responses/sara_nlu_data.yml`. Nothing is trained
+on them. The conversation tests in `tests/stories/` borrow the idea of its test stories, in a format of
+our own.
