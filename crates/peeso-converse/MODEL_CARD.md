@@ -31,6 +31,10 @@ peak 552 MB). The pairs are kept outside the repository. No book text is used.
 Of these, 46,165 are yes/no ("is X Y?") pairs: 11,534 yes from facts, 30,693 "not that I
 know of" from unrelated pairs, 8 no from opposites (training split).
 
+Datasets used only for training are listed in this card and have no switch in the compose file.
+None of the Phase 5 datasets (DECISIONS.md, 2026-12-23) is training data for any model so far
+(oasst1, listed above, was already in use).
+
 Dropped: 823 pairs on sensitive topics (`data/converse/sensitive.txt`), 6,521 training pairs
 naming a held-out subject, 278 linking a held-out combination.
 

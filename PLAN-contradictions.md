@@ -1,0 +1,67 @@
+# PLAN: contradiction handling
+
+Status: planned (jim, 2026-12-23). Built after Phase 5 of the conversation upgrades, on its own branch, stopping for review. Follow PRINCIPLES.md and DECISIONS.md.
+
+Goal: when facts conflict, peesoML goes with the stronger evidence, keeps weak facts that contradict it out of answers, and says so when the evidence is really split.
+
+## Today
+
+Each fact is ranked on its own by relation, then sources that agree, then weight. Nothing compares a fact with the ones that contradict it. ConceptNet's negative facts (NotHasProperty, NotCapableOf, NotDesires) are dropped when the image is built.
+
+A first count in ConceptNet's English facts. "Evenly matched" means the same number of sources and the same weight:
+
+| Conflict | Found | Evenly matched |
+|---|---|---|
+| Two opposite properties of one thing | 100 | 49 |
+| A property, an ability or a wish, and its negative fact | 18 | 7 |
+| Synonym and antonym at once | 145 | 30 |
+| "Is a" and antonym or distinct at once | 202 | 16 |
+| "Is a" in both directions | 220 | 128 |
+
+So conflicts are few. Not all are real: "is a" in both directions is often two names for one thing, and a thing can be hot and cold at different times. The first step is to find out how many are.
+
+## 1. Detect
+
+- `peeso-cli conflicts` finds the pairs above, within an image and between images (ConceptNet, Wikidata, packs, online facts), and writes them with their evidence to a reviewable file beside the image.
+- ConceptNet's negative facts are imported for this only. They are never answers on their own.
+- A pair counts only when both facts are about the same word sense. A conflict between senses is not one.
+- Wikidata is added where a property allows a single value. Its ranks (preferred, normal, deprecated) count as evidence.
+
+## 2. Weigh
+
+One rule for every conflict, in this order:
+
+1. **More independent sources.** The same source found twice counts once.
+2. **Curated over crowd-sourced.** Curated: WordNet, OpenCyc, Wikidata statements with a reference, our packs. Crowd-sourced: ConceptNet's own contributors, Verbosity, Wiktionary, DBpedia. The list is a reviewable file.
+3. **Higher weight.**
+
+How big a lead settles it is chosen on dev conflicts only. What the user told peesoML to remember is not weighed against these: it stays theirs and is credited as theirs.
+
+## 3. Act
+
+- **Clear winner:** the answer uses the stronger fact. A weak single-source fact that contradicts it is quarantined in the existing fairness quarantine, with the reason "contradicted" and the fact that beat it. It can be listed and approved with `peeso-cli fairness list|show|approve|reject`, and is in the audit trail. Nothing is deleted.
+- **Loser with more than one source:** not quarantined, but not used as a plain answer.
+- **Evenly split:** peesoML says so and credits both sides, for example "Sources disagree: … says …, … says …". For "is X Y?" it never picks yes or no.
+- **Both can be true** (different times, kinds or places): "can be" for both, as properties are hedged now.
+
+Detection runs when images are built, so chat only looks up a list.
+
+## 4. Tests (no known examples)
+
+- Test cases are drawn by a seeded script from the detected conflicts, split into dev and held-out. No example is picked by hand, and no fact is fixed by hand.
+- Two kinds of question per conflict: "is X Y?" for each side, and the plain question that would show either fact.
+- People can't be guessed from a script, so jim marks a drawn sample: which side is right, both, or neither.
+- Control: as many facts without a conflict, whose answers must not change.
+
+## Gate
+
+- On held-out conflicts, drawn with a new seed: the share answered with the side marked right goes up, confidently wrong goes down, and split evidence is said to be split.
+- Precision of the quarantine on 100 drawn cases, marked blind. Harmless facts taken away are the main risk.
+- Controls, the dev list and the 20 questions: no answer changes, apart from detected conflicts.
+- The budgets, all tests, the paired fairness tests and the anti-cheat suite pass.
+
+## Limits
+
+- It finds only what the graph itself contradicts. A wrong fact that nothing contradicts stays.
+- More sources is not truth: a common mistake can have many. Curated sources count for that reason, and the split answer shows both sides.
+- Contested political or social questions stay as they are: sourced facts, no verdict.

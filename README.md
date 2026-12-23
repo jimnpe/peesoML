@@ -404,7 +404,8 @@ Tests: `scripts/understand_test.py` (seeded wordings, follow-ups and small talk 
 knowledge, any two builds), `scripts/reworded_test.py` (the same wordings with typos, missing words and
 synonyms), `scripts/outside_test.py` (other people's wording from CLINC150 and MASSIVE, and words without
 facts), `scripts/extract_test.py` (dates, times, numbers and units against
-Duckling's examples) and the conversations in `tests/stories/`.
+Duckling's examples), `scripts/pool_test.py` (real questions from Dolly and UltraChat, in held-out batches
+that are each scored once) and the conversations in `tests/stories/`.
 
 ```bash
 peeso-cli compile-conceptnet --input conceptnet-assertions-5.7.0.csv.gz --out conceptnet.hdc --min-weight 1.0 --max-nodes 2000000
@@ -673,6 +674,7 @@ Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), 
 
 Work is built in gated phases, each stopping for review. Public plans, not built yet unless noted:
 - [PLAN-brain-like-learning.md](PLAN-brain-like-learning.md): fairness check (built), forgetting, and prediction everywhere.
+- [PLAN-contradictions.md](PLAN-contradictions.md): what to do when facts conflict (after Phase 5 of the conversation upgrades).
 - [PLAN-conversation.md](PLAN-conversation.md): real conversation (understand, think, want, say).
 - [PLAN-low-compute-understanding.md](PLAN-low-compute-understanding.md): understanding the user with little to no extra compute. It replaces the heavier Stage 1 options in PLAN-conversation.md.
 - [PLAN-mannerisms.md](PLAN-mannerisms.md): sarcasm, slang, idioms and other non-literal language.

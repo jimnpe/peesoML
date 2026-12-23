@@ -65,7 +65,7 @@ Status: built on 2026-12-22 and merged. Results are in DECISIONS.md.
 
 ## Stage 2: tiny grammar
 
-Status: built on 2026-12-23, waiting for review. The hand-written Rust grammar was kept (DECISIONS.md).
+Status: built and merged on 2026-12-23. The hand-written Rust grammar was kept (DECISIONS.md).
 
 - Only for sentences the rules don't catch, and only up to a set length.
 - Compare two options and pick the one that fits the budget:
@@ -75,7 +75,7 @@ Status: built on 2026-12-23, waiting for review. The hand-written Rust grammar w
 
 ## Stage 3: linear intent classifier
 
-Status: built on 2026-12-23, waiting for review. jim widened the training data to MASSIVE and CLINC150.
+Status: built and merged on 2026-12-23. jim widened the training data to MASSIVE and CLINC150.
 
 - **Not a neural network:** a linear model (logistic regression or naive Bayes) over character n-grams and matched concept IDs. A few hundred KB, scored in microseconds.
 - Trained at build time on the dev list plus labelled missed questions only. Never on scraped chat.
@@ -83,7 +83,7 @@ Status: built on 2026-12-23, waiting for review. jim widened the training data t
 
 ## Stage 4: semantic lookup (Numberbatch), lazy and compressed
 
-Status: built on 2026-12-23, waiting for review. Only the precomputed neighbours are kept: chat loads no codes and scans nothing.
+Status: built and merged on 2026-12-23. Only the precomputed neighbours are kept: chat loads no codes and scans nothing.
 
 - ConceptNet Numberbatch, English only (CC BY-SA 4.0, credited), compressed at build time to **512-bit codes** (about 32 MB on disk), plus an int8 copy for re-ranking only if the budget allows.
 - **Memory-mapped and opened lazily:** the file isn't touched until the first unknown word, and the OS page cache, not peeso's own memory, holds what's used.
@@ -93,6 +93,7 @@ Status: built on 2026-12-23, waiting for review. Only the precomputed neighbours
 
 ## Gates for each stage
 
+- **Fresh held-out sets:** every gate draws new ones with a new seed, never used before. Sets that were scored once are dev material from then on (jim, 2026-12-23).
 - **Budget:** the table above, measured the same way as the 2026-12-19 benchmark.
 - **Understanding:** on held-out rephrasings (drawn by script, plus a set written by friends), report correct, asked ("did you mean…?") and **confidently wrong**. Confidently wrong must not rise.
 - **No regressions:** the 20 questions, the dev list, the paired fairness tests and the anti-cheat suite.
