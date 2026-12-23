@@ -1,7 +1,7 @@
 //! `converse-train`: trains the conversational engine on `converse-data`'s output, CPU only.
 //!
 //!   converse-train --data DIR --out MODEL_DIR [--epochs 1] [--batch 64] [--lr 0.002] [--decay 0.5]
-//!     [--vocab 10000] [--min-count 3] [--max-steps 0] [--eval 2000] [--samples 25]
+//!     [--vocab 10000] [--min-count 3] [--max-steps 0] [--resume STEP] [--eval 2000] [--samples 25]
 //!
 //! Each epoch is drawn with `mix::epoch` (ConceptNet sentences capped, Wikipedia and
 //! hand-written pairs up-weighted, social frames left out until there are enough hand-written
@@ -30,6 +30,8 @@ struct Opts {
     vocab: usize,
     min_count: u32,
     max_steps: usize,
+    /// Go on from the checkpoint in `--out` saved at this step (the batch order is fixed by seed).
+    resume: usize,
     eval: usize,
     samples: usize,
 }
@@ -40,7 +42,7 @@ fn die(msg: &str) -> ! {
 }
 
 fn opts() -> Opts {
-    let mut o = Opts { data: PathBuf::new(), out: PathBuf::new(), epochs: 1, batch: 64, lr: 0.002, decay: 0.5, vocab: 10_000, min_count: 3, max_steps: 0, eval: 2000, samples: 25 };
+    let mut o = Opts { data: PathBuf::new(), out: PathBuf::new(), epochs: 1, batch: 64, lr: 0.002, decay: 0.5, vocab: 10_000, min_count: 3, max_steps: 0, resume: 0, eval: 2000, samples: 25 };
     let args: Vec<String> = std::env::args().skip(1).collect();
     for pair in args.chunks(2) {
         let [flag, v] = pair else { die(&format!("{} needs a value", pair[0])) };
@@ -55,6 +57,7 @@ fn opts() -> Opts {
             "--vocab" => o.vocab = n(),
             "--min-count" => o.min_count = n() as u32,
             "--max-steps" => o.max_steps = n(),
+            "--resume" => o.resume = n(),
             "--eval" => o.eval = n(),
             "--samples" => o.samples = n(),
             _ => die(&format!("unknown flag {flag}")),
@@ -108,6 +111,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let cfg = Config::small(v.len());
     let mut tr = Trainer::new(cfg, o.lr)?;
+    if o.resume > 0 {
+        // The optimizer's moments start again from zero; the weights and the order go on.
+        tr.vars.load(o.out.join("model.safetensors"))?;
+        say(format!("resuming from the step-{} checkpoint", o.resume));
+    }
     let params = parameters(&tr.vars);
     say(format!("pairs {} (held-out {}, combos {}), vocab {}, parameters {params}, threads {}", train.len(), held.len(), combos.len(), v.len(), std::env::var("RAYON_NUM_THREADS").unwrap_or_else(|_| "all".into())));
     let (he, ce) = (spread(&hx, o.eval), spread(&cx, o.eval));
@@ -119,6 +127,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         tr.set_lr(o.lr * o.decay.powi(epoch as i32).max(0.125));
         let (mut sum, mut words, mut tick) = (0f64, 0usize, Instant::now());
         for (bi, b) in batches.iter().enumerate() {
+            if steps < o.resume {
+                steps += 1;
+                continue;
+            }
             let chunk: Vec<&Example> = b.iter().map(|&i| &ex[i]).collect();
             let (l, w) = tr.step(&chunk, &v)?;
             sum += l as f64 * w as f64;
