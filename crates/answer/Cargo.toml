@@ -9,6 +9,7 @@ storage-mmap = { path = "../storage-mmap" }
 codec-lang = { path = "../codec-lang" }
 wonder = { path = "../wonder" }
 fairness = { path = "../fairness" }
+dictionary = { path = "../dictionary" }
 understand = { path = "../understand" }
 
 [[test]]

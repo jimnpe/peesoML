@@ -42,6 +42,7 @@ name = "answer"
 version = "0.2.1"
 dependencies = [
  "codec-lang",
+ "dictionary",
  "fairness",
  "hdc-math",
  "storage-mmap",
@@ -497,6 +498,14 @@ checksum = "ab63b0e2bf4d5928aff72e83a7dace85d7bba5fe12dcc3c5a572d78caffd3f3c"
 dependencies = [
  "derive_builder_core",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "dictionary"
+version = "0.2.1"
+dependencies = [
+ "fairness",
+ "storage-mmap",
 ]
 
 [[package]]
@@ -1371,6 +1380,7 @@ dependencies = [
  "answer",
  "codec-lang",
  "content",
+ "dictionary",
  "fairness",
  "flate2",
  "hdc-math",

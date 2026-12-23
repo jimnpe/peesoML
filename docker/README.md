@@ -18,7 +18,7 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
 - **No knowledge or personal data in the image.** Volumes: `/data/base` (built on first run,
   read-only after), `/data/users` (personal layers, on encrypted storage), `/data/config`,
   `/data/logs`.
-- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wikidata|watch|status`,
+- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|watch|status`,
   `chat`, `memory …`, `watch drives`, `audit`, `health`, `version`; anything else goes to
   `peeso-cli`.
 - **Health check** (`peeso-health.sh`): asks a real question ("what is a firewall used for?")

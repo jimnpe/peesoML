@@ -23,6 +23,7 @@ pub const USAGE: &str = "  peeso-cli fairness build-usage --wordnet <dict dir> [
   peeso-cli fairness paired <sources> [--seed N | --seed-from version.txt] [--split dev|heldout|all] [--per-category 30] [--no-fairness: baseline]
   peeso-cli fairness coverage <sources> [--fewest 15]
   peeso-cli fairness explain <sources>   (questions on stdin: each answer, then every fact held back and why)
+  peeso-cli fairness wording --dictionary <file.dict>   (every definition the check on wording about peoples cuts or labels, to review)
   peeso-cli fairness net   (texts on stdin: `blocked` or `ok` for each, by the output safety net)
   <sources>: --concepts <img> --lod <img> --pack <img> --wikidata <img> --seed-pack <toml> [--usage <usage.tsv[.gz]>] [--groups <groups.tsv>]";
 
@@ -99,6 +100,19 @@ pub fn run(args: &[String]) -> io::Result<()> {
             let name = dump.as_deref().and_then(Path::file_name).map(|n| n.to_string_lossy().to_string());
             std::fs::write(&out, table.to_text(&build::header(true, name.as_deref())))?;
             println!("{} labelled senses of {} words -> {}", table.len(), table.senses.len(), out.display());
+        }
+        Some("wording") => {
+            let paths = fairness::Paths::default();
+            let groups = fairness::Groups::load(&paths.groups, &paths.relations)?;
+            let list = fairness::Wording::load(&paths.groups.with_file_name("people-wording.tsv"))?;
+            for line in std::fs::read_to_string(get("--dictionary").ok_or_else(usage)?)?.lines().filter(|l| !l.starts_with('#')) {
+                let c: Vec<&str> = line.split('\t').collect();
+                match list.check(&groups, &c[0].to_lowercase(), c[3]) {
+                    Some(k) if !k.cut && k.notes.is_empty() => {}
+                    Some(k) => println!("{}\t{}\t{:?}\t{}\t{}", c[0], if k.cut { "cut" } else { "labelled" }, k.notes, c[3], if k.cut { &k.definition } else { "" }),
+                    None => println!("{}\theld back\t\t{}\t", c[0], c[3]),
+                }
+            }
         }
         Some("net") => {
             let net = fairness::SafetyNet::builtin();

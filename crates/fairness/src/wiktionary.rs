@@ -1,6 +1,7 @@
 //! Streaming reader for the English Wiktionary pages-articles dump: for every English sense
 //! line, its labels (`{{lb|en|...}}`) and the words that describe it (linked and plain words of
-//! the definition, and the synonyms listed under it). The definition text itself is dropped.
+//! the definition, and the synonyms listed under it). The definition's markup is handed on as written, for the
+//! `dictionary` crate; the usage table keeps none of it.
 
 use std::fs::File;
 use std::io::{self, BufRead, BufReader};
@@ -24,6 +25,8 @@ pub struct WikiSense {
     pub number: usize,
     pub labels: Vec<String>,
     pub words: Vec<String>,
+    /// The definition line as written, in wiki markup.
+    pub markup: String,
 }
 
 const POS: &[&str] = &[
@@ -166,7 +169,7 @@ pub fn read_dump<R: BufRead>(r: R, mut keep: impl FnMut(WikiSense)) -> io::Resul
                 }
                 number += 1;
                 let p = parse_line(marker);
-                last = Some(WikiSense { word: title.to_lowercase(), pos: pos.clone(), number, labels: p.labels, words: p.words });
+                last = Some(WikiSense { word: title.to_lowercase(), pos: pos.clone(), number, labels: p.labels, words: p.words, markup: marker.trim().to_string() });
             }
         }
         if ends {

@@ -106,6 +106,7 @@ fn parse(args: &[String]) -> Opts {
             "--wikidata" => o.sources.wikidata.push(PathBuf::from(v)),
             "--online" => o.sources.online.push(PathBuf::from(v)),
             "--pack" => o.sources.packs.push(PathBuf::from(v)),
+            "--dictionary" => o.sources.dictionaries.push(PathBuf::from(v)),
             "--seed" => o.sources.seed = Some(PathBuf::from(v)),
             "--templates" => o.templates = PathBuf::from(v),
             "--personal" => o.personal = PathBuf::from(v),

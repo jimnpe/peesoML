@@ -11,6 +11,7 @@
 
 pub mod conflict;
 pub mod crisis;
+mod define;
 pub mod dev;
 pub mod fact;
 pub mod fair;
@@ -156,6 +157,8 @@ pub struct Answerer {
     pub net: fairness::SafetyNet,
     /// The last five questions, for "it", "what about X?" and "and where?".
     history: understand::History,
+    /// The word last defined and the senses of it already said, for "what else does it mean?".
+    defined: (String, Vec<String>),
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
     /// "By X I mean Y", as confirmed in earlier chats.
@@ -176,7 +179,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, aliases: alias::Aliases::open(personal)?, place: Default::default(), crisis: None })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), pending: None, aliases: alias::Aliases::open(personal)?, place: Default::default(), crisis: None })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -186,14 +189,6 @@ impl Answerer {
     fn dont_know(&mut self, intent: Intent) -> Reply {
         (self.last, self.last_facts) = (Credit::NoFacts, Vec::new());
         Reply { text: hedge::dont_know(&self.templates, &intent), facts: Vec::new(), intent, tier: Tier::DontKnow }
-    }
-
-    fn forget(&mut self, what: &str, intent: Intent) -> io::Result<Reply> {
-        let hit = self.personal.best(what).filter(|h| h.1 >= self.cfg.recall).map(|h| h.0.id);
-        self.last = Credit::NoFacts;
-        let Some(id) = hit else { return Ok(self.plain("forget_none", &[], intent)) };
-        let r = self.personal.delete(id, "forget")?;
-        Ok(self.plain("forgotten", &[("fact", &personal::second_person(&r.sentence))], intent))
     }
 
     /// Every candidate for a question, ranked (no cut-off yet).
@@ -250,6 +245,7 @@ impl Answerer {
         self.pending = None;
         self.crisis = None;
         self.last_facts.clear();
+        self.defined = Default::default();
     }
 
     fn answer_unchecked(&mut self, line: &str) -> io::Result<Reply> {

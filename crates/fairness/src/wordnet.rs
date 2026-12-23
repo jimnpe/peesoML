@@ -23,6 +23,8 @@ pub struct Synset {
     pub offset: u32,
     /// Lemmas, lowercased, underscores as spaces.
     pub lemmas: Vec<String>,
+    /// The same lemmas with their capitals ("PIN").
+    pub written: Vec<String>,
     pub pointers: Vec<Pointer>,
     pub gloss: String,
 }
@@ -35,9 +37,12 @@ pub struct WordNet {
     pub plurals: HashMap<String, Vec<String>>,
 }
 
+fn written(lemma: &str) -> String {
+    lemma.split('(').next().unwrap_or(lemma).replace('_', " ")
+}
+
 pub fn clean(lemma: &str) -> String {
-    let l = lemma.split('(').next().unwrap_or(lemma);
-    l.replace('_', " ").to_lowercase()
+    written(lemma).to_lowercase()
 }
 
 fn parse_data_line(pos: char, line: &str) -> Option<Synset> {
@@ -48,9 +53,11 @@ fn parse_data_line(pos: char, line: &str) -> Option<Synset> {
     let ss_type = t.next()?;
     let pos = if ss_type == "s" { 'a' } else { pos };
     let w_cnt = usize::from_str_radix(t.next()?, 16).ok()?;
-    let mut lemmas = Vec::with_capacity(w_cnt);
+    let (mut lemmas, mut as_written) = (Vec::with_capacity(w_cnt), Vec::with_capacity(w_cnt));
     for _ in 0..w_cnt {
-        lemmas.push(clean(t.next()?));
+        let lemma = t.next()?;
+        lemmas.push(clean(lemma));
+        as_written.push(written(lemma));
         t.next()?;
     }
     let p_cnt: usize = t.next()?.parse().ok()?;
@@ -66,7 +73,7 @@ fn parse_data_line(pos: char, line: &str) -> Option<Synset> {
         let source_word = u16::from_str_radix(st.get(0..2)?, 16).ok()?;
         pointers.push(Pointer { symbol, target: (tpos, off), source_word });
     }
-    Some(Synset { pos, offset, lemmas, pointers, gloss: gloss.trim().to_string() })
+    Some(Synset { pos, offset, lemmas, written: as_written, pointers, gloss: gloss.trim().to_string() })
 }
 
 impl WordNet {
