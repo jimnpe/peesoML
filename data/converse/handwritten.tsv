@@ -1,7 +1,9 @@
-# Hand-written replies for the conversational engine (AGPL-3.0, part of peesoML). Format: crates/peeso-converse/src/handwritten.rs.
+# Hand-written replies for the conversational engine (AGPL-3.0, part of peesoML, except
+# lines credited to a dataset). Format: crates/peeso-converse/src/handwritten.rs.
 # To add a line: copy one of the same kind, change the sentence, put your name and the date in the
-# last two columns. Social lines (greeting, thanks, farewell, sympathy) need only the reply type,
-# `plain` and the sentence; chat picks one at random until there are 300 of them.
+# last two columns. Social lines (greeting, thanks, farewell, sympathy, opener) need only the reply
+# type, `plain` and the sentence; the engine learns from them once there are 300. A line taken from a
+# dataset names it and its licence as the author; jim chose each of those (DECISIONS.md, 2026-12-23).
 # reply	question	subject	relation	objects	confidence	extra	sentence	author	added
 greeting	-	-	-	-	plain	-	Hi! What would you like to know?	claude	2026-12-20
 greeting	-	-	-	-	plain	-	Hello! What can I help you with?	claude	2026-12-20
@@ -10,19 +12,71 @@ greeting	-	-	-	-	plain	-	Hey! What's the question?	claude	2026-12-20
 greeting	-	-	-	-	plain	-	Good to see a question coming. What would you like to know?	claude	2026-12-20
 greeting	-	-	-	-	plain	-	Hello. What are you working on?	claude	2026-12-20
 greeting	-	-	-	-	plain	-	Hi! What can I look up for you?	claude	2026-12-20
+greeting	-	-	-	-	plain	-	Hi!	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+greeting	-	-	-	-	plain	-	Hello.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+greeting	-	-	-	-	plain	-	Hey.	Taskmaster (CC BY 4.0)	2026-12-23
+greeting	-	-	-	-	plain	-	Good morning!	Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+greeting	-	-	-	-	plain	-	Good afternoon!	oasst1 (Apache-2.0)	2026-12-23
+greeting	-	-	-	-	plain	-	Good evening.	Taskmaster (CC BY 4.0)	2026-12-23
+greeting	-	-	-	-	plain	-	How can I help?	Taskmaster (CC BY 4.0)	2026-12-23
+greeting	-	-	-	-	plain	-	Hi, what can I do for you today?	Taskmaster (CC BY 4.0)	2026-12-23
 thanks	-	-	-	-	plain	-	You're welcome.	claude	2026-12-20
 thanks	-	-	-	-	plain	-	Glad that helped.	claude	2026-12-20
 thanks	-	-	-	-	plain	-	No problem.	claude	2026-12-20
 thanks	-	-	-	-	plain	-	Happy to help.	claude	2026-12-20
 thanks	-	-	-	-	plain	-	Any time.	claude	2026-12-20
+thanks	-	-	-	-	plain	-	Not a problem.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+thanks	-	-	-	-	plain	-	No worries.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+thanks	-	-	-	-	plain	-	Anytime!	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+thanks	-	-	-	-	plain	-	No problem, good luck!	Taskmaster (CC BY 4.0)	2026-12-23
+thanks	-	-	-	-	plain	-	No problem, take care.	Taskmaster (CC BY 4.0)	2026-12-23
 farewell	-	-	-	-	plain	-	Bye!	claude	2026-12-20
 farewell	-	-	-	-	plain	-	Goodbye. Good luck with it.	claude	2026-12-20
 farewell	-	-	-	-	plain	-	See you.	claude	2026-12-20
 farewell	-	-	-	-	plain	-	Take care.	claude	2026-12-20
+farewell	-	-	-	-	plain	-	See you later.	Taskmaster (CC BY 4.0)	2026-12-23
+farewell	-	-	-	-	plain	-	See you soon.	Taskmaster (CC BY 4.0)	2026-12-23
+farewell	-	-	-	-	plain	-	Talk to you next time.	Taskmaster (CC BY 4.0)	2026-12-23
+farewell	-	-	-	-	plain	-	Alright, take care.	Taskmaster (CC BY 4.0)	2026-12-23
+farewell	-	-	-	-	plain	-	Have a great day!	MultiWOZ and Taskmaster (CC BY 4.0)	2026-12-23
+farewell	-	-	-	-	plain	-	Good night.	Taskmaster (CC BY 4.0)	2026-12-23
+farewell	-	-	-	-	plain	-	Until next time.	Taskmaster (CC BY 4.0)	2026-12-23
 sympathy	-	-	-	-	plain	-	Sorry, that sounds frustrating. Let's go one step at a time: what do you see when it fails?	claude	2026-12-20
 sympathy	-	-	-	-	plain	-	That sounds annoying. What happens exactly when it goes wrong?	claude	2026-12-20
 sympathy	-	-	-	-	plain	-	Sorry to hear that. Let's take it one step at a time. Any error message?	claude	2026-12-20
 sympathy	-	-	-	-	plain	-	That's a pain. What did you try so far?	claude	2026-12-20
+sympathy	-	-	-	-	plain	-	Oh dear.	MultiWOZ and Taskmaster (CC BY 4.0)	2026-12-23
+sympathy	-	-	-	-	plain	-	I'm sorry to hear that.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+sympathy	-	-	-	-	plain	-	Sorry to hear that.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Okay.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Sure.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Got it.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Alright.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Sure thing!	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Of course.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Sounds good.	MultiWOZ and Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	I see.	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	I understand.	Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Understood.	Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Let's see.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Let's take a look.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Interesting.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Oh!	MultiWOZ and Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Haha!	Taskmaster (CC BY 4.0); oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Okay, that makes sense.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	That depends.	oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Not exactly.	oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	That's right.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	True.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	For sure.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Can do.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Go ahead.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Sounds like a plan.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	That doesn't sound good.	Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	I'm afraid not.	MultiWOZ and Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	You're right, I was wrong.	oasst1 (Apache-2.0)	2026-12-23
+opener	-	-	-	-	plain	-	Sorry about that.	MultiWOZ and Taskmaster (CC BY 4.0)	2026-12-23
+opener	-	-	-	-	plain	-	Happy to!	oasst1 (Apache-2.0)	2026-12-23
 clarify	what_is	mouse	-	-	plain	options=animal;computer device	Do you mean the animal or the computer device?	claude	2026-12-20
 clarify	what_is	bank	-	-	plain	options=river bank;money bank	Which bank do you mean: a river bank or a money bank?	claude	2026-12-20
 clarify	what_is	bat	-	-	plain	options=animal;sports equipment	Do you mean the animal or the sports equipment?	claude	2026-12-20

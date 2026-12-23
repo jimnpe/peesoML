@@ -26,7 +26,8 @@ fixed. Fixed rules over reviewable lists; no neural network, no learning.
   source and a bag of words per sense, and one bag per word for its unlabelled senses. Never
   definitions. CC BY-SA 4.0 (Wiktionary) and the WordNet licence, credited in its header.
 - `Check::assess`: a fact's usage labels (with source and sense) and its quarantine reason
-  (review decision, the user's flag, or group stereotype), or none.
+  (review decision, the user's flag, or group stereotype), or none. `Reason::Contradicted` is set by
+  the `answer` crate, from its list of contradictions.
 - `<personal>.flags` (one user's flags), `fairness.reviewed.tsv` (shared review decisions) and
   `fairness.audit.log` (date, action, flag id or fact: every flag, approval, rejection, release).
 - `pairs::draw` / `pairs::compare`: seeded paired-test cases, split into dev and held-out by

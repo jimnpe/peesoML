@@ -15,13 +15,14 @@ fn print_usage() {
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]\n  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run (legacy: SNN tiers, retired for answering 2026-12-19; use chat) --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
     eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)] [--pack <pack.hdc>]... [--inherit] [--fairness-dir data/fairness --usage <usage.tsv[.gz]> --groups <groups.tsv> --reviewed fairness.reviewed.tsv | --no-fairness] [--converse on|off (or PEESO_CONVERSE=1; off by default) --converse-model <dir>] [--accounts accounts.json --account <name> --device <name> (content settings)]");
-    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE, account_cmd::USAGE, guess_cmd::USAGE, near_cmd::USAGE);
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE, account_cmd::USAGE, guess_cmd::USAGE, near_cmd::USAGE, conflicts_cmd::USAGE);
 }
 mod account_cmd;
 mod audit_cmd;
 mod chat;
 mod fairness_cmd;
 mod guess_cmd;
+mod conflicts_cmd;
 mod near_cmd;
 mod online_cmd;
 mod pack_cmd;
@@ -283,6 +284,7 @@ fn main() {
         "fairness" => fairness_cmd::run(&args[2..]),
         "train-guess" => guess_cmd::run(&args[2..]),
         "compile-near" => near_cmd::run(&args[2..]),
+        "conflicts" => conflicts_cmd::run(&args[2..]),
         "audit" => audit_cmd::run(&args[2..]),
         "setup" | "account" | "device" => account_cmd::run(&args[1], &args[2..]),
         _ => {

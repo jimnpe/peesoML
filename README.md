@@ -356,6 +356,16 @@ is met with an offer to remember it; nothing is remembered without a yes. A day 
 is 15% of 80?"), the date and the time are worked out on the spot, and two questions in one line get two
 answers.
 
+**When facts contradict each other.** `peeso-cli conflicts` finds facts that contradict each other and weighs
+them: more independent sources first, then curated over crowd-sourced (`data/curated_sources.txt`), then weight.
+Chat then gives both sides and says which has more behind it. A fact ruled out by a better supported negative one
+is quarantined, with the reason (`peeso-cli fairness explain`, and `fairness release` brings it back). Without the
+list, answers are as before.
+
+```bash
+peeso-cli conflicts --concepts conceptnet.hdc --input conceptnet-assertions-5.7.0.csv.gz   # writes conceptnet.hdc.conflicts
+```
+
 **"Did you mean …?"** When the rules can't read a line, a linear classifier (256 KB, no neural network)
 guesses which question it is, and peesoML asks before answering. Only small talk it is nearly certain of gets
 a reply at once. It asks too when a word has no facts but
@@ -404,7 +414,7 @@ Tests: `scripts/understand_test.py` (seeded wordings, follow-ups and small talk 
 knowledge, any two builds), `scripts/reworded_test.py` (the same wordings with typos, missing words and
 synonyms), `scripts/outside_test.py` (other people's wording from CLINC150 and MASSIVE, and words without
 facts), `scripts/extract_test.py` (dates, times, numbers and units against
-Duckling's examples), `scripts/pool_test.py` (real questions from Dolly and UltraChat, in held-out batches
+Duckling's examples), `scripts/conflict_test.py` (facts that contradict each other, with and without the list), `scripts/pool_test.py` (real questions from Dolly and UltraChat, in held-out batches
 that are each scored once) and the conversations in `tests/stories/`.
 
 ```bash

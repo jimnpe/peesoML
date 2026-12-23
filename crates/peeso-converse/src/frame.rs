@@ -21,6 +21,8 @@ pub enum ReplyType {
     Farewell,
     /// A gentle line when the user is frustrated.
     Sympathy,
+    /// A short start before the reply itself ("Sure.", "Got it.").
+    Opener,
     /// Confirming something done ("OK, I'll remember that …"): never phrased by the conversational engine.
     Ack,
     /// "Where did you learn that?": the credit lines, never phrased by the conversational engine.

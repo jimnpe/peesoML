@@ -3,7 +3,7 @@
 //! `reply  question  subject  relation  objects  confidence  extra  sentence  author  added`
 //!
 //! `author` and `added` (a date) say who wrote the line and when; they may be left off.
-//! For a greeting, thanks, goodbye or sympathy line only `reply`, `confidence` (`plain`) and
+//! For a greeting, thanks, goodbye, sympathy or opener line only `reply`, `confidence` (`plain`) and
 //! `sentence` matter: `greeting - - - - plain - Hi! What would you like to know? jim 2026-12-21`.
 //!
 //! `-` leaves a field empty. `objects` are separated by `;`. `extra` is `yes`/`no` for
@@ -70,8 +70,15 @@ pub fn author(line: &str) -> Option<String> {
     (f.len() == 10 && f[8] != "-" && !f[8].is_empty()).then(|| format!("{} ({})", f[8], f[9]))
 }
 
+/// A line's licence: ours, unless its credit names the dataset it was taken from and that
+/// dataset's licence.
+pub fn licence(author: Option<&str>) -> &'static str {
+    let taken = author.is_some_and(|a| ["(CC BY", "(Apache"].iter().any(|l| a.contains(l)));
+    if taken { "as credited" } else { "AGPL-3.0 (peesoML, hand-written)" }
+}
+
 /// A hand-written social line for this kind of reply, picked at random (`seed`): until there
-/// are `mix::SOCIAL_MIN` of them, greetings, thanks, goodbyes and sympathy come from here and
+/// are `mix::SOCIAL_MIN` of them, greetings, thanks, goodbyes, sympathy and openers come from here and
 /// not from the conversational engine.
 pub fn pick_social(lines: &[(Frame, String)], reply: ReplyType, seed: u64) -> Option<&str> {
     let pool: Vec<&str> = lines.iter().filter(|(f, _)| f.reply == reply).map(|(_, s)| s.as_str()).collect();
@@ -104,6 +111,8 @@ mod tests {
         assert!(parse_line("answer\twhat_is\tx\tNope\ty\tplain\t-\tX.").is_err());
         let line = "thanks\t-\t-\t-\t-\tplain\t-\tAny time.\tjim\t2026-12-21";
         assert_eq!(author(line).as_deref(), Some("jim (2026-12-21)"));
+        assert!(licence(author(line).as_deref()).starts_with("AGPL"));
+        assert_eq!(licence(Some("Taskmaster (CC BY 4.0) (2026-12-23)")), "as credited");
         let lines = vec![parse_line(line).unwrap()];
         assert_eq!(pick_social(&lines, ReplyType::Thanks, 3), Some("Any time."));
         assert_eq!(pick_social(&lines, ReplyType::Greeting, 3), None);

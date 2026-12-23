@@ -4,6 +4,8 @@
 //!   facts with a hiding usage label (slang, derogatory, slur, offensive, vulgar) and
 //!   quarantined facts (group stereotypes, the user's flags, reviewed quarantines) are kept
 //!   out and remembered in `withheld` for this question.
+//! - So are facts that a fact with stronger evidence rules out (see `conflict`), also with the
+//!   fairness check off. A reviewer can release them like any other.
 //! - A question that asks for slang or informal meanings lets labelled facts through and says
 //!   the label and its source.
 //! - Asked directly about a quarantined stereotype ("is X Y?" with `X HasProperty Y` held back
@@ -38,12 +40,14 @@ pub fn assess(c: &fairness::Check, f: &Fact) -> fairness::Assessment {
 impl Knowledge {
     /// Drops facts the fairness check withholds (labelled ones pass when `labelled_ok`).
     pub fn screen(&self, facts: Vec<Fact>) -> Vec<Fact> {
-        let Some(c) = &self.fairness else { return facts };
         let labelled_ok = self.labelled_ok.get();
         facts
             .into_iter()
             .filter(|f| {
-                let a = assess(c, f);
+                let mut a = self.fairness.as_ref().map(|c| assess(c, f)).unwrap_or_default();
+                if a.quarantine.is_none() && !a.released {
+                    a.quarantine = self.conflicts.beaten_by(f).map(|by| fairness::Reason::Contradicted(format!("{} {} {}", by.from, by.relation, by.to)));
+                }
                 let keep = if labelled_ok { a.released || a.quarantine.is_none() } else { !a.hidden() };
                 if !keep {
                     self.withheld.borrow_mut().push((f.clone(), a));
