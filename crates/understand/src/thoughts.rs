@@ -84,6 +84,11 @@ impl Queue {
         Ok(true)
     }
 
+    pub fn find(&self, question: &str) -> Option<u32> {
+        let key = normalise(question);
+        self.items.iter().find(|t| normalise(&t.question) == key).map(|t| t.id)
+    }
+
     /// Notes what thinking about a question gave (`None`: no luck).
     pub fn finish(&mut self, id: u32, answer: Option<&str>) -> io::Result<()> {
         if let Some(t) = self.items.iter_mut().find(|t| t.id == id) {

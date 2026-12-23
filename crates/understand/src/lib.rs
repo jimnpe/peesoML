@@ -4,6 +4,7 @@
 //! - `question`: many wordings of the question types peesoML can answer, as general sentence
 //!   shapes ("what do you use X for" → what X is used for).
 //! - `talk`: greetings, thanks, goodbyes, moods, "I've got an idea", yes and no.
+//! - `crisis`: signs that someone may be thinking of suicide or self-harm.
 //! - `followup`: a ring buffer of the last five questions, so "it", "what about X?" and "and
 //!   where?" resolve.
 //! - `number`, `amount`, `when`: numbers, durations, units, dates and times.
@@ -16,6 +17,7 @@
 pub mod amount;
 pub mod calendar;
 pub mod clock;
+pub mod crisis;
 pub mod day;
 pub mod followup;
 pub mod missed;

@@ -1,0 +1,11 @@
+# Crisis lines, each checked on the official page in the source column. Check them again before every release:
+# a wrong number here does harm. Only facts are kept; nothing is copied from helpline directories.
+# code	country	other names	what to do	emergency	source	checked
+US	the United States	united states,usa,us,america,puerto rico,guam	call or text 988 (988 Suicide & Crisis Lifeline), day or night	911	https://www.samhsa.gov/mental-health/988/faqs	2026-12-22
+CA	Canada	canada	call or text 988 (9-8-8: Suicide Crisis Helpline), day or night	911	https://988.ca/get-help/what-to-expect	2026-12-22
+GB	the United Kingdom	united kingdom,uk,great britain,britain,england,scotland,wales,northern ireland	call Samaritans on 116 123, or text SHOUT to 85258, day or night	999	https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/behaviours/help-for-suicidal-thoughts/	2026-12-22
+IE	Ireland	ireland	call Samaritans on 116 123, or text HELLO to 50808, day or night	112 or 999	https://www2.hse.ie/mental-health/services-support/get-urgent-help/	2026-12-22
+AU	Australia	australia	call Lifeline on 13 11 14, or text 0477 13 11 14, day or night	000	https://www.lifeline.org.au/get-help/services/crisis-support	2026-12-22
+NZ	New Zealand	new zealand,nz,aotearoa	call or text 1737 at any time, or call the Suicide Crisis Helpline on 0508 828 865	111	https://www.mhwc.govt.nz/where-to-get-support/	2026-12-22
+IN	India	india	call Tele MANAS on 14416 or 1800-89-14416, day or night	112	https://static.pib.gov.in/WriteReadData/specificdocs/documents/2025/feb/doc202527497201.pdf https://www.mha.gov.in/en/commoncontent/emergency-response-support-system-erss	2026-12-22
+ZA	South Africa	south africa	call the Suicide Crisis Helpline on 0800 567 567, day or night	112 from a mobile, or 10177	https://sadag.org/ https://www.westerncape.gov.za/local-government/know-who-you-can-call-emergency	2026-12-22

@@ -11,6 +11,7 @@
 //! every credit comes from the source's own metadata, and nothing is generated beyond the
 //! templates.
 
+pub mod crisis;
 pub mod dev;
 pub mod fact;
 pub mod fair;
@@ -77,6 +78,8 @@ pub enum Tier {
     DontKnow,
     /// Asked back what was meant.
     Asked,
+    /// Someone may be in danger: the crisis line (see `crisis`).
+    Crisis,
     /// Asked about a group stereotype the fairness check holds back: "that's a stereotype, not a fact".
     Stereotype,
 }
@@ -146,6 +149,10 @@ pub struct Answerer {
     history: understand::History,
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
+    /// Whose crisis line a crisis reply gives (see `crisis::here`).
+    pub place: crisis::Place,
+    /// Set once a message in this session sounded like a crisis: then only the line is given.
+    crisis: Option<understand::crisis::Who>,
 }
 
 /// Replies whose topics still count as recent.
@@ -158,7 +165,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, place: Default::default(), crisis: None })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -233,6 +240,7 @@ impl Answerer {
         self.topics.clear();
         self.history.clear();
         self.pending = None;
+        self.crisis = None;
         self.last_facts.clear();
     }
 
@@ -263,7 +271,7 @@ impl Answerer {
                 let s = s.clone();
                 self.forget(&s, intent)?
             }
-            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined => self.dont_know(intent),
+            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Crisis => self.dont_know(intent),
             Intent::Credit => {
                 let (name, sources) = match &self.last {
                     Credit::Sources(s) => ("credit", templates::join(s)),

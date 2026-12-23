@@ -20,7 +20,7 @@ Modern AI assistants typically force a trade-off between capability and privacy:
 
 peesoML is built around three core goals:
 
-1. **Local, private and subscription-free:** compiling knowledge, answering and remembering all run on your own CPU. Going online is an opt-in bonus (a Wikidata import, reading a page you ask for, `chat --search`); with the network off peesoML answers exactly as before, and nothing about you is sent anywhere.
+1. **Local, private and subscription-free:** compiling knowledge, answering and remembering all run on your own CPU. Going online is an opt-in bonus (a Wikidata import, reading a page you ask for, `chat --search`); with the network off peesoML answers exactly as before, and nothing about you is sent anywhere, with one exception: in a crisis, with no country set, your IP address is looked up to find the right helpline (see [Someone in crisis](#someone-in-crisis); it can be switched off).
 2. **Hardware-friendly, zero-copy execution:** knowledge graphs are memory-mapped straight from disk and never deserialized into heap collections. Answering the full knowledge set (ConceptNet + Wikidata + LOD + IT pack) takes a median 0.4 ms per question and runs inside a 256 MB memory limit. Builds target a portable baseline CPU, with faster paths picked at runtime.
 3. **Honest, auditable, removable layers:** base images are read-only. What you tell it lives in separate, deletable files that you can list, search, edit and delete (`peeso-cli memory`). Facts read online stay in a quarantine overlay until two sites agree or you approve them. Every answer can say where it learned that.
 
@@ -354,6 +354,28 @@ to tell you" is answered with "Go ahead", and what follows, like any plain state
 is met with an offer to remember it; nothing is remembered without a yes. A day counted from now
 ("next Tuesday") is worked out from the date it was said when it is recalled. Numbers, durations
 and units are read too, but nothing uses them yet.
+
+<a id="someone-in-crisis"></a>**Someone in crisis.** peesoML is no substitute for a person. If a message says that someone wants to
+die or hurt themselves, it gives the helpline for the country you are in, drops that conversation from
+its memory and answers nothing else until you say "start over". It recognises plain words, not hints.
+The numbers for the US, Canada, the UK, Ireland, Australia, New Zealand, India and South Africa are
+built in, each with its source and the day it was last checked (`data/crisis/lines.tsv`); elsewhere it
+points to the emergency services and befrienders.org.
+
+Which country, in this order:
+
+1. The one you set: `peeso-cli setup --country GB` (kept in `personal.hdc.settings`; `chat --country`
+   and `PEESO_COUNTRY` count too). Then nothing is looked up.
+2. With none set, **your IP address is looked up at that moment**. This is on by default, because safety
+   overrides privacy here. One request goes to api.country.is, which sees the address and nothing you
+   wrote; the request doesn't name peesoML. Switch it off with `peeso-cli setup --crisis-lookup off`.
+3. Your time zone, which gives the first reply at once. If the lookup disagrees, the right line follows
+   within seconds. A VPN can make the lookup wrong, so the reply names the country, and you can name another.
+
+Every lookup is in the audit trail (`peeso-cli audit --personal personal.hdc`) with its time and country,
+never the address. An entry there can show that such a message was written, unless you also use
+`chat --locate`, which looks the country up once a day. `PEESO_COUNTRY_SERVICE` points to your own copy
+of the service.
 
 **What it couldn't answer.** Every such question is kept in `personal.hdc.missed`, on your own
 machine only (`--no-missed` turns it off). `peeso-cli missed list | label <id> <type> [key words] |

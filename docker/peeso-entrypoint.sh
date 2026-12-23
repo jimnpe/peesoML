@@ -6,6 +6,7 @@
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
 #   think              think about the questions chat (--think) put off, e.g. from a nightly job
+#   setup              your country, and whether a crisis may look it up (--country, --crisis-lookup)
 #   memory <cmd>       see, search, edit and delete what it knows about you
 #   fairness <cmd>     list, show, approve or reject "that's not right" flags (see peeso-cli fairness)
 #   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
@@ -61,6 +62,7 @@ case "$cmd" in
     need_base; mkdir -p "$user_dir"
     # shellcheck disable=SC2046
     exec peeso-cli think $(flags) --personal "$personal" "$@" ;;
+  setup) mkdir -p "$user_dir"; exec peeso-cli setup "$@" --personal "$personal" ;;
   memory) exec peeso-cli memory "$@" --personal "$personal" ;;
   fairness) exec peeso-cli fairness "$@" --personal "$personal" --reviewed /data/config/fairness.reviewed.tsv ;;
   watch)
