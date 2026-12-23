@@ -30,6 +30,7 @@ struct Opts {
     search: Search,
     missed: bool,
     think: bool,
+    country: Option<String>,
     inherit: bool,
     fairness: Option<fairness::Paths>,
 }
@@ -47,6 +48,7 @@ fn parse(args: &[String]) -> Opts {
         search: Search::Off,
         missed: true,
         think: false,
+        country: None,
         inherit: false,
         fairness: Some(fairness::Paths::default()),
     };
@@ -83,6 +85,7 @@ fn parse(args: &[String]) -> Opts {
         };
         let num = |v: &str| v.parse::<f32>().unwrap_or_else(|_| { eprintln!("{flag}: not a number"); process::exit(2) });
         match flag {
+            "--country" => o.country = Some(v.to_string()),
             "--concepts" => o.sources.conceptnet.push(PathBuf::from(v)),
             "--lod" => o.sources.lod.push(PathBuf::from(v)),
             "--wikidata" => o.sources.wikidata.push(PathBuf::from(v)),
@@ -144,6 +147,10 @@ fn open(o: &Opts) -> io::Result<(Answerer, PathBuf)> {
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
     (a.knowledge.senses, a.knowledge.min_shared, a.knowledge.inherit) = (o.senses, o.min_shared, o.inherit);
     a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open(p, &o.personal)).transpose()?;
+    a.country = answer::crisis::here(o.country.as_deref());
+    if let Some(c) = o.country.as_ref().filter(|_| a.country.is_none()) {
+        eprintln!("No crisis line is stored for \"{c}\"; peesoML would give an international directory instead.");
+    }
     Ok((a, o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))))
 }
 

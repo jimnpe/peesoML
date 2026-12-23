@@ -355,6 +355,14 @@ is met with an offer to remember it; nothing is remembered without a yes. A day 
 ("next Tuesday") is worked out from the date it was said when it is recalled. Numbers, durations
 and units are read too, but nothing uses them yet.
 
+**Someone in crisis.** peesoML is no substitute for a person. If a message says that someone wants to
+die or hurt themselves, it gives the crisis line for where you are, drops that conversation from its
+memory and answers nothing else until you say "start over". It recognises plain words, not hints.
+The numbers for the US, Canada, the UK, Ireland, Australia, New Zealand, India and South Africa are
+built in; elsewhere it points to the emergency services and befrienders.org. Nothing is sent
+anywhere. The country comes from the time zone; set it with `--country GB` or `PEESO_COUNTRY=GB`,
+which a container usually needs.
+
 **What it couldn't answer.** Every such question is kept in `personal.hdc.missed`, on your own
 machine only (`--no-missed` turns it off). `peeso-cli missed list | label <id> <type> [key words] |
 ignore <id> | delete <id> | export` reviews them. With `chat --think`, it says "I'll think about

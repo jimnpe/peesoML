@@ -83,8 +83,10 @@ stereotypes are.
   rules take it that way, and for coffee or a bird that is right. Telling the two apart needs the
   concept's type.
 - **Numbers, durations and units** are read and tested, but no answer uses them yet.
-- **Someone in distress.** "I'm so sad" gets a kind line. A message about wanting to die still gets
-  "I don't know". What peesoML should say there is a decision for jim, not a rule to guess at.
+- **Hints of suicide.** Said directly, it is recognised (20 of 20 on an unseen set); hinted at, almost
+  never (1 of 20), and then the reply is the usual one. Similarity (Stage 2) may help, if it adds no
+  false alarms. The numbers in `data/crisis/lines.tsv` need checking again before every release, and
+  only 8 countries have one.
 
 ## Licence policy (CONTRIBUTING.md): settled
 

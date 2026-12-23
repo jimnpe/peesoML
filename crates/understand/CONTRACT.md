@@ -12,6 +12,8 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 ## Outputs
 - `question::read`: a `Question` (type and one or two concepts), or nothing. `Question::plain` is
   the plain wording the `answer` crate's exact rules know.
+- `crisis::read`: whether someone (the user, or someone they write about) may be in danger. Errs
+  towards yes. It only recognises; `answer` has the numbers.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.
   `talk::yes_no`: whether a line accepts or turns down an offer.
 - `History::resolve`: the full question a follow-up stands for, or the word nothing fits.
