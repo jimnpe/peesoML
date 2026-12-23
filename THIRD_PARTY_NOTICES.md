@@ -138,7 +138,7 @@ https://snapshot.debian.org).
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
 | flate2 | 1.1 | MIT OR Apache-2.0 | `peeso-cli` (ConceptNet `.csv.gz`), `wonder`, `fairness` (`usage.tsv.gz`) |
 | sha2 | 0.11 | MIT OR Apache-2.0 | `fairness`: hashes a reply's words for the output safety net |
-| libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock) |
+| libc | 0.2 | MIT OR Apache-2.0 | `storage-mmap` and `snn-kernel` (mmap, mlock), `understand` (local time) |
 
 **trafilatura-rust** (Apache-2.0) — NOTICE, kept as required:
 
@@ -160,3 +160,50 @@ Mozilla's Readability.js (Apache-2.0).
 
 Transitive crates are listed with their licences in `Cargo.lock`'s registry metadata; all
 come under the MIT, Apache-2.0, ISC, BSD or Unicode licences chosen by their authors.
+
+## Duckling (rules for numbers, durations, units, dates and times)
+
+The crate `understand` follows the English rules of [Duckling](https://github.com/facebook/duckling)
+(commit 59a13ff87b1aa8be6b93d387244f8636b26185c5), rewritten as plain Rust; no Duckling code is run.
+Its English example lists are read from a checkout by `scripts/extract_test.py` and are not part of
+this repository. BSD 3-Clause licence, kept as required:
+
+> BSD License
+>
+> For Duckling software
+>
+> Copyright (c) 2016-present, Facebook, Inc. All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification,
+> are permitted provided that the following conditions are met:
+>
+>  * Redistributions of source code must retain the above copyright notice, this
+>    list of conditions and the following disclaimer.
+>
+>  * Redistributions in binary form must reproduce the above copyright notice,
+>    this list of conditions and the following disclaimer in the documentation
+>    and/or other materials provided with the distribution.
+>
+>  * Neither the name Facebook nor the names of its contributors may be used to
+>    endorse or promote products derived from this software without specific
+>    prior written permission.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+> ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+> WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+> DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+> ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+> (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+> LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+> ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+> (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+> SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## Rasa Open Source (ideas and test material)
+
+[Rasa Open Source](https://github.com/RasaHQ/rasa) (Apache-2.0, commit
+60a3cff9c08183760355b07bd60f5223d8916d6b). No code or data of it is part of this repository.
+`scripts/understand_test.py` reads example messages from a checkout: the greeting, goodbye, thanks,
+mood and "are you a bot" examples of its moodbot and formbot, and the messages to its own help bot in
+`data/test_nlu_no_responses/sara_nlu_data.yml`. The conversation tests in `tests/stories/` borrow the
+idea of its test stories, in a format of our own.

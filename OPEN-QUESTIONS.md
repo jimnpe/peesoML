@@ -74,6 +74,18 @@ stereotypes are.
 1. Should "chiefly derogatory" and "sometimes derogatory" hide a fact, or show it with the label?
 2. Should "wrong" ask which fact was wrong when an answer used more than one?
 
+## Understanding, Stage 1
+
+- **The wordings and the rules have the same author.** The held-out half was split off by a seed
+  before any rule was written, but real people will phrase things nobody here thought of. The set
+  written by friends is the real test, and it doesn't exist yet.
+- **"Where does X come from?"** is still answered as a place ("Grief can be found in war"). The exact
+  rules take it that way, and for coffee or a bird that is right. Telling the two apart needs the
+  concept's type.
+- **Numbers, durations and units** are read and tested, but no answer uses them yet.
+- **Someone in distress.** "I'm so sad" gets a kind line. A message about wanting to die still gets
+  "I don't know". What peesoML should say there is a decision for jim, not a rule to guess at.
+
 ## Licence policy (CONTRIBUTING.md): settled
 
 jim settled these on 2026-12-22 (DECISIONS.md). They are kept here because the sources were in

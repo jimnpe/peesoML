@@ -1,0 +1,149 @@
+//! What `chat` does with a question it can't answer: it is kept in the missed-questions log,
+//! looked up online if the user says yes (`--search`) or always wants that (`--search-always`),
+//! or queued to think about (`--think`). Nothing is searched without one of the two, and "I'll
+//! think about that tonight" is said only once the question is in the queue.
+
+use std::io;
+use std::path::{Path, PathBuf};
+
+use answer::{Answerer, Reply, Tier, question_of};
+use understand::calendar::{Date, Moment};
+use understand::missed::Log;
+use understand::talk::yes_no;
+use understand::text::normalise;
+use understand::thoughts::{Queue, Status};
+
+use super::web::{Web, concept};
+
+/// When `chat` may search.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Search {
+    #[default]
+    Off,
+    Ask,
+    Always,
+}
+
+pub struct Offers {
+    personal: PathBuf,
+    search: Search,
+    web: Option<Web>,
+    missed: bool,
+    think: bool,
+    /// The question of "Want me to look it up?", for the next message only.
+    offered: Option<(String, Reply)>,
+}
+
+fn today() -> String {
+    Moment::now().date.to_string()
+}
+
+/// The question as asked, or in its plain wording when it only made sense at that moment ("what
+/// is it used for?").
+fn full(asked: &str, reply: &Reply) -> String {
+    let alone = |x: &str| normalise(asked).contains(x);
+    question_of(&reply.intent).filter(|q| !alone(&q.x)).map_or_else(|| asked.to_string(), |q| q.plain())
+}
+
+/// The question type the rules took a line for, in one word.
+fn guess(reply: &Reply) -> String {
+    question_of(&reply.intent).map_or_else(|| "unknown".into(), |q| format!("{:?}", q.kind).to_lowercase())
+}
+
+impl Offers {
+    pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None }
+    }
+
+    /// The reply to `line`, with what is offered or promised when there is no answer.
+    pub fn turn(&mut self, a: &mut Answerer, line: &str) -> io::Result<String> {
+        if let Some((question, reply)) = self.offered.take() {
+            match yes_no(line) {
+                Some(true) => return self.look_up(a, &question, &reply),
+                Some(false) => return Ok(a.templates.say("declined", &[])),
+                None => {}
+            }
+        }
+        let reply = a.answer(line)?;
+        if self.missed && matches!(reply.tier, Tier::DontKnow | Tier::Asked) {
+            Log::open(&self.personal)?.add(line, &guess(&reply), &today())?;
+        }
+        if reply.tier != Tier::DontKnow || concept(&reply.intent).is_none() {
+            return Ok(reply.text);
+        }
+        let question = full(line, &reply);
+        match self.search {
+            Search::Always => self.look_up(a, &question, &reply),
+            Search::Ask => {
+                let text = format!("{} {}", reply.text, a.templates.say("offer_search", &[]));
+                self.offered = Some((question, reply));
+                Ok(text)
+            }
+            Search::Off => self.promise(a, &question, reply.text.clone(), false),
+        }
+    }
+
+    fn look_up(&mut self, a: &mut Answerer, question: &str, reply: &Reply) -> io::Result<String> {
+        let web = self.web.as_mut().expect("offered only with search on");
+        match web.answer(a, question, reply)? {
+            Some(found) => Ok(found),
+            None if self.search == Search::Always => self.promise(a, question, reply.text.clone(), true),
+            None => {
+                let text = a.templates.say("search_none", &[]);
+                self.promise(a, question, text, true)
+            }
+        }
+    }
+
+    /// Adds "I'll think about that tonight." once the question is queued.
+    fn promise(&self, a: &Answerer, question: &str, text: String, search: bool) -> io::Result<String> {
+        if self.think && Queue::open(&self.personal)?.add(question, search, &today())? {
+            return Ok(format!("{text} {}", a.templates.say("think", &[])));
+        }
+        Ok(text)
+    }
+
+    /// What came of the questions queued in earlier sessions; each is reported once and leaves
+    /// the queue. A question nobody has thought about yet is thought about now.
+    pub fn report(&mut self, a: &mut Answerer) -> io::Result<Vec<String>> {
+        if !self.think {
+            return Ok(Vec::new());
+        }
+        think(a, &self.personal, self.web.as_mut())?;
+        let mut queue = Queue::open(&self.personal)?;
+        let mut out = Vec::new();
+        let mut none = Vec::new();
+        for t in queue.items.clone() {
+            if t.status == Status::Found {
+                let day = Date::parse(&t.date).map_or(t.date.clone(), Date::long);
+                out.push(a.templates.say("thought_found", &[("q", &t.question), ("date", &day), ("answer", &t.answer)]));
+            } else {
+                none.push(format!("\"{}\"", t.question));
+            }
+            queue.delete(t.id)?;
+        }
+        if !none.is_empty() {
+            out.push(a.templates.say("thought_none", &[("list", &answer::templates::join(&none))]));
+        }
+        Ok(out)
+    }
+}
+
+/// Thinks about every waiting question: asks it again of what is known now and, when the user
+/// had agreed to a search for it and search is on, looks it up once more. Returns how many.
+pub fn think(a: &mut Answerer, personal: &Path, mut web: Option<&mut Web>) -> io::Result<usize> {
+    let mut queue = Queue::open(personal)?;
+    let waiting: Vec<_> = queue.items.iter().filter(|t| t.status == Status::Waiting).cloned().collect();
+    for t in &waiting {
+        a.reset_topics();
+        let reply = a.answer(&t.question)?;
+        let found = match (&mut web, reply.tier) {
+            (Some(w), Tier::DontKnow) if t.search => w.answer(a, &t.question, &reply)?,
+            (_, Tier::DontKnow | Tier::Asked) => None,
+            _ => Some(reply.text),
+        };
+        queue.finish(t.id, found.as_deref())?;
+    }
+    a.reset_topics();
+    Ok(waiting.len())
+}

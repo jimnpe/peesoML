@@ -38,7 +38,7 @@ impl fmt::Display for Slot {
     }
 }
 
-const VERBS: [&str; 44] = [
+pub(crate) const VERBS: [&str; 44] = [
     "is", "are", "was", "were", "am", "be", "runs", "run", "lives", "live", "works", "work", "comes", "come", "coming",
     "goes", "go", "going", "starts", "start", "begins", "begin", "happens", "happen", "stays", "stay", "meets", "meet",
     "opens", "open", "closes", "close", "leaves", "leave", "arrives", "arrive", "sits", "sit", "keeps", "keep", "kept",
@@ -91,7 +91,8 @@ pub fn parse(sentence: &str) -> Parts {
     let relation = words[subject_end..value_start].join(" ").to_lowercase();
     let value = words[value_start..].join(" ");
     let first = lower.get(value_start).map(String::as_str).unwrap_or("");
-    let slot = if words[value_start..].iter().any(|w| is_time(w)) {
+    let timed = || understand::when::find(&value, understand::calendar::Moment::now()).is_some();
+    let slot = if words[value_start..].iter().any(|w| is_time(w)) || timed() {
         Slot::When
     } else if PLACE.contains(&first) {
         Slot::Where
@@ -121,9 +122,17 @@ pub fn question_slot(question: &str) -> Option<Slot> {
 
 /// "my backup runs" → "your backup runs": the sentence as said back to the user.
 pub fn second_person(text: &str) -> String {
+    let text = text.replace('’', "'");
+    let words: Vec<String> = text.split(' ').map(str::to_lowercase).collect();
     text.split(' ')
-        .map(|w| match w.to_lowercase().as_str() {
-            "my" => "your".to_string(),
+        .enumerate()
+        .map(|(i, w)| match words[i].as_str() {
+            "was" if i > 0 && words[i - 1] == "i" => "were".to_string(),
+            "my" | "our" => "your".to_string(),
+            "i've" => "you've".to_string(),
+            "i'll" => "you'll".to_string(),
+            "i'd" => "you'd".to_string(),
+            "myself" => "yourself".to_string(),
             "mine" => "yours".to_string(),
             "i" | "me" => "you".to_string(),
             "i'm" => "you're".to_string(),
@@ -134,20 +143,9 @@ pub fn second_person(text: &str) -> String {
         .join(" ")
 }
 
-/// Today's date (UTC) as YYYY-MM-DD.
+/// Today's date where the user is, as YYYY-MM-DD.
 pub fn today() -> String {
-    let days = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86_400) as i64;
-    // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + i64::from(m <= 2);
-    format!("{y:04}-{m:02}-{d:02}")
+    understand::calendar::Moment::now().date.to_string()
 }
 
 #[cfg(test)]
@@ -159,6 +157,7 @@ mod tests {
         let p = parse("my server backup runs on Sunday nights");
         assert_eq!((p.subject.as_str(), p.relation.as_str(), p.slot, p.value.as_str()), ("server backup", "runs", Slot::When, "on Sunday nights"));
         assert_eq!(parse("the spare key is under the green pot").slot, Slot::Where);
+        assert_eq!(parse("my exam is in three weeks").slot, Slot::When);
         assert_eq!(parse("my sister lives in Leeds").slot, Slot::Where);
         assert_eq!(parse("the plumber is coming on Friday morning").relation, "is coming");
         assert_eq!(parse("my dentist is Dr Patel").slot, Slot::Who);

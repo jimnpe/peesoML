@@ -3,6 +3,8 @@
 
 mod memory;
 mod memory_online;
+mod offers;
+mod review;
 mod web;
 
 use std::io::{self, BufRead, Write};
@@ -10,6 +12,11 @@ use std::path::PathBuf;
 use std::process;
 
 use answer::{Answerer, Config, Sources, dev};
+use offers::{Offers, Search};
+
+pub const USAGE: &str = "  peeso-cli chat ... [--search | --search-always] [--think] [--no-missed]   ask before looking things up, or always look them up; think about open questions later; keep no missed-questions log
+  peeso-cli missed list [open|labelled|ignored] | label <id> <type> [key words] | ignore <id> | delete <id> | export  [--personal personal.hdc]
+  peeso-cli think [chat's source options] | think list | think delete <id>  [--personal personal.hdc]";
 
 struct Opts {
     sources: Sources,
@@ -20,7 +27,9 @@ struct Opts {
     echo: bool,
     senses: bool,
     min_shared: usize,
-    search: bool,
+    search: Search,
+    missed: bool,
+    think: bool,
     inherit: bool,
     fairness: Option<fairness::Paths>,
 }
@@ -35,7 +44,9 @@ fn parse(args: &[String]) -> Opts {
         echo: false,
         senses: true,
         min_shared: answer::sense_pool::MIN_SHARED,
-        search: false,
+        search: Search::Off,
+        missed: true,
+        think: false,
         inherit: false,
         fairness: Some(fairness::Paths::default()),
     };
@@ -47,12 +58,22 @@ fn parse(args: &[String]) -> Opts {
             i += 1;
             continue;
         }
-        if flag == "--echo" || flag == "--no-senses" || flag == "--search" || flag == "--inherit" || flag == "--no-inherit" {
+        if matches!(flag, "--search" | "--search-always" | "--no-missed" | "--think") {
+            match flag {
+                "--search" if o.search == Search::Off => o.search = Search::Ask,
+                "--search-always" => o.search = Search::Always,
+                "--no-missed" => o.missed = false,
+                "--think" => o.think = true,
+                _ => {}
+            }
+            i += 1;
+            continue;
+        }
+        if flag == "--echo" || flag == "--no-senses" || flag == "--inherit" || flag == "--no-inherit" {
             // Inheritance is off unless asked for; --no-inherit is kept for old scripts.
             o.inherit = (o.inherit || flag == "--inherit") && flag != "--no-inherit";
             o.echo |= flag == "--echo";
             o.senses &= flag != "--no-senses";
-            o.search |= flag == "--search";
             i += 1;
             continue;
         }
@@ -112,23 +133,46 @@ pub fn dispatch(cmd: &str, args: &[String]) -> io::Result<()> {
         "chat" => run_chat(args),
         "answer-dev" => run_dev(args),
         "sense-ranks" => run_sense_ranks(args),
+        "missed" => review::missed(args),
+        "think" => run_think(args),
         _ => memory::run(args),
     }
 }
 
-fn run_chat(args: &[String]) -> io::Result<()> {
-    let o = parse(args);
+/// The answerer and the online overlay the options ask for.
+fn open(o: &Opts) -> io::Result<(Answerer, PathBuf)> {
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
     (a.knowledge.senses, a.knowledge.min_shared, a.knowledge.inherit) = (o.senses, o.min_shared, o.inherit);
     a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open(p, &o.personal)).transpose()?;
+    Ok((a, o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))))
+}
+
+/// `peeso-cli think`: the waiting questions, for a nightly job. The answers wait for the next chat.
+fn run_think(args: &[String]) -> io::Result<()> {
+    if review::queue(args)? {
+        return Ok(());
+    }
+    let o = parse(args);
+    let (mut a, overlay) = open(&o)?;
+    let mut web = (o.search != Search::Off).then(|| web::Web::new(overlay));
+    println!("Thought about {} question(s).", offers::think(&mut a, &o.personal, web.as_mut())?);
+    Ok(())
+}
+
+fn run_chat(args: &[String]) -> io::Result<()> {
+    let o = parse(args);
+    let (mut a, overlay) = open(&o)?;
     let merge_log = o.personal.with_file_name("sense-merges.log");
     // Search is off unless asked for; it writes only to the online overlay.
-    let mut web = o.search.then(|| web::Web::new(o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))));
+    let mut offers = Offers::new(&o.personal, overlay, o.search, o.missed, o.think);
     let mut logged = std::collections::HashSet::new();
     eprintln!(
         "peesoML chat ready ({} remembered; plain {}, ratio {}, seed match {}, recall {}). Type `exit` to leave.",
         a.personal.count(), o.cfg.plain, o.cfg.ratio, o.cfg.seed_match, o.cfg.recall
     );
+    for line in offers.report(&mut a)? {
+        println!("{}", a.net.guard(line));
+    }
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
         let line = line?;
@@ -139,7 +183,11 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         if matches!(q, "exit" | "quit" | ":q") {
             break;
         }
-        let reply = a.answer(q)?;
+        let text = offers.turn(&mut a, q)?;
+        // After answering: the benchmark's clock stops at the echoed question.
+        if o.echo {
+            println!("> {q}");
+        }
         // Sense merges are logged once per session, so they can be audited.
         let fresh: Vec<String> = a.knowledge.merges.borrow_mut().drain(..).filter(|m| logged.insert(m.clone())).collect();
         if !fresh.is_empty() {
@@ -148,13 +196,6 @@ fn run_chat(args: &[String]) -> io::Result<()> {
                 writeln!(f, "{}\t{m}", online::today())?;
             }
         }
-        if o.echo {
-            println!("> {q}");
-        }
-        let text = match web.as_mut() {
-            Some(w) => w.answer(&mut a, q, reply)?,
-            None => reply.text,
-        };
         // The last gate: whatever wrote the reply, it is checked before it is shown.
         println!("{}", a.net.guard(text));
         io::stdout().flush()?;

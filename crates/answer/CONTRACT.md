@@ -26,6 +26,9 @@ what the user tells it as structured records the user can list, search, edit and
 - One reply per line: a template filled with at most 3 facts (by the question type's relation
   priority, then agreeing sources, then weight), a seed-pack explanation, a remembered
   sentence, a hand-written line, or "I don't know".
+- Other wordings, small talk, follow-ups and plain statements (`turn`, with the `understand` crate's
+  rules): each step runs only when the cheaper one before it had no answer. A statement is
+  remembered only after the user says yes to the offer, which lasts one turn.
 - `personal.hdc.records`: one tab-separated record per line (id, date, source, subject,
   relation, slot, value, sentence); `personal.hdc`: each record's key vector, one node per
   record, rewritten from the records on every change with `storage-mmap`'s writer (personal
