@@ -52,7 +52,7 @@ fn holds_back_labels_and_stereotypes_and_takes_flags() {
     let personal = root.join("personal.hdc");
     let paths = fairness::Paths { usage: Some(root.join("usage.tsv")), groups: root.join("groups.tsv"), relations: root.join("rel.tsv"), reviewed: root.join("fairness.reviewed.tsv") };
     let sources = Sources { conceptnet: vec![image.clone()], ..Sources::default() };
-    let cfg = Config { plain: 1.0, ratio: 0.5, seed_match: 0.5, recall: 0.5 };
+    let cfg = Config { plain: 1.0, ratio: 0.5, seed_match: 0.5, recall: 0.5, ..Config::default() };
 
     let mut a = Answerer::open_sources(&sources, &templates, &personal, cfg).unwrap();
     a.knowledge.fairness = Some(fairness::Check::open(&paths, &personal).unwrap());
@@ -60,7 +60,8 @@ fn holds_back_labels_and_stereotypes_and_takes_flags() {
     assert_eq!(ask("what is groupa?"), "Groupa is person.", "the stereotype (HasProperty) is skipped");
     assert!(ask("is groupa loud?").starts_with("That's a stereotype, not a fact."), "asked directly");
     assert!(ask("where did you learn that?").contains("TestNet"), "the stereotype's source");
-    assert_eq!(ask("is groupb loud?"), "I don't know.", "nothing held back for the other group");
+    // No fact links them: "not that I know of" (DECISIONS 2026-12-21), the same as for any "is X Y?".
+    assert_eq!(ask("is groupb loud?"), "Not that I know of: nothing I know says groupb is loud.", "nothing held back for the other group");
     assert_eq!(ask("what is a zorb?"), "I don't know.", "a derogatory word is skipped");
     let slang = ask("is zorb offensive?");
     assert!(slang.starts_with("In derogatory use: Zorb is person.") && slang.contains("Wiktionary, noun sense 1 of \"zorb\""), "{slang}");
@@ -87,7 +88,8 @@ fn holds_back_labels_and_stereotypes_and_takes_flags() {
     let other = root.join("other.hdc");
     let mut b = Answerer::open_sources(&sources, &templates, &other, cfg).unwrap();
     b.knowledge.fairness = Some(fairness::Check::open(&paths, &other).unwrap());
-    assert_eq!(b.answer("is groupa loud?").unwrap().text, "Yes, groupa is loud.");
+    // One source only, so "can be" (property hedging, DECISIONS 2026-12-21).
+    assert_eq!(b.answer("is groupa loud?").unwrap().text, "Yes, groupa can be loud.");
     assert_eq!(b.answer("what is a cat?").unwrap().text, "Cat is animal.", "the approved flag is kept out for everyone; the other user's own flags don't apply");
     assert_eq!(fs::read(&image).unwrap(), before, "the base image is never written");
     fs::remove_dir_all(&root).unwrap();

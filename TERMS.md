@@ -9,9 +9,9 @@ Adults only. peesoML is for people aged 18 and over. By setting it up or creatin
 The text above is kept word for word in [`data/terms/adults-only.txt`](data/terms/adults-only.txt), and every place below shows it from that file, so it can't drift.
 
 - **This file and the [README](README.md).**
-- **The first-time setup screen.** The clause is shown in full with a tick box ("I am 18 or older and I accept this") that is not ticked in advance. Setup can't continue until it is ticked. The tick goes in the audit trail with the date and time, the account that ticked it and the clause version (the SHA-256 of the clause file), and nothing else.
-- **Account creation.** Every new account shows the clause and needs the 18+ confirmation before it is created: self-confirmed by the person, or confirmed by the admin for a household account. It is logged the same way. There are no age bands and no accounts for minors.
-- **Voice-device setup.** A short version is spoken and shown when a voice device is set up, from [`data/terms/adults-only-short.txt`](data/terms/adults-only-short.txt):
+- **The first-time setup screen.** The clause is shown in full with a tick box ("I am 18 or older and I accept this") that is not ticked in advance. Setup can't continue until it is ticked. The tick goes in the audit trail with the date and time, the account that ticked it, the clause version (the SHA-256 of the clause file) and who confirmed it ("self", or the admin for a household account), and nothing else. Command: `peeso-cli setup --accept-adults-only`.
+- **Account creation.** Every new account shows the clause and needs the 18+ confirmation before it is created: self-confirmed by the person, or confirmed by the admin for a household account. It is logged the same way. Command: `peeso-cli account create <name> --confirm-18` (self) or `--confirmed-by <admin>`. There are no age bands and no accounts for minors.
+- **Voice-device setup.** A short version is spoken and shown when a voice device is set up (`peeso-cli device add <name> --confirm-18 [--shared]`, logged the same way), from [`data/terms/adults-only-short.txt`](data/terms/adults-only-short.txt):
 
   > Adults only. peesoML is for people aged 18 and over. By setting up this device, you confirm you are 18 or older, and that you'll keep it where children can't use it or hear it.
 

@@ -9,7 +9,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const USAGE: &str = "  peeso-cli audit [--updates /data/logs/updates.log] [--personal personal.hdc] [--last N]";
+pub const USAGE: &str = "  peeso-cli audit [--updates /data/logs/updates.log] [--personal personal.hdc] [--accounts accounts.json] [--last N]";
 
 /// One line of the update log: time, event, from, to, detail.
 #[derive(Debug, PartialEq)]
@@ -81,6 +81,20 @@ pub fn run(args: &[String]) -> io::Result<()> {
             }
             for e in tail(&events, last) {
                 println!("  {}", describe(e));
+            }
+        }
+    }
+
+    if let Some(accounts) = get("--accounts") {
+        let log = PathBuf::from(format!("{accounts}.audit.log"));
+        println!("Adults-only confirmations and content levels ({}):", log.display());
+        match read_optional(&log)? {
+            None => println!("  none logged yet"),
+            Some(text) => {
+                let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+                for l in tail(&lines, last) {
+                    println!("  {}", l.replace('\t', "  "));
+                }
             }
         }
     }

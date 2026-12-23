@@ -6,9 +6,7 @@ use std::process;
 use codec_lang::semantic::IndexingConfig;
 use storage_mmap::Relation;
 use peeso_cli::{index_concepts, indexed_path, ConceptNetOptions, Feedback, PeesoSession, compile_base, compile_conceptnet, compile_lod};
-
 const DEFAULT_SEED: &str = "data/common_sense_seed.toml";
-
 fn print_usage() {
     eprintln!("Usage:");
     eprintln!("  peeso-cli compile-base [--seed <toml>] [--out <base.hdc>]");
@@ -17,9 +15,10 @@ fn print_usage() {
     eprintln!("    (also writes <out>.indexed.hdc; --index-rounds 2 --index-self-weight 1 --index-neighbour-weight 1, rounds 0 = skip;\n     --index-relation-weight IsA=1.0 ... per relation; --exclude-relation AtLocation drops a relation)");
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]\n  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run (legacy: SNN tiers, retired for answering 2026-12-19; use chat) --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
-    eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)] [--pack <pack.hdc>]... [--inherit] [--fairness-dir data/fairness --usage <usage.tsv[.gz]> --groups <groups.tsv> --reviewed fairness.reviewed.tsv | --no-fairness]");
-    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE);
+    eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)] [--pack <pack.hdc>]... [--inherit] [--fairness-dir data/fairness --usage <usage.tsv[.gz]> --groups <groups.tsv> --reviewed fairness.reviewed.tsv | --no-fairness] [--converse on|off (or PEESO_CONVERSE=1; off by default) --converse-model <dir>] [--accounts accounts.json --account <name> --device <name> (content settings)]");
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE, account_cmd::USAGE);
 }
+mod account_cmd;
 mod audit_cmd;
 mod chat;
 mod fairness_cmd;
@@ -287,8 +286,8 @@ fn main() {
         "compile-pack" => pack_cmd::run(&args[2..]),
         "watch" => watch_cmd::run(&args[2..]),
         "fairness" => fairness_cmd::run(&args[2..]),
-        "setup" => setup_cmd::run(&args[2..]),
         "audit" => audit_cmd::run(&args[2..]),
+        "setup" | "account" | "device" => account_cmd::run(&args[1], &args[2..]),
         _ => {
             print_usage();
             process::exit(2);

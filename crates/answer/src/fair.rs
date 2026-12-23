@@ -131,7 +131,7 @@ impl Answerer {
             }
         }
         let facts: Vec<Fact> = shown.into_iter().map(|(f, _)| f).collect();
-        let sentence = render::reply(&self.templates, &Intent::WhatIs(x.to_string()), &facts);
+        let sentence = render::reply(&self.templates, &Intent::WhatIs(x.to_string()), &facts, crate::hedged(&facts, &self.cfg));
         let sources = credits_of(&facts.iter().collect::<Vec<_>>());
         let text = self.templates.say("slang", &[("labels", &labels.names()), ("facts", &sentence), ("usage", &usage.join("; ")), ("sources", &sources)]);
         let mut credits: Vec<String> = facts.iter().flat_map(|f| f.credits.clone()).collect();

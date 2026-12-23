@@ -1,0 +1,22 @@
+# A user's own word (first column) for a concept (second), used to teach the conversational engine to say the
+# user's word back. Generated pairs use one for 1 in 8 frames whose subject is the concept.
+rig	computer
+pc	computer
+box	server
+telly	television
+tv	television
+fridge	refrigerator
+phone	telephone
+mobile	cell phone
+car	automobile
+bike	bicycle
+laptop	notebook computer
+wifi	wireless network
+net	internet
+mic	microphone
+specs	glasses
+ride	car
+kitty	cat
+pup	dog
+doggo	dog
+nan	grandmother

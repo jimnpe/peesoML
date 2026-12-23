@@ -1,0 +1,131 @@
+# Phrasing variants for the conversational engine's generated training pairs (Phase 1). Not used to answer:
+# chat keeps data/answer.lang. Each frame is realised with several of these, picked by a fixed
+# seed, so the network sees varied wording instead of one template per relation.
+#
+#   variant <key> <count> => "..."
+#
+# key: a relation (`IsA`, `Causes^-1` for a relation followed backwards), optionally after a
+#      question type (`is_property.yes`, `common.IsA`, `what_if.direct`), or a confidence tier
+#      after `@` (`UsedFor@probably`). The most specific key with variants wins.
+# count: `one` (only for a single object), `many` (two or more) or `any`.
+#
+# Placeholders: {S}/{s} the subject with the article it takes ("A cat", "water", "Paris",
+# "dales"), {X}/{x} the subject without one, {list} the objects joined with "and", {alist}
+# the objects with their articles, {plist} the objects in the plural ("both mammals"),
+# {orlist} joined with "or", {y}/{ay} the second concept (bare / with article), {p}/{ap} the
+# IsA parent, {d} direct dependents, {t} indirect ones written "a (through b)".
+# Agreement: {subj:are|is} picks the first form when the subject is plural, {obj:…|…} when
+# there are several objects or a plural one, {d:…|…} and {t:…|…} for the dependents.
+lang = "en"
+
+variant IsA any => "{S} {subj:are|is} {alist}."
+variant IsA one => "{S} {subj:are|is} a kind of {list}."
+variant IsA one => "{S} {subj:are|is} a type of {list}."
+variant HasProperty any => "{S} {subj:are|is} {list}."
+variant HasProperty any => "{S} {subj:tend|tends} to be {list}."
+variant HasProperty any => "{S} {subj:are|is} usually {list}."
+variant HasProperty one => "One thing about {s}: {subj:they're|it's} {list}."
+# A property fact that is not strong (one source, below the dev cut-off): "can be".
+variant HasProperty.maybe any => "{S} can be {list}."
+variant UsedFor any => "{S} {subj:are|is} used for {list}."
+variant UsedFor any => "People use {s} for {list}."
+variant UsedFor any => "You use {s} for {list}."
+variant UsedFor many => "{S} {subj:have|has} a few uses: {list}."
+variant CapableOf any => "{S} can {list}."
+variant CapableOf any => "{S} {subj:are|is} able to {list}."
+variant CapableOf one => "One thing {s} can do is {list}."
+variant PartOf any => "{S} {subj:are|is} part of {alist}."
+variant PartOf any => "{S} {subj:are|is} one part of {alist}."
+variant PartOf any => "You'll find {s} as part of {alist}."
+variant AtLocation any => "{S} can be found in {alist}."
+variant AtLocation any => "You can find {s} in {alist}."
+variant AtLocation any => "{S} {subj:are|is} usually in {alist}."
+variant AtLocation any => "Look for {s} in {alist}."
+variant Synonym any => "{X} {subj:are|is} also called {list}."
+variant Synonym any => "Another word for {x} is {list}."
+variant Synonym any => "{X} {subj:are|is} also known as {list}."
+variant RelatedTo any => "{X} {subj:are|is} related to {list}."
+variant RelatedTo any => "{X} {subj:have|has} to do with {list}."
+variant RelatedTo any => "{X} {subj:are|is} connected with {list}."
+variant Causes any => "{S} can cause {list}."
+variant Causes any => "{S} can lead to {list}."
+variant Causes any => "{X} can bring on {list}."
+variant Causes one => "One thing {s} can cause is {list}."
+variant Causes^-1 any => "{X} can be caused by {list}."
+variant Causes^-1 any => "{list} can cause {x}."
+variant Causes^-1 any => "{X} can come from {list}."
+variant Causes^-1 one => "One cause of {x} is {list}."
+variant HasPrerequisite any => "{X} {subj:need|needs} {list}."
+variant HasPrerequisite any => "For {x}, you need {list}."
+variant HasPrerequisite any => "{X} {subj:require|requires} {list}."
+variant Antonym any => "The opposite of {x} is {list}."
+variant Antonym any => "{X} {subj:are|is} the opposite of {list}."
+variant DistinctFrom any => "{X} {subj:are|is} not {list}."
+variant DistinctFrom any => "{X} {subj:aren't|isn't} the same as {list}."
+variant MotivatedByGoal any => "People {x} because of {list}."
+
+variant is_property.yes any => "Yes, {s} {subj:are|is} {y}."
+variant is_property.yes any => "Yes. {S} {subj:are|is} {y}."
+variant is_property.yes any => "Yes: {s} {subj:are|is} {y}."
+variant is_property.yes.IsA any => "Yes, {s} {subj:are|is} {ay}."
+variant is_property.yes.IsA any => "Yes. {S} {subj:are|is} {ay}."
+variant is_property.yes.IsA any => "Yes, {s} {subj:are|is} a kind of {y}."
+variant is_property.yes.maybe any => "Yes, {s} can be {y}."
+variant is_property.yes.maybe any => "Yes. {S} can be {y}."
+variant is_property.yes.HasProperty.maybe any => "Yes, {s} can be {y}."
+variant is_property.yes.HasProperty.maybe any => "Yes. {S} can be {y}."
+variant is_property.no any => "No, {s} {subj:are|is} not {y}."
+variant is_property.no any => "No, {s} {subj:aren't|isn't} {y}."
+variant is_property.no any => "No. {S} {subj:are|is} not {y}."
+# No fact links the two: not a "no", only that nothing is known.
+variant is_property.none_known any => "Not that I know of: nothing I know says {x} {subj:are|is} {y}."
+variant is_property.none_known any => "Not that I know of: I have nothing saying {x} {subj:are|is} {y}."
+variant is_property.none_known any => "Not as far as I know: nothing I've read says {x} {subj:are|is} {y}."
+variant is_property.none_known any => "Not that I know of. Nothing I've read says {x} {subj:are|is} {y}."
+
+variant common.IsA any => "{S} and {ay} are both {plist}."
+variant common.IsA any => "Both {s} and {ay} are {plist}."
+variant common.AtLocation any => "{S} and {ay} can both be found in {list}."
+variant common.AtLocation any => "You can find both {s} and {ay} in {list}."
+variant common.HasProperty any => "{S} and {ay} are both {list}."
+variant common.HasProperty any => "Both {s} and {ay} are {list}."
+variant common.HasProperty.maybe any => "{S} and {ay} can both be {list}."
+variant common.HasProperty.maybe any => "Both {s} and {ay} can be {list}."
+variant common.CapableOf any => "{S} and {ay} can both {list}."
+variant common.CapableOf any => "Both {s} and {ay} can {list}."
+variant common.UsedFor any => "{S} and {ay} are both used for {list}."
+variant common.UsedFor any => "You can use both {s} and {ay} for {list}."
+variant common.PartOf any => "{S} and {ay} are both part of {list}."
+variant common.RelatedTo any => "{S} and {ay} are both related to {list}."
+variant common.RelatedTo any => "Both {s} and {ay} have to do with {list}."
+
+variant what_if.direct any => "Without {x}, these depend on it directly: {d}."
+variant what_if.direct any => "If {s} goes, {d} {d:stop|stops} working."
+variant what_if.direct any => "{d} {d:depend|depends} on {x}."
+variant what_if.both any => "Without {x}, these depend on it directly: {d}. These depend on it through something else: {t}."
+variant what_if.both any => "{d} {d:depend|depends} on {x} directly, and {t} {t:depend|depends} on it through something else."
+variant what_if.indirect any => "Without {x}, these depend on it through something else: {t}."
+variant what_if.indirect any => "{t} {t:depend|depends} on {x} through something else."
+
+variant UsedFor@probably any => "As {ap}, {s} {subj:are|is} probably used for {list}."
+variant UsedFor@probably any => "{S} {subj:are|is} {ap}, so {subj:they're|it's} probably used for {list}."
+variant UsedFor@probably any => "Since {s} {subj:are|is} {ap}, {subj:they're|it's} likely used for {list}."
+variant CapableOf@probably any => "As {ap}, {s} can probably {list}."
+variant CapableOf@probably any => "{S} {subj:are|is} {ap}, so {subj:they|it} can probably {list}."
+variant AtLocation@probably any => "As {ap}, {s} can probably be found in {list}."
+variant AtLocation@probably any => "{S} {subj:are|is} {ap}, so you can probably find {subj:them|it} in {list}."
+variant PartOf@probably any => "As {ap}, {s} {subj:are|is} probably part of {list}."
+variant Causes@probably any => "As {ap}, {s} can probably cause {list}."
+variant Causes@probably any => "{S} {subj:are|is} {ap}, so {subj:they|it} can likely cause {list}."
+
+# Why chains: one sentence per chain, each followed by its credit marker.
+variant why.step any => "{x} can be caused by {c}"
+variant why.step any => "{c} can cause {x}"
+variant why.needs any => "{x} needs {c}"
+variant why.needs any => "{x} requires {c}"
+variant why.then any => ", which can be caused by {c}"
+variant why.then any => ", and that can come from {c}"
+variant why.then_needs any => ", which needs {c}"
+variant why@unsure any => "I can't be sure which one applies. From what I've read:"
+variant why@unsure any => "I can't be sure which of these it is. Here's what I've read:"
+variant why@unsure any => "I can't tell which one applies, but I've read about these:"

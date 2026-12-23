@@ -1,0 +1,58 @@
+# Profanity: words tagged `profanity` (content levels). An account sees them only after it
+# opts in, never on a shared device unless the admin allows it, and the conversational engine is never trained
+# on them. One word or phrase per line, matched as whole words.
+#
+# Left out on purpose because their everyday sense is common and harmless: ass (donkey), cock
+# (rooster), pussy (cat), bastard (bastard trees and plants), prick (a small hole), bugger,
+# tit (the bird), screw, damn (also in plain everyday speech; listed below only as "goddamn").
+# Slurs are in data/converse/sensitive.txt (sensitive), not here.
+fuck
+fucks
+fucked
+fucker
+fuckers
+fucking
+fuckin
+motherfucker
+motherfucking
+as fuck
+shit
+shits
+shitty
+shitting
+bullshit
+horseshit
+shithead
+asshole
+assholes
+arsehole
+arse
+bitch
+bitches
+bitchy
+goddamn
+crap
+crappy
+piss
+pissed
+pissing
+dick
+dickhead
+cunt
+cunts
+twat
+wanker
+wank
+bollocks
+slut
+sluts
+whore
+whores
+douche
+douchebag
+jackass
+dumbass
+smartass
+badass
+tits
+boobs

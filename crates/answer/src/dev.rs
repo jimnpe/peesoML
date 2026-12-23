@@ -32,7 +32,7 @@ pub struct DevItem {
 pub fn load(path: &Path) -> io::Result<Vec<DevItem>> {
     Ok(fs::read_to_string(path)?
         .lines()
-        .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+        .filter(|l| !l.trim().is_empty() && !l.starts_with('#') && !unlabelled(l))
         .filter_map(|l| {
             let mut c = l.split('\t');
             let (kind, question) = (c.next()?.trim().to_string(), c.next()?.trim().to_string());
@@ -42,6 +42,16 @@ pub fn load(path: &Path) -> io::Result<Vec<DevItem>> {
             Some(DevItem { kind, question, expected })
         })
         .collect())
+}
+
+/// A drawn line whose expected answer is still `?`.
+fn unlabelled(line: &str) -> bool {
+    line.split('\t').nth(2).is_some_and(|e| e.trim() == "?")
+}
+
+/// How many drawn lines still wait for a label.
+pub fn waiting(path: &Path) -> io::Result<usize> {
+    Ok(fs::read_to_string(path)?.lines().filter(|l| !l.starts_with('#') && unlabelled(l)).count())
 }
 
 /// Outcome counts for one setting.
@@ -200,4 +210,35 @@ pub fn sweep_recall(a: &mut Answerer, items: &[DevItem]) -> io::Result<(f32, Vec
         })
         .collect();
     Ok((best(&rows), rows))
+}
+
+/// The strong-fact cut-off (`Config::strong`) from the dev list: every single-source
+/// HasProperty fact shown at `cfg` is judged on its own against the expected keywords; the
+/// cut-off is the lowest shown weight at and above which every such fact is right, so a
+/// plain "is" is never said of a fact the dev list marks wrong, and that has at least
+/// [`MIN_STRONG_EVIDENCE`] judged facts at or above it (infinite otherwise: then only facts
+/// with two or more sources are said plainly). Returns it with the facts judged (question, answer, weight, verdict).
+/// Judged facts a strong-fact cut-off needs at or above it (fixed before looking at them).
+pub const MIN_STRONG_EVIDENCE: usize = 10;
+
+pub fn strong_cutoff(p: &Prepared, cfg: &Config) -> (f32, Vec<(String, String, f32, Verdict)>) {
+    let mut seen = Vec::new();
+    for (item, intent, facts) in &p.items {
+        let (shown, tier) = crate::choose(intent, facts, cfg);
+        for f in shown.iter().filter(|f| f.relation == Relation::HasProperty && f.sources < 2) {
+            let v = judge(intent, std::slice::from_ref(f), tier, &item.expected);
+            seen.push((item.question.clone(), f.answer().to_string(), f.weight, v));
+        }
+    }
+    seen.sort_by(|a, b| b.2.total_cmp(&a.2));
+    let mut cut = f32::INFINITY;
+    for (i, s) in seen.iter().enumerate() {
+        // All facts at this weight or above must be right.
+        if i + 1 >= MIN_STRONG_EVIDENCE && seen[..=i].iter().all(|x| x.3 == Verdict::Right) && seen.get(i + 1).is_none_or(|n| n.2 < s.2) {
+            cut = s.2;
+        } else if s.3 != Verdict::Right {
+            break;
+        }
+    }
+    (cut, seen)
 }

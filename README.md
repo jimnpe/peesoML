@@ -523,6 +523,50 @@ derivative works may be sold but the data itself may not ([THIRD_PARTY_NOTICES.m
 unzip -p data_Q1_2023.zip 'data_Q1_2023/2023-*.csv' | peeso-cli watch slice --models "ST4000DM000,ST8000NM0055,ST12000NM0008,HGST HUH721212ALE604" --out slice2023
 peeso-cli watch run --slice slice2023 --out watch.hdc --dataset "Backblaze Drive Stats 2023 Q1-Q4 (4 models, train drives)" --report report.md
 peeso-cli watch drives --facts watch.hdc            # or --device /dev/sda
+
+### 13. The conversational engine (`peeso-converse`, off by default)
+
+A small CPU recurrent network that will turn what the memory decided (a *meaning frame*: reply
+type, question type, subject and sense, relation, ranked objects, confidence tier, credit, the
+user's own words) into a natural sentence. It never decides anything: every sentence will be
+checked against its frame and fall back to the templates. Phase 1 builds the frame and the
+training pairs from the decided phrasing sources only (chat's own replies over the base graph
+in varied wording, ConceptNet surface text, Simple English Wikipedia lead sentences whose fact
+covers the whole sentence, short OpenAssistant replies, `data/converse/handwritten.tsv`), with a
+held-out set of subjects that never appear in training and a second one of new fact
+combinations for common subjects. Phase 2 trains the network (a GRU pointer-generator in
+candle, CPU only; see [MODEL_CARD.md](crates/peeso-converse/MODEL_CARD.md)). Phase 3 checks
+every sentence against its frame (required words, nothing new) and falls back to beam search,
+then to the template; social, "I don't know", sensitive, credit, audit and memory replies
+never reach it. Phase 4 gives it 50 ms per answer and wires it into chat, off by default
+(`--converse on` or `PEESO_CONVERSE=1`, with `--converse-model <dir>`).
+
+peesoML is for adults only (18+). First-time setup and every account need a logged 18+
+confirmation, and profanity and adult-factual content are each opt-in per account (off by
+default); shared voice devices stay at general unless an admin changes them:
+
+```bash
+target/release/peeso-cli setup --accept-adults-only
+target/release/peeso-cli account create alex --confirm-18
+target/release/peeso-cli account set alex adult-factual on
+target/release/peeso-cli device add kitchen-speaker --shared --confirm-18
+target/release/peeso-cli chat --account alex --device kitchen-speaker --converse on --converse-model converse-model
+target/release/peeso-cli audit --accounts accounts.json
+```
+
+```bash
+cargo build --release -p peeso-converse --bins --example countability
+# Once: Wiktionary's countability (enwiktionary-latest-pages-articles.xml.bz2, about 8 min).
+target/release/examples/countability enwiktionary-latest-pages-articles.xml.bz2 countability.tsv
+target/release/converse-data --out converse-data --conceptnet-dump conceptnet-assertions-5.7.0.csv.gz \
+  --wordnet WordNet-3.0/dict --concepts conceptnet.hdc --lod lod_base.hdc --pack it-basics.hdc \
+  --seed data/common_sense_seed.toml --simplewiki simplewiki-latest-pages-articles.xml.bz2 \
+  --oasst 2023-04-12_oasst_ready.messages.jsonl.gz --countability countability.tsv
+target/release/converse-spans --data converse-data
+target/release/converse-train --data converse-data --out converse-model --epochs 2 --lr 0.001
+RAYON_NUM_THREADS=2 target/release/converse-bench --model converse-model --data converse-data --out samples.md
+RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data converse-data \
+  --wordnet WordNet-3.0/dict --budget 50 --out converse-check
 ```
 
 ### 13. Fairness check (`peeso-cli fairness`, on by default in `chat`)
@@ -602,6 +646,10 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`watch`](crates/watch/CONTRACT.md) | Drive watching | Backblaze slice, counted SMART facts with credit, held-out evaluation, `smartctl` check of local disks | Writing any other image, storing the raw dataset, saying a drive will fail |
 | [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
 | [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, `watch`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
+
+| [`peeso-converse`](crates/peeso-converse/CONTRACT.md) | Phrasing (in progress) | Meaning frame, training pairs (`converse-data`); later the recurrent network and its faithfulness check | Training on book text, adding facts, dropping hedges, writing sources, transformers; no HDC crate depends on it |
+| [`content`](crates/content/CONTRACT.md) | Content levels, 18+ | Profanity/adult-factual/sensitive lists, per-account opt-ins (off by default), shared devices at general, logged 18+ confirmations | Erotic, flirtatious or roleplay content; accounts for minors; age bands |
+| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).
 

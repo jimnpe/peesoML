@@ -59,7 +59,7 @@ impl Offers {
     }
 
     /// The reply to `line`, with what is offered or promised when there is no answer.
-    pub fn turn(&mut self, a: &mut Answerer, line: &str) -> io::Result<String> {
+    pub fn turn(&mut self, a: &mut Answerer, line: &str, gate: &mut super::converse::Gate) -> io::Result<String> {
         if understand::crisis::read(line).is_some() {
             self.drop_session()?;
         }
@@ -76,7 +76,8 @@ impl Offers {
             self.noted.push(line.to_string());
         }
         if reply.tier != Tier::DontKnow || concept(&reply.intent).is_none() {
-            return Ok(reply.text);
+            // The conversational engine, when on, phrases it; otherwise chat's own sentence.
+            return gate.say(a, &reply);
         }
         let question = full(line, &reply);
         match self.search {

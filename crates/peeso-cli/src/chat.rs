@@ -1,6 +1,7 @@
 //! `peeso-cli chat` (the answering REPL), `peeso-cli answer-dev` (cut-off sweep) and
 //! `peeso-cli memory` (see, search, edit and delete personal records).
 
+mod converse;
 mod devlist;
 mod memory;
 mod memory_online;
@@ -39,6 +40,7 @@ struct Opts {
     locate: bool,
     crisis_lookup: bool,
     inherit: bool,
+    conv: converse::Settings,
     fairness: Option<fairness::Paths>,
 }
 
@@ -59,6 +61,7 @@ fn parse(args: &[String]) -> Opts {
         locate: false,
         crisis_lookup: true,
         inherit: false,
+        conv: converse::Settings::new(),
         fairness: Some(fairness::Paths::default()),
     };
     let mut i = 0;
@@ -111,6 +114,7 @@ fn parse(args: &[String]) -> Opts {
             "--seed-match" => o.cfg.seed_match = num(v),
             "--recall-threshold" => o.cfg.recall = num(v),
             "--min-shared" => o.min_shared = num(v) as usize,
+            "--converse" | "--converse-model" | "--data" | "--accounts" | "--account" | "--device" => o.conv.set(flag, v),
             "--usage" | "--groups" | "--reviewed" | "--fairness-dir" => {
                 let p = o.fairness.get_or_insert_with(fairness::Paths::default);
                 let v = PathBuf::from(v);
@@ -188,6 +192,10 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     // Search is off unless asked for; it writes only to the online overlay.
     let mut offers = Offers::new(&o.personal, overlay, o.search, o.missed, o.think);
     let mut logged = std::collections::HashSet::new();
+    let mut gate = converse::Gate::open(&o.conv, o.personal.with_file_name("converse-rejections.log"))?;
+    if gate.on() {
+        eprintln!("The conversational engine is on (model {}).", o.conv.model.display());
+    }
     eprintln!(
         "peesoML chat ready ({} remembered; plain {}, ratio {}, seed match {}, recall {}). Type `exit` to leave.",
         a.personal.count(), o.cfg.plain, o.cfg.ratio, o.cfg.seed_match, o.cfg.recall
@@ -224,7 +232,8 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         if matches!(q, "exit" | "quit" | ":q") {
             break;
         }
-        let text = offers.turn(&mut a, q)?;
+        // The engine phrases replies that state facts; search acts only on "I don't know".
+        let text = offers.turn(&mut a, q, &mut gate)?;
         // After answering: the benchmark's clock stops at the echoed question.
         if o.echo {
             println!("> {q}");
@@ -237,7 +246,8 @@ fn run_chat(args: &[String]) -> io::Result<()> {
                 writeln!(f, "{}\t{m}", online::today())?;
             }
         }
-        // The last gate: whatever wrote the reply, it is checked before it is shown.
+        // The content gate, then the last gate: whatever wrote the reply, it is checked before it is shown.
+        let text = if gate.allowed(&text) { text } else { converse::WITHHELD.to_string() };
         println!("{}", a.net.guard(text));
         io::stdout().flush()?;
         // Only now, so the reply never waits for it.

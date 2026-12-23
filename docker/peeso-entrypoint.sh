@@ -33,6 +33,9 @@ flags() {
   f+=(--templates "${PEESO_SHARE:-/opt/peeso/share}/data/answer.lang")
   # The fairness check: shipped lists and usage table; review decisions are kept with the config.
   f+=(--fairness-dir "${PEESO_SHARE:-/opt/peeso/share}/data/fairness" --reviewed /data/config/fairness.reviewed.tsv)
+  # Content lists for the content gate (and the conversational engine's lists, off by default);
+  # accounts and their 18+ confirmations are kept with the config.
+  f+=(--data "${PEESO_SHARE:-/opt/peeso/share}/data" --accounts /data/config/accounts.json)
   echo "${f[@]}"
 }
 

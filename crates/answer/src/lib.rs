@@ -2,16 +2,15 @@
 //! knowledge source (ConceptNet, Linked Open Data, the seed pack), ranks them by the question
 //! type's relation priority, then agreeing sources, then weight, keeps only the dominant word
 //! sense, and shows the best answer plus any others whose support is within a set ratio of it
-//! (at most three). Below the confidence cut-off it says "I don't know". Credits the dataset of
-//! every fact in the last answer. What the user asks it to remember is kept as structured
-//! records (subject, relation, slot, value, sentence, date, source) that can be listed,
-//! searched, edited and deleted.
+//! (at most three). Below the confidence cut-off it says "I don't know". Credits each fact's
+//! dataset. What the user asks it to remember is kept as records that can be listed, searched,
+//! edited and deleted.
 //!
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
-//! every credit comes from the source's own metadata, and nothing is generated beyond the
-//! templates.
+//! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
 pub mod crisis;
+mod hedge;
 pub mod dev;
 pub mod fact;
 pub mod fair;
@@ -38,6 +37,7 @@ use std::path::Path;
 
 pub use fact::Fact;
 pub use graph::Graph;
+pub use hedge::{STRONG, hedged, strong};
 pub use intent::{Intent, classify};
 pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
@@ -46,7 +46,6 @@ pub use turn::question_of;
 
 /// How credits of facts read online begin (the `online.hdc` image's dataset name).
 pub const ONLINE_CREDIT: &str = "read online";
-
 /// Most facts in one reply.
 pub const MAX_FACTS: usize = 3;
 
@@ -61,11 +60,14 @@ pub struct Config {
     pub seed_match: f32,
     /// Share of a remembered record's subject words the question must name.
     pub recall: f32,
+    /// A single-source HasProperty fact at or above this weight is said plainly, below it
+    /// "can be" (`hedge`); two or more agreeing sources are always plain.
+    pub strong: f32,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5 }
+        Self { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5, strong: STRONG }
     }
 }
 
@@ -85,9 +87,8 @@ pub enum Tier {
 }
 
 /// The facts a reply shows: the best-ranked usable fact, then the next ones of the same kind
-/// (relation and direction) whose support is within `ratio` of it, at most [`MAX_FACTS`].
-/// Other relations are not alternative answers to the same question ("dog is an animal" vs
-/// "dog can bark"), so they never ride along; comparing across them lost on the dev list.
+/// (relation and direction) within `ratio` of its support, at most [`MAX_FACTS`]. Other
+/// relations never ride along ("dog can bark" is no answer to "what is a dog?").
 pub fn select(ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
     let mut usable = ranked.iter().filter(|f| f.matched >= cfg.seed_match && f.confidence() >= cfg.plain);
     let Some(best) = usable.next() else { return (Vec::new(), Tier::DontKnow) };
@@ -98,9 +99,8 @@ pub fn select(ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
     (shown, Tier::Plain)
 }
 
-/// The facts a reply shows for any question type: causes ("why") and dependents ("what if")
-/// take every candidate above the confidence cut-off, up to [`MAX_FACTS`] (for "what if", up to
-/// that many direct and that many indirect ones); the rest use [`select`].
+/// The facts a reply shows: "why" and "what if" take every candidate above the cut-off, up to
+/// [`MAX_FACTS`] (for "what if", that many direct and indirect each); the rest use [`select`].
 pub fn choose(intent: &Intent, ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tier) {
     let usable = |f: &&Fact| f.matched >= cfg.seed_match && f.confidence() >= cfg.plain;
     let shown: Vec<Fact> = match intent {
@@ -174,8 +174,9 @@ impl Answerer {
 
     fn dont_know(&mut self, intent: Intent) -> Reply {
         self.last = Credit::NoFacts;
+        let text = hedge::dont_know(&self.templates, &intent);
         self.last_facts.clear();
-        Reply { text: self.templates.say("unknown", &[]), facts: Vec::new(), intent, tier: Tier::DontKnow }
+        Reply { text, facts: Vec::new(), intent, tier: Tier::DontKnow }
     }
 
     fn forget(&mut self, what: &str, intent: Intent) -> io::Result<Reply> {
@@ -221,7 +222,7 @@ impl Answerer {
         self.last_facts = facts.clone();
         let text = match hedged {
             Some(h) => render::with_online_credit(h, &facts),
-            None => render::compose(&self.templates, &intent, &facts),
+            None => render::compose(&self.templates, &intent, &facts, crate::hedged(&facts, &self.cfg)),
         };
         Reply { text, facts, intent, tier }
     }

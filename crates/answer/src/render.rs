@@ -26,17 +26,18 @@ pub fn with_online_credit(text: String, facts: &[Fact]) -> String {
 }
 
 /// The whole reply for the chosen facts, whatever the question type.
-pub fn compose(t: &Templates, intent: &Intent, facts: &[Fact]) -> String {
+pub fn compose(t: &Templates, intent: &Intent, facts: &[Fact], hedged: bool) -> String {
     let text = match intent {
         Intent::WhatIf(x) => reason::what_if_reply(t, x, facts),
         Intent::Why(_) => reason::why_reply(t, facts),
-        _ => reply(t, intent, facts),
+        _ => reply(t, intent, facts, hedged),
     };
     with_online_credit(text, facts)
 }
 
-fn template_name(f: &Fact, common: bool) -> String {
+fn template_name(f: &Fact, common: bool, hedged: bool) -> String {
     match (f.relation, f.incoming) {
+        (Relation::HasProperty, false) if hedged => if common { "CommonHasPropertyMaybe" } else { "HasPropertyMaybe" }.to_string(),
         (r, _) if common => format!("Common{r:?}"),
         (Relation::Causes, true) => "CausedBy".to_string(),
         (r, _) => format!("{r:?}"),
@@ -51,10 +52,13 @@ pub fn subject(intent: &Intent) -> &str {
     }
 }
 
-pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact]) -> String {
+/// `hedged`: a HasProperty fact is not strong, so that relation says "can be".
+pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact], hedged: bool) -> String {
     if let Intent::IsProperty(x, y) = intent {
         let yes = facts.iter().any(|f| f.relation != Relation::Antonym);
-        return t.yes_no(yes, x, y, &[]);
+        // A yes from properties only, none of them strong, says "can be"; IsA stays plain.
+        let maybe = yes && hedged && facts.iter().all(|f| f.relation != Relation::IsA);
+        return t.yes_no(yes, maybe, x, y, &[]);
     }
     let pair;
     let subject = match intent {
@@ -72,7 +76,7 @@ pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact]) -> String {
             sentences.push(text.clone());
             continue;
         }
-        let name = template_name(f, matches!(intent, Intent::CommonGround(..)));
+        let name = template_name(f, matches!(intent, Intent::CommonGround(..)), hedged);
         match groups.iter_mut().find(|g| g.0 == name) {
             Some(g) => g.1.push(f.answer().to_string()),
             None => groups.push((name, vec![f.answer().to_string()])),
