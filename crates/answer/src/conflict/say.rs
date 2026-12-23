@@ -56,7 +56,7 @@ mod tests {
         assert!(ask(&clear, &dry).unwrap().contains("more of what I've read says wet"));
         let split = clash(&dry, &old);
         assert!(ask(&split, &dry).unwrap().contains("dry") && ask(&split, &old).unwrap().contains("dry"));
-        assert_eq!(split.note(&t, &Intent::WhatIs("zorb".into()), &[dry.clone()], "Dry."), None);
+        assert_eq!(split.note(&t, &Intent::WhatIs("zorb".into()), std::slice::from_ref(&dry), "Dry."), None);
         // A fact and its negative: the weaker is ruled out, a split is said to be one.
         let not = |sources| Side { relation: "NotHasProperty".into(), sources, ..Side::of(&dry) };
         let denied = |sources| Conflicts::new(vec![Conflict::new(Kind::Negative, Side::of(&dry), not(sources))]);
