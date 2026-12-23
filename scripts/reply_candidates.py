@@ -8,8 +8,9 @@ NAME is multiwoz, taskmaster, sgd (folders of the JSON files), oasst1 (ready mes
 everyday (parquet, needs pyarrow) or pairs (a TSV: what was said, the reply).
 
 From each reply only its first or last sentence is looked at, and only as one of:
-  greeting, thanks, farewell, sympathy   the reply to a line that is only that
-  opener                                 the first sentence of a longer reply ("Sure.", "Got it.")
+  the whole reply    to a line that is only a greeting, thanks, a goodbye or a complaint
+  an opener          the first sentence of a longer reply ("Sure.", "Got it.")
+Its kind (greeting, thanks, farewell, sympathy or opener) comes from what the line itself says.
 Then the filters below run in this order, and each counts what it drops. A line has to survive
 all of them. The rest is listed most common first, with its helpfulness score
 (scripts/reply_rank.py), its source and its licence;
@@ -60,9 +61,13 @@ CUT = r"(mr|mrs|ms|dr|st|jr|[a-z])\.|o\.k\.|.*\.\.\."
 SAME = [(r"^((ok|okay|alright|all right|sure|great|oh|well|of course|thank you|thanks)( and)?,? )+(?=\w)", ""), (r"\b(day|night|evening|weekend|time)\b", "day"), (r"\b(great|good|nice|wonderful|lovely)\b", "good"),
         (r"\byou are\b", "you're"), (r"\b(very|quite|most|so|more than)\b ?", ""), (r"\bi am\b", "i'm"), (r"\bmay\b", "can"), (r"[^\w' ]", "")]
 SPELLING = r"\byour (quite |very |so |most )*(welcome|all set)\b|\b(okay|ok|yes|sure|alright) (you|your|perfect|great|no|of)\b"
-# What a line is, whatever it was said to.
-SELF = [("thanks", r"\b(welcome|no problem|not a problem|no worries|no trouble|any ?time|don't mention it|glad (that )?(helped|to))\b"), ("farewell", r"\b(bye|goodbye|see you|take care|good night|have a (\w+ )*(day|night|evening|one|time|weekend|afternoon))\b"),
-        ("sympathy", r"\b(sorry|too bad|unfortunate|oh no|that's a (shame|pity|pain))\b"), ("greeting", r"^(hi|hello|hey|good (morning|afternoon|evening)|welcome)\b")]
+# What a line does decides its kind, not what it was said to: people answer a sad line with "Okay."
+# too. A line that does none of these is an opener, also when it answers a greeting or a thank you.
+KINDS = [("opener", r"\b(apolog\w+|you're (right|correct)|(was|my) (wrong|mistake))\b"),
+         ("thanks", r"\b(welcome|no problem|not a problem|no worries|no trouble|any ?time|don't mention it|glad (that )?(helped|to))\b"),
+         ("farewell", r"\b(bye|goodbye|see you|take care|good night|good day|next time|have (a (\w+ )*(day|night|evening|one|time|weekend|afternoon)|fun))\b|\byou(,? too| as well)\b"),
+         ("sympathy", r"\b(sorry (to hear|you|that you)|too bad|unfortunate|oh (no|dear)|that's a (shame|pity|pain))\b"),
+         ("greeting", r"^(hi|hello|hey|good (morning|afternoon|evening)|welcome)\b|\bhow can i help\b|\bwhat (is|would) (your question|you like)\b")]
 
 
 def lists():
@@ -122,20 +127,22 @@ def kind_of(said):
     return next((k for k, r in CUES.items() if len(t.split()) <= 12 and re.fullmatch(r, t)), None)
 
 
+def does(line, said):
+    t = line.lower().replace("’", "'")
+    if said == "sympathy" and re.search(r"\bsorry\b", t) and not re.search(KINDS[0][1], t):
+        return "sympathy"  # to anyone else a plain "Sorry." is an apology
+    return next((k for k, r in KINDS if re.search(r, t)), "opener")
+
+
 def lines(source, path):
     """(kind, sentence, conversation) for every sentence that could be a line of ours."""
-    own = lambda t, kind: next((k for k, r in SELF if re.search(r, t.lower().replace("’", "'"))), kind)
     for where, said, reply in turns(source, path):
         s = [x.strip() for x in re.split(r"(?<=[.!?])\s+", " ".join(reply.split())) if x.strip()]
-        if not s:
-            continue
         kind = kind_of(said)
-        if kind:
-            yield own(s[0], kind), s[0], where
-            if len(s) == 2:
-                yield own(s[0], kind), " ".join(s), where
-        elif len(s) > 1:
-            yield own(s[0], "opener"), s[0], where
+        if s and (kind or len(s) > 1):
+            yield does(s[0], kind), s[0], where
+        if kind and len(s) == 2:
+            yield does(" ".join(s), kind), " ".join(s), where
 
 
 def filters(common, rough, groups, blocked):
