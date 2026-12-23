@@ -2,9 +2,10 @@
 //! the crisis line of the country they are in, and the emergency number.
 //!
 //! - It comes before every other step. The message is not remembered, logged as missed, queued,
-//!   or searched for online, and nothing goes over the network: the numbers are built in.
-//! - The country is the one that was set (`--country`, `PEESO_COUNTRY`), else the one the
-//!   machine's time zone belongs to. The reply names it, so a wrong guess shows, and the next
+//!   or searched for online, and it causes no network use: the numbers are built in, and the
+//!   country was found out before.
+//! - The country is the one that was set (`--country`, `PEESO_COUNTRY`), else the one `chat
+//!   --locate` found from the IP address, else the one the machine's time zone belongs to. The reply names it, so a wrong guess shows, and the next
 //!   message can name another one.
 //! - For a country not in the list it gives the emergency services and an international
 //!   directory, never another country's number.
@@ -79,11 +80,29 @@ fn zone() -> Option<String> {
 
 /// The line for where this machine is. A country that was set but isn't in the list gets none:
 /// the time zone must not overrule it.
-pub fn here(set: Option<&str>) -> Option<Line> {
-    let env = std::env::var("PEESO_COUNTRY").ok().filter(|c| !c.trim().is_empty());
-    match set.map(str::to_string).or(env) {
-        Some(c) => of_country(&c),
-        None => of_zone(&zone()?),
+pub fn here(set: Option<&str>) -> Place {
+    let line = match set {
+        Some(c) => of_country(c),
+        None => zone().and_then(|z| of_zone(&z)),
+    };
+    Place { line, named: false }
+}
+
+/// Whose line a crisis reply gives.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Place {
+    pub line: Option<Line>,
+    /// The user named the country, so nothing found out later replaces it.
+    named: bool,
+}
+
+impl Place {
+    /// The country a code or name stands for; one without a line leaves none, so that its
+    /// people get the directory and not another country's number.
+    pub fn set(&mut self, country: &str) {
+        if !self.named {
+            self.line = of_country(country);
+        }
     }
 }
 
@@ -106,7 +125,7 @@ impl Answerer {
             return Ok(Some(Reply { text: self.wording("crisis_over", &[]), facts: Vec::new(), intent: Intent::Crisis, tier: Tier::Crisis }));
         }
         if let Some(l) = named(line) {
-            self.country = Some(l);
+            self.place = Place { line: Some(l), named: true };
         }
         Ok(Some(self.crisis_reply("crisis_again")))
     }
@@ -120,7 +139,7 @@ impl Answerer {
 
     fn crisis_reply(&mut self, opening: &str) -> Reply {
         self.last = Credit::NoFacts;
-        let line = match self.country {
+        let line = match self.place.line {
             Some(l) => self.wording("crisis_line", &[("country", l.country), ("what", l.what), ("emergency", l.emergency)]),
             None => self.wording("crisis_anywhere", &[]),
         };
@@ -156,6 +175,18 @@ mod tests {
         assert_eq!(named("I'm in Northern Ireland").unwrap().code, "GB");
         assert_eq!(named("the US").unwrap().code, "US");
         assert!(named("nobody likes us here").is_none() && named("France").is_none());
-        assert!(here(Some("France")).is_none());
+        assert!(here(Some("France")).line.is_none());
+    }
+
+    #[test]
+    fn a_country_the_user_named_stays() {
+        let mut p = Place { line: of_country("CA"), named: false };
+        p.set("IE");
+        assert_eq!(p.line.unwrap().code, "IE");
+        p.set("FR");
+        assert!(p.line.is_none());
+        p = Place { line: of_country("NZ"), named: true };
+        p.set("US");
+        assert_eq!(p.line.unwrap().code, "NZ");
     }
 }

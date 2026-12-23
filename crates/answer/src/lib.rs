@@ -150,7 +150,7 @@ pub struct Answerer {
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
     /// Whose crisis line a crisis reply gives (see `crisis::here`).
-    pub country: Option<crisis::Line>,
+    pub place: crisis::Place,
     /// Set once a message in this session sounded like a crisis: then only the line is given.
     crisis: Option<understand::crisis::Who>,
 }
@@ -165,7 +165,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, country: None, crisis: None })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, place: Default::default(), crisis: None })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {

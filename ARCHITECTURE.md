@@ -39,6 +39,7 @@ Rules that bind both systems:
 | HDC online | `online.hdc` (+ `.records`, `.names`, `.edgecredits`, `.source`) | Yes (`peeso-cli online read`, `memory`) | Yes |
 | HDC personal | `personal.hdc` (+ `.lang`) | Yes (feedback) | Yes |
 | HDC fairness | `usage.tsv` (built by `peeso-cli fairness build-usage`), `data/fairness/` lists | No | Yes (answers then show untagged facts; rebuild with `fairness build-usage`) |
+| Country | `<personal>.country` | Yes (`chat --locate`) | Yes (looked up again) |
 | Open questions | `<personal>.missed`, `<personal>.thoughts` | Yes (`chat`; `peeso-cli missed`, `think`) | Yes (the lists are lost) |
 | HDC fairness flags | `<personal>.flags`, `fairness.reviewed.tsv`, `fairness.audit.log` | Yes (`wrong` in chat, `peeso-cli fairness approve/reject`) | Yes (flags and reviews are lost) |
 | HDC reading | `wonder.hdc`, its book registry and source-credit files, `wonder_data/` | Yes (`wonder`) | Yes |

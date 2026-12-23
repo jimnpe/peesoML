@@ -5,6 +5,7 @@
 //! never stored: only facts, each with its URL, page title, site, date fetched and licence.
 
 pub mod concepts;
+pub mod country;
 pub mod disambig;
 pub mod extract;
 pub mod fetch;

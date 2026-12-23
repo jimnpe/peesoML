@@ -4,6 +4,7 @@
 mod memory;
 mod memory_online;
 mod offers;
+mod place;
 mod review;
 mod web;
 
@@ -31,6 +32,7 @@ struct Opts {
     missed: bool,
     think: bool,
     country: Option<String>,
+    locate: bool,
     inherit: bool,
     fairness: Option<fairness::Paths>,
 }
@@ -48,7 +50,8 @@ fn parse(args: &[String]) -> Opts {
         search: Search::Off,
         missed: true,
         think: false,
-        country: None,
+        country: std::env::var("PEESO_COUNTRY").ok().filter(|c| !c.trim().is_empty()),
+        locate: false,
         inherit: false,
         fairness: Some(fairness::Paths::default()),
     };
@@ -60,12 +63,13 @@ fn parse(args: &[String]) -> Opts {
             i += 1;
             continue;
         }
-        if matches!(flag, "--search" | "--search-always" | "--no-missed" | "--think") {
+        if matches!(flag, "--search" | "--search-always" | "--no-missed" | "--think" | "--locate") {
             match flag {
                 "--search" if o.search == Search::Off => o.search = Search::Ask,
                 "--search-always" => o.search = Search::Always,
                 "--no-missed" => o.missed = false,
                 "--think" => o.think = true,
+                "--locate" => o.locate = true,
                 _ => {}
             }
             i += 1;
@@ -147,8 +151,8 @@ fn open(o: &Opts) -> io::Result<(Answerer, PathBuf)> {
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
     (a.knowledge.senses, a.knowledge.min_shared, a.knowledge.inherit) = (o.senses, o.min_shared, o.inherit);
     a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open(p, &o.personal)).transpose()?;
-    a.country = answer::crisis::here(o.country.as_deref());
-    if let Some(c) = o.country.as_ref().filter(|_| a.country.is_none()) {
+    a.place = answer::crisis::here(o.country.as_deref());
+    if let Some(c) = o.country.as_ref().filter(|_| a.place.line.is_none()) {
         eprintln!("No crisis line is stored for \"{c}\"; peesoML would give an international directory instead.");
     }
     Ok((a, o.sources.online.first().cloned().unwrap_or_else(|| PathBuf::from("online.hdc"))))
@@ -180,6 +184,8 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     for line in offers.report(&mut a)? {
         println!("{}", a.net.guard(line));
     }
+    // A country that was set is never second-guessed by a lookup.
+    let mut place = (o.locate && o.country.is_none()).then(|| place::Lookup::start(&o.personal, online::country::look_up));
     let stdin = io::stdin();
     for line in stdin.lock().lines() {
         let line = line?;
@@ -189,6 +195,9 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         }
         if matches!(q, "exit" | "quit" | ":q") {
             break;
+        }
+        if let Some(found) = place.as_mut().and_then(place::Lookup::take) {
+            a.place.set(&found);
         }
         let text = offers.turn(&mut a, q)?;
         // After answering: the benchmark's clock stops at the echoed question.

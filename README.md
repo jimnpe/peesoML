@@ -359,9 +359,11 @@ and units are read too, but nothing uses them yet.
 die or hurt themselves, it gives the crisis line for where you are, drops that conversation from its
 memory and answers nothing else until you say "start over". It recognises plain words, not hints.
 The numbers for the US, Canada, the UK, Ireland, Australia, New Zealand, India and South Africa are
-built in; elsewhere it points to the emergency services and befrienders.org. Nothing is sent
-anywhere. The country comes from the time zone; set it with `--country GB` or `PEESO_COUNTRY=GB`,
-which a container usually needs.
+built in; elsewhere it points to the emergency services and befrienders.org. The message
+is never sent anywhere. The country is the one you set (`--country GB` or `PEESO_COUNTRY=GB`), else
+the one your time zone belongs to. A container often has no useful time zone, so set it there. With
+`--locate` it is found from your IP address instead: once a day at the start of a chat, api.country.is
+sees that address and nothing you wrote. A VPN can make that wrong; the reply always names the country.
 
 **What it couldn't answer.** Every such question is kept in `personal.hdc.missed`, on your own
 machine only (`--no-missed` turns it off). `peeso-cli missed list | label <id> <type> [key words] |
