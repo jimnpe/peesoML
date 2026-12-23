@@ -2,7 +2,7 @@
 
 The conversational engine turns a meaning frame (what peesoML's HDC memory has already decided) into one
 sentence. It decides nothing, it is off by default, and every sentence it writes will be
-checked against its frame before anyone sees it (Phase 3). Current model: `model-v6`.
+checked against its frame before anyone sees it (Phase 3). Current model: `model-v7`.
 
 ## Model
 
@@ -81,6 +81,14 @@ in every reply, natural yes/no forms, and proper/mass tags from the name table
 (`names.tsv`, kept beside the model). 6,574 steps, 98 min on 4 threads. Held-out loss 0.113
 (rare subjects), 0.240 (new combinations). On the 50 ms gate: greedy 98.6% / 92.2%, template
 1.4% / 7.8%, slowest answer 49.4 ms, wrong-subject passes 0, grammar flags 10 (v5: 98).
+
+Model `model-v7` (2026-12-23): data v7 (167,583 training pairs) says actions after relations
+as actions ("used for meeting new people"), takes articles from Wiktionary's countability, and
+drops the "is for", "? That's" and "X because of Y" phrasings. 6,546 steps on 4 threads
+(resumed from step 4,000 after a restart). Held-out loss 0.114 (rare subjects), 0.272 (new
+combinations). Under the phrase-level check (`spans.tsv`, kept beside the model) at 50 ms:
+greedy 99.1% / 89.7%, template 0.9% / 10.3%, slowest answer 48.9 ms, wrong-subject passes 0;
+v6 under the same check: 99.1% / 84.4%. The model dir also holds `countability.tsv`.
 
 ## Faithfulness (Phase 3)
 
