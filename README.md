@@ -357,7 +357,7 @@ is 15% of 80?"), the date and the time are worked out on the spot, and two quest
 answers.
 
 **When facts contradict each other.** `peeso-cli conflicts` finds facts that contradict each other and weighs
-them: more independent sources first, then curated over crowd-sourced (`data/curated_sources.txt`), then weight.
+them: curated over crowd-sourced first (`data/curated_sources.txt`), then more independent sources, then weight.
 Chat then gives both sides and says which has more behind it. A fact ruled out by a better supported negative one
 is quarantined, with the reason (`peeso-cli fairness explain`, and `fairness release` brings it back). Without the
 list, answers are as before.

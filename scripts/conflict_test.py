@@ -8,7 +8,8 @@
 No example is picked by hand: `peeso-cli conflicts` finds the conflicts, a hash of the seed and the
 pair splits them into halves, and each asks the questions that could show either fact. The same build
 answers twice, once from a copy of the image without the list. Changed replies are printed for
-marking; every reply that was the same is only counted. As many questions about facts without a
+marking; every reply that was the same is only counted. --skip leaves out the pairs of an earlier
+list, which have been scored before. As many questions about facts without a
 conflict are the control: their replies must not change."""
 import argparse
 import collections
@@ -35,9 +36,16 @@ def questions(kind, a, b):
     return [f"what is {x}?", f"what is {y}?"]
 
 
+def rows_of(path):
+    return [line.rstrip("\n").split("\t") for line in open(path, encoding="utf-8") if not line.startswith("#") and line.strip()]
+
+
+def half_key(c):
+    return "|".join([c[1]] + sorted([" ".join(c[2:5]), " ".join(c[8:11])]))
+
+
 def half(seed, c):
-    pair = "|".join([c[1]] + sorted([" ".join(c[2:5]), " ".join(c[8:11])]))
-    return "dev" if int(hashlib.sha256(f"{seed}/{pair}".encode()).hexdigest(), 16) % 2 == 0 else "heldout"
+    return "dev" if int(hashlib.sha256(f"{seed}/{half_key(c)}".encode()).hexdigest(), 16) % 2 == 0 else "heldout"
 
 
 def main():
@@ -46,14 +54,16 @@ def main():
         p.add_argument(flag, required=True)
     p.add_argument("--split", choices=["dev", "heldout"], default="dev")
     p.add_argument("--each", type=int, default=40, help="at most this many conflicts of a kind")
+    p.add_argument("--skip", help="an earlier list: its pairs are not asked about")
     p.add_argument("--out")
     p.add_argument("chat", nargs="*")
     a = p.parse_args()
     rng = random.Random(f"{a.seed}/{a.split}")
-    every = [line.rstrip("\n").split("\t") for line in open(a.conflicts, encoding="utf-8") if not line.startswith("#") and line.strip()]
+    every = rows_of(a.conflicts)
+    used = {half_key(c) for c in rows_of(a.skip)} if a.skip else set()
     kinds = collections.defaultdict(list)
     for c in every:
-        if half(a.seed, c) == a.split:
+        if half(a.seed, c) == a.split and half_key(c) not in used:
             kinds[c[1]].append(c)
     asked = collections.OrderedDict()
     for kind in sorted(kinds):

@@ -210,6 +210,9 @@ impl Answerer {
         self.knowledge.recent = self.topics.iter().flatten().cloned().collect();
         let ranked = self.candidates(&intent, line);
         let (mut facts, mut tier) = choose(&intent, &ranked, &self.cfg);
+        if let Some(clean) = self.knowledge.conflicts.undisputed(&ranked, &facts) {
+            (facts, tier) = choose(&intent, &clean, &self.cfg);
+        }
         let mut hedged = None;
         if tier == Tier::DontKnow
             && self.knowledge.inherit
@@ -220,7 +223,7 @@ impl Answerer {
             tier = Tier::Inherited;
         }
         if tier == Tier::DontKnow {
-            return self.stereotype_reply(&intent).unwrap_or_else(|| self.dont_know(intent));
+            return self.stereotype_reply(&intent).or_else(|| self.contradicted_reply(&intent)).unwrap_or_else(|| self.dont_know(intent));
         }
         let words = facts.iter().flat_map(|f| sense_pool::content_words(&format!("{} {}", f.from, f.to))).collect();
         self.topics.push_back(words);

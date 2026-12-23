@@ -6,8 +6,17 @@ use super::{Conflicts, Kind};
 use crate::fact::Fact;
 use crate::intent::Intent;
 use crate::templates::{Templates, join};
+use crate::{Answerer, Credit, Reply, Tier};
 
 impl Conflicts {
+    /// `ranked` without the synonyms and opposites that are in dispute, when some of those about
+    /// to be `shown` are not: a list of several words needs no doubtful one, and then no doubt.
+    pub fn undisputed(&self, ranked: &[Fact], shown: &[Fact]) -> Option<Vec<Fact>> {
+        let disputed = |f: &Fact| self.against(f, Kind::SynonymAntonym).is_some();
+        let mixed = shown.iter().any(disputed) && !shown.iter().all(disputed);
+        mixed.then(|| ranked.iter().filter(|f| !disputed(f)).cloned().collect())
+    }
+
     /// The reply when a fact in `text` is disputed by evidence as good or better: both sides, and
     /// which one has more behind it. `None`: say `text` as it is.
     pub fn note(&self, t: &Templates, intent: &Intent, facts: &[Fact], text: &str) -> Option<String> {
@@ -36,6 +45,22 @@ impl Conflicts {
     }
 }
 
+impl Answerer {
+    /// "is X Y?" when the fact that says so was ruled out by its negative: that, instead of
+    /// "not that I know of".
+    pub(crate) fn contradicted_reply(&mut self, intent: &Intent) -> Option<Reply> {
+        let Intent::IsProperty(x, y) = intent else { return None };
+        let withheld = self.knowledge.withheld.borrow();
+        let ruled_out = |a: &fairness::Assessment| matches!(a.quarantine, Some(fairness::Reason::Contradicted(_)));
+        let fact = withheld.iter().find(|(f, a)| ruled_out(a) && f.to.eq_ignore_ascii_case(y))?.0.clone();
+        drop(withheld);
+        let against = self.knowledge.conflicts.beaten_by(&fact)?.credits.clone();
+        self.last = Credit::Sources(fact.credits.iter().cloned().chain((!fact.credits.contains(&against)).then_some(against)).collect());
+        self.last_facts.clear();
+        Some(Reply { text: self.templates.say("denied", &[("x", x), ("y", y)]), facts: Vec::new(), intent: Intent::Worked, tier: Tier::Plain })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::{Conflict, Side};
@@ -53,7 +78,12 @@ mod tests {
         let ask = |c: &Conflicts, f: &Fact| c.note(&t, &Intent::IsProperty("zorb".into(), f.to.clone()), std::slice::from_ref(f), "Yes.");
         let clear = clash(&dry, &wet);
         assert_eq!(ask(&clear, &wet), None);
-        assert!(ask(&clear, &dry).unwrap().contains("more of what I've read says wet"));
+        assert!(ask(&clear, &dry).unwrap().contains("the stronger evidence says wet"));
+        let (same, opposite, other) = (fact(Relation::Synonym, "glorp", 1), fact(Relation::Antonym, "glorp", 1), fact(Relation::Antonym, "wug", 1));
+        let words = Conflicts::new(vec![Conflict::new(Kind::SynonymAntonym, Side::of(&same), Side::of(&opposite))]);
+        let both = [opposite.clone(), other];
+        assert_eq!(words.undisputed(&both, &both).unwrap()[0].to, "wug", "the word in dispute is left out");
+        assert!(words.undisputed(&both, &both[..1]).is_none(), "unless there is no other");
         let split = clash(&dry, &old);
         assert!(ask(&split, &dry).unwrap().contains("dry") && ask(&split, &old).unwrap().contains("dry"));
         assert_eq!(split.note(&t, &Intent::WhatIs("zorb".into()), std::slice::from_ref(&dry), "Dry."), None);

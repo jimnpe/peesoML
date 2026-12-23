@@ -2,11 +2,13 @@
 //!
 //! `peeso-cli conflicts` finds them once (`detect`) and writes `<image>.conflicts`, a reviewable
 //! list: both facts, the evidence for each, and the verdict. Answering only looks facts up in it.
-//! The evidence is weighed in one order for every conflict: more independent sources, then a
-//! curated source over crowd-sourced ones, then the higher weight. A lead too small to count is
-//! a split, and then peesoML says that its sources disagree.
+//! Only the same subject with opposite claims counts, under any name a curated source gives it.
+//! The evidence is weighed in one order for every conflict: a curated source over crowd-sourced
+//! ones, then more independent sources, then the higher weight. A lead too small to count is a
+//! split, and then peesoML says that its sources disagree.
 
 mod detect;
+mod opposite;
 mod say;
 
 use std::collections::HashMap;
@@ -34,20 +36,15 @@ pub enum Kind {
     Negative,
     /// The same two words as synonyms and as opposites.
     SynonymAntonym,
-    /// "X is a Y", and X and Y are opposites or distinct.
-    IsADistinct,
-    /// "X is a Y" and "Y is an X".
-    IsABoth,
 }
 
-pub const KINDS: [(Kind, &str); 5] =
-    [(Kind::Opposite, "opposite"), (Kind::Negative, "negative"), (Kind::SynonymAntonym, "synonym-antonym"), (Kind::IsADistinct, "isa-distinct"), (Kind::IsABoth, "isa-both")];
+pub const KINDS: [(Kind, &str); 3] = [(Kind::Opposite, "opposite"), (Kind::Negative, "negative"), (Kind::SynonymAntonym, "synonym-antonym")];
 
 impl Kind {
     /// The two facts can't both be true, so the weaker one is kept out of answers. Of the others
     /// both often are true (DECISIONS.md, 2026-12-23): opposite properties ("rice can be black",
     /// "rice can be white") and words that are near synonyms and opposites are said with the
-    /// other side; an "is a" in both directions, or between opposites, is only listed.
+    /// other side.
     pub fn exclusive(self) -> bool {
         self == Kind::Negative
     }
@@ -89,11 +86,11 @@ impl Side {
 
 /// Whether `a` beats `b` (`Some(true)`), loses to it, or neither (`None`: split).
 pub fn weigh(a: &Side, b: &Side) -> Option<bool> {
-    if a.sources.abs_diff(b.sources) >= LEAD_SOURCES {
-        return Some(a.sources > b.sources);
-    }
     if a.curated() != b.curated() {
         return Some(a.curated());
+    }
+    if a.sources.abs_diff(b.sources) >= LEAD_SOURCES {
+        return Some(a.sources > b.sources);
     }
     ((a.weight - b.weight).abs() >= LEAD_WEIGHT).then_some(a.weight > b.weight)
 }
@@ -109,7 +106,13 @@ pub struct Conflict {
 
 impl Conflict {
     pub fn new(kind: Kind, a: Side, b: Side) -> Self {
-        match weigh(&a, &b) {
+        let won = weigh(&a, &b);
+        Self::settled(kind, a, b, won)
+    }
+
+    /// A conflict something other than the evidence for each fact has settled.
+    fn settled(kind: Kind, a: Side, b: Side, won: Option<bool>) -> Self {
+        match won {
             Some(false) => Self { kind, first: b, second: a, split: false },
             won => Self { kind, first: a, second: b, split: won.is_none() },
         }
@@ -123,7 +126,8 @@ impl Conflict {
 type Key = (String, String, String);
 
 fn key(from: &str, relation: &str, to: &str) -> Key {
-    let (a, b) = (from.to_lowercase(), to.to_lowercase());
+    // "shouldn’t" is "shouldn't".
+    let (a, b) = (from.to_lowercase().replace('’', "'"), to.to_lowercase().replace('’', "'"));
     // Synonyms and opposites hold in both directions, so either way round is the same fact.
     let swap = matches!(relation, "Synonym" | "Antonym" | "DistinctFrom") && b < a;
     if swap { (b, relation.into(), a) } else { (a, relation.into(), b) }
@@ -206,11 +210,11 @@ mod tests {
     }
 
     #[test]
-    fn sources_then_curated_then_weight() {
+    fn curated_then_sources_then_weight() {
         let crowd = "ConceptNet 5.7 (Verbosity; CC BY 4.0)";
         let curated = "ConceptNet 5.7 (WordNet; CC BY 4.0)";
-        assert_eq!(weigh(&side("a", 3, 1.0, crowd), &side("b", 1, 9.0, curated)), Some(true), "more sources come first");
-        assert_eq!(weigh(&side("a", 1, 9.0, crowd), &side("b", 1, 1.0, curated)), Some(false), "then the curated one");
+        assert_eq!(weigh(&side("a", 3, 1.0, crowd), &side("b", 1, 1.0, curated)), Some(false), "a curated source comes first");
+        assert_eq!(weigh(&side("a", 3, 1.0, crowd), &side("b", 1, 9.0, crowd)), Some(true), "then more sources");
         assert_eq!(weigh(&side("a", 1, 4.0, crowd), &side("b", 1, 1.0, crowd)), Some(true), "then the weight");
         assert_eq!(weigh(&side("a", 1, 1.0, crowd), &side("b", 1, 1.0, crowd)), None);
     }
@@ -219,6 +223,7 @@ mod tests {
     fn a_list_survives_writing_and_reading() {
         let c = Conflict::new(Kind::Opposite, side("a", 1, 1.0, "x"), side("b", 3, 2.0, "y"));
         assert_eq!(c.first.to, "b", "the stronger one comes first");
+        assert_eq!(key("wug", "IsA", "zorbn’t"), key("wug", "IsA", "zorbn't"), "either apostrophe");
         let path = std::env::temp_dir().join(format!("peeso_conflicts_{}", std::process::id()));
         std::fs::write(&path, format!("{HEADER}\n{}\n", c.row())).unwrap();
         assert_eq!(Conflicts::open(&path).unwrap().all, [c]);

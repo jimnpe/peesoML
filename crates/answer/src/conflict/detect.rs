@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use storage_mmap::Relation;
 
-use super::{Conflict, Kind, Side};
+use super::{Conflict, Kind, Side, opposite};
 use crate::fact::{Fact, merge};
 use crate::graph::Graph;
 
@@ -16,7 +16,7 @@ pub const NEGATIVE: [(&str, Relation); 2] = [("NotHasProperty", Relation::HasPro
 /// Negative facts by (from, denied relation, to), lower case.
 pub type Negatives = HashMap<(String, Relation, String), Side>;
 
-const READ: [Relation; 6] = [Relation::HasProperty, Relation::CapableOf, Relation::IsA, Relation::Synonym, Relation::Antonym, Relation::DistinctFrom];
+const READ: [Relation; 4] = [Relation::HasProperty, Relation::CapableOf, Relation::Synonym, Relation::Antonym];
 
 /// What every image says about one name, merged.
 fn about(graphs: &[&Graph], name: &str) -> Vec<Fact> {
@@ -57,24 +57,27 @@ fn among(graphs: &[&Graph], negatives: &Negatives, names: &[String]) -> Vec<Conf
             out.extend(has[i + 1..].iter().filter(|b| against.contains(&b.to.to_lowercase())).filter_map(|b| clash(Kind::Opposite, a, b)));
         }
         for a in of(Relation::Synonym).filter(|a| *name < a.to.to_lowercase()) {
-            if let Some(b) = to(Relation::Antonym, &a.to) {
+            let Some(b) = to(Relation::Antonym, &a.to) else { continue };
+            let y = a.to.to_lowercase();
+            let listed = |p: &str, q: &str| about(graphs, p).iter().any(|f| f.relation == Relation::Antonym && f.to.eq_ignore_ascii_case(q));
+            if opposite::clearly(name, &facts, &y, &about(graphs, &y), Side::of(a).curated(), &listed) {
+                out.push(Conflict::settled(Kind::SynonymAntonym, Side::of(b), Side::of(a), Some(true)));
+            } else {
                 out.extend(clash(Kind::SynonymAntonym, a, b));
             }
         }
-        for a in of(Relation::IsA) {
-            if let Some(b) = to(Relation::Antonym, &a.to).or_else(|| to(Relation::DistinctFrom, &a.to)) {
-                out.extend(clash(Kind::IsADistinct, a, b));
+        // A negative fact counts under every name a curated source gives the subject ("earth",
+        // "world"), and so do the facts it denies.
+        let other: Vec<&str> = of(Relation::Synonym).filter(|f| Side::of(f).curated()).map(|f| f.to.as_str()).collect();
+        for a in facts.iter().filter(|a| matches!(a.relation, Relation::HasProperty | Relation::CapableOf)) {
+            let y = a.to.to_lowercase();
+            let denied = std::iter::once(name.as_str()).chain(other.iter().copied()).filter_map(|x| negatives.get(&(x.to_lowercase(), a.relation, y.clone())));
+            let Some(n) = denied.max_by_key(|n| n.sources) else { continue };
+            let mut side = Side::of(a);
+            for x in &other {
+                side.sources += about(graphs, x).iter().filter(|f| f.relation == a.relation && f.to.eq_ignore_ascii_case(&y)).map(|f| f.sources).sum::<u32>();
             }
-            if *name < a.to.to_lowercase()
-                && let Some(b) = about(graphs, &a.to).iter().find(|b| b.relation == Relation::IsA && b.to.eq_ignore_ascii_case(name))
-            {
-                out.push(Conflict::new(Kind::IsABoth, Side::of(a), Side::of(b)));
-            }
-        }
-        for a in facts.iter() {
-            if let Some(n) = negatives.get(&(name.clone(), a.relation, a.to.to_lowercase())) {
-                out.push(Conflict::new(Kind::Negative, Side::of(a), n.clone()));
-            }
+            out.push(Conflict::new(Kind::Negative, side, n.clone()));
         }
     }
     out

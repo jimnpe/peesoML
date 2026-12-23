@@ -1,6 +1,6 @@
 # PLAN: contradiction handling
 
-Status: built 2026-12-23, waiting for review. What the development conflicts changed about the plan is under [Built](#built). Follow PRINCIPLES.md and DECISIONS.md.
+Status: built 2026-12-23, changed the same day (issue 33). What the development conflicts changed about the plan is under [Built](#built). Follow PRINCIPLES.md and DECISIONS.md.
 
 Goal: when facts conflict, peesoML goes with the stronger evidence, keeps weak facts that contradict it out of answers, and says so when the evidence is really split.
 
@@ -62,14 +62,23 @@ Detection runs when images are built, so chat only looks up a list.
 
 ## Built
 
-- `peeso-cli conflicts` writes `<image>.conflicts`; chat reads it when it is there. It finds 367 conflicts in ConceptNet and the IT pack, fewer than the first count, because the image leaves out facts below weight 1 and conflicts between word senses don't count.
+- `peeso-cli conflicts` writes `<image>.conflicts`; chat reads it when it is there. It finds 109 conflicts in ConceptNet and the IT pack, fewer than the first count, because the image leaves out facts below weight 1 and conflicts between word senses don't count.
 - **Quarantine is for a fact and its negative only.** On development conflicts the weaker side of the other kinds was too often true: "sun is a star" loses to "star is a sun" by 3 sources to 6, "rice is white" and "rice is black" both hold, and dropping the weaker of synonym and opposite removed as many right answers as wrong ones.
 - Opposite properties and words listed as both synonym and opposite: the reply gives both sides and says which has more behind it. The stronger side of two opposite properties is said plainly.
-- "Is a" both ways, and "is a" between opposites: listed for review, no effect on answers.
+- "Is a" both ways, and "is a" between opposites, no longer count: "X is a Y" and "Y is an X" are not opposite claims.
 - A lead in weight counts from 2: WordNet's facts all weigh 2 and OpenCyc's 1, so a lead of 1 only told which dataset a fact came from.
 - Not built: single-value Wikidata properties, because none of the relations the image keeps allows only one value.
 
+Changed for issue 33, to doubt fewer right answers:
+
+- **Curated sources come first** in the weighing, before the number of sources.
+- **The same subject under another name counts**, where a curated source lists the names as synonyms: a negative about "world" speaks for "earth". A property ruled out that way is answered as such ("I've read that …, but the stronger evidence says it isn't").
+- **Clear opposites need no doubt.** Four general signs, from the graph and the words: one is the other negated, the phrases differ in one word and those two are opposites, the words differ in how they start and those starts are opposites, or what means the same as one is the opposite of the other. Nothing similar tells real synonyms.
+- **A list leaves the disputed word out** when it has undisputed ones. A doubt is said only when the disputed word is all there is.
+
 ## Limits
+
+- Leaving a disputed word out sometimes leaves out a right one: 10 of 37 on the held-out conflicts.
 
 - It finds only what the graph itself contradicts. A wrong fact that nothing contradicts stays.
 - More sources is not truth: a common mistake can have many. Curated sources count for that reason, and the split answer shows both sides.
