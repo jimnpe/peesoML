@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/jimnpe/peesoML/compare/v0.3.0...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* everyday talk, holidays, capital wording, PEESO_SEARCH and PEESO_THINK ([#41](https://github.com/jimnpe/peesoML/issues/41)) ([6d54aec](https://github.com/jimnpe/peesoML/commit/6d54aec84dc4a6e67eb62cb155de48a98adb8441))
+* honest replies to requests, questions back when something is missing, no garbled yes/no ([#42](https://github.com/jimnpe/peesoML/issues/42)) ([c8c5b05](https://github.com/jimnpe/peesoML/commit/c8c5b05f31e366ce9c22428bd3f792549b896cf4))
+
 ## [0.3.0](https://github.com/jimnpe/peesoML/compare/v0.2.1...v0.3.0) (2026-12-24)
 
 
