@@ -8,6 +8,9 @@
 #   peeso-base.sh wiktionary    optional second dictionary: downloads English Wiktionary (~1.7 GB,
 #                               deleted after; CC BY-SA 4.0) for words the first one lacks
 #   peeso-base.sh wikidata      fetches the Wikidata IT subset (slow: one query every 5 s)
+#   peeso-base.sh world         dates, places, counts and makers of well-known people, places,
+#                               organisations and works from Wikidata (about 1.5 hours: one query
+#                               every 5 s; stopped or refused, the next run goes on where it was)
 #   peeso-base.sh watch         downloads Backblaze Drive Stats 2023 (~3.7 GB, deleted after)
 #                               and learns the drive-failure facts for `watch drives`
 #   peeso-base.sh status        lists what is built
@@ -74,6 +77,13 @@ build_wikidata() {
   peeso-cli compile-wikidata --cache "$cache" --roots "$share/data/wikidata/roots.tsv" --out "$out/wikidata.hdc" >&2
 }
 
+build_world() {
+  local out=$1 cache=/data/base/world_cache
+  mkdir -p "$cache"
+  peeso-cli wikidata-fetch --wide --cache "$cache" >&2
+  peeso-cli compile-wikidata --wide --cache "$cache" --never-say "$share/data/wikidata/never-say.tsv" --out "$out/world.almanac" >&2
+}
+
 build_watch() {
   local out=$1 q zip
   local models="ST4000DM000,ST8000NM0055,ST12000NM0008,HGST HUH721212ALE604"
@@ -96,8 +106,9 @@ case "${1:-core}" in
   conceptnet) build conceptnet "source: $conceptnet_url" ;;
   watch) build watch "source: Backblaze Drive Stats 2023 Q1-Q4, $backblaze_url (cite Backblaze; the data itself is not kept)" ;;
   wikidata) build wikidata "source: Wikidata Query Service (cached in /data/base/wikidata_cache)" ;;
+  world) build world "source: Wikidata Query Service (CC0 1.0, cached in /data/base/world_cache)" ;;
   status)
     for d in "$root"/*/; do [ -f "$d/BUILT" ] && echo "$(basename "$d"): $(head -1 "$d/BUILT")"; done
     true ;;
-  *) echo "usage: peeso-base.sh core|conceptnet|wiktionary|wikidata|watch|status" >&2; exit 2 ;;
+  *) echo "usage: peeso-base.sh core|conceptnet|wiktionary|wikidata|world|watch|status" >&2; exit 2 ;;
 esac

@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 hdc-math = { path = "../hdc-math" }
+almanac = { path = "../almanac" }
 storage-mmap = { path = "../storage-mmap" }
 codec-lang = { path = "../codec-lang" }
 ureq = "3.6"
@@ -12,6 +13,10 @@ ureq = "3.6"
 [[test]]
 name = "golden_wikidata"
 path = "../../tests/golden_wikidata.rs"
+
+[[test]]
+name = "golden_wide"
+path = "../../tests/golden_wide.rs"
 
 [dev-dependencies]
 answer = { path = "../answer" }

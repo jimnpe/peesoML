@@ -8,6 +8,7 @@ hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 snn-kernel = { path = "../snn-kernel" }
 codec-lang = { path = "../codec-lang" }
+almanac = { path = "../almanac" }
 answer = { path = "../answer" }
 watch = { path = "../watch" }
 wonder = { path = "../wonder" }

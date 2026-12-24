@@ -18,9 +18,20 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
 - **No knowledge or personal data in the image.** Volumes: `/data/base` (built on first run,
   read-only after), `/data/users` (personal layers, on encrypted storage), `/data/config`,
   `/data/logs`.
-- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|watch|status`,
+- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|world|watch|status`,
   `chat`, `memory …`, `watch drives`, `audit`, `health`, `version`; anything else goes to
   `peeso-cli`.
+- **People, places, dates and counts from Wikidata** are a switch in the compose file. `on` fetches
+  them in the background at the first start (about 1.5 hours, one query every 5 s, and a stopped
+  fetch goes on where it was); `off` leaves them out of the answers. Without the switch they are
+  used once `build-base world` has been run.
+
+  ```yaml
+  services:
+    peeso:
+      environment:
+        PEESO_WORLD: "on"   # or "off"
+  ```
 - **Health check** (`peeso-health.sh`): asks a real question ("what is a firewall used for?")
   with a throwaway personal store and expects an answer.
 - **Labels:** `org.opencontainers.image.source`, `.version`, `.revision`, `.licenses=AGPL-3.0`.

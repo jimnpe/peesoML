@@ -38,6 +38,8 @@ pub struct Sources {
     pub seed: Option<PathBuf>,
     /// Dictionaries (`peeso-cli compile-dictionary`), the first with the word is used.
     pub dictionaries: Vec<PathBuf>,
+    /// Almanacs (`peeso-cli compile-wikidata --wide`): dates, places, counts and makers.
+    pub almanacs: Vec<PathBuf>,
 }
 
 pub struct Knowledge {
@@ -69,6 +71,8 @@ pub struct Knowledge {
     pub near: Option<Near>,
     /// What words mean (see `define`).
     pub dictionaries: Vec<dictionary::Dictionary>,
+    /// Who, when, where and how many, for things with a name (see `records`).
+    pub almanacs: Vec<almanac::Almanac>,
 }
 
 const OUT: bool = false;
@@ -121,6 +125,7 @@ impl Knowledge {
             labelled_ok: Default::default(),
             conflicts: s.conceptnet.first().map(|p| Conflicts::open(&conflict::path_of(p))).transpose()?.unwrap_or_default(),
             dictionaries: crate::define::open(&s.dictionaries)?,
+            almanacs: s.almanacs.iter().map(|p| almanac::Almanac::open(p)).collect::<io::Result<_>>()?,
             near: s.conceptnet.first().map(|p| Near::beside(p)),
         })
     }

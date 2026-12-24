@@ -13,7 +13,7 @@ pub mod wordnet;
 use std::io;
 use std::path::Path;
 
-use storage_mmap::MappedBytes;
+use storage_mmap::SortedLines;
 
 pub const POS: [&str; 4] = ["noun", "verb", "adj", "adv"];
 /// The part of speech of a line without a definition: the word is also the name of a place, person
@@ -44,54 +44,19 @@ impl Sense {
 }
 
 pub struct Dictionary {
-    file: MappedBytes,
-    /// Where the senses start.
-    start: usize,
+    lines: SortedLines,
     pub credit: String,
-}
-
-fn bad(what: &str) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, what)
 }
 
 impl Dictionary {
     pub fn open(path: &Path) -> io::Result<Self> {
-        let named = |e: io::Error| io::Error::new(e.kind(), format!("{}: {e}", path.display()));
-        let file = MappedBytes::open(path).map_err(named)?;
-        let (mut start, mut credit) = (0, None);
-        while file.get(start) == Some(&b'#') {
-            let end = file[start..].iter().position(|&b| b == b'\n').map_or(file.len(), |n| start + n + 1);
-            let line = String::from_utf8_lossy(&file[start..end]);
-            credit = credit.or_else(|| line.strip_prefix("#credit\t").map(|c| c.trim().to_string()));
-            start = end;
-        }
-        let credit = credit.ok_or_else(|| named(bad("not a dictionary: no #credit line")))?;
-        Ok(Self { file, start, credit })
-    }
-
-    /// The line at `at` (the start of a line), without its end.
-    fn line(&self, at: usize) -> &[u8] {
-        let rest = &self.file[at..];
-        &rest[..rest.iter().position(|&b| b == b'\n').unwrap_or(rest.len())]
+        let lines = SortedLines::open(path)?;
+        Ok(Self { credit: lines.credit.clone(), lines })
     }
 
     /// The senses of exactly this word, in the dictionary's order.
     pub fn exact(&self, word: &str) -> Vec<Sense> {
-        let word = word.to_lowercase();
-        let key = |at: usize| String::from_utf8_lossy(self.line(at).split(|&b| b == b'\t').next().unwrap_or_default()).to_lowercase();
-        let (mut lo, mut hi) = (self.start, self.file.len());
-        // The first line whose word is not smaller; `lo` and `hi` are always starts of lines.
-        while lo < hi {
-            let mid = lo + (hi - lo) / 2;
-            let at = self.file[lo..mid].iter().rposition(|&b| b == b'\n').map_or(lo, |n| lo + n + 1);
-            if key(at) < word { lo = at + self.line(at).len() + 1 } else { hi = at }
-        }
-        let mut out = Vec::new();
-        while lo < self.file.len() && key(lo) == word {
-            out.extend(std::str::from_utf8(self.line(lo)).ok().and_then(Sense::parse));
-            lo += self.line(lo).len() + 1;
-        }
-        out
+        self.lines.equal(&word.to_lowercase(), str::to_lowercase).into_iter().filter_map(Sense::parse).collect()
     }
 
     /// The senses of the word, else of the word it is a regular form of ("polygons").

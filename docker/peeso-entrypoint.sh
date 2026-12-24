@@ -2,7 +2,7 @@
 # peesoML container entrypoint.
 #
 #   serve              (default) check the base is built, then stay up for `docker exec`
-#   build-base <what>  core | conceptnet | wiktionary | wikidata | status   (see peeso-base.sh)
+#   build-base <what>  core | conceptnet | wiktionary | wikidata | world | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
 #   think              think about the questions chat (--think) put off, e.g. from a nightly job
@@ -13,6 +13,11 @@
 #   audit              updates, rollbacks and personal-memory changes
 #   health | version | flags
 #   <anything else>    passed to peeso-cli as is
+#
+# PEESO_WORLD, for the people, places, dates and counts from Wikidata (`build-base world`):
+#   on    `serve` builds them in the background when they aren't there yet, and chat uses them
+#   off   chat doesn't use them, even when they are built
+#   unset chat uses them when they are built
 set -euo pipefail
 
 root=/data/base/v${PEESO_BASE_FORMAT:-1}
@@ -26,6 +31,7 @@ flags() {
     [ -f "$d/BUILT" ] || continue
     [ -f "$d/conceptnet.hdc" ] && f+=(--concepts "$d/conceptnet.hdc")
     [ -f "$d/wikidata.hdc" ] && f+=(--wikidata "$d/wikidata.hdc")
+    [ -f "$d/world.almanac" ] && [ "${PEESO_WORLD:-}" != off ] && f+=(--almanac "$d/world.almanac")
     [ -f "$d/lod_base.hdc" ] && f+=(--lod "$d/lod_base.hdc")
     [ -f "$d/it-basics.hdc" ] && f+=(--pack "$d/it-basics.hdc")
     # In name order, so the core dictionary comes before Wiktionary.
@@ -56,6 +62,10 @@ case "$cmd" in
     mkdir -p "$user_dir"
     echo "peesoML ${PEESO_VERSION:-dev} ready. Built: $(peeso-base.sh status | cut -d: -f1 | tr '\n' ' ')"
     echo "Ask with: docker exec -it peeso peeso-entrypoint.sh chat"
+    if [ "${PEESO_WORLD:-}" = on ] && [ ! -f "$root/world/BUILT" ]; then
+      echo "Fetching people, places, dates and counts from Wikidata in the background (about 1.5 hours)."
+      peeso-base.sh world || echo "peesoML: that stopped. The next start goes on where it was, or run: build-base world" >&2 &
+    fi
     exec sleep infinity ;;
   build-base) exec peeso-base.sh "${1:-core}" ;;
   chat)
