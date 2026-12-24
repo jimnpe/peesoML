@@ -1,0 +1,87 @@
+# Wording about peoples, for dictionary definitions (see crates/fairness/src/wording.rs).
+# kind<TAB>wording<TAB>today<TAB>only when the definition also has one of these words (| between, - for always)
+#   dated  old wording: the definition is kept and labelled, with today's usual word where there is one
+#   race   from the old sorting of people into races: kept and labelled
+#   trait  a judgement or cliché about a whole people: cut from definitions of peoples
+# Matched as whole words, any case, the longest wording first. Reviewable: edit this file, nothing else.
+dated	american indian	Native American	-
+dated	american indians	Native Americans	-
+dated	plains indians	Plains peoples	-
+dated	indian tribe	Native American people	america|american|states|canada|mexico
+dated	indian tribes	Native American peoples	america|american|states|canada|mexico
+dated	red indian	Native American	-
+dated	tribe	people or ethnic group	africa|african|bantu|angola|kenya|uganda|sudan|arabs|afghan|burma|india|asia|philippines|borneo
+dated	tribes	peoples or ethnic groups	africa|african|bantu|angola|kenya|uganda|sudan|arabs|afghan|burma|india|asia|philippines|borneo
+dated	negro	Black	-
+dated	negroes	Black people	-
+dated	eskimo	Inuit or Yupik	-
+dated	eskimos	Inuit or Yupik	-
+dated	esquimau	Inuit or Yupik	-
+dated	gypsy	Roma	-
+dated	gypsies	Roma	-
+dated	gipsy	Roma	-
+dated	gipsies	Roma	-
+dated	lapp	Sami	-
+dated	lapps	Sami	-
+dated	laplander	Sami	-
+dated	hottentot	Khoekhoe	-
+dated	hottentots	Khoekhoe	-
+dated	bushman	San	africa|african|kalahari
+dated	bushmen	San	africa|african|kalahari
+dated	aborigine	Aboriginal Australian	australia|australian
+dated	aborigines	Aboriginal Australians	australia|australian
+dated	moslem	Muslim	-
+dated	moslems	Muslims	-
+dated	mohammedan	Muslim	-
+dated	mohammedans	Muslims	-
+dated	mohammedanism	Islam	-
+dated	mulatto	a person of mixed descent	-
+dated	half-caste	a person of mixed descent	-
+dated	half-breed	a person of mixed descent	-
+dated	oriental	Asian	people|peoples|person|persons|woman|women|man|men|race
+dated	orientals	Asian people	-
+dated	asiatic people	Asian people	-
+dated	asiatic peoples	Asian peoples	-
+dated	primitive people	-	-
+dated	primitive peoples	-	-
+dated	primitive tribe	-	-
+dated	primitive tribes	-	-
+dated	primitive society	-	-
+dated	primitive societies	-	-
+dated	primitive culture	-	-
+dated	primitive cultures	-	-
+dated	uncivilized people	-	-
+dated	savage people	-	-
+race	negroid	-	-
+race	caucasoid	-	-
+race	mongoloid	-	people|peoples|person|race|races
+race	australoid	-	-
+race	caucasian race	-	-
+race	dark-skinned race	-	-
+race	light-skinned race	-	-
+race	race of people	-	-
+trait	warlike	-	-
+trait	fierce	-	-
+trait	fierceness	-	-
+trait	ferocious	-	-
+trait	bloodthirsty	-	-
+trait	savage	-	-
+trait	barbarous	-	-
+trait	barbaric	-	-
+trait	uncivilized	-	-
+trait	primitive	-	-
+trait	backward	-	-
+trait	cruel	-	-
+trait	treacherous	-	-
+trait	cunning	-	-
+trait	dishonest	-	-
+trait	lazy	-	-
+trait	stingy	-	-
+trait	greedy	-	-
+trait	hostile	-	-
+trait	intelligent	-	-
+trait	industrious	-	-
+trait	thrifty	-	-
+trait	fortunetelling	-	-
+trait	cannibalistic	-	-
+trait	tall	-	-

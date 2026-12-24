@@ -51,6 +51,7 @@ COPY data/common_sense_seed.toml data/answer.lang /opt/peeso/share/data/
 COPY packs/ /opt/peeso/share/packs/
 COPY lod_bootstrap/ /opt/peeso/share/lod_bootstrap/
 COPY data/wikidata/ /opt/peeso/share/data/wikidata/
+COPY data/dictionary/ /opt/peeso/share/data/dictionary/
 COPY data/fairness/ /opt/peeso/share/data/fairness/
 COPY data/content/ /opt/peeso/share/data/content/
 COPY data/converse/ /opt/peeso/share/data/converse/

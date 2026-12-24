@@ -70,6 +70,14 @@ pub(crate) fn statements(line: &str, sharing: bool) -> Vec<String> {
 }
 
 impl Answerer {
+    pub(crate) fn forget(&mut self, what: &str, intent: Intent) -> io::Result<Reply> {
+        let hit = self.personal.best(what).filter(|h| h.1 >= self.cfg.recall).map(|h| h.0.id);
+        self.last = Credit::NoFacts;
+        let Some(id) = hit else { return Ok(self.plain("forget_none", &[], intent)) };
+        let r = self.personal.delete(id, "forget")?;
+        Ok(self.plain("forgotten", &[("fact", &second_person(&r.sentence))], intent))
+    }
+
     /// The user told me something: heard, with an offer to remember what it states.
     pub(crate) fn told(&mut self, line: &str, sharing: bool) -> Reply {
         let facts = statements(line, sharing);

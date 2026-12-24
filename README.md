@@ -356,6 +356,18 @@ is met with an offer to remember it; nothing is remembered without a yes. A day 
 is 15% of 80?"), the date and the time are worked out on the spot, and two questions in one line get two
 answers.
 
+**What words mean.** "What does ennui mean?" and "what is a violin?" are answered with a definition from
+[Open English WordNet](https://en-word.net) 2026 (CC BY 4.0), which ships in `data/dictionary/`. A fact from a
+pack, Wikidata or a page you had it read still comes first. English Wiktionary (CC BY-SA 4.0) can be added for
+words WordNet lacks; it is a 1.7 GB download and stays in its own file. You get the main meaning; ask "what else
+can it mean?" for the others. In definitions of peoples, judgements about the whole people are cut and dated
+wording is labelled (`data/fairness/people-wording.tsv`; `peeso-cli fairness wording` lists every change).
+
+```bash
+gunzip -k data/dictionary/english.dict.gz    # then: peeso-cli chat ... --dictionary data/dictionary/english.dict
+peeso-cli compile-dictionary --wiktionary enwiktionary-latest-pages-articles.xml.bz2 --out wiktionary.dict
+```
+
 **When facts contradict each other.** `peeso-cli conflicts` finds facts that contradict each other and weighs
 them: curated over crowd-sourced first (`data/curated_sources.txt`), then more independent sources, then weight.
 Chat then gives both sides and says which has more behind it. A fact ruled out by a better supported negative one

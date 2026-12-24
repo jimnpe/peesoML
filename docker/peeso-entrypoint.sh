@@ -2,7 +2,7 @@
 # peesoML container entrypoint.
 #
 #   serve              (default) check the base is built, then stay up for `docker exec`
-#   build-base <what>  core | conceptnet | wikidata | status   (see peeso-base.sh)
+#   build-base <what>  core | conceptnet | wiktionary | wikidata | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
 #   think              think about the questions chat (--think) put off, e.g. from a nightly job
@@ -28,6 +28,9 @@ flags() {
     [ -f "$d/wikidata.hdc" ] && f+=(--wikidata "$d/wikidata.hdc")
     [ -f "$d/lod_base.hdc" ] && f+=(--lod "$d/lod_base.hdc")
     [ -f "$d/it-basics.hdc" ] && f+=(--pack "$d/it-basics.hdc")
+    # In name order, so the core dictionary comes before Wiktionary.
+    [ -f "$d/english.dict" ] && f+=(--dictionary "$d/english.dict")
+    [ -f "$d/wiktionary.dict" ] && f+=(--dictionary "$d/wiktionary.dict")
     [ -f "$d/common_sense_seed.toml" ] && f+=(--seed "$d/common_sense_seed.toml")
   done
   f+=(--templates "${PEESO_SHARE:-/opt/peeso/share}/data/answer.lang")
@@ -49,7 +52,7 @@ need_base() {
 cmd=${1:-serve}; [ $# -gt 0 ] && shift
 case "$cmd" in
   serve)
-    [ -f "$root/core/BUILT" ] || peeso-base.sh core
+    [ -f "$root/core/BUILT" ] && [ -f "$root/dictionary/BUILT" ] || peeso-base.sh core
     mkdir -p "$user_dir"
     echo "peesoML ${PEESO_VERSION:-dev} ready. Built: $(peeso-base.sh status | cut -d: -f1 | tr '\n' ' ')"
     echo "Ask with: docker exec -it peeso peeso-entrypoint.sh chat"

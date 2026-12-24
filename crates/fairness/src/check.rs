@@ -11,6 +11,7 @@ use crate::groups::Groups;
 use crate::labels::Labels;
 use crate::review::{Flags, Reviewed};
 use crate::usage::UsageTable;
+use crate::wording::Wording;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reason {
@@ -65,6 +66,8 @@ pub struct Check {
     pub groups: Groups,
     pub flags: Flags,
     pub reviewed: Reviewed,
+    /// Wording about peoples in definitions (`people-wording.tsv`, beside the groups).
+    pub wording: Wording,
     /// The shared audit trail (next to the review file).
     pub audit: PathBuf,
 }
@@ -113,6 +116,7 @@ impl Check {
             groups: Groups::load(&p.groups, &p.relations)?,
             flags: Flags::open(&Flags::path_for(personal))?,
             reviewed: Reviewed::open(&p.reviewed)?,
+            wording: Wording::load(&p.groups.with_file_name("people-wording.tsv"))?,
             audit: audit_path(&p.reviewed),
         })
     }

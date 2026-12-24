@@ -36,6 +36,8 @@ pub struct Sources {
     /// searched for every word outside the sense competition, each fact credited to its line.
     pub packs: Vec<PathBuf>,
     pub seed: Option<PathBuf>,
+    /// Dictionaries (`peeso-cli compile-dictionary`), the first with the word is used.
+    pub dictionaries: Vec<PathBuf>,
 }
 
 pub struct Knowledge {
@@ -65,6 +67,8 @@ pub struct Knowledge {
     pub conflicts: Conflicts,
     /// Words close in meaning, when `<first image>.near` is there.
     pub near: Option<Near>,
+    /// What words mean (see `define`).
+    pub dictionaries: Vec<dictionary::Dictionary>,
 }
 
 const OUT: bool = false;
@@ -116,6 +120,7 @@ impl Knowledge {
             withheld: Default::default(),
             labelled_ok: Default::default(),
             conflicts: s.conceptnet.first().map(|p| Conflicts::open(&conflict::path_of(p))).transpose()?.unwrap_or_default(),
+            dictionaries: crate::define::open(&s.dictionaries)?,
             near: s.conceptnet.first().map(|p| Near::beside(p)),
         })
     }
@@ -165,6 +170,33 @@ impl Knowledge {
         let pool = if chosen.is_empty() { sense_pool::senses(&self.graphs, &ids, line) } else { chosen };
         let own: HashSet<String> = content_words(x).into_iter().collect();
         pool.into_iter().flat_map(|s| s.words).chain(content_words(line)).filter(|w| !own.contains(w)).collect()
+    }
+
+    /// What the images say about `x` in any sense, to tell which of a dictionary's senses
+    /// people mean.
+    pub(crate) fn around(&self, x: &str) -> crate::define::Around {
+        let own: HashSet<String> = content_words(x).into_iter().collect();
+        let mut out = crate::define::Around::default();
+        for (g, id) in self.graphs.iter().chain(&self.packs).flat_map(|g| g.resolve_all(x).into_iter().map(move |id| (g, id))) {
+            let (to, from) = (g.outgoing(id, &Relation::ALL), g.incoming(id, &Relation::ALL));
+            for (f, other) in to.iter().map(|f| (f, &f.to)).chain(from.iter().map(|f| (f, &f.from))) {
+                let words = content_words(other);
+                if !f.incoming && matches!(f.relation, Relation::IsA | Relation::Synonym)
+                    && let Some(kind) = words.last()
+                {
+                    let support = out.kinds.entry(kind.clone()).or_default();
+                    *support = support.max(f.support());
+                }
+                let share = match f.relation {
+                    Relation::IsA => 8.0,
+                    Relation::Synonym => 4.0,
+                    Relation::RelatedTo => 0.5,
+                    _ => 1.0,
+                };
+                words.into_iter().filter(|w| !own.contains(w)).for_each(|w| *out.words.entry(w).or_default() += share);
+            }
+        }
+        out
     }
 
     /// Facts about `x` for each (relation, direction) of `plan`, from every graph image, from

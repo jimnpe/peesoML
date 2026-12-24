@@ -23,6 +23,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 
 11. `peeso-converse`: The conversational engine, the second system below. A small CPU recurrent network (GRU/LSTM or RWKV-style, attention over the input frame, a copy mechanism; no transformers) that turns a meaning frame (what the HDC memory decided) into a sentence. Depends on `answer`, `online`, `storage-mmap` and `content`; no HDC crate depends on it. Off by default; every sentence is checked against its frame and falls back to the templates. Built in gated phases from 2026-12-20 (Phase 1: the frame and the training pairs).
 12. `content`: Content levels (general, profanity, adult-factual, sensitive), the 18+ confirmation record, accounts and devices, and their audit trail. No HDC, no network; `peeso-cli` and `peeso-converse` read it.
+13. `dictionary`: What words mean, from openly licensed dictionaries, one file per source (Open English WordNet in core, English Wiktionary optional). A mapped, sorted text file and a binary search; the `answer` crate quotes it. No network, no neural network.
 
 ## Two-system design
 peesoML has two systems with separate jobs. The first is the HDC memory; the second, the conversational engine (`peeso-converse`), is being built in gated phases (2026-12-20, jim's spec) and stays off by default until it passes its gate.

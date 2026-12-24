@@ -16,7 +16,7 @@ use crate::intent::{Intent, normalise, phrase};
 use crate::{Answerer, Credit, Fact, Reply, Tier, render};
 
 /// "what does X mean", "what is the meaning of X": the term asked about.
-fn asked_meaning(line: &str) -> Option<String> {
+pub(crate) fn asked_meaning(line: &str) -> Option<String> {
     let t = normalise(line);
     let x = t
         .strip_prefix("what does ")

@@ -13,6 +13,7 @@ fixed. Fixed rules over reviewable lists; no neural network, no learning.
   gloss filter), expanded into `data/fairness/groups.tsv`.
 - `data/fairness/stereotype-relations.tsv`: relations that state a property of a group.
 - `data/fairness/pair-questions.tsv`: question shapes for the paired tests.
+- `people-wording.tsv` (`wording`): judgements to cut from definitions of peoples, and dated wording to label. Absent: nothing is changed.
 - Facts as `(from, relation, to)` plus whether they were read from a dictionary.
 
 - `data/fairness/blocked.sha256.tsv`: the output safety net's list, SHA-256 of normalised words

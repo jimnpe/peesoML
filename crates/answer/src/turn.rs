@@ -4,8 +4,9 @@
 //! 1. an answer to what I just asked or offered ("yes", or the name of the thing meant)
 //! 2. small talk, and follow-ups that lean on the last questions (a few string checks)
 //!    then sums, the clock, and two questions in one line (see `own`)
-//! 3. the exact rules (`answer_unchecked`)
-//! 4. other wordings of the same questions, asked again in the plain wording
+//! 3. what a word means, when that is asked (`define`), then the exact rules (`answer_unchecked`)
+//! 4. other wordings of the same questions, asked again in the plain wording, and "what is X?"
+//!    from the dictionary
 //! 5. the same question about a word close in meaning: asked back, or answered when the user
 //!    confirmed that word before (`similar`)
 //! 6. small talk the classifier recognises
@@ -134,6 +135,9 @@ impl Answerer {
         if let Some(r) = self.two_parts(&line)? {
             return Ok(r);
         }
+        if let Some(r) = self.others_asked(&line) {
+            return Ok(r);
+        }
         match self.history.resolve(&line) {
             // "Why?" after "I don't know" asks about that, not about the claim.
             Some(Resolved::Full(q)) if q.kind == Kind::Why && !matches!(self.last, Credit::Sources(_)) => {
@@ -159,20 +163,27 @@ impl Answerer {
                 None => self.dont_know(intent),
             });
         }
+        if let Some(r) = self.meaning_asked(&line) {
+            return Ok(r);
+        }
         let empty = question_of(&classify(&line)).is_some_and(|q| NO_CONCEPT.contains(&q.x.as_str()));
         let mut first = if empty { None } else { Some(self.answer_unchecked(&line)?) };
-        if let Some(r) = first.as_ref().filter(|r| r.tier != Tier::DontKnow) {
-            return Ok(r.clone());
+        if let Some(r) = first.take_if(|r| r.tier != Tier::DontKnow) {
+            return Ok(self.better_defined(r, &line));
         }
         if let Some(q) = question::read(&line).filter(|q| !NO_CONCEPT.contains(&q.x.as_str())) {
             let plain = q.plain();
             if normalise(&plain) != normalise(&line) {
                 let r = self.answer_unchecked(&plain)?;
                 if r.tier != Tier::DontKnow {
-                    return Ok(r);
+                    return Ok(self.better_defined(r, &line));
                 }
                 first = Some(r);
             }
+        }
+        let what = first.as_ref().and_then(|r| question_of(&r.intent)).filter(|q| q.kind == Kind::What);
+        if let Some(r) = what.filter(|q| !self.also_a_name(&q.x, &line)).and_then(|q| self.define(&q.x, &line, true)) {
+            return Ok(r);
         }
         // Nothing is guessed about a line with a blocked word: the safety net answers it.
         if self.net.find(&line).is_some() {

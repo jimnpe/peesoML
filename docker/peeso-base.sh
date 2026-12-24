@@ -3,8 +3,10 @@
 # /data/base/v<format>/<source>/, made read-only once it is complete; a finished folder is
 # never rebuilt or changed. Run again with a higher PEESO_BASE_FORMAT to build a new set.
 #
-#   peeso-base.sh core          seed pack, LOD bootstrap schemas, IT pack (seconds, offline)
+#   peeso-base.sh core          seed pack, LOD bootstrap schemas, IT pack and the dictionary (seconds, offline)
 #   peeso-base.sh conceptnet    downloads ConceptNet 5.7 (~475 MB) and compiles it (~1 GB)
+#   peeso-base.sh wiktionary    optional second dictionary: downloads English Wiktionary (~1.7 GB,
+#                               deleted after; CC BY-SA 4.0) for words the first one lacks
 #   peeso-base.sh wikidata      fetches the Wikidata IT subset (slow: one query every 5 s)
 #   peeso-base.sh watch         downloads Backblaze Drive Stats 2023 (~3.7 GB, deleted after)
 #                               and learns the drive-failure facts for `watch drives`
@@ -14,6 +16,7 @@ set -euo pipefail
 share=${PEESO_SHARE:-/opt/peeso/share}
 root=/data/base/v${PEESO_BASE_FORMAT:-1}
 backblaze_url=${PEESO_BACKBLAZE_URL:-https://f001.backblazeb2.com/file/Backblaze-Hard-Drive-Data}
+wiktionary_url=${PEESO_WIKTIONARY_URL:-https://dumps.wikimedia.org/enwiktionary/latest/enwiktionary-latest-pages-articles.xml.bz2}
 conceptnet_url=${PEESO_CONCEPTNET_URL:-https://s3.amazonaws.com/conceptnet/downloads/2019/edges/conceptnet-assertions-5.7.0.csv.gz}
 
 log() { echo "peeso-base: $*" >&2; }
@@ -41,6 +44,18 @@ build_core() {
   peeso-cli compile-lod --catalog "$share/lod_bootstrap/lod-data.json" --rdf-dir "$share/lod_bootstrap/rdf" --out "$out/lod_base.hdc" >&2
   peeso-cli compile-pack --pack "$share/packs/it-basics" --out "$out/it-basics.hdc" >&2
   cp "$share/data/common_sense_seed.toml" "$out/common_sense_seed.toml"
+}
+
+# Its own folder, so a base built before there was a dictionary gets it too.
+build_dictionary() { gunzip -c "$share/data/dictionary/english.dict.gz" > "$1/english.dict"; }
+
+build_wiktionary() {
+  local out=$1 dump="$1/enwiktionary.xml.bz2"
+  log "wiktionary: downloading $wiktionary_url"
+  curl -fL --retry 4 --retry-delay 10 -o "$dump" "$wiktionary_url"
+  sha256sum "$dump" | cut -d' ' -f1 > "$out/SOURCE.sha256"
+  peeso-cli compile-dictionary --wiktionary "$dump" --labels "$share/data/fairness/usage-labels.tsv" --out "$out/wiktionary.dict" >&2
+  rm -f "$dump"
 }
 
 build_conceptnet() {
@@ -76,12 +91,13 @@ build_watch() {
 }
 
 case "${1:-core}" in
-  core) build core ;;
+  core) build core; build dictionary "source: Open English WordNet 2026 (CC BY 4.0)" ;;
+  wiktionary) build wiktionary "source: $wiktionary_url (CC BY-SA 4.0)" ;;
   conceptnet) build conceptnet "source: $conceptnet_url" ;;
   watch) build watch "source: Backblaze Drive Stats 2023 Q1-Q4, $backblaze_url (cite Backblaze; the data itself is not kept)" ;;
   wikidata) build wikidata "source: Wikidata Query Service (cached in /data/base/wikidata_cache)" ;;
   status)
     for d in "$root"/*/; do [ -f "$d/BUILT" ] && echo "$(basename "$d"): $(head -1 "$d/BUILT")"; done
     true ;;
-  *) echo "usage: peeso-base.sh core|conceptnet|wikidata|watch|status" >&2; exit 2 ;;
+  *) echo "usage: peeso-base.sh core|conceptnet|wiktionary|wikidata|watch|status" >&2; exit 2 ;;
 esac
