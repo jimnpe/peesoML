@@ -85,13 +85,19 @@ pub struct Key<'a> {
     pub pairs: Pairs,
     /// Stated links with an end that peeso doesn't have.
     pub outside: usize,
+    /// Left entries that peeso has, but none of their stated partners: "none of these" is right.
+    pub none: BTreeSet<String>,
 }
 
 impl<'a> Key<'a> {
     pub fn new(left: &'a Entries, right: &'a Entries, stated: Pairs) -> Self {
         let all = stated.len();
+        let mut none: BTreeSet<String> = stated.keys().filter(|k| left.get(&k.0).is_some()).map(|k| k.0.clone()).collect();
         let pairs: Pairs = stated.into_iter().filter(|((a, b), _)| left.get(a).is_some() && right.get(b).is_some()).collect();
-        Self { left, right, outside: all - pairs.len(), pairs }
+        for (a, _) in pairs.keys() {
+            none.remove(a);
+        }
+        Self { left, right, outside: all - pairs.len(), pairs, none }
     }
 
     pub fn classes(&self) -> impl Iterator<Item = (&Entry, &Entry, Class, &BTreeSet<String>)> {
@@ -120,6 +126,17 @@ impl<'a> Key<'a> {
                 };
                 count[i] += 1;
             }
+        }
+        out
+    }
+
+    /// Each left entry once: its stated partners here, and the easiest class among them.
+    pub fn entries(&self) -> BTreeMap<&str, (Class, BTreeSet<&str>)> {
+        let mut out: BTreeMap<&str, (Class, BTreeSet<&str>)> = BTreeMap::new();
+        for (a, b, class, _) in self.classes() {
+            let e = out.entry(&a.id).or_insert((class, BTreeSet::new()));
+            e.0 = e.0.min(class);
+            e.1.insert(&b.id);
         }
         out
     }
@@ -157,6 +174,7 @@ mod tests {
         let stated: Pairs = [("router", "Q1"), ("mouse", "Q2"), ("nic", "Q4"), ("psu", "Q5"), ("psu", "Q99")].iter().map(|(a, b)| ((a.to_string(), b.to_string()), BTreeSet::new())).collect();
         let k = Key::new(&l, &r, stated);
         assert_eq!((k.pairs.len(), k.outside), (4, 1));
+        assert_eq!(k.entries()["psu"], (Class::NoName, BTreeSet::from(["Q5"])));
         let got: Vec<Class> = k.classes().map(|c| c.2).collect();
         assert_eq!(got, vec![Class::Shared, Class::OtherName, Class::NoName, Class::Easy]);
         let mouse = l.get("mouse").unwrap();

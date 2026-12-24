@@ -19,3 +19,7 @@ path = "src/main.rs"
 [[test]]
 name = "golden_membrane"
 path = "../../tests/golden_membrane.rs"
+
+[[test]]
+name = "golden_membrane_match"
+path = "../../tests/golden_membrane_match.rs"

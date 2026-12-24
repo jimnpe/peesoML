@@ -72,7 +72,7 @@ pub fn conceptnet(links: &Path, image_names: &Path) -> io::Result<(Entries, Vec<
     Ok((entries, kept, left_out))
 }
 
-fn attr<'a>(line: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn attr<'a>(line: &'a str, name: &str) -> Option<&'a str> {
     line.split(&format!(" {name}=\"")).nth(1)?.split('"').next()
 }
 

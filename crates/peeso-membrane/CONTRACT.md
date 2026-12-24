@@ -2,8 +2,8 @@
 
 The membrane: an experiment on the `experimental` branch, off by default. It sits between
 peesoML's own sources, matches the same thing across them and proposes links nobody wrote down.
-The network proposes, the data decides. Built in gated phases; so far only Phase 1, the links the
-sources already state (no network).
+The network proposes, the data decides. Built in gated phases; so far Phase 1a, the links the
+sources already state, and Phase 1b, a matcher learned from them.
 
 ## Inputs
 - peesoML's own sources, read-only: the names of the ConceptNet image, the dictionary (`english.dict`
@@ -11,6 +11,9 @@ sources already state (no network).
   the almanac), the IT pack and the drive facts table.
 - The links between them: ConceptNet's `ExternalURL` lines, and Wikidata's WordNet 3.1 synset IDs
   (P8814) and interlingual index IDs (P5063).
+- For the matcher: ConceptNet's facts around its linked words (`conceptnet-near`), the
+  dictionary's definitions and relations, the almanac's kinds and facts and the IT import's
+  statements. Items Wikidata has merged since are followed (`fetch-merged`).
 - Practice only, a small solar system graph: `data/membrane/solar-roots.tsv` through the
   `wikidata` crate's client, and the USGS Gazetteer of Planetary Nomenclature's KML files listed in
   `data/membrane/usgs-bodies.tsv`. Nothing is added to it. `operator-starts.tsv` only feeds the
@@ -20,6 +23,14 @@ sources already state (no network).
 - `own-links`: a report, and one `<a>-to-<b>.pairs.tsv` per two linked sources: half (practice or
   held out, by seed), class (easy, shared name, different names), both IDs and names, credit.
   These files are the answer key for matching.
+- `match`: a split into train, dev and held-out by groups of joined IDs, so nothing crosses it;
+  one `.matcher` file per two sources (a weight per feature and the cut-off, plain text), with and
+  without what came from WordNet; a report on dev.
+- `match-final`: the held-out half's score, once, and every decision with its confidence, how much
+  names, other names, definition, neighbours, kind and fame pushed it, and why a wrong one went
+  wrong. `conflicts.tsv`: years two matched entries disagree on, side by side with both credits.
+- `pack-sheet`: what other sources have under the IT pack's names, for a person to mark; the
+  matcher's answers go to a separate file.
 - The practice graph's images `solar-wikidata.hdc` and `solar-usgs.hdc`, each with
   - `.names` (id, name, label as written) and `.source` (dataset, licence, dates);
   - `.relations`: the exact relation of each edge. The image itself uses the relations it has;
@@ -31,9 +42,13 @@ sources already state (no network).
 
 ## Forbidden Operations
 - **The matcher never reads an answer key**: no `.pairs.tsv`, `.key`, external link or gazetteer page
-  address. The held-out half is scored once.
+  address. `match-final` refuses a second run on the same output folder. The features never use the
+  key; which kinds go together is counted on the train part only.
+- **The headline is the score without WordNet**: no facts of its dataset, and neither the part of
+  speech nor the category in a WordNet sense's URI.
+- No transformer and no large network: the matcher is linear.
 - **Personal memories are never read** by any command here. Tests use made-up ones only.
-- **No network outside `fetch` and `fetch-keys`** (one query every 5 seconds, cached; every property
+- **No network outside `fetch`, `fetch-keys` and `fetch-merged`** (one query every 5 seconds, cached; every property
   is checked against its English label first). Nothing personal is sent.
 - **Never write another crate's image**, and nothing else reads these files: `chat` doesn't load them.
 - Never guess: a number in a unit not listed in `props.rs` is dropped and counted; a link whose

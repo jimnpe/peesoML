@@ -8,15 +8,20 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use peeso_membrane::image::{Graph, Source};
-use peeso_membrane::{check, fetch, keys_fetch, own, own_cmd, sample, solar_usgs, solar_wikidata};
+use peeso_membrane::{check, fetch, keys_fetch, match_cmd, near, own, own_cmd, pack_cmd, sample, solar_usgs, solar_wikidata};
 use wikidata::fetch::{Cache, ENDPOINT, Wdqs, today};
 use wikidata::parse_roots;
 
 const USAGE: &str = "usage:
   peeso-membrane conceptnet-links --dump conceptnet-assertions-5.7.0.csv.gz [--out conceptnet-links.tsv]
   peeso-membrane fetch-keys [--cache wikidata_cache]     (Wikidata's links to WordNet and the names of its items, into the cache wikidata-fetch started)
+  peeso-membrane fetch-merged [--conceptnet-links conceptnet-links.tsv] [--cache wikidata_cache]   (which linked items Wikidata has merged since)
   peeso-membrane own-links --conceptnet <conceptnet.hdc> --dictionary-xml english-wordnet-2026.xml.gz --dictionary english.dict --almanac world.almanac --drives watch.observed.tsv
                  [--conceptnet-links conceptnet-links.tsv] [--cache wikidata_cache] [--pack packs/it-basics/facts.txt] [--out pairs] [--seed 20270501]
+  peeso-membrane conceptnet-near --dump <dump> [--conceptnet-links conceptnet-links.tsv] [--out conceptnet-near.tsv]
+  peeso-membrane match <own-links' options> [--conceptnet-near conceptnet-near.tsv] [--out matcher] [--seed 20270503]   (train, and choose on dev)
+  peeso-membrane match-final <the same>   (scores the held-out half; works once)
+  peeso-membrane pack-sheet <the same>    (what other sources have under the IT pack's names, for a person to mark)
 practice graph:
   peeso-membrane fetch [--roots data/membrane/solar-roots.tsv] [--cache solar_cache]
   peeso-membrane compile-wikidata [--cache solar_cache] [--out solar-wikidata.hdc]
@@ -44,6 +49,25 @@ fn dates(cache: &Path) -> String {
     format!("{} to {}", d.first().unwrap_or(&"unknown"), d.last().unwrap_or(&"unknown"))
 }
 
+/// Where peesoML's own sources are.
+fn paths(opt: &BTreeMap<&str, &str>) -> own_cmd::Paths {
+    let path = |flag: &str, default: &str| PathBuf::from(opt.get(flag).copied().unwrap_or(default));
+    let need = |flag: &str| opt.get(flag).map_or_else(|| fail(&format!("{flag} is needed")), PathBuf::from);
+    let mut names = need("--conceptnet").into_os_string();
+    names.push(".names");
+    own_cmd::Paths {
+        conceptnet_links: path("--conceptnet-links", "conceptnet-links.tsv"),
+        conceptnet_names: names.into(),
+        dictionary_xml: need("--dictionary-xml"),
+        dictionary: need("--dictionary"),
+        wikidata_cache: path("--cache", "wikidata_cache"),
+        almanac: need("--almanac"),
+        pack: path("--pack", "packs/it-basics/facts.txt"),
+        drives: need("--drives"),
+        out: path("--out", "pairs"),
+    }
+}
+
 fn main() -> io::Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
     let Some((cmd, rest)) = args.split_first() else { fail("no command") };
@@ -65,26 +89,34 @@ fn main() -> io::Result<()> {
             let Some(dump) = opt.get("--dump") else { fail("--dump is needed") };
             println!("{} links kept", own::conceptnet_links(Path::new(dump), &path("--out", "conceptnet-links.tsv"))?);
         }
+        "conceptnet-near" => {
+            let Some(dump) = opt.get("--dump") else { fail("--dump is needed") };
+            println!("{} facts kept", near::collect(Path::new(dump), &path("--conceptnet-links", "conceptnet-links.tsv"), &path("--out", "conceptnet-near.tsv"))?);
+        }
         "fetch-keys" => {
             let cache = Cache::new(&path("--cache", "wikidata_cache"));
             let mut ep = Wdqs::new(None);
             println!("{:?}, names of {} items", keys_fetch::wordnet_ids(&cache, &mut ep)?, keys_fetch::names(&cache, &mut ep)?);
         }
-        "own-links" => {
-            let need = |flag: &str| opt.get(flag).map_or_else(|| fail(&format!("{flag} is needed")), PathBuf::from);
-            let mut names = need("--conceptnet").into_os_string();
-            names.push(".names");
-            own_cmd::run(&own_cmd::Paths {
-                conceptnet_links: path("--conceptnet-links", "conceptnet-links.tsv"),
-                conceptnet_names: names.into(),
-                dictionary_xml: need("--dictionary-xml"),
-                dictionary: need("--dictionary"),
-                wikidata_cache: path("--cache", "wikidata_cache"),
-                almanac: need("--almanac"),
-                pack: path("--pack", "packs/it-basics/facts.txt"),
-                drives: need("--drives"),
-                out: path("--out", "pairs"),
-            }, seed)?;
+        "fetch-merged" => {
+            let links = fs::read_to_string(path("--conceptnet-links", "conceptnet-links.tsv"))?;
+            let items: std::collections::BTreeSet<String> = links.lines().map(|l| l.split('\t').collect::<Vec<_>>()).filter(|c| c.len() == 4 && c[1] == "wikidata").map(|c| c[2].to_string()).collect();
+            keys_fetch::merged(&items.into_iter().collect::<Vec<_>>(), &Cache::new(&path("--cache", "wikidata_cache")), &mut Wdqs::new(None))?;
+        }
+        "own-links" => own_cmd::run(&paths(&opt), seed)?,
+        "match" | "match-final" | "pack-sheet" => {
+            let o = match_cmd::Opts {
+                near: path("--conceptnet-near", "conceptnet-near.tsv"),
+                out: path("--out", "matcher"),
+                seed: opt.get("--seed").map_or(match_cmd::SEED, |_| seed),
+                old_seed: 20270501,
+                dump: opt.get("--dump-rows").map(PathBuf::from),
+            };
+            match cmd.as_str() {
+                "match" => match_cmd::choose(&paths(&opt), &o)?,
+                "match-final" => match_cmd::finish(&paths(&opt), &o)?,
+                _ => println!("{} questions about the IT pack", pack_cmd::sheet(&paths(&opt), &o)?),
+            }
         }
         "fetch" => {
             let roots = parse_roots(&fs::read_to_string(path("--roots", "data/membrane/solar-roots.tsv"))?);
