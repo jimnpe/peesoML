@@ -64,7 +64,9 @@ def main():
     for r in rows(folder / "pack-sheet.tsv"):
         q = pack.setdefault((r["name"], r["source"]), {"says": r["the pack says"], "options": []})
         q["options"].append((r["candidate"], r["in words"]))
-    for n, ((name, source), q) in enumerate(sorted(pack.items(), key=lambda x: (x[0][1], x[0][0])), 1):
+    names = sorted(pack.items())
+    rng.shuffle(names)  # so any part that gets marked is a random part
+    for n, ((name, source), q) in enumerate(names, 1):
         qid = f"pack-{n:03}"
         questions.append({"id": qid, "set": "it-pack", "from": "The IT pack", "to": source, "name": name, "says": q["says"], "options": [more(*o) for o in q["options"]]})
         key += [f"{qid}\tIT pack to {source}\t{i}\t{o[0]}\t\t" for i, o in enumerate(q["options"])]
