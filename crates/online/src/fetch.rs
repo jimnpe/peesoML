@@ -35,6 +35,13 @@ pub enum Refusal {
     Network(String),
 }
 
+impl Refusal {
+    /// There is no such page; anything else may be different another time.
+    pub fn is_missing(&self) -> bool {
+        matches!(self, Self::Http(404 | 410) | Self::BadUrl | Self::Robots | Self::NotHtml(_) | Self::TooBig)
+    }
+}
+
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

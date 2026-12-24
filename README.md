@@ -2,7 +2,7 @@
 
 > **Private, brain-inspired local AI that learns your habits—zero subscriptions or harvesting.**
 
-**peesoML** is a deterministic, CPU-first personal AI written in Rust. There are no LLMs and no transformers anywhere in it. Knowledge lives in 10,240-bit binary hypervectors and typed edges inside 4 KB-aligned, memory-mapped `.hdc` images, and questions are answered by fixed rules over those edges. Every fact keeps its source, and when nothing is strong enough it says "I don't know" instead of guessing. The project's rules are in [PRINCIPLES.md](PRINCIPLES.md), every decision and its reason is in [DECISIONS.md](DECISIONS.md), and crate boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md).
+**peesoML** is a deterministic, CPU-first personal AI written in Rust. There are no LLMs in it, and no transformers in its thinking: facts, reasoning, routing and wording. (Optional plugins for hearing, speech and sight may use one; none ships yet.) Knowledge lives in 10,240-bit binary hypervectors and typed edges inside 4 KB-aligned, memory-mapped `.hdc` images, and questions are answered by fixed rules over those edges. Every fact keeps its source, and when nothing is strong enough it says "I don't know" instead of guessing. The project's rules are in [PRINCIPLES.md](PRINCIPLES.md), every decision and its reason is in [DECISIONS.md](DECISIONS.md), and crate boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -349,7 +349,7 @@ the old format (`personal.hdc.lang`) are moved into records on first open.
 answer, a table of general sentence shapes recognises other wordings of the same question types
 ("any idea where I'd find a kettle?") and asks the plain question instead. The last five questions
 are kept for the session, so "what is it used for?", "what about cups?" and "and where?" work; when
-nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line. "I've got something
+nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line, and so do reactions ("ok", "sounds good", "not sure"), in wordings that take turns; after an offer "ok" means yes. Stretched words ("hiii") and plain slips ("thnaks", "waht is") are read as what they mean. A short line that asks nothing gets "I'm not sure what you mean" instead of "I don't know". "I've got something
 to tell you" is answered with "Go ahead", and what follows, like any plain statement about yourself,
 is met with an offer to remember it; nothing is remembered without a yes. A day counted from now
 ("next Tuesday") is worked out from the date it was said when it is recalled. Sums ("what
@@ -505,10 +505,13 @@ title as subject ("Btrfs is a … file system"); other sites are skipped and the
 patterns are off (`--general-patterns` turns them on for comparison only).
 
 **Search** (`chat --search`, off by default): when an answer would be "I don't know", peesoML
-asks "Want me to look it up?" and searches only on a yes (`--search-always` skips the question). It
-looks the question's concept, and nothing else, up on Wikipedia (by title) and ArchWiki (its
+says "I don't know the answer to this. Would you like me to research it?" and searches only on a yes
+(`--search-always` skips the question). In the container this is `PEESO_SEARCH=off|ask|always`, and
+`PEESO_THINK=on|off` is `--think`; both are off unless you turn them on. It is not offered for a question about your own
+things. It looks the name of the thing asked about, and nothing else, up on Wikipedia (by title) and ArchWiki (its
 search), reads one page each, keeps the lead facts in `online.hdc` and answers "According to
-the ArchWiki page on X: …". Every query is shown and logged; `peeso-cli online log` lists them.
+the ArchWiki page on X: …". When the page has no answer, it says so and tells what the page says
+about the thing itself. Every query is shown and logged; `peeso-cli online log` lists them.
 When the concept's dominant sense is a Wikidata item, its own Wikipedia title (sitelink) is
 used. A disambiguation page is followed only to the listed meaning whose wording matches the
 sense or the question; otherwise the answer stays "I don't know". Main text comes from

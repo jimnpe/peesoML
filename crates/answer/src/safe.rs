@@ -35,9 +35,13 @@ fn term(x: &str) -> String {
 impl Answerer {
     /// Answers a line; no reply contains a word the safety net blocks.
     pub fn answer(&mut self, line: &str) -> io::Result<Reply> {
-        if let Some(r) = self.crisis_first(line)? {
-            return Ok(r);
+        let tidy = &self.tidy(line);
+        for l in [line, tidy] {
+            if let Some(r) = self.crisis_first(l)? {
+                return Ok(r);
+            }
         }
+        let line = tidy;
         let reply = self.turn(line)?;
         let asked = match &reply.intent {
             Intent::WhatIs(x) | Intent::Slang(x) => Some(term(x)),

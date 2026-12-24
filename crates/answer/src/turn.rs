@@ -13,6 +13,8 @@
 //! 6. small talk the classifier recognises
 //! 7. something the user tells about themselves: an offer to remember it
 //! 8. a question the classifier recognises: "Did you mean …?"
+//! 9. no answer: "I don't know", or for a short line that asks nothing "what do you mean?"
+//!    (`chatty`)
 //!
 //! See the `understand` crate for the rules.
 
@@ -20,7 +22,7 @@ use std::io;
 
 use understand::question::{self, Kind, Question};
 use understand::text::normalise;
-use understand::{Act, History, Resolved, talk};
+use understand::{History, Resolved, talk};
 
 use crate::parse::{parse, second_person};
 use crate::told::{is_question, statements};
@@ -42,7 +44,7 @@ pub enum Pending {
 }
 
 /// Words that name no concept of their own: the plain rules would look up the word itself.
-const NO_CONCEPT: [&str; 18] =
+pub(crate) const NO_CONCEPT: [&str; 18] =
     ["what", "it", "they", "them", "that", "those", "these", "you", "he", "she", "him", "her", "who", "me", "us", "we", "i", "this"];
 
 /// The question behind an intent, when it is one follow-ups can lean on.
@@ -86,6 +88,7 @@ impl Answerer {
     /// that the helpline stays.
     pub fn new_conversation(&mut self, before: &[String]) {
         self.reset_topics();
+        self.chatted = 0;
         self.last = Credit::Nothing;
         self.record = None;
         self.personal.session.clear();
@@ -125,7 +128,8 @@ impl Answerer {
         // Commands about memory, credit and flags are never small talk or follow-ups.
         let command = matches!(exact, Intent::Remember(_) | Intent::Forget(_) | Intent::Credit | Intent::Wrong(_) | Intent::Slang(_));
         let mut line = line.to_string();
-        match self.pending.take() {
+        let offer = self.pending.take();
+        match offer.clone() {
             Some(Pending::Remember(facts)) if !command => match talk::yes_no(&line) {
                 Some(true) => return self.remember_all(&facts),
                 Some(false) => return Ok(self.say("declined", Intent::Declined)),
@@ -156,7 +160,7 @@ impl Answerer {
             return self.answer_unchecked(&line);
         }
         if let Some(act) = talk::read(&line).filter(|_| exact != Intent::Frustration) {
-            return Ok(self.small_talk(act));
+            return Ok(self.small_talk(act, offer));
         }
         if let Some(r) = self.own_answer(&line) {
             return Ok(r);
@@ -167,7 +171,8 @@ impl Answerer {
         if let Some(r) = self.others_asked(&line) {
             return Ok(r);
         }
-        if let Some(r) = self.recorded(&line, last_record, false) {
+        let whether = self.capital_whether(&line);
+        if let Some(r) = whether.or_else(|| self.recorded(&line, last_record, false)).or_else(|| self.capital(&line)) {
             return Ok(r);
         }
         match self.history.resolve(&line) {
@@ -228,7 +233,7 @@ impl Answerer {
             return Ok(r);
         }
         if let Some(act) = guess::act(&line) {
-            return Ok(self.small_talk(act));
+            return Ok(self.small_talk(act, None));
         }
         if !statements(&line, false).is_empty() && !is_question(&line) {
             return Ok(self.told(&line, false));
@@ -236,34 +241,8 @@ impl Answerer {
         if let Some(r) = self.did_you_mean(&line)? {
             return Ok(r);
         }
-        Ok(first.unwrap_or_else(|| self.dont_know(Intent::Unknown(normalise(&line)))))
-    }
-
-    fn say(&mut self, name: &str, intent: Intent) -> Reply {
-        self.last = Credit::NoFacts;
-        self.last_facts.clear();
-        self.plain(name, &[], intent)
-    }
-
-    pub(crate) fn small_talk(&mut self, act: Act) -> Reply {
-        let name = match act {
-            Act::Greeting => return self.say("greeting", Intent::Greeting),
-            Act::Thanks => "welcome",
-            Act::Bye => "bye",
-            Act::HowAreYou => "how_are_you",
-            Act::WhoAreYou => "who_are_you",
-            Act::GoodMood => "good_mood",
-            Act::BadMood => "bad_mood",
-            Act::Opening => "invite",
-        };
-        if matches!(act, Act::Opening | Act::BadMood) {
-            self.pending = Some(Pending::Share);
-        }
-        if act == Act::Thanks {
-            // "thanks" doesn't end the subject: "where did you learn that?" still works.
-            return self.plain(name, &[], Intent::Talk(act));
-        }
-        self.say(name, Intent::Talk(act))
+        let none = first.unwrap_or_else(|| self.dont_know(Intent::Unknown(normalise(&line))));
+        Ok(self.no_answer(&line, none))
     }
 }
 

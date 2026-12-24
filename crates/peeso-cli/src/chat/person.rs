@@ -120,6 +120,9 @@ impl Person {
             if asked.before.is_empty() {
                 parts = self.offers.report(&mut self.a)?.into_iter().map(|l| self.a.net.guard(l)).collect();
             }
+            if let Some(question) = asked.before.last() {
+                self.offers.stands(&mut self.a, &asked.replied, question, &asked.line, &mut self.gate)?;
+            }
         }
         parts.extend(self.found().flatten());
         parts.push(shown(&mut self.a, &mut self.offers, &mut self.gate, &asked.line)?);

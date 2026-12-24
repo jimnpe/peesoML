@@ -35,7 +35,7 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
 - **Never write a base image** (`base.hdc`, `conceptnet.hdc`, `wikidata.hdc`, `personal.hdc`).
 - Never look up the country except in a crisis with none set (unless switched off) or when asked
   (`--locate`). That request alone has a generic User-Agent, so it doesn't say whose it is.
-- Never search unless asked (`--search`) and the answer would be "I don't know"; never send
+- Never search unless asked (`--search`, a yes to the offer) and the answer would be "I don't know"; never send
   anything but the concept.
 - Never crawl, never follow links on its own, never fetch what robots.txt disallows, never
   send personal details.

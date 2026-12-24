@@ -155,7 +155,7 @@ impl Answerer {
 
     /// Whether an earlier part of this conversation was a crisis that isn't over.
     pub(crate) fn crisis_before(&mut self, before: &[String]) {
-        self.crisis = before.iter().fold(None, |now, line| match understand::crisis::read(line) {
+        self.crisis = before.iter().fold(None, |now, line| match understand::crisis::read(line).or_else(|| understand::crisis::read(&self.tidy(line))) {
             Some(who) => Some(who),
             None if normalise(line) == "start over" => None,
             None => now,
@@ -174,6 +174,7 @@ impl Answerer {
             self.place.basis = Basis::Guess;
             return self.crisis.and(guess).map(|_| self.wording("crisis_elsewhere", &[]));
         };
+        self.country = Some(code.to_string());
         self.place.line = of_country(code);
         let agrees = guess.is_none() || guess == self.place.line;
         self.place.basis = if agrees { Basis::Found } else { Basis::Disputed };

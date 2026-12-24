@@ -49,7 +49,8 @@ docker compose exec librechat npm run create-user -- alex@example.com Alex alex
 ```
 
 The last command asks for a password. The email address is only the name to log in with; nothing is
-sent to it. The country is for the helpline that peeso names when someone is in danger.
+sent to it. The country is for the helpline that peeso names when someone is in danger, and for the dates of
+holidays.
 
 **5. Each person enters their own key.** Log in, tap **peeso** at the top, then the gear beside
 peeso. Set **New key expiration** to **never** (it starts at 12 hours, after which the key has to
