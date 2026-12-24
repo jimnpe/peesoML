@@ -44,6 +44,8 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
   docker exec -it peeso peeso-entrypoint.sh account apikey create alex   # shown once
   docker exec -it -e PEESO_USER=alex peeso peeso-entrypoint.sh memory list
   ```
+  `PEESO_API_SOURCE_LINE: "on"` ends a reply that states a fact with "Source: …".
+  [`deploy/librechat`](../deploy/librechat/README.md) is a complete setup with a chat page.
 - **Health check** (`peeso-health.sh`): asks a real question ("what is a firewall used for?")
   with a throwaway personal store and expects an answer.
 - **Labels:** `org.opencontainers.image.source`, `.version`, `.revision`, `.licenses=AGPL-3.0`.

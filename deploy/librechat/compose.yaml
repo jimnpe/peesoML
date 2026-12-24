@@ -1,0 +1,98 @@
+# LibreChat in front of peeso, for the home network. See README.md in this folder.
+#
+#   chat   peeso, LibreChat and its database talk to each other here; it leads nowhere else
+#   front  publishes LibreChat's port; without address translation, so LibreChat gets no reply
+#          from the internet
+#   out    peeso only, for the downloads and lookups that are turned on
+name: peeso-librechat
+
+services:
+  peeso:
+    image: ${PEESO_IMAGE:-ghcr.io/jimnpe/peesoml:latest}
+    container_name: peeso
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${PEESO_DATA:-./peeso}/base:/data/base
+      - ${PEESO_DATA:-./peeso}/users:/data/users
+      - ${PEESO_DATA:-./peeso}/config:/data/config
+      - ${PEESO_DATA:-./peeso}/logs:/data/logs
+    environment:
+      PEESO_API: "on"
+      PEESO_API_SOURCE_LINE: "on"   # "Source: …" under every fact
+      PEESO_WORLD: ${PEESO_WORLD:-off}
+    networks: [chat, out]
+
+  librechat:
+    image: librechat/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b
+    container_name: librechat
+    restart: unless-stopped
+    depends_on: [mongodb, peeso]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "${LIBRECHAT_BIND:-127.0.0.1}:3080:3080"
+    volumes:
+      - ./librechat.yaml:/app/librechat.yaml:ro
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3080"
+      DOMAIN_CLIENT: ${LIBRECHAT_URL:?set it in .env}
+      DOMAIN_SERVER: ${LIBRECHAT_URL}
+      MONGO_URI: mongodb://librechat:${MONGO_PASSWORD:?set it in .env}@mongodb:27017/LibreChat?authSource=admin
+      CREDS_KEY: ${CREDS_KEY:?set it in .env}
+      CREDS_IV: ${CREDS_IV:?set it in .env}
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set it in .env}
+      APP_TITLE: peeso
+      CUSTOM_FOOTER: "peeso says where a fact comes from, and says so when it doesn't know."
+      # The only model is peeso.
+      ENDPOINTS: custom
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      ALLOW_EMAIL_LOGIN: "true"
+      ALLOW_UNVERIFIED_EMAIL_LOGIN: "true"   # no mail server
+      ALLOW_SOCIAL_LOGIN: "false"
+      ALLOW_SOCIAL_REGISTRATION: "false"
+      ALLOW_PASSWORD_RESET: "false"
+      # Over plain http a browser drops a "secure" cookie, and every reload would sign people out.
+      SESSION_COOKIE_SECURE: ${LIBRECHAT_HTTPS:-false}
+      ALLOW_SHARED_LINKS: "false"
+      ALLOW_SHARED_LINKS_PUBLIC: "false"
+      TEMP_CHAT_RETENTION_HOURS: "24"
+      SEARCH: "false"
+      SCHEDULES_DISABLED: "true"
+      OFFICE_PREVIEW_DISABLE_CDN: "true"
+      NO_INDEX: "true"
+      # Its log files could quote messages: errors go to `docker compose logs` only.
+      LOG_TO_FILE: "false"
+      DEBUG_LOGGING: "false"
+    networks: [chat, front]
+
+  mongodb:
+    image: mongo:8.0.20@sha256:098862b1339f031900ca66cf8fef799e616d6324fa41b9a263f2ec899552c1ef
+    container_name: librechat-mongodb
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    command: ["mongod", "--quiet", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - chats:/data/db            # accounts, chat histories, everyone's peeso key (encrypted)
+      - chats-config:/data/configdb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: librechat
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    networks: [chat]
+
+networks:
+  chat:
+    internal: true
+  front:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+  out: {}
+
+volumes:
+  chats:
+  chats-config:

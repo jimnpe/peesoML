@@ -32,6 +32,7 @@ type Slot = Arc<Mutex<Option<Person>>>;
 struct People {
     opts: Opts,
     users: PathBuf,
+    cite: bool,
     open: Mutex<HashMap<String, (Instant, Slot)>>,
 }
 
@@ -67,7 +68,7 @@ impl Peeso for People {
         let mut person = lock(&slot, |p| *p = None);
         if person.as_ref().is_none_or(|p| p.outdated(allow)) {
             *person = None;
-            *person = Some(Person::open(&self.opts, &self.users, &who.account, allow)?);
+            *person = Some(Person::open(&self.opts, &self.users, &who.account, allow, self.cite)?);
         }
         person.as_mut().expect("opened above").answer(asked)
     }
@@ -94,11 +95,12 @@ fn die(msg: &str) -> ! {
 
 pub fn run(args: &[String]) -> io::Result<()> {
     let (mut users, mut listen) = (PathBuf::from("users"), "0.0.0.0:8717".to_string());
-    let (mut api, mut rest, mut it) = (false, Vec::new(), args.iter());
+    let (mut api, mut cite, mut rest, mut it) = (false, false, Vec::new(), args.iter());
     while let Some(a) = it.next() {
         let mut value = || it.next().cloned().unwrap_or_else(|| die(&format!("{a} needs a value")));
         match a.as_str() {
             "--api" => api = true,
+            "--source-line" => cite = true,
             "--users" => users = PathBuf::from(value()),
             "--listen" => listen = value(),
             "--personal" | "--account" | "--online" | "--echo" => die(&format!("serve doesn't take {a}: the API key says whose memory is used")),
@@ -121,5 +123,5 @@ pub fn run(args: &[String]) -> io::Result<()> {
     }));
     let listener = TcpListener::bind(address)?;
     eprintln!("peesoML API on http://{}/v1 for the home network only.", listener.local_addr()?);
-    api::serve::run(listener, People { opts, users, open: Mutex::default() }, trail)
+    api::serve::run(listener, People { opts, users, cite, open: Mutex::default() }, trail)
 }

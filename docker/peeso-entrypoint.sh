@@ -2,7 +2,8 @@
 # peesoML container entrypoint.
 #
 #   serve              (default) check the base is built, then stay up for `docker exec`, and with
-#                      PEESO_API=on answer chat apps on port 8717 (see peeso-cli serve --api)
+#                      PEESO_API=on answer chat apps on port 8717 (see peeso-cli serve --api);
+#                      PEESO_API_SOURCE_LINE=on ends a reply that states a fact with its source
 #   build-base <what>  core | conceptnet | wiktionary | wikidata | world | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
@@ -73,8 +74,9 @@ case "$cmd" in
       peeso-base.sh world || echo "peesoML: that stopped. The next start goes on where it was, or run: build-base world" >&2 &
     fi
     if [ "${PEESO_API:-}" = on ]; then
+      cite=(); [ "${PEESO_API_SOURCE_LINE:-}" = on ] && cite=(--source-line)
       # shellcheck disable=SC2046
-      exec peeso-cli serve --api $(flags) --users /data/users --listen 0.0.0.0:8717
+      exec peeso-cli serve --api "${cite[@]}" $(flags) --users /data/users --listen 0.0.0.0:8717
     fi
     exec sleep infinity ;;
   build-base) exec peeso-base.sh "${1:-core}" ;;

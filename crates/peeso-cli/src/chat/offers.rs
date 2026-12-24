@@ -39,6 +39,8 @@ pub struct Offers {
     late: Option<(String, String)>,
     /// Where the last reply comes from, by name.
     pub sources: Vec<String>,
+    /// The last reply states a fact from those sources, and doesn't name them itself.
+    pub uncredited: bool,
 }
 
 fn today() -> String {
@@ -59,7 +61,7 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new() }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), uncredited: false }
     }
 
     /// Says nothing about a search on the screen, for a server whose output is a log.
@@ -76,6 +78,7 @@ impl Offers {
             self.drop_session()?;
         }
         self.sources.clear();
+        self.uncredited = false;
         if let Some((question, reply)) = self.offered.take() {
             match yes_no(line) {
                 Some(true) => return self.look_up(a, &question, &reply),
@@ -86,6 +89,7 @@ impl Offers {
         let reply = a.answer(line)?;
         if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_)) {
             self.sources = a.sources();
+            self.uncredited = a.is_sourced() && matches!(reply.tier, Tier::Plain | Tier::Inherited) && reply.intent != Intent::Credit;
         }
         if self.missed && matches!(reply.tier, Tier::DontKnow | Tier::Asked) {
             self.late = Some((line.to_string(), guess(&reply)));

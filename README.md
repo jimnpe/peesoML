@@ -727,6 +727,13 @@ target/release/peeso-cli audit --accounts accounts.json
   reach back into a chat that was left.
 - **Audit trail:** every request is a line in `accounts.json.api.log` with time, account, key id,
   route, status and duration, never what was said.
+- **`--source-line`** ends a reply that states a fact with "Source: …", for apps that don't show
+  `sources`. It is off by default, and `chat` doesn't have it.
+- **A request for a chat title, tags or a summary** gets a fixed title. It isn't a message, so it
+  doesn't change the conversation, use up a waiting report or save anything.
+- **A front end that is ready to use:** [deploy/librechat](deploy/librechat/README.md) runs LibreChat
+  with peeso as its only model, a key and an account per person, for phones and computers at home.
+  Its chat history is its own, unencrypted, and outside peesoML's privacy rules.
 
 ## Architecture & Module Boundaries
 

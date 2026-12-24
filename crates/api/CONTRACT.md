@@ -23,6 +23,9 @@ peesoML as a model named `peeso`.
   public listen address is refused. No setting changes this.
 - System messages, tools and sampling settings have no effect. Images, audio and files are
   refused, not ignored.
+- A request whose last message asks for a title, tags or a summary of the conversation comes from
+  the app, not from a person. It gets a fixed title, `Peeso` is not called, and the audit trail
+  marks it.
 
 ## Forbidden Operations
 - Writing a message, an answer, a key or an unknown path to a log or to disk.

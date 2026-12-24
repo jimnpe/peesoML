@@ -102,6 +102,11 @@ impl Answerer {
         }
     }
 
+    /// Whether the last answer rests on a source, not on what the user told or on no fact at all.
+    pub fn is_sourced(&self) -> bool {
+        matches!(self.last, Credit::Sources(_))
+    }
+
     pub(crate) fn turn(&mut self, line: &str) -> io::Result<Reply> {
         let reply = self.steps(line)?;
         let asked = match &reply.intent {
