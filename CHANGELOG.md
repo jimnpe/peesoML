@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.0](https://github.com/jimnpe/peesoML/compare/v0.2.1...v0.3.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* the planned chat flag and environment variable are now --converse and PEESO_CONVERSE.
+
+### Features
+
+* a dictionary for what words mean, and a coverage report ([#35](https://github.com/jimnpe/peesoML/issues/35)) ([a8ca9d8](https://github.com/jimnpe/peesoML/commit/a8ca9d80c209ba7c246608ce8e9dbdb3afcd0297))
+* check every reply against a hashed slur list before it is shown ([#22](https://github.com/jimnpe/peesoML/issues/22)) ([a94be74](https://github.com/jimnpe/peesoML/commit/a94be748240dc775d133facb5897b8e937f0c185))
+* conversational engine (off by default) ([#29](https://github.com/jimnpe/peesoML/issues/29)) ([ce075c1](https://github.com/jimnpe/peesoML/commit/ce075c18c661cd06f250c6624c6457081e1f5263))
+* dates, places, counts and makers from Wikidata ([#36](https://github.com/jimnpe/peesoML/issues/36)) ([8b4df8c](https://github.com/jimnpe/peesoML/commit/8b4df8cbc9bbb3d76bd34e7304a1dbfb849085ca))
+* doubt fewer right answers when sources conflict ([#34](https://github.com/jimnpe/peesoML/issues/34)) ([f423feb](https://github.com/jimnpe/peesoML/commit/f423feb3f5d2aba87562af2c1e5875bbffa7b6ee))
+* fairness check on knowledge (Part 1 of the brain-like learning plan) ([47148f7](https://github.com/jimnpe/peesoML/commit/47148f7c83061635a0493a7bed3d4751014b95e7))
+* fairness check on knowledge (usage labels, group stereotypes, flags, paired tests) ([b0e2caa](https://github.com/jimnpe/peesoML/commit/b0e2caa407d93f8a86585d672bce2c0b0b48843d))
+* give the local crisis line to someone in danger ([#27](https://github.com/jimnpe/peesoML/issues/27)) ([2e94819](https://github.com/jimnpe/peesoML/commit/2e94819a570afafcdf84b9dd771f25cb2a870b6e))
+* LibreChat setup with one key per person and a visible source line ([#38](https://github.com/jimnpe/peesoML/issues/38)) ([c779432](https://github.com/jimnpe/peesoML/commit/c779432adc1924d33384eb677bd48bdd77e49fb8))
+* OpenAI-compatible API for the home network (`peeso-cli serve --api`) ([#37](https://github.com/jimnpe/peesoML/issues/37)) ([0ac34a2](https://github.com/jimnpe/peesoML/commit/0ac34a29e99201e03becec0260dea9e3f53cb285))
+* reply candidates and question tests from open conversation data ([#31](https://github.com/jimnpe/peesoML/issues/31)) ([969021a](https://github.com/jimnpe/peesoML/commit/969021a758e30560eb0381acb15ce5884e9a74f7))
+* understand more wordings, and ask "did you mean …?" when unsure ([#28](https://github.com/jimnpe/peesoML/issues/28)) ([9ddb5a6](https://github.com/jimnpe/peesoML/commit/9ddb5a631a2c266e032c31ced9eed46585356a5e))
+* understand other wordings, small talk and follow-ups ([#26](https://github.com/jimnpe/peesoML/issues/26)) ([f177515](https://github.com/jimnpe/peesoML/commit/f177515d7fc5c7f7324f6657a94e6de0277f8a91))
+* weigh facts that contradict each other, and add 52 chosen short replies ([#32](https://github.com/jimnpe/peesoML/issues/32)) ([cb353db](https://github.com/jimnpe/peesoML/commit/cb353db97be972888713e63a9565220bd2b08295))
+
 ## [0.2.1](https://github.com/jimnpe/peesoML/compare/v0.2.0...v0.2.1) (2026-12-20)
 
 
