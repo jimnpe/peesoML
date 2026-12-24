@@ -2,7 +2,7 @@
 
 > **Private, brain-inspired local AI that learns your habits—zero subscriptions or harvesting.**
 
-**peesoML** is a deterministic, CPU-first personal AI written in Rust. There are no LLMs and no transformers anywhere in it. Knowledge lives in 10,240-bit binary hypervectors and typed edges inside 4 KB-aligned, memory-mapped `.hdc` images, and questions are answered by fixed rules over those edges. Every fact keeps its source, and when nothing is strong enough it says "I don't know" instead of guessing. The project's rules are in [PRINCIPLES.md](PRINCIPLES.md), every decision and its reason is in [DECISIONS.md](DECISIONS.md), and crate boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md).
+**peesoML** is a deterministic, CPU-first personal AI written in Rust. There are no LLMs in it, and no transformers in its thinking: facts, reasoning, routing and wording. (Optional plugins for hearing, speech and sight may use one; none ships yet.) Knowledge lives in 10,240-bit binary hypervectors and typed edges inside 4 KB-aligned, memory-mapped `.hdc` images, and questions are answered by fixed rules over those edges. Every fact keeps its source, and when nothing is strong enough it says "I don't know" instead of guessing. The project's rules are in [PRINCIPLES.md](PRINCIPLES.md), every decision and its reason is in [DECISIONS.md](DECISIONS.md), and crate boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
