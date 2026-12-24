@@ -58,7 +58,11 @@ pub fn which(g: &Graph) -> Vec<Option<String>> {
     out
 }
 
-/// The year an item began, the earliest its dates give, from the cached date answers.
+/// Operators whose present form is younger than Wikidata says, each with its source.
+const STARTS: &str = include_str!("../../../data/membrane/operator-starts.tsv");
+
+/// The year an item began, the earliest its dates give, from the cached date answers; for the
+/// operators in `operator-starts.tsv`, the year given there.
 pub fn years(cache: &Path) -> HashMap<String, i64> {
     let mut out = HashMap::new();
     for r in read_rows(cache, DATES_DIR).unwrap_or_default().iter().filter(|r| r.len() == 3) {
@@ -68,7 +72,20 @@ pub fn years(cache: &Path) -> HashMap<String, i64> {
             *e = (*e).min(sign * y);
         }
     }
+    for c in STARTS.lines().filter(|l| !l.starts_with('#')).map(|l| l.split('\t').collect::<Vec<_>>()) {
+        if let Ok(y) = c[1].parse() {
+            out.insert(c[0].to_string(), y);
+        }
+    }
     out
+}
+
+/// How many `OperatedBy` edges have a year on both sides, so they can be checked, and how many
+/// there are.
+pub fn checkable(g: &Graph, years: &HashMap<String, i64>) -> (usize, usize) {
+    let dated = |i: usize| g.keys[i].rsplit('/').next().is_some_and(|q| years.contains_key(q));
+    let all: Vec<_> = g.edges.keys().filter(|e| e.2 == "OperatedBy").collect();
+    (all.iter().filter(|e| dated(e.0) && dated(e.1)).count(), all.len())
 }
 
 /// A warning for each `OperatedBy` edge whose operator began in a later year than the thing it
@@ -80,7 +97,7 @@ pub fn too_early(g: &Graph, years: &HashMap<String, i64>) -> BTreeMap<(usize, us
         if let (Some(thing), Some(operator)) = (year(*from), year(*to))
             && operator > thing
         {
-            out.insert((*from, *to, exact.clone()), format!("{} began in {operator}, after {} in {thing}: a later owner or successor, not the operator at the time", g.labels[*to], g.labels[*from]));
+            out.insert((*from, *to, exact.clone()), format!("{} began in {operator}, after {} in {thing}: a later form or successor, not the operator at the time", g.labels[*to], g.labels[*from]));
         }
     }
     out
@@ -120,6 +137,8 @@ mod tests {
         g.edge(flight, new, "OperatedBy", Relation::RelatedTo, "c".into());
         let years = [("Q9", 2006), ("Q10", 1992), ("Q11", 2015)].map(|(q, y)| (q.to_string(), y)).into();
         let flags = too_early(&g, &years);
+        assert_eq!(checkable(&g, &years), (2, 2));
+        assert_eq!(super::years(Path::new("no cache"))["Q190795"], 2015, "Wikidata's 1992 is the older agency");
         assert_eq!(flags.len(), 1);
         assert!(flags.values().next().unwrap().starts_with("Corporation began in 2015, after Flight 9 in 2006"));
     }

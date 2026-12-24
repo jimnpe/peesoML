@@ -102,7 +102,9 @@ fn main() -> io::Result<()> {
             let (g, st) = solar_wikidata::build(&cache)?;
             g.write(&out, &Source { dataset: "Wikidata", license: "CC0 1.0", url: "https://www.wikidata.org/", fetched: &dates(&cache), note: &format!("solar system subset, from {ENDPOINT}; each fact's item and statement ID is in the .edgecredits and .numbers sidecars") })?;
             report("Solar graph from Wikidata", &g, &out);
-            println!("{st:?}\n{} operators began after what they ran", check::too_early(&g, &check::years(&cache)).len());
+            let years = check::years(&cache);
+            let (dated, all) = check::checkable(&g, &years);
+            println!("{st:?}\n{} operators began after what they ran; {dated} of {all} operator links have both dates", check::too_early(&g, &years).len());
             show(&g);
         }
         "compile-usgs" => {

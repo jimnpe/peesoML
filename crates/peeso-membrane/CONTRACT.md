@@ -13,7 +13,8 @@ sources already state (no network).
   (P8814) and interlingual index IDs (P5063).
 - Practice only, a small solar system graph: `data/membrane/solar-roots.tsv` through the
   `wikidata` crate's client, and the USGS Gazetteer of Planetary Nomenclature's KML files listed in
-  `data/membrane/usgs-bodies.tsv`. Nothing is added to it.
+  `data/membrane/usgs-bodies.tsv`. Nothing is added to it. `operator-starts.tsv` only feeds the
+  sample's operator warning.
 
 ## Outputs
 - `own-links`: a report, and one `<a>-to-<b>.pairs.tsv` per two linked sources: half (practice or
