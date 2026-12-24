@@ -19,6 +19,11 @@ pub fn hazy(word: &str) -> bool {
     (word.len() > 4 && word.ends_with("ly")) || (word.len() > 2 && CUES.iter().any(|c| c.len() > 3 && near(c)))
 }
 
+/// Whether a word belongs to how something is asked, not to what is asked about.
+pub fn said_around(word: &str) -> bool {
+    CUES.contains(word) || hazy(word) || ["a", "an", "the", "some", "any", "in", "of", "and"].contains(&word)
+}
+
 /// The stretches of a line that could name a concept, longest first: up to four words, none
 /// of them one the grammar uses.
 pub fn spans(line: &str) -> Vec<String> {

@@ -77,6 +77,11 @@ fn everyday_talk() {
 }
 
 #[test]
+fn replies_are_clean() {
+    play("clean.txt", &[]);
+}
+
+#[test]
 fn research_is_offered() {
     play("search.txt", &["--search"]);
 }

@@ -1,0 +1,69 @@
+# Replies that are never garbled, requests it can't do, questions that point at nothing.
+
+## yes or no in the user's own words
+> is a kettle a container?
+Yes, a kettle is a container.
+> is the kettle blue?
+Not that I know of: nothing I know says the kettle is blue.
+> is there a kettle in the garden?
+I don't know.
+> are any other lamps on sale?
+I don't know.
+
+## what it can't do
+> please book me a table for two
+I can't do that yet.
+> play some music
+Sorry, I can't do that yet.
+> thanks. can you find me a taxi?
+That's something I can't do yet.
+> add this to my calendar
+I can't do that yet. I can remember it for you, though: say "remember that" and what it is.
+> how do I book a table?
+I don't know.
+> can you buy a kettle when you are 12?
+I don't know.
+
+## what it can do
+> can you help me?
+I can answer questions from the facts I have, tell you what a word means, do sums, tell you the date, the time and when holidays are, and remember what you tell me about yourself. What would you like to know?
+
+## nothing named yet
+> awesome, what's the address?
+The address of what?
+> the town hall
+I don't know.
+
+## the name asked for completes the question
+> what is it used for?
+What do you mean by "it"?
+> a kettle
+Kettle is used for boiling water.
+> where is it?
+Kettle can be found in kitchen.
+
+## which one
+> when does the event start?
+Which event do you mean?
+> anything else?
+I haven't suggested anything yet. What are you looking for?
+> what time is it in Leeds?
+I don't know.
+
+## lasting facts only
+> I'm allergic to nuts
+Want me to remember that you're allergic to nuts?
+> no thanks
+OK.
+> I had a long day
+I see.
+> I'm interested in it
+I didn't quite follow that. What would you like to know?
+> I like the blue one
+Sorry, what do you mean by that?
+
+## the part that matters
+> Thanks! What is a lamp?
+Lamp is device.
+> Great. Remember that my lamp is red.
+OK, I'll remember that your lamp is red.

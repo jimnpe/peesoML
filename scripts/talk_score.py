@@ -16,7 +16,7 @@ import pathlib
 import re
 
 KINDS = {  # template name: kinds of line it fits
-    "greeting": "greeting", "welcome": "thanks", "bye": "bye done", "how_are_you": "how", "who_are_you": "who", "good_mood": "mood ack", "bad_mood": "mood", "invite": "opening",
+    "greeting": "greeting", "welcome": "thanks", "bye": "bye done", "how_are_you": "how", "who_are_you": "who", "can_do": "can", "cant": "request", "cant_keep": "request", "which_of": "which", "which_thing": "which", "which_else": "which", "good_mood": "mood ack", "bad_mood": "mood", "invite": "opening",
     "ack": "ack", "unsure": "unsure", "no": "no", "done": "done bye", "laugh": "laugh", "disagree": "no", "listening": "ack unsure", "offer_open": "unsure", "declined": "no done", "unclear": "?",
 }
 lang = (pathlib.Path(__file__).parent.parent / "data/answer.lang").read_text()

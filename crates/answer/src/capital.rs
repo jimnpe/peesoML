@@ -116,7 +116,7 @@ impl Answerer {
         let Some(mut r) = record.or_else(|| self.capital(&plain)) else {
             let (x, y) = (by_rule(&city), format!("the capital of {}", with_the(&by_rule(&place))));
             let mut r = self.dont_know(Intent::Unknown(normalise(line)));
-            r.text = self.templates.say("none_known", &[("x", &x), ("y", &y)]);
+            r.text = self.templates.say("none_known", &[("fact", &format!("{x} is {y}"))]);
             return Some(r);
         };
         let yes = named || format!(" {} ", normalise(&r.text).replace(',', "")).contains(&format!(" {} ", city.strip_prefix("the ").unwrap_or(&city)));

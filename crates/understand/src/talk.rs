@@ -12,6 +12,8 @@ pub enum Act {
     Bye,
     HowAreYou,
     WhoAreYou,
+    /// "Can you help me?", "what can you do?".
+    CanDo,
     GoodMood,
     BadMood,
     /// "I've got an idea", "can I tell you something?": the next message is what they share.
@@ -50,10 +52,14 @@ const HOW: [&str; 8] = [
     "how are|is you|things|it|everything|life [doing|going|feeling|today|with] [you|today|this|on] [morning|today]", "how do you do|feel [today]", "how have you been [doing|lately]",
     "what is up|new|happening", "are you ok|okay|alright|well|good|fine", "you ok|okay|alright|good|well", "do you feel ok|okay|alright|good|well", "are you having a good|nice day",
 ];
-const WHO: [&str; 12] = [
+const WHO: [&str; 9] = [
     "who|what are you [exactly|then]", "what is your name", "do you have a name", "what do i|people call you", "are you a [real] bot|robot|human|person|machine|computer|program|ai|chatbot",
-    "are you [an] ai|human|real|alive", "am i talking|speaking|chatting to|with a [real] bot|robot|human|person|machine|computer", "what can you do [for] [me]", "what can i ask [you] [about]",
-    "what do you do", "tell me about yourself", "[please] introduce yourself",
+    "are you [an] ai|human|real|alive", "am i talking|speaking|chatting to|with a [real] bot|robot|human|person|machine|computer", "tell me about yourself", "[please] introduce yourself",
+];
+/// Asks for help with nothing in particular, or what there is to ask.
+const CAN_DO: [&str; 9] = [
+    "can|could|will|would you [please] help|assist [me] [out] [please|with] [something|this|today|here] [please]", "[please] help [me] [out] [please]", "i [really|just] need [some|your|a] [little|bit] [of] help|assistance [please|with] [something|here|today]", "how can|do|could|will you help|assist [me|us] [today]",
+    "what can|could|do you do|know|answer [for] [me|us]", "what can|could|should|do i ask|say [you|to] [about|you]", "what are you able to do", "what are you good at|for", "what are your capabilities|abilities|features|skills",
 ];
 const GOOD: [&str; 22] = [
     "good", "great", "perfect", "amazing", "wonderful", "fantastic", "awesome", "excellent", "brilliant", "happy", "glad", "stoked", "excited", "lovely", "super", "delighted", "well", "thrilled", "cheerful", "nice", "fine", "proud",
@@ -78,7 +84,7 @@ const OPENING: [&str; 16] = [
 
 /// The words small talk is made of, for telling a mistyped one.
 pub(crate) fn everyday() -> impl Iterator<Item = &'static str> {
-    let shapes = LEAVING.iter().chain(&HOW).chain(&WHO).flat_map(|s| s.split([' ', '|', '[', ']']));
+    let shapes = LEAVING.iter().chain(&HOW).chain(&WHO).chain(&CAN_DO).flat_map(|s| s.split([' ', '|', '[', ']']));
     let words = [&AROUND[..], &GREET, &DAY, &THANK, &BYE, &GOOD, &BAD, &MOOD, &THANKS_FOR].into_iter().flatten().copied();
     shapes.chain(words).chain(react::everyday()).filter(|w| !w.is_empty() && !w.starts_with('{'))
 }
@@ -132,6 +138,9 @@ pub fn read(line: &str) -> Option<Act> {
     if shapes(&WHO) {
         return Some(Act::WhoAreYou);
     }
+    if shapes(&CAN_DO) {
+        return Some(Act::CanDo);
+    }
     if shapes(&OPENING) {
         return Some(Act::Opening);
     }
@@ -159,7 +168,10 @@ fn together(line: &str, w: &[String]) -> Option<Act> {
         if rest.last().is_some_and(|x| x == "you") {
             rest.pop();
         }
-        if react::read(line, &rest).is_some() {
+        while rest.last().is_some_and(|x| x == "and" || x == "very") {
+            rest.pop();
+        }
+        if react::read(line, &rest).is_some() || LEAVING.iter().any(|s| fit(s, &rest).is_some()) {
             return Some(Act::Thanks);
         }
     }

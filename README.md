@@ -349,7 +349,7 @@ the old format (`personal.hdc.lang`) are moved into records on first open.
 answer, a table of general sentence shapes recognises other wordings of the same question types
 ("any idea where I'd find a kettle?") and asks the plain question instead. The last five questions
 are kept for the session, so "what is it used for?", "what about cups?" and "and where?" work; when
-nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line, and so do reactions ("ok", "sounds good", "not sure"), in wordings that take turns; after an offer "ok" means yes. Stretched words ("hiii") and plain slips ("thnaks", "waht is") are read as what they mean. A short line that asks nothing gets "I'm not sure what you mean" instead of "I don't know". "I've got something
+nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line, and so do reactions ("ok", "sounds good", "not sure"), in wordings that take turns; after an offer "ok" means yes. Stretched words ("hiii") and plain slips ("thnaks", "waht is") are read as what they mean. A request it can't carry out ("book a table") gets "I can't do that yet", "what can you do?" a short list, and a question about "the address" of nothing named is asked back. A short line that asks nothing gets "I'm not sure what you mean" instead of "I don't know". "I've got something
 to tell you" is answered with "Go ahead", and what follows, like any plain statement about yourself,
 is met with an offer to remember it; nothing is remembered without a yes. A day counted from now
 ("next Tuesday") is worked out from the date it was said when it is recalled. Sums ("what
