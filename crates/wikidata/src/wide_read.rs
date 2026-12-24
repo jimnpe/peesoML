@@ -25,6 +25,8 @@ pub struct Raw {
     pub dates: Vec<(String, When, String)>,
     /// Founder statement ID: how the founder is meant ("founding member"), how many sources.
     pub founders: HashMap<String, (String, usize)>,
+    /// A founder is on the "never say" list.
+    pub hidden: bool,
     /// When it ended, and the statements about it that have ended.
     pub ended: Vec<When>,
     pub until: HashMap<String, When>,
@@ -62,7 +64,7 @@ pub fn read(cache: &Path, missing: &mut Vec<String>) -> io::Result<BTreeMap<u64,
                         raw.dates.extend(read_time(time, precision, calendar).map(|w| (prop.clone(), w, st.clone())));
                     }
                     ("ended", [_, _, _, time, precision, calendar]) => raw.ended.extend(read_time(time, precision, calendar)),
-                    ("until", [_, st, time]) => {
+                    ("until" | "left", [_, st, time]) => {
                         // The service gives no precision here, so only the year counts.
                         if let Some(w) = When::read(time, 9, false) {
                             raw.until.insert(st.clone(), w);

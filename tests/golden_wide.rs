@@ -25,7 +25,15 @@ fn table(rows: &[Vec<String>]) -> String {
 }
 
 /// (item, language links, name, other name, kind)
-const ITEMS: [(&str, &str, &str, &str, &str); 24] = [
+const ITEMS: [(&str, &str, &str, &str, &str); 31] = [
+    // A team, a bank made by law, a holy text, a people and a town, a farm's child, unnamed founders.
+    ("Q40", "60", "Daxton Wugs", "", "Q911"),
+    ("Q41", "60", "Blicket Bank", "", "Q912"),
+    ("Q42", "60", "Song of Dax", "", "Q913"),
+    ("Q43", "90", "Feps", "Fep", "Q914"),
+    ("Q44", "60", "Fep", "", "Q901"),
+    ("Q45", "60", "Half Works", "", "Q903"),
+    ("Q46", "60", "Cy Blick", "", "Q5"),
     // Gone countries, a mapmaker, a genre, a rival founder, a union of states, and two towns.
     ("Q20", "60", "Old Zorbia", "", "Q908"),
     ("Q21", "60", "Wugmap", "", "Q909"),
@@ -52,7 +60,9 @@ const ITEMS: [(&str, &str, &str, &str, &str); 24] = [
     ("Q8", "60", "Zorbia", "", "Q904"),
     ("Q9", "60", "Sir Dax", "", "Q905"),
 ];
-const VALUES: [(&str, &str, &str); 36] = [
+const VALUES: [(&str, &str, &str); 48] = [
+    ("Q40", "P17", "Q1"), ("Q40", "P115", "Q710"), ("Q41", "P17", "Q1"), ("Q41", "P159", "Q2"), ("Q41", "P112", "Q3"), ("Q42", "P50", "Q3"),
+    ("Q44", "P17", "Q1"), ("Q44", "P131", "Q10"), ("Q45", "P112", "Q3"), ("Q45", "P112", "Q26"), ("Q45", "P112", "Q799"), ("Q46", "P19", "Q711"),
     ("Q20", "P36", "Q2"), ("Q20", "P17", "Q20"), ("Q20", "P30", "Q701"), ("Q21", "P50", "Q3"),
     ("Q23", "P131", "Q10"), ("Q23", "P17", "Q1"), ("Q24", "P131", "Q703"), ("Q24", "P17", "Q1"),
     ("Q23", "P112", "Q3"), ("Q23", "P112", "Q26"), ("Q25", "P112", "Q1"), ("Q25", "P112", "Q20"),
@@ -63,7 +73,8 @@ const VALUES: [(&str, &str, &str); 36] = [
     ("Q1", "P36", "Q2"), ("Q8", "P36", "Q700"), ("Q1", "P17", "Q1"), ("Q1", "P30", "Q701"), ("Q2", "P17", "Q1"), ("Q2", "P131", "Q10"),
     ("Q3", "P19", "Q2"), ("Q4", "P50", "Q3"), ("Q7", "P112", "Q3"), ("Q5000", "P19", "Q2"), ("Q6", "P19", "Q2"), ("Q7", "P17", "Q1"),
 ];
-const DATES: [(&str, &str, &str, &str); 16] = [
+const DATES: [(&str, &str, &str, &str); 17] = [
+    ("Q46", "P570", "1900-01-01", "9"),
     ("Q20", "P576", "1950-01-01", "9"), ("Q22", "P571", "1988-01-01", "9"), ("Q28", "P571", "1920-01-01", "9"), ("Q27", "P569", "1960-01-01", "9"),
     ("Q26", "P569", "1880-01-01", "9"), ("Q26", "P570", "1940-01-01", "9"), ("Q21", "P571", "1539-01-01", "9"),
     ("Q12", "P571", "1775-11-10", "11"), ("Q12", "P571", "1798-07-11", "11"),
@@ -83,8 +94,12 @@ impl Endpoint for Fake {
             return Err(io::Error::new(io::ErrorKind::TimedOut, "ran out of time"));
         }
         let st = |i: &str, p: &str| format!("<http://www.wikidata.org/entity/statement/{i}-{p}>");
+        if q.contains("?wider_name") {
+            let around = [("Q710", "stadium", "Q2", "Daxton", "Upper Dax"), ("Q711", "farm", "Q704", "Little Dax", "Greater Dax")];
+            return Ok(table(&around.map(|a| vec![ent(a.0), format!("\"{}\"@en", a.1), ent(a.2), format!("\"{}\"@en", a.3), format!("\"{}\"@en", a.4)])));
+        }
         if q.contains("VALUES ?item {") {
-            let names = [("Q700", "Blickville"), ("Q701", "Wugland"), ("Q703", "Greater Dax"), ("Q906", "fictional town"), ("Q907", "ballet"), ("Q904", "province"), ("Q901", "town"), ("Q908", "historical country"), ("Q909", "map"), ("Q910", "music genre")];
+            let names = [("Q700", "Blickville"), ("Q701", "Wugland"), ("Q703", "Greater Dax"), ("Q906", "fictional town"), ("Q907", "ballet"), ("Q904", "province"), ("Q901", "town"), ("Q908", "historical country"), ("Q909", "map"), ("Q910", "music genre"), ("Q710", "Wug Field"), ("Q711", "Blick Farm"), ("Q911", "American football team"), ("Q912", "central bank"), ("Q913", "religious text"), ("Q914", "ethnic group")];
             assert!(!q.contains("wd:Q3 "), "an item that has a name is not asked for again");
             return Ok(table(&names.map(|(i, n)| vec![ent(i), format!("\"{n}\"@en"), "\"en\"".into()])));
         }
@@ -135,7 +150,7 @@ fn fetches_resumes_builds_and_answers() {
     assert!(st.missing.is_empty(), "{:?}", st.missing);
     assert_eq!((st.under_18, st.year_only, st.odd_countries), (1, 2, 2));
     let held: Vec<&str> = st.held.iter().map(|h| h[3].as_str()).collect();
-    assert_eq!(held, ["no source, and another founder has one", "a founding member", "a founding member", "not alive when it was founded"]);
+    assert_eq!(held, ["no source, and another founder has one", "a founding member", "a founding member", "not alive when it was founded", "made by a law or a government", "not every founder has a name here", "not every founder has a name here"]);
     let text = fs::read_to_string(&file).unwrap();
     assert!(!text.contains("2015") && !text.contains("May 1980"), "nothing on a child, no birthday of a living person");
 
@@ -147,7 +162,7 @@ fn fetches_resumes_builds_and_answers() {
         ("Where was she born?", "Ada Blick was born in Daxton."),
         ("When did A. B. Blick die?", "Ada Blick died on 4 July 1934."),
         ("Who wrote To Wug a Dax?", "To Wug a Dax was written by Ada Blick."),
-        ("What did Ada Blick write?", "Works by Ada Blick include To Wug a Dax."),
+        ("What did Ada Blick write?", "Works by Ada Blick include To Wug a Dax. Ada Blick is traditionally credited with Song of Dax."),
         ("When was Mo Blicket born?", "Mo Blicket was born in 1980."),
         ("When was Wug Works created?", "Wug Works was created in 1898."),
         ("When was Dax Corps established?", "Dax Corps was established in 1775 or 1798."),
@@ -161,6 +176,13 @@ fn fetches_resumes_builds_and_answers() {
         ("When was Wugmap founded?", "Wugmap was made in 1539."),
         ("When was Wugcore created?", "Wugcore emerged in 1988."),
         ("Who founded Twin Works?", "Twin Works was co-founded by Ada Blick and Bo Dax."),
+        ("What did Bo Dax found?", "Bo Dax co-founded Twin Works with Ada Blick."),
+        ("Where are the Daxton Wugs?", "The Daxton Wugs play home games at Wug Field, Daxton, Upper Dax, Greater Dax, Zorbia."),
+        ("Where is Blicket Bank?", "Blicket Bank is based in Daxton, Upper Dax, Greater Dax, Zorbia."),
+        ("Who wrote Song of Dax?", "Song of Dax is traditionally attributed to Ada Blick."),
+        ("Where was Cy Blick born?", "Cy Blick was born at Blick Farm, Little Dax, Greater Dax."),
+        ("What state is Fep in?", "Fep is in Upper Dax, Greater Dax, Zorbia."),
+        ("Where is the Zorbia?", "Zorbia is in Wugland."),
         ("Who founded Dax Falls?", "Dax Falls, Greater Dax, was founded by Ada Blick."),
         ("Where was Bo Dax born?", "Bo Dax was born in Dax Falls, Greater Dax."),
         ("How many people live in Daxton?", "Daxton had 2,103,778 people in 2023."),
@@ -179,7 +201,7 @@ fn fetches_resumes_builds_and_answers() {
     assert!(credit.contains("Wikidata (CC0 1.0)") && credit.contains("Q1 P30 statement Q1$P30"), "{credit}");
     a.answer("When was Ada Blick born?").unwrap();
     assert_eq!(a.answer("What about Mo Blicket?").unwrap().text, "Mo Blicket was born in 1980.");
-    for q in ["Who founded the League of Wug?", "What is the capital of Upper Dax?", "Where was Mo Blicket born?", "When was Tim Young born?", "When was Zorbia founded?", "When was Sir Dax born?", "Who wrote Zorbia?", "When was Nobody Known born?", "Where is the wug?", "Where is Storyville?", "Who wrote Wug Dance?", "Where is Storm Sea?", "Where is Dax Corps?", "Where did Wug Works take place?", "What county is Daxton in?"] {
+    for q in ["Where is Fep?", "Who founded Blicket Bank?", "Who founded Half Works?", "Who founded the League of Wug?", "What is the capital of Upper Dax?", "Where was Mo Blicket born?", "When was Tim Young born?", "When was Zorbia founded?", "When was Sir Dax born?", "Who wrote Zorbia?", "When was Nobody Known born?", "Where is the wug?", "Where is Storyville?", "Who wrote Wug Dance?", "Where is Storm Sea?", "Where is Dax Corps?", "Where did Wug Works take place?", "What county is Daxton in?"] {
         assert_eq!(a.answer(q).unwrap().tier, Tier::DontKnow, "{q}");
     }
     // What the user said comes first.

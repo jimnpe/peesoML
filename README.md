@@ -463,7 +463,8 @@ peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.
 
 **Everything else that is well known** (`--wide`): people, places, organisations and works with a
 page in at least 30 languages, and of those when someone was born or died and where, when and by
-whom something was founded, who wrote it, where it is, its capital and its population. They go
+whom something was founded, who wrote it, where it is or has its headquarters or home venue, its
+capital and its population. They go
 into one file, `world.almanac`, and answer questions such as "Who wrote Dracula?", "What is the
 capital of Peru?" or "How many people live in Lyon?", each with its item and statement ID as
 credit. What has ended is told in the past tense ("The capital of the Soviet Union was Moscow").

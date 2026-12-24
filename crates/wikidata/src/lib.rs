@@ -13,6 +13,7 @@ pub mod wide;
 pub mod wide_build;
 pub mod wide_compile;
 mod wide_founders;
+mod wide_places;
 pub mod wide_read;
 
 use storage_mmap::Relation;

@@ -2,6 +2,9 @@
 //! the `almanac` crate). Asked by name, so nothing is ranked or guessed: the best known item of
 //! that name that has the fact, or nothing. Two about as well known are both told.
 
+#[path = "records_sense.rs"]
+mod sense;
+
 use almanac::{Item, Prop, key};
 use storage_mmap::Relation;
 use understand::question::{Kind, Question};
@@ -9,6 +12,7 @@ use understand::records::{self, Asked};
 use understand::text::normalise;
 
 use crate::fact::Fact;
+use sense::{is_other, meant_first};
 use crate::templates::capitalise;
 use crate::{Answerer, Credit, Intent, Reply, Tier};
 
@@ -17,6 +21,8 @@ use crate::{Answerer, Credit, Intent, Reply, Tier};
 const LEAST_KNOWN: f32 = 0.25;
 /// A second item is told too from this share of the first one's.
 const ALSO: f32 = 0.5;
+/// Really called that and this close to one that only has it as another name: that one is meant.
+const CLOSE: f32 = 0.75;
 const POINTERS: [&str; 10] = ["it", "he", "she", "they", "him", "her", "them", "that", "this", "there"];
 const SAME_FOR: [&str; 5] = ["what about ", "how about ", "and what about ", "and how about ", "and "];
 pub(crate) fn prop(asked: Asked) -> Prop {
@@ -66,7 +72,7 @@ fn answers_area(line: &str, item: &Item) -> bool {
 }
 
 pub(crate) fn is_area(f: &almanac::Fact) -> bool {
-    f.source.starts_with("P131")
+    ["P131", "P159", "P115", "P276"].iter().any(|p| f.source.starts_with(p))
 }
 
 impl Answerer {
@@ -91,7 +97,7 @@ impl Answerer {
         if self.net.find(&name).is_some() || self.personal.best(line).is_some_and(|(_, score)| score >= self.cfg.recall) {
             return None;
         }
-        let (items, credit) = self.knowledge.almanacs.iter().find_map(|a| Some((self.meant(self.sayable(a.find(&name)), prop(asked)), &a.credit)).filter(|f| !f.0.is_empty()))?;
+        let (items, credit) = self.knowledge.almanacs.iter().find_map(|a| Some((self.meant(self.sayable(self.senses(a, &name, asked, line)), prop(asked)), &a.credit)).filter(|f| !f.0.is_empty()))?;
         if asked == Asked::In && (!answers_area(line, &items[0]) || name.len() == 2 && !SHORT.contains(&name.as_str()) || self.is_a_word(line, &name, &items[0])) {
             return None;
         }
@@ -134,6 +140,17 @@ impl Answerer {
         item.links < KNOWN_WORD && !name.contains(' ') && !as_a_name(line, name) && senses.iter().any(written)
     }
 
+    /// Everything of that name, without what a better known people or place comes before.
+    fn senses(&self, a: &almanac::Almanac, name: &str, asked: Asked, line: &str) -> Vec<(u32, Item)> {
+        let mut found = a.find(name);
+        let other = name.strip_suffix('s').map_or_else(|| format!("{name}s"), str::to_string);
+        if asked == Asked::In {
+            found.retain(|(_, i)| !is_other(i, name, line, |n| !a.find(n).is_empty()));
+        }
+        meant_first(&mut found, &a.find(&other), name, asked, line);
+        found
+    }
+
     /// Without what is on the "never say" list.
     fn sayable(&self, found: Vec<(u32, Item)>) -> Vec<(u32, Item)> {
         found.into_iter().filter_map(|(w, i)| Some((w, self.never.keep(i)?))).collect()
@@ -156,7 +173,7 @@ impl Answerer {
         let same = |a: &[String], b: &[String]| a.iter().all(|v| b.contains(v)) || b.iter().all(|v| a.contains(v));
         // "The White House" is the one called that, not also Casablanca, whose other name it is.
         let called_so = |w: u32, i: &Item| w > i.links;
-        let second = with.next().filter(|(w, i)| *w as f32 >= ALSO * known as f32 && !same(&values(i), &values(&first)) && (called_so(*w, i) || !called_so(known, &first)));
+        let second = with.next().filter(|(w, i)| *w as f32 >= ALSO * known as f32 && (called_so(*w, i) || !called_so(known, &first)) && (!same(&values(i), &values(&first)) || called_so(*w, i) && !called_so(known, &first) && *w as f32 >= CLOSE * known as f32));
         match second {
             // Two as well known, and only one is really called that: the Green River, not the
             // Colorado River, which had that name once.

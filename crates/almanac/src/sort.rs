@@ -16,12 +16,14 @@ pub enum Sort {
     Painted,
     Written,
     Composed,
+    /// Written, by tradition by someone: ancient and religious texts.
+    Attributed,
 }
 
 use Sort::*;
 
-const NAMES: [(Sort, &str); 10] =
-    [(Founded, "founded"), (Formed, "formed"), (Established, "established"), (Created, "created"), (Emerged, "emerged"), (Built, "built"), (Made, "made"), (Painted, "painted"), (Written, "written"), (Composed, "composed")];
+const NAMES: [(Sort, &str); 11] =
+    [(Founded, "founded"), (Formed, "formed"), (Established, "established"), (Created, "created"), (Emerged, "emerged"), (Built, "built"), (Made, "made"), (Painted, "painted"), (Written, "written"), (Composed, "composed"), (Attributed, "attributed")];
 
 /// An organisation is founded whatever else it is ("website, business").
 const ORGANISATION: [&str; 14] = ["agency", "institution", "ministry", "authority", "club", "business", "company", "enterprise", "organization", "organisation", "corporation", "manufacturer", "university", "party"];
@@ -40,7 +42,7 @@ const LAST: [(Sort, &[&str]); 9] = [
     (Composed, &["composition", "opera", "symphony", "song", "ballet", "operetta"]),
 ];
 
-const NOWHERE: [&str; 13] = ["language", "macrolanguage", "dialect", "people", "peoples", "tribe", "ceremony", "domain", "genre", "prize", "medal", "decoration", "religion"];
+const NOWHERE: [&str; 14] = ["currency", "language", "macrolanguage", "dialect", "people", "peoples", "tribe", "ceremony", "domain", "genre", "prize", "medal", "decoration", "religion"];
 
 /// What happens has no author and no founder, and isn't founded.
 const HAPPENS: [&str; 14] = ["crisis", "conflict", "war", "battle", "operation", "plan", "campaign", "revolution", "uprising", "rebellion", "protest", "disaster", "massacre", "assassination"];
@@ -87,13 +89,14 @@ impl Sort {
             Founded | Formed => &["founded", "established", "created", "formed", "started"],
             Established => &["founded", "established", "created", "formed"],
             Created => &["created", "established", "started", "formed"],
-            Written | Made | Composed => &["created"],
+            Written | Attributed | Made | Composed => &["created"],
             Built => &["started"],
             _ => &[],
         };
         match asked.filter(|a| fits.contains(a)) {
             Some(a) => format!("was {a}"),
             None if self == Emerged => "emerged".into(),
+            None if self == Attributed => "was written".into(),
             None => format!("was {}", self.name()),
         }
     }
@@ -116,7 +119,7 @@ impl Sort {
 
     /// Whether its author wrote it: not of software, a map or a flag.
     pub fn is_written(self) -> bool {
-        matches!(self, Founded | Written | Established)
+        matches!(self, Founded | Written | Established | Attributed)
     }
 }
 

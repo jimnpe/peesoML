@@ -38,7 +38,8 @@ what the user tells it as structured records the user can list, search, edit and
   rules): each step runs only when the cheaper one before it had no answer. A statement is
   remembered only after the user says yes to the offer, which lasts one turn.
 - Who, when, where and how many, by name (`records`): the best known item of that name that has the fact,
-  two when they are about as well known, after anything the user said about it.
+  two when they are about as well known, after anything the user said about it. For "where", a people, a
+  landmark or a region comes before a club, a company or a small town of that name (`records_sense`).
 - What a word means (`define`): quoted from the first dictionary that has it, for "what does X mean?", and for
   "what is X?" when only ConceptNet has facts or nothing does. Packs, Wikidata and pages read online come first.
   One meaning, the main one, which must agree with those facts; the others only when asked for. Definitions of

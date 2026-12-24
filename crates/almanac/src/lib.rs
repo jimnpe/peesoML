@@ -4,7 +4,7 @@
 //!
 //! File format (UTF-8), after a `#credit<TAB><name and licence>` line, sorted by [`key`]:
 //! - an item: `key<TAB>=<TAB>item ID<TAB>language links<TAB>name<TAB>kind<TAB>sort`, then one cell per
-//!   fact, `property|value|statement ID` and, where they apply, `|was`, `|shared` and `|as <sort>`;
+//!   fact, `property|value|statement ID` and, where they apply, `|was`, `|with <the others>` and `|as <sort>`;
 //! - another name of an item: `key<TAB>><TAB>item ID<TAB>key of its name`.
 
 pub mod key;
@@ -71,15 +71,15 @@ pub struct Fact {
     pub source: String,
     /// True once, no longer: the thing itself, the other end or the statement has ended.
     pub was: bool,
-    /// Done together with others: one of several founders.
-    pub shared: bool,
+    /// Who else founded it, for what someone founded: all of them.
+    pub with: Vec<String>,
     /// For what someone founded or made: the sort of thing it is.
     pub sort: Sort,
 }
 
 impl Fact {
     pub fn new(prop: Prop, value: &str, source: &str) -> Self {
-        Self { prop, value: value.into(), source: source.into(), was: false, shared: false, sort: Sort::default() }
+        Self { prop, value: value.into(), source: source.into(), was: false, with: Vec::new(), sort: Sort::default() }
     }
 
     fn parse(cell: &str) -> Option<Self> {
@@ -89,8 +89,10 @@ impl Fact {
         for note in p {
             match note {
                 "was" => out.was = true,
-                "shared" => out.shared = true,
-                other => out.sort = Sort::read(other.strip_prefix("as ").unwrap_or("")),
+                other => match other.strip_prefix("with ") {
+                    Some(who) => out.with = who.split("; ").map(str::to_string).collect(),
+                    None => out.sort = Sort::read(other.strip_prefix("as ").unwrap_or("")),
+                },
             }
         }
         Some(out)
@@ -99,8 +101,9 @@ impl Fact {
     fn cell(&self) -> String {
         let clean = |s: &str| clean(s).replace('|', "/");
         let mut out = format!("{}|{}|{}", self.prop.name(), clean(&self.value), clean(&self.source));
-        for (on, note) in [(self.was, "|was"), (self.shared, "|shared")] {
-            out += if on { note } else { "" };
+        out += if self.was { "|was" } else { "" };
+        if !self.with.is_empty() {
+            out += &format!("|with {}", self.with.iter().map(|w| clean(w).replace("; ", ", ")).collect::<Vec<_>>().join("; "));
         }
         if self.sort != Sort::default() {
             out += &format!("|as {}", self.sort.name());
@@ -181,11 +184,13 @@ impl Almanac {
     /// item known by another name counts half as much as one that is called this ("Georgia" the
     /// country before a ship).
     pub fn find(&self, name: &str) -> Vec<(u32, Item)> {
+        // Keys have no "+", but "Disney" isn't what Disney+ is called.
+        let plus = |n: &str| n.contains('+');
         let mut found: Vec<(u32, Item)> = Vec::new();
         for line in self.lines(&key(name)) {
             let c: Vec<&str> = line.split('\t').collect();
             let item = match c[..] {
-                [_, "=", ..] => Item::parse(line).map(|i| (i.links * 2, i)),
+                [_, "=", ..] => Item::parse(line).map(|i| (if plus(name) == plus(&i.name) { i.links * 2 } else { i.links }, i)),
                 [_, ">", id, target] => self.lines(target).into_iter().filter(|l| l.split('\t').nth(1) == Some("=")).filter_map(Item::parse).find(|i| i.id == id).map(|i| (i.links, i)),
                 _ => None,
             };
@@ -202,13 +207,14 @@ impl Almanac {
 
 /// Names said with "the" in a sentence: "the United States", "the Netherlands".
 pub fn with_the(name: &str) -> String {
-    const LAST: [&str; 19] = [
+    const LAST: [&str; 21] = ["territory", "building", 
         "states", "kingdom", "republic", "emirates", "islands", "union", "empire", "federation", "confederation", "caliphate", "sultanate", "khanate", "raj",
         "dynasty", "commonwealth", "antilles", "mandate", "protectorate", "countries",
     ];
     const ALONE: [&str; 9] = ["west bank", "gaza strip", "netherlands", "philippines", "bahamas", "gambia", "maldives", "seychelles", "comoros"];
-    const FIRST: [&str; 21] = [
+    const FIRST: [&str; 34] = [
         "republic", "kingdom", "united", "democratic", "commonwealth", "district", "people's", "federation", "federal", "confederate", "duchy", "grand", "principality", "sultanate", "emirate", "union", "state", "colony", "isle", "free", "french",
+        "order", "university", "battle", "treaty", "gulf", "bay", "statue", "church", "siege", "council", "tower", "book", "ministry",
     ];
     let first = name.split(' ').next().unwrap_or("");
     let low = first.to_lowercase();
@@ -223,7 +229,7 @@ mod tests {
     use super::*;
 
     fn item(id: &str, links: u32, name: &str, facts: &[(Prop, &str)]) -> Item {
-        let fact = |f: &(Prop, &str)| Fact { was: true, shared: true, sort: Sort::Made, ..Fact::new(f.0, f.1, &format!("{id}$1")) };
+        let fact = |f: &(Prop, &str)| Fact { was: true, with: vec!["Bo Dax".into(), "Lu Wug".into()], sort: Sort::Made, ..Fact::new(f.0, f.1, &format!("{id}$1")) };
         Item { id: id.into(), links, name: name.into(), kind: "thing".into(), sort: Sort::Emerged, facts: facts.iter().map(fact).collect() }
     }
 
@@ -247,13 +253,13 @@ mod tests {
         assert!(ids("zorb").is_empty() && ids("").is_empty());
         let first = &a.find("Zorbia")[0].1;
         let capital = first.of(Prop::Capital)[0];
-        assert_eq!((capital.value.as_str(), capital.was, capital.shared, capital.sort, first.sort), ("Dax/ton", true, true, Sort::Made, Sort::Emerged));
+        assert_eq!((capital.value.as_str(), capital.was, capital.with.join("+"), capital.sort, first.sort), ("Dax/ton", true, "Bo Dax+Lu Wug".into(), Sort::Made, Sort::Emerged));
         std::fs::remove_file(&path).unwrap();
     }
 
     #[test]
     fn says_the_where_english_does() {
-        for (n, want) in [("United States", "the United States"), ("Czech Republic", "the Czech Republic"), ("Republic of Ireland", "the Republic of Ireland"), ("France", "France"), ("The Gambia", "The Gambia"), ("Isle of Man", "the Isle of Man"), ("Maurya empire", "the Maurya empire"), ("Federation of Malaya", "the Federation of Malaya"), ("British Raj", "the British Raj"), ("French Mandate for Syria", "the French Mandate for Syria"), ("City of Dax", "City of Dax"), ("Union", "Union")] {
+        for (n, want) in [("United States", "the United States"), ("Czech Republic", "the Czech Republic"), ("Republic of Ireland", "the Republic of Ireland"), ("France", "France"), ("The Gambia", "The Gambia"), ("Isle of Man", "the Isle of Man"), ("Maurya empire", "the Maurya empire"), ("Federation of Malaya", "the Federation of Malaya"), ("British Raj", "the British Raj"), ("French Mandate for Syria", "the French Mandate for Syria"), ("City of Dax", "City of Dax"), ("Union", "Union"), ("Order of the Dax", "the Order of the Dax")] {
             assert_eq!(with_the(n), want);
         }
     }

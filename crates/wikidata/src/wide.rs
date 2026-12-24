@@ -22,17 +22,21 @@ pub const DIR: &str = "wide-v1";
 
 /// The queries sent for each slice, by file name: the properties whose values are items. The
 /// names of those values are asked for afterwards: with them the big slices run out of time.
-const ITEMS: [(&str, &[&str]); 4] = [
+const ITEMS: [(&str, &[&str]); 5] = [
     ("kinds", &["P31"]),
     ("birthplaces", &["P19"]),
     ("places", &["P131", "P17", "P30"]),
     ("makers", &["P36", "P50", "P112"]),
+    // Headquarters, location, home venue.
+    ("seats", &["P159", "P276", "P115"]),
 ];
 const DATES: [&str; 2] = ["P569", "P570"];
 /// Dissolved or abolished; end time.
 const ENDS: [&str; 2] = ["P576", "P582"];
 /// Statements that can have ended while their item goes on: a former capital.
 const ENDING: [&str; 3] = ["P36", "P131", "P17"];
+/// Seats and venues that were left.
+const LEFT: [&str; 2] = ["P159", "P115"];
 
 /// The numbers of language links asked for together: one at a time where there are many items.
 /// The best known come first, so a fetch stopped halfway has them.
@@ -107,7 +111,9 @@ pub fn queries((from, to): (u32, u32)) -> Vec<(&'static str, String)> {
     // Every founding date, not only the preferred one: when they differ, one alone would mislead.
     out.push(("founding", dates(&["P571"], "?st wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank)")));
     out.push(("ended", dates(&ENDS, "?st a wikibase:BestRank .")));
-    out.push(("until", format!("SELECT ?item ?st ?time WHERE {{ {items} {} ?item ?p ?st . ?st a wikibase:BestRank ; ?v ?value ; pq:P582 ?time . }}", table(&ENDING, "ps"))));
+    for (name, props) in [("until", &ENDING[..]), ("left", &LEFT[..])] {
+        out.push((name, format!("SELECT ?item ?st ?time WHERE {{ {items} {} ?item ?p ?st . ?st a wikibase:BestRank ; ?v ?value ; pq:P582 ?time . }}", table(props, "ps"))));
+    }
     // How each founder is meant ("founding member") and how many sources the statement gives.
     out.push(("founders", format!("SELECT ?item ?st ?role (COUNT(DISTINCT ?source) AS ?sources) WHERE {{ {items} ?item p:P112 ?st . ?st a wikibase:BestRank . OPTIONAL {{ ?st pq:P3831 ?r . ?r rdfs:label ?role . FILTER(LANG(?role) = \"en\") }} OPTIONAL {{ ?st prov:wasDerivedFrom ?source }} }} GROUP BY ?item ?st ?role")));
     out.push(("counts", format!("SELECT ?item ?st ?value ?time WHERE {{ {items} ?item p:P1082 ?st . ?st a wikibase:BestRank ; ps:P1082 ?value . OPTIONAL {{ ?st pq:P585 ?time }} }}")));
@@ -126,6 +132,9 @@ pub const NAMES_DIR: &str = "wide-names-v1";
 
 /// The folder of when the values ended: `item, property, statement, time, precision, calendar`.
 pub const ENDS_DIR: &str = "wide-ends-v1";
+
+/// The folder of the areas around small places: `item, kind, area, area's name, wider area's name`.
+pub const AROUND_DIR: &str = "wide-around-v1";
 
 /// The items that are only values of others, so that no slice has their name, in order; `of`:
 /// the values of these files only.
@@ -151,13 +160,18 @@ pub fn fetch(cache: &Cache, ep: &mut dyn Endpoint) -> io::Result<(usize, usize)>
         }
         eprintln!("  part {}/{} ({} to {} language links)", n + 1, slices.len(), slice.0, slice.1);
     }
-    let nameless = nameless(cache, &ITEMS.map(|i| i.0))?;
-    let parts = nameless.len().div_ceil(NAMES);
-    for (n, chunk) in nameless.chunks(NAMES).enumerate() {
-        let items: Vec<String> = chunk.iter().map(|q| format!("wd:{q}")).collect();
-        let q = format!("SELECT ?item ?text ?lang WHERE {{ VALUES ?item {{ {} }} ?item rdfs:label ?text . BIND(LANG(?text) AS ?lang) FILTER(?lang IN (\"en\", \"mul\")) }}", items.join(" "));
-        get(&format!("{NAMES_DIR}/{n:04}.tsv"), &q)?;
-        eprintln!("  names {}/{parts}", n + 1);
+    // The seats' values have batches of their own, so that the others stay as they were cached.
+    let (seats, others): (Vec<&str>, Vec<&str>) = ITEMS.iter().map(|i| i.0).partition(|n| *n == "seats");
+    let first = nameless(cache, &others)?;
+    let second: Vec<String> = nameless(cache, &seats)?.into_iter().filter(|q| first.binary_search(q).is_err()).collect();
+    for (prefix, list) in [("", first), ("s", second)] {
+        let parts = list.len().div_ceil(NAMES);
+        for (n, chunk) in list.chunks(NAMES).enumerate() {
+            let items: Vec<String> = chunk.iter().map(|q| format!("wd:{q}")).collect();
+            let q = format!("SELECT ?item ?text ?lang WHERE {{ VALUES ?item {{ {} }} ?item rdfs:label ?text . BIND(LANG(?text) AS ?lang) FILTER(?lang IN (\"en\", \"mul\")) }}", items.join(" "));
+            get(&format!("{NAMES_DIR}/{prefix}{n:04}.tsv"), &q)?;
+            eprintln!("  names {}/{parts}", n + 1);
+        }
     }
     let places = self::nameless(cache, &["places"])?;
     let parts = places.len().div_ceil(NAMES);
@@ -166,6 +180,16 @@ pub fn fetch(cache: &Cache, ep: &mut dyn Endpoint) -> io::Result<(usize, usize)>
         let q = format!("SELECT ?item ?prop ?st ?time ?precision ?calendar WHERE {{ VALUES ?item {{ {} }} {} ?item ?p ?st . ?st a wikibase:BestRank ; ?v ?value . ?value wikibase:timeValue ?time ; wikibase:timePrecision ?precision ; wikibase:timeCalendarModel ?calendar . }}", items.join(" "), table(&ENDS, "psv"));
         get(&format!("{ENDS_DIR}/{n:04}.tsv"), &q)?;
         eprintln!("  ends {}/{parts}", n + 1);
+    }
+    // Birthplaces, seats and venues are often too small to have a page in many languages.
+    let small = self::nameless(cache, &["birthplaces", "seats"])?;
+    let parts = small.len().div_ceil(NAMES);
+    for (n, chunk) in small.chunks(NAMES).enumerate() {
+        let items: Vec<String> = chunk.iter().map(|q| format!("wd:{q}")).collect();
+        let name = |of: &str| format!("?{of} rdfs:label ?{of}_name . FILTER(LANG(?{of}_name) = \"en\")");
+        let q = format!("SELECT ?item ?kind_name ?area ?area_name ?wider_name WHERE {{ VALUES ?item {{ {} }} OPTIONAL {{ ?item wdt:P31 ?kind . {} }} ?item wdt:P131 ?area . {} OPTIONAL {{ ?area wdt:P131 ?wider . {} }} }}", items.join(" "), name("kind"), name("area"), name("wider"));
+        get(&format!("{AROUND_DIR}/{n:04}.tsv"), &q)?;
+        eprintln!("  around {}/{parts}", n + 1);
     }
     Ok((sent, cached))
 }

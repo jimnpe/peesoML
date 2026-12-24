@@ -10,7 +10,7 @@ use std::path::Path;
 use almanac::when::{When, agreed};
 use almanac::{Fact, Never, Prop, Sort, key};
 
-use crate::wide_read::{Names, Raw, names, value_ends};
+use crate::wide_read::{Names, Raw, names, number, value_ends};
 
 pub(crate) const HUMAN: &str = "Q5";
 /// Country and sovereign state: said as "country", whatever else the item is ("republic").
@@ -24,8 +24,12 @@ const DEATH_WAITS: i64 = 42;
 const PERFORMED: [&str; 16] = ["choreographic", "ballet", "opera", "operetta", "musical", "composition", "song", "single", "album", "film", "television", "limited", "miniseries", "video", "game", "franchise"];
 /// Alone, these name an office, not the one person some list has them for.
 const TITLES: [&str; 14] = ["king", "queen", "prince", "princess", "duke", "duchess", "emperor", "empress", "pope", "president", "sultan", "prophet", "messiah", "boss"];
+/// In the kind of a religious text ("book of the Bible", "Hindu text").
+const HOLY: [&str; 14] = ["religious text", "sacred", "holy", "scripture", "bible", "biblical", "testament", "epistle", "gospel", "sutra", "hindu text", "quran", "surah", "tanakh"];
+/// Texts and authors from before this year are ancient.
+const ANCIENT: i64 = 500;
 /// Stand for "not known": "the Analects was written by anonymous" says nothing.
-const NOBODY: [&str; 3] = ["anonymous", "unknown", "various authors"];
+const NOBODY: [&str; 4] = ["group of authors", "anonymous", "unknown", "various authors"];
 /// Most values said of one property; the made-by-them lists keep the best known.
 pub(crate) const MOST: usize = 5;
 /// Something in more countries than this isn't told by country.
@@ -33,7 +37,7 @@ const MOST_COUNTRIES: usize = 3;
 /// Fewest items a country has in it.
 const COUNTRY_USES: usize = 5;
 /// Most areas around an area that are told ("York County, South Carolina").
-pub(crate) const MOST_AREAS: usize = 3;
+pub(crate) const MOST_AREAS: usize = 4;
 
 #[derive(Debug, Default)]
 pub struct Stats {
@@ -56,8 +60,12 @@ pub struct Stats {
 pub struct Known {
     pub names: Names,
     /// Items that have ended.
-    ended: HashSet<String>,
+    pub ended: HashSet<String>,
     pub countries: HashSet<String>,
+    /// Names of areas with a capital of another name: not the same place as their biggest town.
+    ruled: HashSet<String>,
+    /// Ancient and religious texts: their authors are a tradition.
+    attributed: HashSet<u64>,
     /// When the answers were fetched, as a day number and a year.
     today: i64,
     year: i64,
@@ -68,16 +76,40 @@ impl Known {
         let mut names = names(cache, items, &mut st.missing)?;
         names.retain(|id, name| !never.has(id) && !never.has(name));
         let fetched = When::read(&st.fetched.1, 11, false).ok_or_else(|| io::Error::other("the cache has no dated answers: run wikidata-fetch --wide first"))?;
-        let mut out = Self { names, ended: HashSet::new(), countries: HashSet::new(), today: fetched.last_day(), year: fetched.year };
+        let mut out = Self { names, ended: HashSet::new(), countries: HashSet::new(), ruled: HashSet::new(), attributed: HashSet::new(), today: fetched.last_day(), year: fetched.year };
         let ends = value_ends(cache, &mut st.missing)?;
         out.ended = items.iter().flat_map(|(id, raw)| raw.ended.iter().map(move |w| (format!("Q{id}"), *w))).chain(ends).filter(|e| out.past(e.1)).map(|e| e.0).collect();
         // Countries that are gone count too: "historical country".
         let state = |k: &String| COUNTRY.contains(&k.as_str()) || out.names.get(k).is_some_and(|n| n.ends_with("country") || n.ends_with(" state"));
         out.countries = items.iter().filter(|(_, raw)| raw.kinds.iter().any(state)).map(|(id, _)| format!("Q{id}")).collect();
+        out.ruled = items.values().filter_map(|raw| {
+            let (_, capital, _) = *raw.of("P36", &out.names).first()?;
+            Some(key(raw.name()?)).filter(|n| *n != key(capital))
+        }).collect();
+        out.attributed = items.iter().filter(|(_, raw)| raw.values.iter().any(|v| v.0 == "P50") && raw.sort(&out.names).is_written() && out.is_tradition(raw, items)).map(|(id, _)| *id).collect();
         Ok(out)
     }
 
-    fn past(&self, w: When) -> bool {
+    /// "Washington, D.C., the District of Columbia" says one place twice, "New York City, New York"
+    /// doesn't.
+    pub(crate) fn same_place(&self, town: Option<&Raw>, area: &str) -> bool {
+        !self.ruled.contains(&key(area)) && town.is_some_and(|r| r.all_names().any(|n| key(n) == key(area)))
+    }
+
+    /// A text that a religion holds, or one from before the year 500, by itself or by its author.
+    fn is_tradition(&self, raw: &Raw, items: &BTreeMap<u64, Raw>) -> bool {
+        let old = |raw: &Raw, props: &[&str]| raw.dates.iter().any(|d| props.contains(&d.0.as_str()) && d.1.year < ANCIENT);
+        let holy = raw.kinds.iter().filter_map(|k| self.names.get(k)).any(|k| HOLY.iter().any(|w| k.to_lowercase().contains(w)));
+        let authors = raw.values.iter().filter(|v| v.0 == "P50").filter_map(|v| items.get(&number(&v.1)?));
+        holy || old(raw, &["P571"]) || authors.into_iter().any(|a| old(a, &["P569", "P570"]))
+    }
+
+    /// Which verbs fit the item.
+    pub(crate) fn sort(&self, id: u64, raw: &Raw) -> Sort {
+        if self.attributed.contains(&id) { Sort::Attributed } else { raw.sort(&self.names) }
+    }
+
+    pub(crate) fn past(&self, w: When) -> bool {
         w.last_day() < self.today
     }
 }
@@ -181,6 +213,10 @@ impl Raw {
                         out.push(f);
                     }
                 }
+            }
+            // A river through two countries isn't in the one province that somebody added.
+            if out.iter().filter(|f| f.source.starts_with("P17")).count() > 1 {
+                out.retain(|f| !f.source.starts_with("P131"));
             }
         }
         out
