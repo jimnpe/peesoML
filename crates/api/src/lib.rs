@@ -23,13 +23,19 @@ pub struct Who {
     pub key: String,
 }
 
-/// What a request asks: the last message of the user, and theirs before it.
+/// A message before the last, on one line. "" for one that isn't text.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Said {
+    /// By peesoML, not by the user.
+    pub peeso: bool,
+    pub text: String,
+}
+
+/// What a request asks: the last message of the user, and the chat before it as the app has it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Asked {
-    pub before: Vec<String>,
+    pub chat: Vec<Said>,
     pub line: String,
-    /// What the last reply said, as the chat app has it ("" for none).
-    pub replied: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

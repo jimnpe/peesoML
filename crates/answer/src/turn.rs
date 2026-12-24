@@ -7,8 +7,7 @@
 //!    then what a record says of someone or something by name (`records`)
 //!    then a question that points at something nobody named (`asks`)
 //! 3. what a word means, when that is asked (`define`), then the exact rules (`answer_unchecked`)
-//! 4. other wordings of the same questions, asked again in the plain wording, and "what is X?"
-//!    from the dictionary
+//! 4. other wordings of the same questions in the plain wording, and "what is X?" by dictionary
 //! 5. the same question about a word close in meaning: asked back, or answered when the user
 //!    confirmed that word before (`similar`)
 //!    and a request to do something peesoML can't (`asks`)
@@ -23,13 +22,15 @@
 use std::io;
 
 use understand::question::{self, Kind, Question};
+use understand::records;
 use understand::text::normalise;
 use understand::{History, Resolved, talk};
 
 use crate::asks::{core, filled};
 use crate::parse::{parse, second_person};
+use crate::records::again;
 use crate::told::{is_question, statements};
-use crate::{guess, Answerer, Credit, Intent, Personal, Reply, Tier, classify};
+use crate::{Answerer, Credit, Intent, Personal, Reply, Tier, classify, guess};
 
 /// What the next message may answer. It lasts one turn.
 #[derive(Clone, Debug, PartialEq)]
@@ -89,9 +90,9 @@ impl Answerer {
 
     /// A new conversation with the same person, or one that is taken up again: nothing said in
     /// another one counts here, and what was remembered there is no longer this one's to drop.
-    /// `before` is what the user said earlier in this one; only a crisis is read from it, so
-    /// that the helpline stays.
-    pub fn new_conversation(&mut self, before: &[String]) {
+    /// `before` is what the user said earlier in this one, `replied` the last reply they got. A
+    /// crisis in it still counts; else the last questions are read again (see `retell`).
+    pub fn new_conversation(&mut self, before: &[String], replied: &str) -> io::Result<()> {
         self.reset_topics();
         self.chatted = 0;
         self.last = Credit::Nothing;
@@ -99,6 +100,7 @@ impl Answerer {
         self.personal.session.clear();
         self.aliases.keep_session();
         self.crisis_before(before);
+        if self.crisis.is_none() { self.retell(before, replied) } else { Ok(()) }
     }
 
     /// Where the last answer came from, by name.
@@ -116,6 +118,8 @@ impl Answerer {
     }
 
     pub(crate) fn turn(&mut self, line: &str) -> io::Result<Reply> {
+        (self.read, self.told_for) = (None, None);
+        let recent = self.topics.iter().flatten().cloned().collect();
         let mut reply = self.steps(line)?;
         if let Intent::IsProperty(x, y) = &reply.intent {
             reply.text = self.said_whether(line, x, y, reply.text);
@@ -126,6 +130,11 @@ impl Answerer {
         };
         if let Some(q) = asked {
             self.history.push(q);
+        }
+        let (told, read) = (self.told_for.take(), self.read.take());
+        self.trace = Some(self.trace_of(read.clone().unwrap_or_else(|| line.to_string()), &reply, recent));
+        if let Some(line) = read {
+            self.note_topic(&line, &reply, told);
         }
         Ok(reply)
     }
@@ -186,9 +195,15 @@ impl Answerer {
         if let Some(r) = self.own_answer(&line) {
             return Ok(r);
         }
+        match self.lean(&line) {
+            Some(Ok(full)) => line = full,
+            Some(Err(ask)) => return Ok(ask),
+            None => {}
+        }
         if let Some(r) = self.two_parts(&line)? {
             return Ok(r);
         }
+        self.read = Some(line.clone());
         if let Some(r) = self.others_asked(&line) {
             return Ok(r);
         }
@@ -199,6 +214,10 @@ impl Answerer {
         }
         if let Some(r) = self.lacking(&line, recorded) {
             return Ok(r);
+        }
+        // "What about Zorbia?" repeats what the record was asked, or nothing.
+        if recorded && records::read(&line).is_none() && again(&line) {
+            return Ok(self.dont_know(Intent::Unknown(normalise(&line))));
         }
         match self.history.resolve(&line) {
             // "Why?" after "I don't know" asks about that, not about the claim.

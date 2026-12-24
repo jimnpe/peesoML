@@ -84,12 +84,12 @@ fn addressed(line: &str) -> bool {
 }
 
 /// Whether `q` asks what the line asked: the line is a question, and no word of it that says
-/// something is left out.
-fn keeps(line: &str, q: &Question) -> bool {
+/// something is left out. "Tall" is close to a word of the grammar, but a word of its own.
+fn keeps(line: &str, q: &Question, is_word: impl Fn(&str) -> bool) -> bool {
     let w = words(line);
     let kept: Vec<&str> = q.x.split(' ').chain(q.y.split(' ')).collect();
     let asks = line.trim_end().ends_with('?') || w.first().is_some_and(|f| is_question(f) || spans::hazy(f));
-    asks && w.iter().all(|x| kept.contains(&x.as_str()) || spans::said_around(x))
+    asks && w.iter().all(|x| kept.contains(&x.as_str()) || spans::is_cue(x) || spans::said_around(x) && !is_word(x))
 }
 
 /// The plain question with the articles the user typed: "a kettle", not "kettle".
@@ -135,7 +135,7 @@ impl Answerer {
             found.iter().map(|x| Question::new(kind, x, "")).collect()
         };
         for q in asked {
-            if !keeps(line, &q) {
+            if !keeps(line, &q, |w| self.knowledge.dictionaries.iter().any(|d| !d.exact(w).is_empty())) {
                 continue;
             }
             let plain = q.plain();

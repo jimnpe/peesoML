@@ -31,6 +31,7 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
   or count of days a question for the clock asks about.
 - `guess::builtin().guess`: the likeliest class of a line and its probability; "none" for everything that
   isn't for peesoML. A guess, so `answer` asks before acting on a question it names.
+- `report::read`: the commands about reports ("report this", with a note; list, show, delete), or `None`.
 - `History::resolve`: the full question a follow-up stands for, or the word nothing fits.
 - `number`, `amount`, `when`: values with their unit, date and exactness. A date that reads
   differently in different countries (3/4/2026) or a time in another zone is not read.
