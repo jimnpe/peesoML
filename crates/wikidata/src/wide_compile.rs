@@ -93,7 +93,9 @@ impl Raw {
     }
 
     pub(crate) fn sort(&self, names: &Names) -> Sort {
-        Sort::of(self.kinds.iter().filter_map(|k| names.get(k)).map(String::as_str))
+        // With no country, area, founder or author it is a thing, like the accordion.
+        let thing = !self.values.iter().any(|v| ["P17", "P131", "P30", "P112", "P50"].contains(&v.0.as_str()));
+        Sort::told(self.kinds.iter().filter_map(|k| names.get(k)).map(String::as_str)).unwrap_or(if thing { Sort::Created } else { Sort::Founded })
     }
 
     pub(crate) fn is_country(&self) -> bool {
@@ -126,6 +128,7 @@ impl Raw {
         let own = format!("Q{id}");
         let human = self.kinds.iter().any(|k| *k == HUMAN);
         let country = self.is_country();
+        let happens = Sort::happens(self.kinds.iter().filter_map(|k| names.get(k)).map(String::as_str));
         let joined = self.kinds.iter().filter_map(|k| names.get(k)).any(|k| k == "U.S. state");
         // Nothing in a story was ever founded, or is anywhere.
         let made_up = !human && self.kinds.iter().filter_map(|k| names.get(k)).any(|k| k.contains("fictional"));
@@ -148,13 +151,13 @@ impl Raw {
             if !living {
                 out.extend(self.told(Prop::BornIn, "P19", known).into_iter().take(1).map(|f| Fact { was: false, ..f.1 }));
             }
-        } else if let Some((said, source)) = self.date("P571", false).filter(|_| !country && !joined && !made_up) {
+        } else if let Some((said, source)) = self.date("P571", false).filter(|_| !country && !joined && !made_up && !happens) {
             // When a country was founded depends on what is counted: Wikidata has 1784 for the
             // United States and 1921 for the United Kingdom. So it does for the states of the
             // United States: colony, independence or joining.
             out.push(Fact::new(Prop::Founded, &said, &source));
         }
-        if self.is_written(names) {
+        if self.is_written(names) && !happens {
             out.extend(self.told(Prop::Author, "P50", known).into_iter().take(MOST).map(|f| Fact { was: false, ..f.1 }));
         }
         // "The capital of Luxembourg is Luxembourg" says something; of a town it doesn't.

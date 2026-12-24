@@ -97,6 +97,9 @@ fn add_makers(items: &BTreeMap<u64, Raw>, known: &Known, facts: &mut Facts, st: 
     for (id, raw) in items {
         let Some(name) = raw.name() else { continue };
         let list = facts.entry(*id).or_default();
+        if Sort::happens(raw.kinds.iter().filter_map(|k| known.names.get(k)).map(String::as_str)) {
+            continue;
+        }
         let who = founders(raw, items, known);
         st.held.extend(who.held.into_iter().map(|(founder, statement, why)| [format!("Q{id} {name}"), founder, statement, why.to_string()]));
         let shared = who.told.len() > 1;

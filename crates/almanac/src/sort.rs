@@ -33,7 +33,7 @@ const LAST: [(Sort, &[&str]); 9] = [
         "medal", "decoration", "alphabet", "script", "day", "holiday", "observance", "brand", "trademark", "office", "position", "character", "currency", "standard", "library", "symbol", "emblem", "logo",
     ]),
     (Emerged, &["genre", "movement", "style", "subculture", "scene", "period", "dialect", "dance", "sport"]),
-    (Built, &["skyscraper", "tower", "castle", "palace", "bridge", "building", "monument", "fort", "fortress", "dam", "mansion", "lighthouse", "canal", "wall", "gate", "villa", "statue", "ship"]),
+    (Built, &["skyscraper", "tower", "castle", "palace", "bridge", "building", "monument", "fort", "fortress", "dam", "mansion", "lighthouse", "canal", "wall", "gate", "villa", "statue", "ship", "arena", "arch", "mausoleum", "château", "road", "line", "plant", "structure", "ensemble", "track", "observatory"]),
     (Made, &["map", "chart", "globe", "sculpture", "manuscript", "catalogue", "tapestry"]),
     (Painted, &["painting", "fresco", "mural"]),
     (Written, &["book", "novel", "poem", "play", "text", "novella", "treatise", "essay", "epic", "epistle", "tale", "letter", "speech", "constitution", "anthem", "hymn", "treaty", "declaration", "statute", "act", "law", "creed"]),
@@ -42,7 +42,14 @@ const LAST: [(Sort, &[&str]); 9] = [
 
 const NOWHERE: [&str; 13] = ["language", "macrolanguage", "dialect", "people", "peoples", "tribe", "ceremony", "domain", "genre", "prize", "medal", "decoration", "religion"];
 
+/// What happens has no author and no founder, and isn't founded.
+const HAPPENS: [&str; 14] = ["crisis", "conflict", "war", "battle", "operation", "plan", "campaign", "revolution", "uprising", "rebellion", "protest", "disaster", "massacre", "assassination"];
+
 impl Sort {
+    pub fn happens<'a>(mut kinds: impl Iterator<Item = &'a str>) -> bool {
+        kinds.any(|k| HAPPENS.contains(&k.split(" of ").next().unwrap_or(k).rsplit(' ').next().unwrap_or(k)))
+    }
+
     /// Whether something of these kinds is anywhere: a language, a people or an award isn't.
     pub fn has_a_place<'a>(mut kinds: impl Iterator<Item = &'a str>) -> bool {
         !kinds.any(|k| k.contains("ethnic group") || k.contains("recurring") || k.contains("award") || NOWHERE.contains(&k.rsplit(' ').next().unwrap_or(k)))
@@ -58,15 +65,20 @@ impl Sort {
 
     /// From everything the item is said to be; the first kind that tells decides.
     pub fn of<'a>(kinds: impl Iterator<Item = &'a str> + Clone) -> Self {
+        Self::told(kinds).unwrap_or(Founded)
+    }
+
+    /// The same, `None` when no kind tells.
+    pub fn told<'a>(kinds: impl Iterator<Item = &'a str> + Clone) -> Option<Self> {
         // "County of Texas" is a county, "musical work/composition" a composition.
         let last = |k: &'a str| k.split(" of ").next().unwrap_or(k).split(" in ").next().unwrap_or(k).rsplit([' ', '/']).next().unwrap_or(k);
         if kinds.clone().any(|k| ORGANISATION.contains(&last(k))) {
-            return Founded;
+            return Some(Founded);
         }
         kinds.into_iter().find_map(|k| match last(k) {
             "work" => ["literary", "written", "dramatic", "musical"].iter().find_map(|w| k.contains(w).then_some(if *w == "musical" { Composed } else { Written })),
             w => LAST.iter().find(|l| l.1.contains(&w)).map(|l| l.0),
-        }).unwrap_or(Founded)
+        })
     }
 
     /// How it began, in the asker's own word where that fits: "was formed", "emerged".
@@ -74,7 +86,7 @@ impl Sort {
         let fits: &[&str] = match self {
             Founded | Formed => &["founded", "established", "created", "formed", "started"],
             Established => &["founded", "established", "created", "formed"],
-            Created => &["created", "established", "started"],
+            Created => &["created", "established", "started", "formed"],
             Written | Made | Composed => &["created"],
             Built => &["started"],
             _ => &[],
