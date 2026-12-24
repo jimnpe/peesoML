@@ -91,9 +91,11 @@ pub(crate) fn filled(question: &str, word: &str, name: &str) -> Option<String> {
     if words(name).len() > 5 || crate::told::is_question(name) || ["no", "yes", "never", "nothing"].contains(&words(name).first()?.as_str()) {
         return None;
     }
-    let own = matches!(word, "its" | "their" | "his" | "theirs" | "hers");
-    let put = if own { format!("{name}'s") } else { name.to_string() };
     let w = words(question);
     let at = w.iter().position(|x| x == word)?;
+    // "Her birthday", but "who taught her".
+    let hers = word == "her" && w.get(at + 1).is_some_and(|n| !["in", "at", "to", "on", "with", "for", "by", "and", "then", "as", "from", "about", "a", "the"].contains(&n.as_str()));
+    let own = hers || matches!(word, "its" | "their" | "his" | "theirs" | "hers");
+    let put = if own { format!("{name}'s") } else { name.to_string() };
     Some(w.iter().enumerate().map(|(i, x)| if i == at { put.as_str() } else { x.as_str() }).collect::<Vec<_>>().join(" "))
 }

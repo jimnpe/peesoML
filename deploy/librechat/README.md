@@ -123,6 +123,19 @@ docker compose exec -e PEESO_USER=alex peeso peeso-entrypoint.sh memory list
 - When you're sure all is well, the old copy and the backup are yours to delete. Until then, what
   you make peeso forget is still in them.
 
+## When a reply is bad
+
+Type "report this" as the next message, with a note if you like: "report this: it got the date wrong".
+peeso saves the last 10 messages and how it came to that reply in `peeso/users/<account>/reports/`, on this
+machine only, for 30 days (`PEESO_REPORT_DAYS`). "Report this whole chat" saves all that LibreChat sends.
+"Show my reports" and "delete report 7f3a" work in any chat. To read one:
+
+```bash
+docker compose exec -e PEESO_USER=alex peeso peeso-entrypoint.sh report show 7f3a   # asks for alex's API key
+```
+
+Passwords and keys are taken out by fixed rules that can miss some, so read a report before you pass it on.
+
 ## "Forget" and LibreChat's history
 
 "Forget that …" removes a fact from peeso's memory. **It doesn't remove your messages from

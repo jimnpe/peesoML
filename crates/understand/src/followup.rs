@@ -99,7 +99,13 @@ impl History {
             return match last {
                 _ if pointer(&x) => Some(Resolved::Unclear(x)),
                 Some(q) if !own && matches!(q.kind, Kind::Common) => Some(Resolved::Full(Question::new(Kind::Common, &q.x, &x))),
-                Some(q) if !own && q.kind != Kind::Why => Some(Resolved::Full(Question::new(q.kind, &x, &q.y))),
+                // "The colour of a lemon", "what about a lime?": only the end is another one.
+                Some(q) if !own && q.kind != Kind::Why => match q.x.rfind(" of ") {
+                    Some(i) => Some(Resolved::Full(Question::new(q.kind, &format!("{} of {x}", &q.x[..i]), &q.y))),
+                    // A longer stretch is more than the name of a thing, so what to change in it isn't known.
+                    None if q.x.split(' ').count() > 3 => None,
+                    None => Some(Resolved::Full(Question::new(q.kind, &x, &q.y))),
+                },
                 _ => None,
             };
         }

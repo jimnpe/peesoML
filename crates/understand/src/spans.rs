@@ -24,6 +24,11 @@ pub fn said_around(word: &str) -> bool {
     CUES.contains(word) || hazy(word) || ["a", "an", "the", "some", "any", "in", "of", "and"].contains(&word)
 }
 
+/// Whether a word is exactly one the grammar uses, or an adverb.
+pub fn is_cue(word: &str) -> bool {
+    CUES.contains(word) || word.ends_with("ly") || ["a", "an", "the", "some", "any", "in", "of", "and"].contains(&word)
+}
+
 /// The stretches of a line that could name a concept, longest first: up to four words, none
 /// of them one the grammar uses.
 pub fn spans(line: &str) -> Vec<String> {

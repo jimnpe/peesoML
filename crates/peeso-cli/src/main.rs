@@ -275,7 +275,7 @@ fn main() {
         "compile-conceptnet" | "index-concepts" => run_compile_conceptnet(&args[1..]),
         "teach" => run_teach_cmd(&args[2..]),
         "run" => run_repl(&args[2..]),
-        "chat" | "answer-dev" | "memory" | "sense-ranks" | "missed" | "alias" | "think" | "serve" => chat::dispatch(&args[1], &args[2..]),
+        "chat" | "answer-dev" | "memory" | "sense-ranks" | "missed" | "alias" | "think" | "serve" | "report" => chat::dispatch(&args[1], &args[2..]),
         "wikidata-fetch" | "compile-wikidata" => wikidata_cmd::run(&args[1], &args[2..]),
         "online" => online_cmd::run(&args[2..]),
         "compile-pack" => pack_cmd::run(&args[2..]),

@@ -10,6 +10,7 @@ use std::time::{Duration, Instant, SystemTime};
 use answer::Answerer;
 use answer::crisis::Place;
 use api::{Answer, Asked};
+use reports::Message;
 use content::Allowance;
 use understand::store::beside;
 
@@ -17,6 +18,7 @@ use super::converse::Gate;
 use super::offers::Offers;
 use super::opts::Opts;
 use super::place::Lookup;
+use super::reporting::{self, Reporting};
 use super::{log_merges, open, shown};
 
 /// The same request again within this time is a retry: it gets the same reply, and is not
@@ -54,6 +56,7 @@ pub struct Person {
     offers: Offers,
     gate: Gate,
     lookup: Lookup,
+    reports: Reporting,
     allow: Allowance,
     /// Whether a fact's reply ends in its source (`serve --source-line`).
     cite: bool,
@@ -91,8 +94,10 @@ impl Person {
         if o.locate && o.country.is_none() {
             lookup.daily();
         }
+        let reports = Reporting::new(&o, cite, account);
+        reporting::prune(&o.personal, o.report_days)?;
         let gate = Gate::open(&o.conv, dir.join("converse-rejections.log"))?;
-        Ok(Self { place: a.place, offers: offers(&o, &overlay), a, overlay, gate, lookup, allow, cite, files, said: Vec::new(), mark: RandomState::new(), last: None, merges: HashSet::new(), o })
+        Ok(Self { place: a.place, offers: offers(&o, &overlay), a, overlay, gate, lookup, reports, allow, cite, files, said: Vec::new(), mark: RandomState::new(), last: None, merges: HashSet::new(), o })
     }
 
     /// Whether the content settings or the files were changed since the last answer.
@@ -101,7 +106,7 @@ impl Person {
     }
 
     pub fn answer(&mut self, asked: &Asked) -> io::Result<Answer> {
-        let before: Vec<u64> = asked.before.iter().map(|m| self.mark.hash_one(m)).collect();
+        let before: Vec<u64> = asked.chat.iter().filter(|m| !m.peeso).map(|m| self.mark.hash_one(&m.text)).collect();
         let line = self.mark.hash_one(&asked.line);
         if let Some((at, answer)) = &self.last
             && at.elapsed() < RETRY
@@ -110,22 +115,37 @@ impl Person {
             return Ok(answer.clone());
         }
         let goes_on = !before.is_empty() && (before == self.said || before.len() >= KNOWN_BY && self.said.ends_with(&before));
-        let mut parts = Vec::new();
+        let chat: Vec<Message> = asked.chat.iter().map(|m| Message { peeso: m.peeso, text: m.text.clone() }).collect();
+        let (mut parts, mut took) = (Vec::new(), None);
         if !goes_on {
-            self.a.new_conversation(&asked.before);
+            // What was said about reports is no part of the conversation.
+            let talk = reporting::apart(&self.a, &chat);
+            let earlier: Vec<String> = talk.iter().filter(|m| !m.peeso).map(|m| m.text.clone()).collect();
+            let replied = talk.iter().rfind(|m| m.peeso).map_or("", |m| &m.text);
+            self.a.new_conversation(&earlier, replied)?;
             self.a.place = self.place;
             self.offers = offers(&self.o, &self.overlay);
             self.last = None;
             self.said = before;
-            if asked.before.is_empty() {
+            if chat.is_empty() {
                 parts = self.offers.report(&mut self.a)?.into_iter().map(|l| self.a.net.guard(l)).collect();
             }
-            if let Some(question) = asked.before.last() {
-                self.offers.stands(&mut self.a, &asked.replied, question, &asked.line, &mut self.gate)?;
+            if let Some(question) = earlier.last() {
+                self.offers.stands(&mut self.a, replied, question, &asked.line, &mut self.gate)?;
             }
         }
         parts.extend(self.found().flatten());
-        parts.push(shown(&mut self.a, &mut self.offers, &mut self.gate, &asked.line)?);
+        if let Some(text) = self.reports.turn(&mut self.a, &chat, &asked.line)? {
+            self.offers.sources.clear();
+            self.offers.uncredited = false;
+            parts.push(self.a.net.guard(text));
+        } else {
+            let (forgets, start) = (Reporting::forgets(&self.a, &asked.line), Instant::now());
+            self.a.take_trace();
+            parts.push(shown(&mut self.a, &mut self.offers, &mut self.gate, &asked.line)?);
+            took = Some(start.elapsed().as_millis());
+            parts.extend(self.reports.still_held(&self.a, &forgets)?);
+        }
         if self.cite && self.offers.uncredited {
             parts.extend(source_line(&parts[parts.len() - 1], &self.offers.sources).map(|l| self.a.net.guard(l)));
         }
@@ -134,10 +154,17 @@ impl Person {
         self.files = stamp(&self.o);
         self.said.push(line);
         let more = self.a.place.wants_lookup();
+        let text = parts.join("\n\n");
+        if reporting::in_crisis(&self.a, &asked.line) {
+            self.reports.drop_traces();
+        } else if let Some(ms) = took {
+            let trace = self.a.take_trace();
+            self.reports.keep(&asked.line, &text, trace, ms);
+        }
         if more {
             self.lookup.now();
         }
-        let answer = Answer { text: parts.join("\n\n"), sources: self.offers.sources.clone(), more };
+        let answer = Answer { text, sources: self.offers.sources.clone(), more };
         // A retry finds what is still being looked up in the next reply.
         self.last = Some((Instant::now(), Answer { more: false, ..answer.clone() }));
         Ok(answer)

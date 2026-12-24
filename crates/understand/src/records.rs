@@ -119,7 +119,7 @@ const BEFORE: [&str; 22] = [
     "hey", "hi", "so", "ok", "okay", "and", "but", "well", "please", "also", "can you tell me", "could you tell me", "can you please tell me", "please tell me", "tell me", "do you know",
     "do you happen to know", "i would like to know", "i want to know", "i wonder", "remind me", "any idea",
 ];
-const AFTER: [&str; 15] = ["called", "on a map", "on the map", "in the world", "in what state", "in what country", "at the moment", "please", "exactly", "again", "originally", "thanks", "today", "now", "do you know"];
+const AFTER: [&str; 17] = ["though", "then", "called", "on a map", "on the map", "in the world", "in what state", "in what country", "at the moment", "please", "exactly", "again", "originally", "thanks", "today", "now", "do you know"];
 /// More words than the longest title asked for.
 const LONGEST: usize = 14;
 
