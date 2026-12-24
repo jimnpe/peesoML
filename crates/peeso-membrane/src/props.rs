@@ -49,7 +49,8 @@ pub fn kind(property: &str) -> Option<Kind> {
     PROPERTIES.iter().find(|p| p.0 == property).map(|p| p.2)
 }
 
-/// Units as Wikidata names them → (our unit, factor). A number in any other unit is dropped
+/// Units as Wikidata names them → (our unit, factor), read from Wikidata's own conversion
+/// factors on 2026-12-24. A number in any other unit is dropped
 /// and counted, never guessed.
 pub fn unit(measure: &str, qid: &str) -> Option<(&'static str, f64)> {
     match (measure, qid) {
@@ -57,9 +58,17 @@ pub fn unit(measure: &str, qid: &str) -> Option<(&'static str, f64)> {
         ("radius" | "diameter" | "axis", "Q11573") => Some(("km", 0.001)),
         ("axis", "Q1811") => Some(("km", 149_597_870.7)),
         ("mass", "Q11570") => Some(("kg", 1.0)),
+        ("mass", "Q191118") => Some(("kg", 1e3)),
+        ("mass", "Q1770733") => Some(("kg", 1e9)),
+        ("mass", "Q2612219") => Some(("kg", 1e12)),
+        ("mass", "Q2655272") => Some(("kg", 1e15)),
+        ("mass", "Q14754979") => Some(("kg", 1e18)),
+        ("mass", "Q613726") => Some(("kg", 1e21)),
         ("period", "Q573") => Some(("d", 1.0)),
         ("period", "Q577" | "Q217208") => Some(("d", 365.25)),
         ("period", "Q25235") => Some(("d", 1.0 / 24.0)),
+        ("period", "Q7727") => Some(("d", 1.0 / 1_440.0)),
+        ("period", "Q11574") => Some(("d", 1.0 / 86_400.0)),
         ("eccentricity", "Q199") => Some(("1", 1.0)),
         ("inclination", "Q28390") => Some(("deg", 1.0)),
         _ => None,
