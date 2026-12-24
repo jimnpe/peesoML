@@ -9,6 +9,8 @@ hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 codec-lang = { path = "../codec-lang" }
 wikidata = { path = "../wikidata" }
+almanac = { path = "../almanac" }
+flate2 = "1.1.11"
 
 [[bin]]
 name = "peeso-membrane"

@@ -1434,7 +1434,9 @@ dependencies = [
 name = "peeso-membrane"
 version = "0.2.1"
 dependencies = [
+ "almanac",
  "codec-lang",
+ "flate2",
  "hdc-math",
  "storage-mmap",
  "wikidata",

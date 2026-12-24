@@ -1,4 +1,4 @@
-//! `peeso-membrane`: builds the solar graph. Its own program, so `peeso-cli` is unchanged.
+//! `peeso-membrane`: the answer keys between peesoML's own sources, and the solar practice graph. Its own program, so `peeso-cli` is unchanged.
 
 use std::collections::BTreeMap;
 use std::env;
@@ -8,14 +8,20 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use peeso_membrane::image::{Graph, Source};
-use peeso_membrane::{fetch, solar_usgs, solar_wikidata};
+use peeso_membrane::{check, fetch, keys_fetch, own, own_cmd, sample, solar_usgs, solar_wikidata};
 use wikidata::fetch::{Cache, ENDPOINT, Wdqs, today};
 use wikidata::parse_roots;
 
 const USAGE: &str = "usage:
+  peeso-membrane conceptnet-links --dump conceptnet-assertions-5.7.0.csv.gz [--out conceptnet-links.tsv]
+  peeso-membrane fetch-keys [--cache wikidata_cache]     (Wikidata's links to WordNet and the names of its items, into the cache wikidata-fetch started)
+  peeso-membrane own-links --conceptnet <conceptnet.hdc> --dictionary-xml english-wordnet-2026.xml.gz --dictionary english.dict --almanac world.almanac --drives watch.observed.tsv
+                 [--conceptnet-links conceptnet-links.tsv] [--cache wikidata_cache] [--pack packs/it-basics/facts.txt] [--out pairs] [--seed 20270501]
+practice graph:
   peeso-membrane fetch [--roots data/membrane/solar-roots.tsv] [--cache solar_cache]
   peeso-membrane compile-wikidata [--cache solar_cache] [--out solar-wikidata.hdc]
-  peeso-membrane compile-usgs --kml <folder> [--bodies data/membrane/usgs-bodies.tsv] [--out solar-usgs.hdc]";
+  peeso-membrane compile-usgs --kml <folder> [--bodies data/membrane/usgs-bodies.tsv] [--out solar-usgs.hdc]
+  (both compile commands: [--sample 25 --seed <n>] prints random facts to read)";
 
 fn fail(why: &str) -> ! {
     eprintln!("{why}\n{USAGE}");
@@ -48,10 +54,47 @@ fn main() -> io::Result<()> {
     }
     let path = |flag: &str, default: &str| PathBuf::from(opt.get(flag).copied().unwrap_or(default));
     let cache = path("--cache", "solar_cache");
+    let seed: u64 = opt.get("--seed").copied().unwrap_or("20270501").parse().unwrap_or_else(|_| fail("--seed is a number"));
+    let show = |g: &Graph| {
+        if let Some(n) = opt.get("--sample") {
+            println!("\n{}", sample::facts(g, &check::years(&cache), n.parse().unwrap_or(25), seed));
+        }
+    };
     match cmd.as_str() {
+        "conceptnet-links" => {
+            let Some(dump) = opt.get("--dump") else { fail("--dump is needed") };
+            println!("{} links kept", own::conceptnet_links(Path::new(dump), &path("--out", "conceptnet-links.tsv"))?);
+        }
+        "fetch-keys" => {
+            let cache = Cache::new(&path("--cache", "wikidata_cache"));
+            let mut ep = Wdqs::new(None);
+            println!("{:?}, names of {} items", keys_fetch::wordnet_ids(&cache, &mut ep)?, keys_fetch::names(&cache, &mut ep)?);
+        }
+        "own-links" => {
+            let need = |flag: &str| opt.get(flag).map_or_else(|| fail(&format!("{flag} is needed")), PathBuf::from);
+            let mut names = need("--conceptnet").into_os_string();
+            names.push(".names");
+            own_cmd::run(&own_cmd::Paths {
+                conceptnet_links: path("--conceptnet-links", "conceptnet-links.tsv"),
+                conceptnet_names: names.into(),
+                dictionary_xml: need("--dictionary-xml"),
+                dictionary: need("--dictionary"),
+                wikidata_cache: path("--cache", "wikidata_cache"),
+                almanac: need("--almanac"),
+                pack: path("--pack", "packs/it-basics/facts.txt"),
+                drives: need("--drives"),
+                out: path("--out", "pairs"),
+            }, seed)?;
+        }
         "fetch" => {
             let roots = parse_roots(&fs::read_to_string(path("--roots", "data/membrane/solar-roots.tsv"))?);
             let n = fetch::fetch(&roots, &Cache::new(&cache), &mut Wdqs::new(None))?;
+            // Operators and what they ran, to flag an operator that didn't exist yet.
+            let (g, _) = solar_wikidata::build(&cache)?;
+            let mut items: Vec<String> = g.edges.keys().filter(|e| e.2 == "OperatedBy").flat_map(|e| [e.0, e.1]).filter_map(|i| g.keys[i].rsplit('/').next()).map(str::to_string).collect();
+            items.sort();
+            items.dedup();
+            keys_fetch::dates(&items, &Cache::new(&cache), &mut Wdqs::new(None))?;
             println!("{n} Wikidata items in {}", cache.display());
         }
         "compile-wikidata" => {
@@ -59,7 +102,8 @@ fn main() -> io::Result<()> {
             let (g, st) = solar_wikidata::build(&cache)?;
             g.write(&out, &Source { dataset: "Wikidata", license: "CC0 1.0", url: "https://www.wikidata.org/", fetched: &dates(&cache), note: &format!("solar system subset, from {ENDPOINT}; each fact's item and statement ID is in the .edgecredits and .numbers sidecars") })?;
             report("Solar graph from Wikidata", &g, &out);
-            println!("{st:?}");
+            println!("{st:?}\n{} operators began after what they ran", check::too_early(&g, &check::years(&cache)).len());
+            show(&g);
         }
         "compile-usgs" => {
             let Some(kml) = opt.get("--kml") else { fail("--kml is needed") };
@@ -69,6 +113,7 @@ fn main() -> io::Result<()> {
             g.write(&out, &Source { dataset: "Gazetteer of Planetary Nomenclature (IAU, USGS, NASA)", license: "public domain", url: "https://planetarynames.wr.usgs.gov/", fetched: &format!("compiled {}", today()), note: "courtesy of the U.S. Geological Survey; each fact's own page is in the .edgecredits and .numbers sidecars" })?;
             report("Solar graph from the USGS gazetteer", &g, &out);
             println!("{st:?}");
+            show(&g);
         }
         other => fail(&format!("unknown command: {other}")),
     }

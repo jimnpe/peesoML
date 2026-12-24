@@ -116,3 +116,60 @@ fn usgs_part_keeps_both_figures_of_an_entry_listed_twice() {
     assert!(g.numbers.iter().all(|n| n.credit.ends_with("/Feature/1")));
     assert!(solar_usgs::build(&dir, &solar_usgs::parse_bodies("VENUS\tVenus\n")).is_err(), "a missing body is an error");
 }
+
+/// Small stand-ins for peesoML's own sources, and a made-up personal memory lying next to them.
+#[test]
+fn own_sources_link_by_their_ids_and_personal_memories_stay_out() {
+    use flate2::{Compression, write::GzEncoder};
+    use peeso_membrane::own_cmd::{Paths, run};
+    use std::io::Write;
+
+    let dir = scratch("own");
+    let gz = |name: &str, text: &str| {
+        let mut w = GzEncoder::new(fs::File::create(dir.join(name)).unwrap(), Compression::fast());
+        w.write_all(text.as_bytes()).unwrap();
+        w.finish().unwrap();
+        dir.join(name)
+    };
+    let put = |name: &str, text: &str| {
+        let path = dir.join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, text).unwrap();
+        path
+    };
+    let link = |from: &str, to: &str| format!("/a/x\t/r/ExternalURL\t{from}\t{to}\t{{\"dataset\": \"/d/test\"}}\n");
+    let wn = "http://wordnet-rdf.princeton.edu/wn31";
+    let dump = gz("dump.csv.gz", &(link("/c/en/mouse/n/wn/animal", &format!("{wn}/100000001-n"))
+        + &link("/c/en/mouse", "http://wikidata.dbpedia.org/resource/Q2")
+        + &link("/c/en/nic", "http://wikidata.dbpedia.org/resource/Q4")
+        + &link("/c/fr/souris", "http://wikidata.dbpedia.org/resource/Q2")
+        + "/a/y\t/r/IsA\t/c/en/mouse\t/c/en/animal\t{}\n"));
+    let links = dir.join("links.tsv");
+    assert_eq!(peeso_membrane::own::conceptnet_links(&dump, &links).unwrap(), 3);
+    let xml = gz("wn.xml.gz", "<Lemma writtenForm=\"mouse\" partOfSpeech=\"n\"/>\n<Sense id=\"a\" synset=\"oewn-00000001-n\"/>\n<Sense id=\"b\" synset=\"oewn-00000002-n\"/>\n<Synset id=\"oewn-00000001-n\" ili=\"i1\">\n<Definition>a small rodent</Definition>\n<Synset id=\"oewn-00000002-n\" ili=\"i2\">\n<Definition>a pointing device</Definition>\n");
+    put("cache/labels-v2/00000.tsv", &table(&[&["Q2", "label", "mouse", "en"], &["Q3", "label", "Mouse", "en"], &["Q4", "label", "network interface controller", "en"], &["Q4", "alias", "NIC", "en"]]));
+    put("cache/keys/P8814.tsv", &table(&[&["Q2", "Q2-S", "00000001-n"]]));
+    put("cache/keys/P5063.tsv", &table(&[&["Q3", "Q3-S", "i2"], &["Q4", "Q4-S", "i999"]]));
+    // Made up. Nothing reads it, so it can't reach a pair file.
+    put("personal.hdc.records", "my sister Zelmira keeps her mouse in the attic\n");
+    let paths = Paths {
+        conceptnet_links: links,
+        conceptnet_names: put("conceptnet.hdc.names", "1\tmouse\tmouse\n2\tnic\tnic\n"),
+        dictionary_xml: xml,
+        dictionary: put("english.dict", "#credit\tx\nmouse\tnoun\t9\ta small rodent\nmouse\tnoun\t2\ta pointing device\n"),
+        wikidata_cache: dir.join("cache"),
+        almanac: put("world.almanac", "#credit\tx\n"),
+        pack: put("facts.txt", "# c\nrouter | IsA | network device\n"),
+        drives: put("observed.tsv", "# c\nst4000: pending sectors (smart 197) 1\t3\n"),
+        out: dir.join("pairs"),
+    };
+    run(&paths, 7).unwrap();
+    let read = |name: &str| fs::read_to_string(dir.join(format!("pairs/{name}.pairs.tsv"))).unwrap();
+    let rows = |name: &str| -> Vec<Vec<String>> { read(name).lines().skip(1).map(|l| l.split('\t').skip(1).take(3).map(str::to_string).collect()).collect() };
+    assert_eq!(rows("conceptnet-to-dictionary"), [["shared name", "/c/en/mouse/n/wn/animal", "00000001-n"]]);
+    assert_eq!(rows("conceptnet-to-wikidata"), [["shared name", "/c/en/mouse", "Q2"], ["different, known as other name", "/c/en/nic", "Q4"]]);
+    assert_eq!(rows("wikidata-to-dictionary"), [["shared name", "Q2", "00000001-n"], ["shared name", "Q3", "00000002-n"]], "an unknown interlingual ID gives no pair");
+    for f in fs::read_dir(dir.join("pairs")).unwrap() {
+        assert!(!fs::read_to_string(f.unwrap().path()).unwrap().contains("Zelmira"));
+    }
+}

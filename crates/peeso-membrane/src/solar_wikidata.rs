@@ -22,7 +22,7 @@ pub struct Stats {
     pub units_dropped: BTreeMap<String, usize>,
 }
 
-fn read(cache: &Path, dir: &str) -> io::Result<Vec<Vec<String>>> {
+pub(crate) fn read_rows(cache: &Path, dir: &str) -> io::Result<Vec<Vec<String>>> {
     let mut files: Vec<_> = fs::read_dir(cache.join(dir))?.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "tsv")).collect();
     files.sort();
     let mut out = Vec::new();
@@ -51,7 +51,7 @@ fn best_label<'a>(slot: &mut HashMap<&'a str, (&'a str, bool)>, item: &'a str, t
 pub fn build(cache: &Path) -> io::Result<(Graph, Stats)> {
     let (mut g, mut st) = (Graph::default(), Stats::default());
     let uri = |q: &str| format!("{ENTITY}{q}");
-    let (names, links) = (read(cache, LABELS_DIR)?, read(cache, LINKS_DIR)?);
+    let (names, links) = (read_rows(cache, LABELS_DIR)?, read_rows(cache, LINKS_DIR)?);
     let mut label = HashMap::new();
     for r in names.iter().filter(|r| r.len() == 4 && r[1] == "label") {
         best_label(&mut label, &r[0], &r[2], &r[3]);
@@ -86,7 +86,7 @@ pub fn build(cache: &Path) -> io::Result<(Graph, Stats)> {
             g.alias(item, &r[2], format!("{} alias \"{}\"", r[0], r[2]));
         }
     }
-    for r in read(cache, NUMBERS_DIR)?.iter().filter(|r| r.len() == 5) {
+    for r in read_rows(cache, NUMBERS_DIR)?.iter().filter(|r| r.len() == 5) {
         let (Some(node), Some(Kind::Number(measure)), Ok(amount)) = (g.find(&uri(&r[0])), kind(&r[1]), r[3].parse::<f64>()) else { continue };
         let Some((name, factor)) = unit(measure, &r[4]) else {
             *st.units_dropped.entry(format!("{measure} in {}", r[4])).or_default() += 1;
@@ -94,7 +94,7 @@ pub fn build(cache: &Path) -> io::Result<(Graph, Stats)> {
         };
         g.numbers.push(Number { node, measure: measure.into(), value: amount * factor, unit: name.into(), credit: format!("{} {} statement {}", r[0], r[1], r[2]) });
     }
-    for r in read(cache, TEXTS_DIR)?.iter().filter(|r| r.len() == 4) {
+    for r in read_rows(cache, TEXTS_DIR)?.iter().filter(|r| r.len() == 4) {
         let Some(node) = g.find(&uri(&r[0])) else { continue };
         let credit = format!("{} {} statement {}", r[0], r[1], r[2]);
         match kind(&r[1]) {
