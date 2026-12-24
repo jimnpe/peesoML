@@ -30,8 +30,8 @@ COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/src/target,id=peeso-target-${TARGETARCH} \
     set -eu; triple=$(cat /triple); \
-    cargo build --release --locked --target "$triple" -p peeso-cli -p wonder; \
-    mkdir -p /out; cp "target/$triple/release/peeso-cli" "target/$triple/release/wonder" /out/
+    cargo build --release --locked --target "$triple" -p peeso-cli -p wonder -p peeso-membrane; \
+    mkdir -p /out; cp "target/$triple/release/peeso-cli" "target/$triple/release/wonder" "target/$triple/release/peeso-membrane" /out/
 
 # ---- runtime ---------------------------------------------------------------------------------
 FROM debian:trixie-slim AS runtime
@@ -45,11 +45,12 @@ RUN set -eu; apt-get update; \
     apt-get purge -y libcap2-bin; apt-get autoremove -y; rm -rf /var/lib/apt/lists/*; \
     useradd --uid 10001 --user-group --home-dir /data --no-create-home --shell /usr/sbin/nologin peeso; \
     mkdir -p /data/base /data/users /data/config /data/logs; chown -R peeso:peeso /data
-COPY --from=builder /out/peeso-cli /out/wonder /usr/local/bin/
+COPY --from=builder /out/peeso-cli /out/wonder /out/peeso-membrane /usr/local/bin/
 # Sources the first run builds /data/base from (text, not compiled images), plus answer templates.
 COPY data/common_sense_seed.toml data/answer.lang /opt/peeso/share/data/
 COPY packs/ /opt/peeso/share/packs/
 COPY lod_bootstrap/ /opt/peeso/share/lod_bootstrap/
+COPY data/membrane/ /opt/peeso/share/data/membrane/
 COPY data/wikidata/ /opt/peeso/share/data/wikidata/
 COPY data/dictionary/ /opt/peeso/share/data/dictionary/
 COPY data/fairness/ /opt/peeso/share/data/fairness/

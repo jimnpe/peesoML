@@ -10,6 +10,8 @@
 #   peeso-base.sh wikidata      fetches the Wikidata IT subset (slow: one query every 5 s)
 #   peeso-base.sh watch         downloads Backblaze Drive Stats 2023 (~3.7 GB, deleted after)
 #                               and learns the drive-failure facts for `watch drives`
+#   peeso-base.sh solar         experiment, not used by chat: the solar system from Wikidata and the USGS
+#                               gazetteer, one image each (needs peeso-membrane; about 25 minutes)
 #   peeso-base.sh status        lists what is built
 set -euo pipefail
 
@@ -17,6 +19,7 @@ share=${PEESO_SHARE:-/opt/peeso/share}
 root=/data/base/v${PEESO_BASE_FORMAT:-1}
 backblaze_url=${PEESO_BACKBLAZE_URL:-https://f001.backblazeb2.com/file/Backblaze-Hard-Drive-Data}
 wiktionary_url=${PEESO_WIKTIONARY_URL:-https://dumps.wikimedia.org/enwiktionary/latest/enwiktionary-latest-pages-articles.xml.bz2}
+usgs_url=${PEESO_USGS_URL:-https://asc-planetarynames-data.s3.us-west-2.amazonaws.com}
 conceptnet_url=${PEESO_CONCEPTNET_URL:-https://s3.amazonaws.com/conceptnet/downloads/2019/edges/conceptnet-assertions-5.7.0.csv.gz}
 
 log() { echo "peeso-base: $*" >&2; }
@@ -74,6 +77,26 @@ build_wikidata() {
   peeso-cli compile-wikidata --cache "$cache" --roots "$share/data/wikidata/roots.tsv" --out "$out/wikidata.hdc" >&2
 }
 
+build_solar-wikidata() {
+  local out=$1 cache=/data/base/solar_cache
+  mkdir -p "$cache"
+  peeso-membrane fetch --cache "$cache" --roots "$share/data/membrane/solar-roots.tsv" >&2
+  peeso-membrane compile-wikidata --cache "$cache" --out "$out/solar-wikidata.hdc" >&2
+}
+
+build_solar-usgs() {
+  local out=$1 kml="$1/kml" stem
+  mkdir -p "$kml"
+  while IFS=$'\t' read -r stem _; do
+    case "$stem" in '#'* | '') continue ;; esac
+    curl -fsSL --retry 4 --retry-delay 10 -o "$kml/$stem.kmz" "$usgs_url/${stem}_nomenclature_center_pts.kmz"
+    unzip -oqj "$kml/$stem.kmz" "${stem}_nomenclature_center_pts.kml" -d "$kml"
+  done < "$share/data/membrane/usgs-bodies.tsv"
+  (cd "$kml" && sha256sum ./*.kmz) > "$out/SOURCE.sha256"
+  peeso-membrane compile-usgs --kml "$kml" --bodies "$share/data/membrane/usgs-bodies.tsv" --out "$out/solar-usgs.hdc" >&2
+  rm -r "$kml"
+}
+
 build_watch() {
   local out=$1 q zip
   local models="ST4000DM000,ST8000NM0055,ST12000NM0008,HGST HUH721212ALE604"
@@ -96,8 +119,11 @@ case "${1:-core}" in
   conceptnet) build conceptnet "source: $conceptnet_url" ;;
   watch) build watch "source: Backblaze Drive Stats 2023 Q1-Q4, $backblaze_url (cite Backblaze; the data itself is not kept)" ;;
   wikidata) build wikidata "source: Wikidata Query Service (cached in /data/base/wikidata_cache)" ;;
+  solar)
+    build solar-wikidata "source: Wikidata Query Service (CC0 1.0; cached in /data/base/solar_cache)"
+    build solar-usgs "source: USGS Gazetteer of Planetary Nomenclature, $usgs_url (public domain)" ;;
   status)
     for d in "$root"/*/; do [ -f "$d/BUILT" ] && echo "$(basename "$d"): $(head -1 "$d/BUILT")"; done
     true ;;
-  *) echo "usage: peeso-base.sh core|conceptnet|wiktionary|wikidata|watch|status" >&2; exit 2 ;;
+  *) echo "usage: peeso-base.sh core|conceptnet|wiktionary|wikidata|watch|solar|status" >&2; exit 2 ;;
 esac

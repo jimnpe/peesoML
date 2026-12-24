@@ -4,6 +4,7 @@ data/conceptnet/
 
 wonder_data/
 wikidata_cache/
+solar_cache/
 
 # personal notes stay out of this public repo
 PLAN-personal.md

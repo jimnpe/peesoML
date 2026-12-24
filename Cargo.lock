@@ -1412,6 +1412,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "peeso-membrane"
+version = "0.2.1"
+dependencies = [
+ "codec-lang",
+ "hdc-math",
+ "storage-mmap",
+ "wikidata",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

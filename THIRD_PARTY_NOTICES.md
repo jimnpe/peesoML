@@ -8,6 +8,7 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Name | Terms | Where it is used |
 |---|---|---|
 | Wikidata Query Service (query.wikidata.org) | Wikimedia Terms of Use and the WDQS User-Agent and rate-limit policy | `peeso-cli wikidata-fetch` only: bounded SPARQL queries, one every 5 s, with a clear User-Agent; answers cached locally so builds run offline |
+| Amazon S3 (asc-planetarynames-data.s3.us-west-2.amazonaws.com, the USGS gazetteer's own bucket) | download only | `peeso-base.sh solar`: one KMZ file per body, 52 in all |
 | Project Gutenberg official mirrors (gutenberg.pglaf.org) and offline catalog | Project Gutenberg terms; no crawling | `wonder fetch` |
 | Amazon S3 (ConceptNet downloads) | download only | fetching the ConceptNet 5.7 dump for `compile-conceptnet` |
 | English Wikipedia pages by title (en.wikipedia.org/wiki/…) | Wikimedia Terms of Use; robots.txt obeyed (its search API under /w/ is disallowed, so not used) | `chat --search`: one page per question on "I don't know", lead sentences only |
@@ -25,6 +26,8 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Name | Licence | Where it is used |
 |---|---|---|
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
+| Wikidata (solar system subset, experiment) | CC0 1.0 (public domain dedication); every fact still credits its item ID and statement ID | `solar-wikidata.hdc` (`peeso-membrane compile-wikidata`), only on the `experimental` branch; `chat` doesn't read it |
+| Gazetteer of Planetary Nomenclature (International Astronomical Union, USGS Astrogeology Science Center, NASA; KML files of 2026-12-23) | Public domain: "Use constraints: Public domain." in the metadata packed with 43 of the 52 files used; the other 9 carry no metadata and fall under the USGS policy (read 2026-12-24) that its information is in the public domain; credit asked: "courtesy of the U.S. Geological Survey" | `solar-usgs.hdc` (`peeso-membrane compile-usgs`), as above |
 | ConceptNet 5.7 (its WordNet facts come from WordNet 3.1, dataset `/d/wordnet/3.1`) | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
 | WordNet 3.0, Princeton University (NLTK's `corpora/wordnet.zip`; its README and LICENSE both say 3.0, checked 2026-12-22, SHA-256 `cbda5ea6…46ab59`) | WordNet 3.0 licence (SPDX `WordNet`: permissive, keep the notice) | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), usage domains in `data/fairness/usage.tsv.gz` and the group list `data/fairness/groups.tsv` (`peeso-cli fairness build-usage`, `fairness groups`), `converse-data --wordnet` (articles, mass nouns, plurals and names in the conversational engine's generated wording) |
 | English Wiktionary (pages-articles dump of 2026-12) | CC BY-SA 4.0 (text), by Wiktionary contributors; credit and share-alike | `data/fairness/usage.tsv.gz`: per labelled sense only its labels (slang, derogatory, ...), the sense number and a bag of words; no definitions. The file is a derived work under CC BY-SA 4.0, credited in its header, and answers that use a label name Wiktionary and the sense |

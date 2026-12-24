@@ -1,0 +1,13 @@
+# Roots of the solar pilot's Wikidata part (peeso-membrane fetch). Same format as data/wikidata/roots.tsv.
+# qid	English label (checked against Wikidata before use)	include|exclude	min sitelinks for instances (0 = subclasses only)
+# Asteroids themselves come from a query of their own (30 sitelinks, src/fetch.rs); here only their classes.
+# "planet" itself is not a root: it would bring in planets of other stars.
+Q525	Sun	include	0
+Q3504248	inner planet of the Solar System	include	1
+Q30014	outer planet	include	1
+Q2199	dwarf planet	include	5
+Q2537	natural satellite	include	5
+Q3863	asteroid	include	0
+Q3559	comet	include	5
+Q26529	space probe	include	5
+Q2133344	space mission	include	10

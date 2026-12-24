@@ -1,0 +1,19 @@
+[package]
+name = "peeso-membrane"
+version.workspace = true
+edition.workspace = true
+description = "The membrane (experiment, off by default): matches the same thing across sources and proposes links nobody wrote down"
+
+[dependencies]
+hdc-math = { path = "../hdc-math" }
+storage-mmap = { path = "../storage-mmap" }
+codec-lang = { path = "../codec-lang" }
+wikidata = { path = "../wikidata" }
+
+[[bin]]
+name = "peeso-membrane"
+path = "src/main.rs"
+
+[[test]]
+name = "golden_membrane"
+path = "../../tests/golden_membrane.rs"
