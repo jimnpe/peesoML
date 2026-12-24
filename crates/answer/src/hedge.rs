@@ -19,7 +19,7 @@ pub fn hedged(facts: &[Fact], cfg: &Config) -> bool {
 /// knowing of one is not a no (DECISIONS 2026-12-21).
 pub fn dont_know(t: &Templates, intent: &Intent) -> String {
     match intent {
-        Intent::IsProperty(x, y) => t.say("none_known", &[("x", x), ("y", y)]),
+        Intent::IsProperty(x, y) => t.say("none_known", &[("fact", &format!("{x} is {y}"))]),
         _ => t.say("unknown", &[]),
     }
 }

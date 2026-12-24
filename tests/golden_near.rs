@@ -11,6 +11,7 @@ sofa | UsedFor | sitting
 settee | Antonym | floor
 floor | UsedFor | standing
 stool | IsA | seat
+settee | Synonym | sofa
 ";
 /// "settee" points where "floor" does, then "stool", then "sofa".
 const VECTORS: &str = "5 3\nsettee 1 0.2 0\nfloor 1 0.21 0\nstool 1 0.3 0.1\nsofa 1 0.5 0.1\nseat 0 0 1\n";
@@ -39,8 +40,8 @@ fn proposes_a_close_word_and_keeps_what_was_confirmed() {
 
     let mut a = open();
     let mut ask = |q: &str| a.answer(q).unwrap().text;
-    // The floor is closer but its opposite, and a stool has no use on record.
-    assert_eq!(ask("what is a settee used for?"), "Did you mean \"what is sofa used for?\"");
+    // The floor is closer but its opposite, and a stool is only something like it.
+    assert_eq!(ask("what is a settee used for?"), "Did you mean \"what is a sofa used for?\"");
     assert_eq!(ask("no"), "OK.");
     assert_eq!(ask("where is a settee?"), "I don't know.", "no close word has a place");
     ask("what is a settee used for?");

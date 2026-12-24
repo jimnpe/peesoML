@@ -9,6 +9,7 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+mod asks;
 pub mod capital;
 mod chatty;
 pub mod conflict;
@@ -44,6 +45,7 @@ pub mod senses;
 pub mod templates;
 mod told;
 mod turn;
+mod whether;
 
 use std::io;
 use std::path::Path;
@@ -267,7 +269,7 @@ impl Answerer {
                 let s = s.clone();
                 self.forget(&s, intent)?
             }
-            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Worked | Intent::Crisis => self.dont_know(intent),
+            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Cannot | Intent::Worked | Intent::Crisis => self.dont_know(intent),
             Intent::Credit => self.credit(intent),
             // Anything else: what the user told me first, then the seed pack.
             Intent::Unknown(_) => match self.recall(line, intent.clone()) {

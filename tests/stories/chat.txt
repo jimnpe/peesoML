@@ -72,7 +72,7 @@ You're welcome.
 
 ## a problem is not a fact to keep
 > I'm trying to fix my lamp
-I'm not sure what you mean. Could you say it another way?
+I see.
 > I have a question
 Go ahead, I'm listening.
 > what is a lamp?
@@ -91,23 +91,23 @@ Lamp is device. Lamp can be found in desk.
 Lamp is device. I don't know the answer to "what is a zorb?".
 
 ## a question about peesoML it isn't sure of
-> how can i help you
+> is your name really peeso
 Did you mean "who are you?"
 > yes
 I'm peesoML, a program running on your own hardware, not a person. I answer questions from facts I've stored, remember what you ask me to, and say so when I don't know.
 
 ## did you mean
 > wat is a kettle used for
-Did you mean "what is kettle used for?"
+Did you mean "what is a kettle used for?"
 > yes
 Kettle is used for boiling water.
 > wat is a kettle used for
-Did you mean "what is kettle used for?"
+Did you mean "what is a kettle used for?"
 > no
 OK.
 > wat is a zorb used for
 I don't know.
 > please book me a table for two at eight
-I don't know.
+I can't do that yet.
 > i am so grateful for your help
 You're welcome.
