@@ -6,7 +6,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use answer::{Answerer, Reply, Tier, question_of};
+use answer::{Answerer, Intent, Reply, Tier, question_of};
 use understand::calendar::{Date, Moment};
 use understand::missed::Log;
 use understand::talk::yes_no;
@@ -37,6 +37,8 @@ pub struct Offers {
     queued: Vec<String>,
     /// The miss of this turn, not yet in the log: the question and what it was taken for.
     late: Option<(String, String)>,
+    /// Where the last reply comes from, by name.
+    pub sources: Vec<String>,
 }
 
 fn today() -> String {
@@ -57,7 +59,15 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new(), late: None }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new() }
+    }
+
+    /// Says nothing about a search on the screen, for a server whose output is a log.
+    pub fn quietly(mut self) -> Self {
+        if let Some(w) = &mut self.web {
+            w.quiet = true;
+        }
+        self
     }
 
     /// The reply to `line`, with what is offered or promised when there is no answer.
@@ -65,6 +75,7 @@ impl Offers {
         if understand::crisis::read(line).is_some() {
             self.drop_session()?;
         }
+        self.sources.clear();
         if let Some((question, reply)) = self.offered.take() {
             match yes_no(line) {
                 Some(true) => return self.look_up(a, &question, &reply),
@@ -73,6 +84,9 @@ impl Offers {
             }
         }
         let reply = a.answer(line)?;
+        if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_)) {
+            self.sources = a.sources();
+        }
         if self.missed && matches!(reply.tier, Tier::DontKnow | Tier::Asked) {
             self.late = Some((line.to_string(), guess(&reply)));
         }
@@ -122,7 +136,10 @@ impl Offers {
     fn look_up(&mut self, a: &mut Answerer, question: &str, reply: &Reply) -> io::Result<String> {
         let web = self.web.as_mut().expect("offered only with search on");
         match web.answer(a, question, reply)? {
-            Some(found) => Ok(found),
+            Some(found) => {
+                self.sources = a.sources();
+                Ok(found)
+            }
             None if self.search == Search::Always => self.promise(a, question, reply.text.clone(), true),
             None => {
                 let text = a.templates.say("search_none", &[]);

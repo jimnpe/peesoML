@@ -55,6 +55,11 @@ impl Aliases {
         Ok(true)
     }
 
+    /// What was added so far stays, whatever happens later.
+    pub(crate) fn keep_session(&mut self) {
+        self.session.clear();
+    }
+
     /// Takes back what this session added.
     pub(crate) fn drop_session(&mut self) -> io::Result<()> {
         for said in std::mem::take(&mut self.session) {

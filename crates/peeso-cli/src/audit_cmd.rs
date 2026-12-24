@@ -63,6 +63,21 @@ fn tail<T>(v: &[T], last: Option<usize>) -> &[T] {
     }
 }
 
+/// Prints a log of tab-separated lines.
+fn show(title: &str, log: &str, last: Option<usize>) -> io::Result<()> {
+    println!("{title} ({log}):");
+    match read_optional(Path::new(log))? {
+        None => println!("  none logged yet"),
+        Some(text) => {
+            let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+            for l in tail(&lines, last) {
+                println!("  {}", l.replace('\t', "  "));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn run(args: &[String]) -> io::Result<()> {
     let get = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
     let updates = PathBuf::from(get("--updates").unwrap_or_else(|| "/data/logs/updates.log".into()));
@@ -86,31 +101,11 @@ pub fn run(args: &[String]) -> io::Result<()> {
     }
 
     if let Some(accounts) = get("--accounts") {
-        let log = PathBuf::from(format!("{accounts}.audit.log"));
-        println!("Adults-only confirmations and content levels ({}):", log.display());
-        match read_optional(&log)? {
-            None => println!("  none logged yet"),
-            Some(text) => {
-                let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
-                for l in tail(&lines, last) {
-                    println!("  {}", l.replace('\t', "  "));
-                }
-            }
-        }
+        show("Adults-only confirmations, content levels and API keys", &format!("{accounts}.audit.log"), last)?;
+        show("API requests: time, account, key, route, status, duration", &format!("{accounts}.api.log"), last)?;
     }
-
     if let Some(personal) = get("--personal") {
-        let log = PathBuf::from(format!("{personal}.audit.log"));
-        println!("Personal memory changes ({}):", log.display());
-        match read_optional(&log)? {
-            None => println!("  none logged yet"),
-            Some(text) => {
-                let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
-                for l in tail(&lines, last) {
-                    println!("  {}", l.replace('\t', "  "));
-                }
-            }
-        }
+        show("Personal memory changes", &format!("{personal}.audit.log"), last)?;
     }
     Ok(())
 }

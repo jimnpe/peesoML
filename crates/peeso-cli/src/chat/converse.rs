@@ -27,6 +27,7 @@ pub const WITHHELD: &str = "I can't talk about that with the content settings on
 /// Time for the engine on one answer (jim: 50 ms).
 pub const BUDGET_MS: f64 = 50.0;
 
+#[derive(Clone)]
 pub struct Settings {
     pub on: bool,
     pub model: PathBuf,

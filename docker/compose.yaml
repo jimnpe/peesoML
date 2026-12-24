@@ -1,0 +1,25 @@
+# peesoML on its own. Start: docker compose -f docker/compose.yaml up -d
+# Put the folders on encrypted storage and let uid 10001 write to them:
+#   mkdir -p base users config logs && sudo chown 10001:10001 base users config logs
+services:
+  peeso:
+    image: ghcr.io/jimnpe/peesoml:latest
+    container_name: peeso
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./base:/data/base       # knowledge, built on the first start
+      - ./users:/data/users     # what each person told it
+      - ./config:/data/config   # accounts, hashed API keys, their audit trails
+      - ./logs:/data/logs
+    environment:
+      PEESO_WORLD: "off"        # "on": people, places, dates and counts from Wikidata
+      PEESO_API: "off"          # "on": the OpenAI-compatible API on port 8717, for chat apps
+    # Only for a chat app that is not on this Docker network. The API has no encryption of its own
+    # and is for the home network only: put this machine's home address in place of 127.0.0.1 to
+    # reach it from other devices, never 0.0.0.0, and never forward the port in the router.
+    # ports:
+    #   - "127.0.0.1:8717:8717"

@@ -14,6 +14,7 @@ members = [
     "crates/peeso-converse",
     "crates/content",
     "crates/almanac",
+    "crates/api",
     "crates/dictionary",
     "crates/fairness",
     "crates/understand",

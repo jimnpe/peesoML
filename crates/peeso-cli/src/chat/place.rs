@@ -117,6 +117,17 @@ impl Lookup {
         });
     }
 
+    /// What a lookup found, waiting at most `wait` for it: `Some(None)` when it found nothing.
+    pub fn found(&mut self, wait: Duration) -> Option<Option<String>> {
+        match self.hear.recv_timeout(wait).ok()? {
+            Sent::Event(Event::Country(code)) => {
+                self.running = false;
+                Some(code)
+            }
+            _ => None,
+        }
+    }
+
     /// The next thing that happens; `None` when the input has ended and nothing is under way.
     pub fn next(&mut self) -> Option<Event> {
         loop {

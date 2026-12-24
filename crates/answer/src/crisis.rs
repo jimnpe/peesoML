@@ -153,6 +153,15 @@ impl Answerer {
         Ok(Some(self.crisis_reply("crisis_again")))
     }
 
+    /// Whether an earlier part of this conversation was a crisis that isn't over.
+    pub(crate) fn crisis_before(&mut self, before: &[String]) {
+        self.crisis = before.iter().fold(None, |now, line| match understand::crisis::read(line) {
+            Some(who) => Some(who),
+            None if normalise(line) == "start over" => None,
+            None => now,
+        });
+    }
+
     /// The country from the IP address has come in (`None`: it could not be found). Returns what
     /// to add to a crisis reply already given: the right line when the guess was wrong, or where
     /// to find help elsewhere when it can't be confirmed.

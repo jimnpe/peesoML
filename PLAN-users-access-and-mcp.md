@@ -32,6 +32,8 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 
 ## Stage 3: OpenAI-compatible API, so Open WebUI works without a fork
 
+**Built 2026-12-24** as `peeso-cli serve --api`, ahead of Stages 1 and 2 (jim), with LibreChat as the front end next. One key per person. Until Stage 2, personal layers are not encrypted by peesoML itself: keep `users` on encrypted storage.
+
 - **Provide** `/v1/models` and `/v1/chat/completions` (including streaming), following the OpenAI-style format closely enough that Open WebUI and similar tools work unchanged. peesoML shows up as a model, for example "peeso".
 - **Users:** each peesoML user can make their own API keys, so a key maps to exactly one user and their personal layer. Check whether Open WebUI can pass along which of its users is signed in. If it can, map that safely to peesoML users. If not, use one key per person.
 - **Honesty survives the format:** credit and "I don't know" stay in the answer text. An optional extra field carries sources for tools that can show them.

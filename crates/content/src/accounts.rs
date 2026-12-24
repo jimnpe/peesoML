@@ -55,11 +55,14 @@ pub struct Store {
     pub accounts: Vec<Account>,
     #[serde(default)]
     pub devices: Vec<Device>,
+    /// API keys, hashed (`keys`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<crate::keys::ApiKey>,
     #[serde(skip)]
     path: PathBuf,
 }
 
-fn err(msg: String) -> io::Error {
+pub(crate) fn err(msg: String) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, msg)
 }
 
@@ -91,7 +94,7 @@ impl Store {
         Ok(s)
     }
 
-    fn save(&self) -> io::Result<()> {
+    pub(crate) fn save(&self) -> io::Result<()> {
         let tmp = self.path.with_extension("tmp");
         fs::write(&tmp, serde_json::to_string_pretty(self).map_err(io::Error::other)?)?;
         fs::rename(tmp, &self.path)
@@ -101,7 +104,7 @@ impl Store {
         PathBuf::from(format!("{}.audit.log", self.path.display()))
     }
 
-    fn audit(&self, time: &str, action: &str, who: &str, detail: &str) -> io::Result<()> {
+    pub(crate) fn audit(&self, time: &str, action: &str, who: &str, detail: &str) -> io::Result<()> {
         let mut f = OpenOptions::new().create(true).append(true).open(self.audit_path())?;
         writeln!(f, "{time}\t{action}\t{who}\t{detail}")
     }
