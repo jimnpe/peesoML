@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Candidate lines for data/converse/handwritten.tsv, from open conversation data. Candidates
-only: nothing is added to that file until jim approves the line.
+only: nothing is added to that file until the repo admin approves the line.
 
     reply_candidates.py --source NAME=PATH [--source ...] --rank rank.json --seed N --out DIR
 

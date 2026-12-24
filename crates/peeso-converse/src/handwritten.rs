@@ -4,7 +4,7 @@
 //!
 //! `author` and `added` (a date) say who wrote the line and when; they may be left off.
 //! For a greeting, thanks, goodbye, sympathy or opener line only `reply`, `confidence` (`plain`) and
-//! `sentence` matter: `greeting - - - - plain - Hi! What would you like to know? jim 2026-12-21`.
+//! `sentence` matter: `greeting - - - - plain - Hi! What would you like to know? repo-admin 2026-12-21`.
 //!
 //! `-` leaves a field empty. `objects` are separated by `;`. `extra` is `yes`/`no` for
 //! is-property questions, `other=<name>` for the second concept, `parent=<name>` for an
@@ -109,8 +109,8 @@ mod tests {
         let (f, _) = parse_line("greeting\t-\t-\t-\t-\tplain\t-\tHi!").unwrap();
         assert_eq!((f.reply, f.question), (ReplyType::Greeting, Question::None));
         assert!(parse_line("answer\twhat_is\tx\tNope\ty\tplain\t-\tX.").is_err());
-        let line = "thanks\t-\t-\t-\t-\tplain\t-\tAny time.\tjim\t2026-12-21";
-        assert_eq!(author(line).as_deref(), Some("jim (2026-12-21)"));
+        let line = "thanks\t-\t-\t-\t-\tplain\t-\tAny time.\trepo-admin\t2026-12-21";
+        assert_eq!(author(line).as_deref(), Some("repo-admin (2026-12-21)"));
         assert!(licence(author(line).as_deref()).starts_with("AGPL"));
         assert_eq!(licence(Some("Taskmaster (CC BY 4.0) (2026-12-23)")), "as credited");
         let lines = vec![parse_line(line).unwrap()];

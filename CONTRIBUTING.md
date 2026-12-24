@@ -31,8 +31,8 @@ Keep the notices and credit each licence asks for in
 | GNU FDL | Credit the page or document, and keep any copied or adapted text in its own file under the FDL |
 | ODbL | Credit the source, and share any derived database under ODbL |
 | LGPL, MPL, GPL, AGPL | Check that the exact version can be combined with AGPL-3.0. If it can't (GPL-2.0-only, for example), run it as a separate program and don't link it |
-| AI model licences, and licences or terms on AI output | jim reviews each one. Nothing is used before that |
-| Custom data terms (a dataset or site with its own terms instead of a standard licence, such as Backblaze Drive Stats or the W3C vocabularies) | jim reviews each one, case by case. The terms are quoted or linked in THIRD_PARTY_NOTICES.md with the date they were read |
+| AI model licences, and licences or terms on AI output | The repo admin reviews each one. Nothing is used before that |
+| Custom data terms (a dataset or site with its own terms instead of a standard licence, such as Backblaze Drive Stats or the W3C vocabularies) | The repo admin reviews each one, case by case. The terms are quoted or linked in THIRD_PARTY_NOTICES.md with the date they were read |
 
 ### Blocked
 
@@ -47,7 +47,7 @@ Keep the notices and credit each licence asks for in
 - **Check the original source.** A re-upload, mirror or repackaged copy inherits the original
   licence, whatever its uploader says.
 - **Unknown or unclear means held.** If the licence can't be traced, sources disagree about it,
-  or it is on none of these lists, the source isn't used until jim has reviewed it. Never guess.
+  or it is on none of these lists, the source isn't used until the repo admin has reviewed it. Never guess.
 - **"No licence stated" is different from unclear.** If the original source was checked and
   states none, it is blocked.
 - **Mixed sources** are judged part by part. If the parts can't be told apart, the strictest
@@ -76,7 +76,7 @@ Copy the list into the pull request and fill it in.
   THIRD_PARTY_NOTICES.md.
 - [ ] **Where it came from:** the source is named. It was not scraped against the site's terms.
   If it is AI-generated, the generating model and that model's terms are recorded.
-- [ ] **Correctness:** factual lines pass the faithfulness check or are dropped. jim reads 50
+- [ ] **Correctness:** factual lines pass the faithfulness check or are dropped. The repo admin reads 50
   random lines, drawn by a seeded script, before approving.
 - [ ] **Tone:** AI-assistant phrasing is filtered out ("Certainly!", "Great question", "I hope
   this helps"). No lines where the speaker describes itself as an AI. No engagement-baiting.

@@ -29,7 +29,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 16. `reports`: Reports of bad replies, made only when the person types "report this": the Markdown format, taking out what looks like a secret, and one folder per account with a time limit. No network access, no answering; which messages go in is the caller's decision.
 
 ## Two-system design
-peesoML has two systems with separate jobs. The first is the HDC memory; the second, the conversational engine (`peeso-converse`), is being built in gated phases (2026-12-20, jim's spec) and stays off by default until it passes its gate.
+peesoML has two systems with separate jobs. The first is the HDC memory; the second, the conversational engine (`peeso-converse`), is being built in gated phases (2026-12-20, the repo admin's spec) and stays off by default until it passes its gate.
 
 1. **HDC memory (fast, authoritative).** `hdc-math`, `storage-mmap`, `snn-kernel`, `codec-lang`, `wonder` and `answer`. Holds facts, concept associations, sources and confidence. It has the final say on what is true: any answer's facts and its source credit come from here.
 2. **Neural phrasing network, the conversational engine (`peeso-converse`; small, CPU-only).** Learns phrasing only. Its only input is the meaning frame. It never stores facts or sources, is never consulted for truth or credit, never adds a fact, never removes a hedge and never writes a source: credit labels are put in by the system at markers. It never phrases "I don't know", careful replies on sensitive topics, credit lines, or audit and memory commands.

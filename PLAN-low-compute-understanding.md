@@ -75,7 +75,7 @@ Status: built and merged on 2026-12-23. The hand-written Rust grammar was kept (
 
 ## Stage 3: linear intent classifier
 
-Status: built and merged on 2026-12-23. jim widened the training data to MASSIVE and CLINC150.
+Status: built and merged on 2026-12-23. The repo admin widened the training data to MASSIVE and CLINC150.
 
 - **Not a neural network:** a linear model (logistic regression or naive Bayes) over character n-grams and matched concept IDs. A few hundred KB, scored in microseconds.
 - Trained at build time on the dev list plus labelled missed questions only. Never on scraped chat.
@@ -93,7 +93,7 @@ Status: built and merged on 2026-12-23. Only the precomputed neighbours are kept
 
 ## Gates for each stage
 
-- **Fresh held-out sets:** every gate draws new ones with a new seed, never used before. Sets that were scored once are dev material from then on (jim, 2026-12-23).
+- **Fresh held-out sets:** every gate draws new ones with a new seed, never used before. Sets that were scored once are dev material from then on (repo admin, 2026-12-23).
 - **Budget:** the table above, measured the same way as the 2026-12-19 benchmark.
 - **Understanding:** on held-out rephrasings (drawn by script, plus a set written by friends), report correct, asked ("did you mean…?") and **confidently wrong**. Confidently wrong must not rise.
 - **No regressions:** the 20 questions, the dev list, the paired fairness tests and the anti-cheat suite.
