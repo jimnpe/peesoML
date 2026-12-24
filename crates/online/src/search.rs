@@ -45,7 +45,7 @@ impl Query {
     }
 }
 
-pub trait Provider {
+pub trait Provider: Send {
     /// The site's name as answers say it ("Wikipedia", "ArchWiki").
     fn name(&self) -> &'static str;
     /// Pages to try in order (the first one that gives facts is kept).

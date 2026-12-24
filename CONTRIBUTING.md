@@ -87,6 +87,8 @@ Copy the list into the pull request and fill it in.
 - [ ] **Fit and cost:** it fills a real gap and stays within the budgets, and only the useful
   subset is taken.
 - [ ] **Testing:** seeded dev and held-out splits. Results before and after, against baselines.
-  No drop on the 20 questions or the dev list.
+  No drop on the 20 questions or the dev list. A source that only adds knowledge may give wrong
+  answers to at most 5% of the questions it newly answers on fresh held-out questions, and each
+  wrong one gets a general fix. For anything else, confidently wrong answers must not rise.
 - [ ] **Records:** the decision is logged in DECISIONS.md, including rejections, with the counts
   kept and dropped per filter.

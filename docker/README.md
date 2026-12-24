@@ -18,9 +18,34 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
 - **No knowledge or personal data in the image.** Volumes: `/data/base` (built on first run,
   read-only after), `/data/users` (personal layers, on encrypted storage), `/data/config`,
   `/data/logs`.
-- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|watch|status`,
-  `chat`, `memory …`, `watch drives`, `audit`, `health`, `version`; anything else goes to
+- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|world|watch|status`,
+  `chat`, `account …`, `memory …`, `watch drives`, `audit`, `health`, `version`; anything else goes to
   `peeso-cli`.
+- **People, places, dates and counts from Wikidata** are a switch in the compose file. `on` fetches
+  them in the background at the first start (about 1.5 hours, one query every 5 s, and a stopped
+  fetch goes on where it was); `off` leaves them out of the answers. Without the switch they are
+  used once `build-base world` has been run.
+
+  ```yaml
+  services:
+    peeso:
+      environment:
+        PEESO_WORLD: "on"   # or "off"
+  ```
+- **The API for chat apps** is off unless `PEESO_API` is `on` in [`compose.yaml`](compose.yaml).
+  It then answers on port 8717 of the Docker network. The published port is commented out: a chat
+  app on the same network doesn't need it, and Docker's port forwarding can hide who is calling,
+  so publish it on one home address only. `build-base` of a new source needs a restart before
+  the API uses it.
+
+  ```bash
+  docker exec -it peeso peeso-entrypoint.sh setup --accept-adults-only
+  docker exec -it peeso peeso-entrypoint.sh account create alex --confirm-18
+  docker exec -it peeso peeso-entrypoint.sh account apikey create alex   # shown once
+  docker exec -it -e PEESO_USER=alex peeso peeso-entrypoint.sh memory list
+  ```
+  `PEESO_API_SOURCE_LINE: "on"` ends a reply that states a fact with "Source: …".
+  [`deploy/librechat`](../deploy/librechat/README.md) is a complete setup with a chat page.
 - **Health check** (`peeso-health.sh`): asks a real question ("what is a firewall used for?")
   with a throwaway personal store and expects an answer.
 - **Labels:** `org.opencontainers.image.source`, `.version`, `.revision`, `.licenses=AGPL-3.0`.

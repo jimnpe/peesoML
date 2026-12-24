@@ -21,10 +21,23 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Kaggle (www.kaggle.com) | Kaggle Terms of Use | one download of the Context Driven Conversational Response Dataset, which was then rejected (DECISIONS.md, 2026-12-23) |
 | Any web page jim asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
 
+## Separate programs people run themselves
+
+Not part of peesoML, not changed, not rebranded and not in its image. `deploy/librechat/compose.yaml`
+names their official images, which Docker downloads from their makers.
+
+| Name | Licence | Where it is used |
+|---|---|---|
+| LibreChat 0.8.9 (`librechat/librechat`) | MIT, Copyright (c) 2026 LibreChat | optional chat page in front of `serve --api` |
+| MongoDB Community Server 8.0.20 (`mongo`) | Server Side Public License v1 (not an open-source licence by the OSI's definition; it bears on offering MongoDB itself as a service) | LibreChat's database |
+
 ## Datasets
 
 | Name | Licence | Where it is used |
 |---|---|---|
+| Wikidata (items with at least 30 language links: dates, places, populations, capitals, authors, founders) | CC0 1.0; no notice required, every fact still credits its item ID and statement ID | `world.almanac` (`compile-wikidata --wide`), answers |
+| Natural Questions, open version (nq_open, Google) | CC BY-SA 3.0 | tests only, on the local machine: questions drawn by seed to count what the almanac answers; nothing of it is in the repo |
+| GooAQ (Allen Institute for AI) | Apache 2.0 | tests only, on the local machine: questions drawn by seed to count what the almanac answers; nothing of it is in the repo |
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
 | Wikidata (solar system subset, experiment) | CC0 1.0 (public domain dedication); every fact still credits its item ID and statement ID | `solar-wikidata.hdc` (`peeso-membrane compile-wikidata`), only on the `experimental` branch; `chat` doesn't read it |
 | Gazetteer of Planetary Nomenclature (International Astronomical Union, USGS Astrogeology Science Center, NASA; KML files of 2026-12-23) | Public domain: "Use constraints: Public domain." in the metadata packed with 43 of the 52 files used; the other 9 carry no metadata and fall under the USGS policy (read 2026-12-24) that its information is in the public domain; credit asked: "courtesy of the U.S. Geological Survey" | `solar-usgs.hdc` (`peeso-membrane compile-usgs`), as above |
@@ -162,6 +175,8 @@ https://snapshot.debian.org).
 | Crate | Version | Licence | Where it is used |
 |---|---|---|---|
 | ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch, `online` fetch |
+| httparse | 1.10 | MIT OR Apache-2.0 | `api`: reads the head of HTTP requests (already in the tree through ureq) |
+| getrandom | 0.4 | MIT OR Apache-2.0 | `content`: random API keys (already in the tree) |
 | legible | =0.5.1 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE; no NOTICE file) | `online`: Readability fallback (`online::extract::Legible`), used when trafilatura-rust finds under 500 characters |
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
 | serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible); `peeso-converse`: frames and pairs as JSON |

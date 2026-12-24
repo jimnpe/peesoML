@@ -1,4 +1,5 @@
 mod bytes;
+mod lines;
 mod relation;
 mod types;
 
@@ -10,6 +11,7 @@ use std::os::unix::io::AsRawFd;
 use std::path::Path;
 
 pub use bytes::MappedBytes;
+pub use lines::SortedLines;
 pub use hdc_math::HyperVector10k;
 pub use relation::Relation;
 pub use types::*;

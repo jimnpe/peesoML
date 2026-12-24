@@ -461,6 +461,31 @@ peeso-cli compile-wikidata --cache wikidata_cache --out wikidata.hdc
 peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --seed data/common_sense_seed.toml
 ```
 
+**Everything else that is well known** (`--wide`): people, places, organisations and works with a
+page in at least 30 languages, and of those when someone was born or died and where, when and by
+whom something was founded, who wrote it, where it is or has its headquarters or home venue, its
+capital and its population. They go
+into one file, `world.almanac`, and answer questions such as "Who wrote Dracula?", "What is the
+capital of Peru?" or "How many people live in Lyon?", each with its item and statement ID as
+credit. What has ended is told in the past tense ("The capital of the Soviet Union was Moscow").
+
+About people: of the living only the year of birth is kept, not where they were born; a death is
+told once it is six weeks old; nothing is kept on anyone under 18. The "never say" list,
+[data/wikidata/never-say.tsv](data/wikidata/never-say.tsv), has what is never told of anyone
+(family, health, religion, politics, address and so on). To keep a person or thing out of the
+answers on your own machine, put its name or Wikidata ID, one per line, in
+`<your personal file>.never-say`; it works from the next start, with no rebuild. Founders held
+back because the evidence speaks against them are listed in `world.almanac.held.tsv`.
+
+```bash
+peeso-cli wikidata-fetch --wide --cache world_cache       # about 2.5 hours; run again to go on after a stop
+peeso-cli compile-wikidata --wide --cache world_cache --out world.almanac
+peeso-cli chat --concepts conceptnet.hdc --almanac world.almanac
+```
+
+When the service is overloaded (429, 502, ...) the fetch waits 15 s, then twice as long each time
+up to 10 minutes. In the container this is the `PEESO_WORLD` switch ([docker/README.md](docker/README.md)).
+
 ### 10. Facts read online (`peeso-cli online`)
 
 Online is a bonus: with the network off, or without `online.hdc`, peesoML answers exactly as
@@ -608,7 +633,7 @@ RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data 
   --wordnet WordNet-3.0/dict --budget 50 --out converse-check
 ```
 
-### 13. Fairness check (`peeso-cli fairness`, on by default in `chat`)
+### 14. Fairness check (`peeso-cli fairness`, on by default in `chat`)
 
 peesoML should never state a slur, an insulting slang sense or a stereotype about a group of
 people as plain fact. The `fairness` crate checks each fact as it is answered. It never edits the
@@ -669,6 +694,47 @@ peeso-cli fairness paired --concepts cn.hdc --lod lod_base.hdc --seed-from versi
 peeso-cli fairness coverage --concepts cn.hdc
 ```
 
+### 15. An API for chat apps (`peeso-cli serve --api`)
+
+Chat apps that can use an OpenAI-compatible API can use peesoML as a model named `peeso`:
+`GET /v1/models` and `POST /v1/chat/completions`, also streamed. Each API key belongs to one
+account and opens that account's personal memory and nobody else's.
+
+```bash
+target/release/peeso-cli setup --accept-adults-only
+target/release/peeso-cli account create alex --confirm-18
+target/release/peeso-cli account apikey create alex        # shown once, stored hashed
+target/release/peeso-cli serve --api --users users --concepts conceptnet.hdc --dictionary english.dict
+curl http://127.0.0.1:8717/v1/chat/completions -H "Authorization: Bearer <key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "peeso", "messages": [{"role": "user", "content": "what is a firewall used for?"}]}'
+target/release/peeso-cli account apikey list               # then: account apikey revoke <id>
+target/release/peeso-cli audit --accounts accounts.json
+```
+
+- **The answers are those of `chat`,** from the same code with the same flags, "I don't know"
+  included. Ask "where did you learn that?" for the source; the extra field `sources` names it with
+  every reply. System messages, tools and sampling settings have no effect, and pictures and files
+  are refused.
+- **Home network only.** Connections from any but loopback, private and link-local addresses are
+  closed unread, and it won't listen on a public address. It speaks plain HTTP, so keep the chat app on the same
+  machine or Docker network, and never forward the port in the router. `--listen 127.0.0.1:8717`
+  keeps it to this machine.
+- **Memory:** `<users>/<account>/personal.hdc` and the files beside it. It is not the
+  `personal.hdc` of a plain `chat`; use `chat --personal users/alex/personal.hdc` for the same one.
+- **No chats are stored.** The app sends the conversation with each message; peesoML goes on with
+  the account's current one and starts anew when another is taken up, so "it" and "they" don't
+  reach back into a chat that was left.
+- **Audit trail:** every request is a line in `accounts.json.api.log` with time, account, key id,
+  route, status and duration, never what was said.
+- **`--source-line`** ends a reply that states a fact with "Source: …", for apps that don't show
+  `sources`. It is off by default, and `chat` doesn't have it.
+- **A request for a chat title, tags or a summary** gets a fixed title. It isn't a message, so it
+  doesn't change the conversation, use up a waiting report or save anything.
+- **A front end that is ready to use:** [deploy/librechat](deploy/librechat/README.md) runs LibreChat
+  with peeso as its only model, a key and an account per person, for phones and computers at home.
+  Its chat history is its own, unencrypted, and outside peesoML's privacy rules.
+
 ## Architecture & Module Boundaries
 
 Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTRACT.md`, and every Rust source file stays under **300 lines**:
@@ -680,6 +746,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN (legacy) | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `--trace`; used only by `peeso-cli run` | UI frameworks, HTTP/networking, language parsers |
 | [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, phrase vectors, role vectors | Mutating Cold storage directly, hardcoded translations |
 | [`answer`](crates/answer/CONTRACT.md) | Answering | Rule intents, typed-edge search across images, senses, ranking, cut-offs, reasoning, templates, personal records, credit | Reading vectors for answers, writing base images, inventing facts or sources |
+| [`almanac`](crates/almanac/CONTRACT.md) | Almanac | Dates, places, counts and makers by name, from one mapped file | Network, guessing at a similar name |
 | [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached WDQS fetch; offline compile into `wikidata.hdc` | Network use outside the fetch step, full dumps |
 | [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, search, quarantine store | Storing page text, crawling, writing any other image |
 | [`watch`](crates/watch/CONTRACT.md) | Drive watching | Backblaze slice, counted SMART facts with credit, held-out evaluation, `smartctl` check of local disks | Writing any other image, storing the raw dataset, saying a drive will fail |
@@ -732,6 +799,7 @@ Work is done only when this passes with zero warnings. Besides each crate's unit
 - `golden_phase1`, `golden_phase2`, `golden_lod`, `golden_conceptnet`: `.lang` matching, the seed pack, streaming LOD and ConceptNet compiles (filters, `--max-nodes`, antonym inhibition) and `1`/`0` feedback, through the legacy `run` REPL.
 - `golden_answer`: intents, ranked facts, both cut-offs, per-source credit, and personal records that survive a new session, can be forgotten and are migrated from the old format, with the base image left byte-for-byte unchanged.
 - `golden_pack`: a fact pack compiled into its own image and answered with its file-and-line credit; the real IT pack compiles.
+- `golden_wide`: the wide Wikidata import with a fake query service that breaks off (resume, privacy rules, answers with credit).
 - `golden_wikidata`: the Wikidata import with a fake query service (label-checked roots, caching, property mapping, aliases, `mul` labels, statement credit).
 - `golden_online`, `golden_search`: a saved page through extraction, rules and matcher into the quarantine (confirm by a second site, approve, edit, delete, no page text kept); search with a fake fetcher (concept-only query, lead sentences only, every query logged).
 - `golden_watch`, `golden_watch_drives`: synthetic drives where counting must find the pre-failure fact and beat both baselines; `watch drives` with a stand-in smartctl (alarm, normal, unknown model, NVMe), never "will fail".

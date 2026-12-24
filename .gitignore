@@ -10,3 +10,8 @@ solar_cache/
 PLAN-personal.md
 *.personal.md
 converse-data/
+
+# LibreChat setup: secrets, and peeso's folders
+deploy/librechat/.env
+deploy/librechat/peeso/
+deploy/librechat/*.gz

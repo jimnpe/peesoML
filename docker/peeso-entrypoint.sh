@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
 # peesoML container entrypoint.
 #
-#   serve              (default) check the base is built, then stay up for `docker exec`
-#   build-base <what>  core | conceptnet | wiktionary | wikidata | status   (see peeso-base.sh)
+#   serve              (default) check the base is built, then stay up for `docker exec`, and with
+#                      PEESO_API=on answer chat apps on port 8717 (see peeso-cli serve --api);
+#                      PEESO_API_SOURCE_LINE=on ends a reply that states a fact with its source
+#   build-base <what>  core | conceptnet | wiktionary | wikidata | world | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
 #   think              think about the questions chat (--think) put off, e.g. from a nightly job
 #   setup              your country, and whether a crisis may look it up (--country, --crisis-lookup)
+#   account <cmd>      accounts and their API keys (account apikey create|list|revoke); also device
 #   memory <cmd>       see, search, edit and delete what it knows about you
 #   fairness <cmd>     list, show, approve or reject "that's not right" flags (see peeso-cli fairness)
 #   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
 #   audit              updates, rollbacks and personal-memory changes
 #   health | version | flags
 #   <anything else>    passed to peeso-cli as is
+#
+# PEESO_WORLD, for the people, places, dates and counts from Wikidata (`build-base world`):
+#   on    `serve` builds them in the background when they aren't there yet, and chat uses them
+#   off   chat doesn't use them, even when they are built
+#   unset chat uses them when they are built
+#
+# With PEESO_API=on each account's memory is /data/users/<account>. The commands here use the one
+# of PEESO_USER: `docker exec -e PEESO_USER=<account> …` reaches the same memory.
 set -euo pipefail
 
 root=/data/base/v${PEESO_BASE_FORMAT:-1}
 user_dir=/data/users/${PEESO_USER:-default}
 personal=$user_dir/personal.hdc
+accounts=(--accounts /data/config/accounts.json --terms "${PEESO_SHARE:-/opt/peeso/share}/data/terms")
 
 # The chat flags for every knowledge image that is fully built.
 flags() {
@@ -26,6 +38,7 @@ flags() {
     [ -f "$d/BUILT" ] || continue
     [ -f "$d/conceptnet.hdc" ] && f+=(--concepts "$d/conceptnet.hdc")
     [ -f "$d/wikidata.hdc" ] && f+=(--wikidata "$d/wikidata.hdc")
+    [ -f "$d/world.almanac" ] && [ "${PEESO_WORLD:-}" != off ] && f+=(--almanac "$d/world.almanac")
     [ -f "$d/lod_base.hdc" ] && f+=(--lod "$d/lod_base.hdc")
     [ -f "$d/it-basics.hdc" ] && f+=(--pack "$d/it-basics.hdc")
     # In name order, so the core dictionary comes before Wiktionary.
@@ -56,6 +69,15 @@ case "$cmd" in
     mkdir -p "$user_dir"
     echo "peesoML ${PEESO_VERSION:-dev} ready. Built: $(peeso-base.sh status | cut -d: -f1 | tr '\n' ' ')"
     echo "Ask with: docker exec -it peeso peeso-entrypoint.sh chat"
+    if [ "${PEESO_WORLD:-}" = on ] && [ ! -f "$root/world/BUILT" ]; then
+      echo "Fetching people, places, dates and counts from Wikidata in the background (about 1.5 hours)."
+      peeso-base.sh world || echo "peesoML: that stopped. The next start goes on where it was, or run: build-base world" >&2 &
+    fi
+    if [ "${PEESO_API:-}" = on ]; then
+      cite=(); [ "${PEESO_API_SOURCE_LINE:-}" = on ] && cite=(--source-line)
+      # shellcheck disable=SC2046
+      exec peeso-cli serve --api "${cite[@]}" $(flags) --users /data/users --listen 0.0.0.0:8717
+    fi
     exec sleep infinity ;;
   build-base) exec peeso-base.sh "${1:-core}" ;;
   chat)
@@ -68,14 +90,15 @@ case "$cmd" in
     need_base; mkdir -p "$user_dir"
     # shellcheck disable=SC2046
     exec peeso-cli think $(flags) --personal "$personal" "$@" ;;
-  setup) mkdir -p "$user_dir"; exec peeso-cli setup "$@" --personal "$personal" ;;
+  setup) mkdir -p "$user_dir"; exec peeso-cli setup "$@" --personal "$personal" "${accounts[@]}" ;;
+  account | device) exec peeso-cli "$cmd" "$@" "${accounts[@]}" ;;
   memory) exec peeso-cli memory "$@" --personal "$personal" ;;
   fairness) exec peeso-cli fairness "$@" --personal "$personal" --reviewed /data/config/fairness.reviewed.tsv ;;
   watch)
     facts=$(ls "$root"/*/watch.hdc 2>/dev/null | head -1 || true)
     [ -n "$facts" ] || { echo "peesoML: no watch.hdc built yet (run build-base watch first)" >&2; exit 1; }
     exec peeso-cli watch "$@" --facts "$facts" ;;
-  audit) exec peeso-cli audit --updates /data/logs/updates.log --personal "$personal" "$@" ;;
+  audit) exec peeso-cli audit --updates /data/logs/updates.log --accounts /data/config/accounts.json --personal "$personal" "$@" ;;
   health) exec peeso-health.sh ;;
   version) echo "${PEESO_VERSION:-dev}" ;;
   flags) flags ;;

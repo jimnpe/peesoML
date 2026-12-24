@@ -4,6 +4,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use storage_mmap::Relation;
 
@@ -62,7 +63,8 @@ impl Assessment {
 }
 
 pub struct Check {
-    pub usage: UsageTable,
+    /// The same for everyone, and large, so a server shares it.
+    pub usage: Arc<UsageTable>,
     pub groups: Groups,
     pub flags: Flags,
     pub reviewed: Reviewed,
@@ -99,6 +101,10 @@ impl Paths {
         self.groups = dir.join("groups.tsv");
         self.relations = dir.join("stereotype-relations.tsv");
     }
+
+    pub fn usage_table(&self) -> io::Result<Arc<UsageTable>> {
+        Ok(Arc::new(self.usage.as_deref().map(UsageTable::load).transpose()?.unwrap_or_default()))
+    }
 }
 
 pub fn audit_path(reviewed: &Path) -> PathBuf {
@@ -108,11 +114,13 @@ pub fn audit_path(reviewed: &Path) -> PathBuf {
 impl Check {
     /// `personal` is the user's personal image (their flags sit next to it).
     pub fn open(p: &Paths, personal: &Path) -> io::Result<Self> {
+        Self::open_with(p, personal, p.usage_table()?)
+    }
+
+    /// With a usage table that is already loaded.
+    pub fn open_with(p: &Paths, personal: &Path, usage: Arc<UsageTable>) -> io::Result<Self> {
         Ok(Self {
-            usage: match &p.usage {
-                Some(u) => UsageTable::load(u)?,
-                None => UsageTable::default(),
-            },
+            usage,
             groups: Groups::load(&p.groups, &p.relations)?,
             flags: Flags::open(&Flags::path_for(personal))?,
             reviewed: Reviewed::open(&p.reviewed)?,
