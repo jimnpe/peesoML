@@ -56,9 +56,14 @@ impl Home {
     }
 
     pub fn serve(&self) -> Server {
+        self.serve_with(&[])
+    }
+
+    pub fn serve_with(&self, flags: &[&str]) -> Server {
         let mut child = Command::new(BIN)
             .args(["serve", "--api", "--listen", "127.0.0.1:0", "--users", &self.path("users"), "--accounts", &self.path("accounts.json")])
             .args(self.sources())
+            .args(flags)
             .current_dir(root())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())

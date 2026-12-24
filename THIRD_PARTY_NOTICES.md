@@ -20,6 +20,16 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Kaggle (www.kaggle.com) | Kaggle Terms of Use | one download of the Context Driven Conversational Response Dataset, which was then rejected (DECISIONS.md, 2026-12-23) |
 | Any web page jim asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
 
+## Separate programs people run themselves
+
+Not part of peesoML, not changed, not rebranded and not in its image. `deploy/librechat/compose.yaml`
+names their official images, which Docker downloads from their makers.
+
+| Name | Licence | Where it is used |
+|---|---|---|
+| LibreChat 0.8.9 (`librechat/librechat`) | MIT, Copyright (c) 2026 LibreChat | optional chat page in front of `serve --api` |
+| MongoDB Community Server 8.0.20 (`mongo`) | Server Side Public License v1 (not an open-source licence by the OSI's definition; it bears on offering MongoDB itself as a service) | LibreChat's database |
+
 ## Datasets
 
 | Name | Licence | Where it is used |

@@ -30,6 +30,23 @@ const FILES: [&str; 6] = ["", ".records", ".flags", ".aliases", ".never-say", ".
 
 type Stamp = Vec<Option<(SystemTime, u64)>>;
 
+/// "ConceptNet 5.7 (Verbosity; CC BY 4.0)" → "ConceptNet 5.7": a credit without its details, which
+/// the field `sources` has in full.
+fn short(credit: &str) -> &str {
+    credit.split(" (").next().unwrap_or(credit).trim()
+}
+
+/// The line that names where a fact comes from, unless the text says so already.
+fn source_line(text: &str, sources: &[String]) -> Option<String> {
+    let mut names: Vec<&str> = sources.iter().map(|s| short(s)).filter(|s| !s.is_empty()).collect();
+    let mut seen = HashSet::new();
+    names.retain(|n| seen.insert(*n));
+    if names.is_empty() || names.iter().any(|n| text.contains(n)) {
+        return None;
+    }
+    Some(format!("{}: {}", if names.len() == 1 { "Source" } else { "Sources" }, names.join(", ")))
+}
+
 pub struct Person {
     o: Opts,
     a: Answerer,
@@ -38,6 +55,8 @@ pub struct Person {
     gate: Gate,
     lookup: Lookup,
     allow: Allowance,
+    /// Whether a fact's reply ends in its source (`serve --source-line`).
+    cite: bool,
     /// Where they are, as far as known when a conversation starts.
     place: Place,
     files: Stamp,
@@ -59,7 +78,7 @@ fn offers(o: &Opts, overlay: &Path) -> Offers {
 }
 
 impl Person {
-    pub fn open(base: &Opts, users: &Path, account: &str, allow: Allowance) -> io::Result<Self> {
+    pub fn open(base: &Opts, users: &Path, account: &str, allow: Allowance, cite: bool) -> io::Result<Self> {
         let dir = users.join(account);
         fs::create_dir_all(&dir)?;
         let mut o = base.clone().for_person(&dir.join("personal.hdc"));
@@ -73,7 +92,7 @@ impl Person {
             lookup.daily();
         }
         let gate = Gate::open(&o.conv, dir.join("converse-rejections.log"))?;
-        Ok(Self { place: a.place, offers: offers(&o, &overlay), a, overlay, gate, lookup, allow, files, said: Vec::new(), mark: RandomState::new(), last: None, merges: HashSet::new(), o })
+        Ok(Self { place: a.place, offers: offers(&o, &overlay), a, overlay, gate, lookup, allow, cite, files, said: Vec::new(), mark: RandomState::new(), last: None, merges: HashSet::new(), o })
     }
 
     /// Whether the content settings or the files were changed since the last answer.
@@ -104,6 +123,9 @@ impl Person {
         }
         parts.extend(self.found().flatten());
         parts.push(shown(&mut self.a, &mut self.offers, &mut self.gate, &asked.line)?);
+        if self.cite && self.offers.uncredited {
+            parts.extend(source_line(&parts[parts.len() - 1], &self.offers.sources).map(|l| self.a.net.guard(l)));
+        }
         log_merges(&self.a, &mut self.merges, &self.o.personal.with_file_name("sense-merges.log"))?;
         self.offers.settle()?;
         self.files = stamp(&self.o);
@@ -122,5 +144,19 @@ impl Person {
     pub fn found(&mut self) -> Option<Option<String>> {
         let code = self.lookup.found(Duration::ZERO)?;
         Some(self.a.located(code.as_deref()).map(|t| self.a.net.guard(t)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_source_is_named_shortly_and_once() {
+        let of = |text: &str, s: &[&str]| source_line(text, &s.iter().map(ToString::to_string).collect::<Vec<_>>());
+        assert_eq!(of("x", &["Wikidata (CC0 1.0): Q90 P131", "Wikidata (CC0 1.0): Q90 P17"]).as_deref(), Some("Source: Wikidata"));
+        assert_eq!(of("x", &["ConceptNet 5.7 (Verbosity; CC BY 4.0)", "a pack v1 (AGPL-3.0 (part of it)) [line 2]"]).as_deref(), Some("Sources: ConceptNet 5.7, a pack v1"));
+        assert_eq!(of("Wikidata says x", &["Wikidata (CC0 1.0)"]), None);
+        assert_eq!(of("x", &[]), None);
     }
 }

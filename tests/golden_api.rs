@@ -11,7 +11,7 @@ use std::process::Command;
 use std::thread;
 
 use serde_json::{Value, json};
-use support::{BIN, Home, Talk, root};
+use support::{BIN, Home, Server, Talk, root};
 
 const SESSION: [&str; 22] = [
     "hello",
@@ -145,6 +145,52 @@ fn a_retry_is_not_carried_out_twice_and_chats_stay_apart() {
     h.cli(&["memory", "delete", "1", "--personal", &personal.display().to_string()]);
     assert!(!Talk::default().text(&s, &keys[0], "what is my locker?").contains("12"));
     assert_eq!(records(), 0);
+}
+
+#[test]
+fn a_title_request_changes_nothing() {
+    let (h, keys) = Home::new("title", &["ann"]);
+    let s = h.serve_with(&["--think"]);
+    let mut talk = Talk::default();
+    talk.text(&s, &keys[0], "what is a flurbnozzle?");
+    talk.text(&s, &keys[0], "my brother lives in Lima");
+    let files = || {
+        let mut v: Vec<_> = fs::read_dir(h.dir.join("users/ann")).unwrap().map(|e| e.unwrap().path()).map(|p| (p.clone(), fs::read(p).unwrap())).collect();
+        v.sort();
+        v
+    };
+    let before = files();
+    assert!(before.iter().any(|(p, _)| p.ends_with("personal.hdc.thoughts")));
+    for prompt in ["Provide a concise, 5-word-or-less title for the conversation, using title case conventions. Only return the title itself.\n\nConversation:\nUser: remember that my car is red\nAI: yes", "Create a concise summary of the conversation so far. Return only the summary."] {
+        for stream in [false, true] {
+            let (status, body) = s.send("POST", "/v1/chat/completions", &keys[0], &json!({"stream": stream, "messages": [{"role": "user", "content": prompt}]}).to_string());
+            assert!(status == 200 && body.contains("Chat with peeso"), "{body}");
+        }
+    }
+    assert!(files() == before, "a title request wrote something");
+    // The offer is still open in its conversation, and the report still waits for a new one.
+    assert!(talk.text(&s, &keys[0], "yes").contains("Lima"));
+    assert!(Talk::default().text(&s, &keys[0], "hello").contains("flurbnozzle"));
+    let trail = fs::read_to_string(h.path("accounts.json.api.log")).unwrap();
+    assert_eq!(trail.lines().filter(|l| l.contains("not a message")).count(), 4);
+}
+
+#[test]
+fn the_source_line_is_for_facts_only_and_off_unless_asked_for() {
+    let (h, keys) = Home::new("source", &["ann"]);
+    let texts = |s: &Server| {
+        let mut talk = Talk::default();
+        SESSION.map(|l| talk.text(s, &keys[0], l))
+    };
+    let on = texts(&h.serve_with(&["--source-line"]));
+    let marked: Vec<&str> = SESSION.iter().zip(&on).filter(|(_, t)| t.contains("Source")).map(|(q, _)| *q).collect();
+    assert_eq!(marked, ["what is a firewall used for?", "and what is it?", "what about a router?"]);
+    assert!(on[1].ends_with("\n\nSource: peesoML IT pack v1"), "{}", on[1]);
+    fs::remove_dir_all(h.dir.join("users")).unwrap();
+    let off = texts(&h.serve());
+    for (a, b) in on.iter().zip(&off) {
+        assert_eq!(a.split("\n\nSource").next(), Some(b.as_str()));
+    }
 }
 
 #[test]

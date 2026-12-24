@@ -1,0 +1,75 @@
+# LibreChat with one model, peeso, on the home network. For LibreChat v0.8.9
+# (https://www.librechat.ai/docs/configuration/librechat_yaml).
+version: 1.3.19
+cache: true
+
+endpoints:
+  # Nothing calls the model by itself: one message sent is one request to peeso.
+  all:
+    titleConvo: false
+    activityLabel: false
+    activityPhaseLabel: false
+    reasoningLabel: false
+  custom:
+    - name: "peeso"
+      # Everyone enters their own key, made with `account apikey create`. A key opens one
+      # person's memory, so a key shared by everybody would share that memory too.
+      apiKey: "user_provided"
+      baseURL: "http://peeso:8717/v1"
+      models:
+        default: ["peeso"]
+        fetch: false
+      modelDisplayLabel: "peeso"
+      titleConvo: false
+      # Room for the whole conversation, so that no part is left out or summed up.
+      tokenConfig:
+        peeso: { prompt: 0, completion: 0, context: 1000000 }
+
+summarization:
+  enabled: false
+# LibreChat's own memory about people. What peeso remembers is in peeso.
+memory:
+  disabled: true
+  personalize: false
+
+registration:
+  socialLogins: []
+
+interface:
+  customWelcome: "Hi {{user.name}}. What would you like to know?"
+  modelSelect: true          # also where people enter their key
+  parameters: false
+  presets: false
+  multiConvo: false
+  memories: false
+  prompts: false
+  agents: { use: false, create: false, share: false, public: false }
+  skills: { use: false, create: false, share: false, public: false }
+  mcpServers: { use: false, create: false, share: false, public: false }
+  marketplace: { use: false }
+  remoteAgents: { use: false, create: false, share: false, public: false }
+  schedules: false
+  runCode: false
+  webSearch: false
+  fileSearch: false
+  fileCitations: false
+  autoSubmitFromUrl: false   # a link can't send a message in your name
+  sharedLinks: { create: false, share: false, public: false, snapshotFiles: false }
+  peoplePicker: { users: false, groups: false, roles: false }
+  contextUsage: false
+  contextCost: false
+  feedback: false
+  mascot: false
+  buildInfo: false
+  temporaryChat: true        # a chat that LibreChat deletes by itself
+
+# peeso reads text only.
+fileConfig:
+  endpoints:
+    default: { disabled: true }
+
+# A browser may send speech to its maker to turn it into text.
+speech:
+  speechTab:
+    speechToText: false
+    textToSpeech: false

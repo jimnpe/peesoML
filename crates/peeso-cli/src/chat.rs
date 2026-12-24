@@ -26,7 +26,7 @@ use place::{Event, Lookup};
 pub const USAGE: &str = "  peeso-cli chat ... [--search | --search-always] [--think] [--no-missed] [--country <code>] [--locate] [--no-crisis-lookup]   ask before looking things up, or always look them up; think about open questions later; keep no missed-questions log
   peeso-cli missed list [open|labelled|ignored] | label <id> <type> [key words] | ignore <id> | delete <id> | export  [--personal personal.hdc]
   peeso-cli alias list | delete <word>  [--personal personal.hdc]
-  peeso-cli serve --api [--users users] [--listen 0.0.0.0:8717] [--accounts accounts.json] [chat's source options]   an OpenAI-compatible API for the home network; each account's memory is <users>/<account>/personal.hdc
+  peeso-cli serve --api [--users users] [--listen 0.0.0.0:8717] [--source-line] [--accounts accounts.json] [chat's source options]   an OpenAI-compatible API for the home network; each account's memory is <users>/<account>/personal.hdc, and --source-line ends a reply that states a fact with its source
   peeso-cli think [chat's source options] | think list | think delete <id>  [--personal personal.hdc]";
 
 /// Peak resident memory of this process, in MB.
@@ -78,6 +78,7 @@ fn shown(a: &mut Answerer, offers: &mut Offers, gate: &mut converse::Gate, line:
     if !gate.allowed(&text) {
         text = converse::WITHHELD.to_string();
         offers.sources.clear();
+        offers.uncredited = false;
     }
     Ok(a.net.guard(text))
 }

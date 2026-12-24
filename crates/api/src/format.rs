@@ -53,6 +53,20 @@ pub fn read(body: &[u8]) -> Result<Request, Bad> {
     Ok(Request { asked: Asked { before, line }, stream: v["stream"] == true, usage: v["stream_options"]["include_usage"] == true })
 }
 
+/// What a request for a title gets.
+pub const TITLE: &str = "Chat with peeso";
+
+/// Whether a chat app, not a person, wrote this: it wants a title, a summary or tags for a
+/// conversation it pastes in. Such a request is no part of any conversation.
+pub fn is_chore(line: &str) -> bool {
+    // The instruction comes first; what people wrote to each other after it doesn't count.
+    let start: String = line.chars().take(400).collect::<String>().to_lowercase();
+    let any = |words: &[&str]| words.iter().any(|w| start.contains(w));
+    any(&["title", "summar", "tags", "follow-up", "search quer"])
+        && any(&["conversation", "chat history", "chat_history"])
+        && any(&["concise", "words or less", "word-or-less", "only return", "return only", "respond only", "only respond", "only output", "output only", "json", "### task", "analyze this conversation"])
+}
+
 /// What every part of one reply shares.
 pub struct Reply {
     pub id: String,
@@ -163,6 +177,21 @@ mod tests {
         assert_eq!(status(json!({"messages": [{"role": "assistant", "content": "x"}]})), 400);
         assert_eq!(status(json!({"n": 2, "messages": user(json!("hi"))})), 400);
         assert_eq!(read(b"{").unwrap_err().0, 400);
+    }
+
+    #[test]
+    fn a_title_request_is_not_a_message() {
+        for chore in [
+            "Provide a concise, 5-word-or-less title for the conversation, using title case conventions. Only return the title itself. Conversation: User: hi AI: Hi!",
+            "Analyze this conversation and provide: 1. The detected language of the conversation 2. A concise title in the detected language",
+            "### Task: Generate a concise, 3-5 word title with an emoji summarizing the chat history.",
+            "Create a concise summary of the conversation so far. Return only the summary.",
+        ] {
+            assert!(is_chore(chore), "{chore}");
+        }
+        for person in ["what is a title?", "summarize the news", "what is a conversation?", "who holds the title of world champion?", "what is JSON used for?", "I had a bad conversation with my boss about my job title"] {
+            assert!(!is_chore(person), "{person}");
+        }
     }
 
     #[test]

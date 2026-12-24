@@ -18,6 +18,7 @@ services:
     environment:
       PEESO_WORLD: "off"        # "on": people, places, dates and counts from Wikidata
       PEESO_API: "off"          # "on": the OpenAI-compatible API on port 8717, for chat apps
+      # PEESO_API_SOURCE_LINE: "on"   # "Source: …" under every fact the API gives
     # Only for a chat app that is not on this Docker network. The API has no encryption of its own
     # and is for the home network only: put this machine's home address in place of 127.0.0.1 to
     # reach it from other devices, never 0.0.0.0, and never forward the port in the router.

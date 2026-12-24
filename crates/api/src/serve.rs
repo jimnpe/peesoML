@@ -13,7 +13,7 @@ use crate::format::{self, Reply};
 use crate::home::is_home;
 use crate::http::{Bad, Conn};
 use crate::trail::{Entry, Trail};
-use crate::{Answer, Peeso, Who};
+use crate::{Answer, Asked, Peeso, Who};
 
 /// Connections at a time; one more is told to come back.
 const MOST: usize = 64;
@@ -127,9 +127,15 @@ impl<P: Peeso> Server<P> {
             _ => return Err(Bad(405, "that is not how this address is used")),
         }
         let r = format::read(&conn.body(&mut head)?)?;
+        if format::is_chore(&r.asked.line) {
+            *path = "/v1/chat/completions (title or summary, not a message)";
+            let answer = Answer { text: format::TITLE.into(), ..Answer::default() };
+            let reply = self.reply(&r.asked);
+            return Ok(if r.stream { Out::Events(who.clone(), reply, answer, r.usage) } else { Out::Json(200, reply.whole(&answer)) });
+        }
         let answered = catch_unwind(AssertUnwindSafe(|| self.peeso.answer(who, &r.asked)));
         let mut answer = answered.map_err(|_| BROKEN)?.map_err(broken)?;
-        let reply = Reply::new(format!("chatcmpl-{:x}-{:x}", self.started, self.count.fetch_add(1, Ordering::Relaxed)), seconds(), &r.asked);
+        let reply = self.reply(&r.asked);
         if r.stream {
             return Ok(Out::Events(who.clone(), reply, answer, r.usage));
         }
@@ -137,6 +143,10 @@ impl<P: Peeso> Server<P> {
             answer.text = format!("{}\n\n{rest}", answer.text);
         }
         Ok(Out::Json(200, reply.whole(&answer)))
+    }
+
+    fn reply(&self, asked: &Asked) -> Reply {
+        Reply::new(format!("chatcmpl-{:x}-{:x}", self.started, self.count.fetch_add(1, Ordering::Relaxed)), seconds(), asked)
     }
 
     /// The answer is ready before the stream starts, so it goes out in one part.
