@@ -118,7 +118,7 @@ pub fn items<'a>(k: &Key<'a>, clue: &Clues, side: &Side<'a>, v: &Vocab, part: &H
     out
 }
 
-fn answered<'a>(m: &Model, i: &Item<'a>) -> Option<(&'a Entry, &'a str, f32, usize)> {
+pub fn answered<'a>(m: &Model, i: &Item<'a>) -> Option<(&'a Entry, &'a str, f32, usize)> {
     m.answer(&i.rows).map(|(n, c)| (i.found[n], i.found[n].id.as_str(), c, n))
 }
 

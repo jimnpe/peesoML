@@ -60,6 +60,16 @@ impl Vocab {
         }
     }
 
+    /// How often words were seen, to be put back after reading entries the matcher never learned
+    /// from: they may not change what a word weighs.
+    pub fn counts(&self) -> (Vec<u32>, u32) {
+        (self.seen.clone(), self.clues)
+    }
+
+    pub fn put_back(&mut self, counts: (Vec<u32>, u32)) {
+        (self.seen, self.clues) = counts;
+    }
+
     /// The words by number.
     pub fn words(&self) -> HashMap<u32, &str> {
         self.at.iter().map(|(w, n)| (*n, w.as_str())).collect()

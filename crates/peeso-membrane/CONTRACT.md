@@ -31,6 +31,13 @@ sources already state, and Phase 1b, a matcher learned from them.
   wrong. `conflicts.tsv`: years two matched entries disagree on, side by side with both credits.
 - `pack-sheet`: what other sources have under the IT pack's names, for a person to mark; the
   matcher's answers go to a separate file.
+- `match-fresh`: whether answering only with a shared name or other name helps, on entries
+  peesoML never had (`fetch-fresh`), scored once; and a second look with the halves changed over.
+- `link`: all links between the sources, one `.links.tsv` per two, each tagged `stated` (with its
+  credit) or `inferred` (with what inferred it, its confidence and why). ConceptNet to Wikidata and
+  Wikidata to the dictionary use the matcher as jim's exception: it didn't pass its gate.
+  ConceptNet to the dictionary uses names alone. How often inferred links of entries without any
+  stated link are right was never measured.
 - The practice graph's images `solar-wikidata.hdc` and `solar-usgs.hdc`, each with
   - `.names` (id, name, label as written) and `.source` (dataset, licence, dates);
   - `.relations`: the exact relation of each edge. The image itself uses the relations it has;
@@ -48,7 +55,7 @@ sources already state, and Phase 1b, a matcher learned from them.
   speech nor the category in a WordNet sense's URI.
 - No transformer and no large network: the matcher is linear.
 - **Personal memories are never read** by any command here. Tests use made-up ones only.
-- **No network outside `fetch`, `fetch-keys` and `fetch-merged`** (one query every 5 seconds, cached; every property
+- **No network outside `fetch`, `fetch-keys`, `fetch-merged` and `fetch-fresh`** (one query every 5 seconds, cached; every property
   is checked against its English label first). Nothing personal is sent.
 - **Never write another crate's image**, and nothing else reads these files: `chat` doesn't load them.
 - Never guess: a number in a unit not listed in `props.rs` is dropped and counted; a link whose

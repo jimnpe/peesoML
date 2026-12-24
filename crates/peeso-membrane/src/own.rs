@@ -49,9 +49,10 @@ fn wordnet31(id: &str) -> Option<String> {
     (id.len() == 10).then(|| id.replace("-s", "-a"))
 }
 
-/// ConceptNet's linked entries whose word is in peeso's ConceptNet image (`<image>.names`).
-/// Returns them with all links of the file and how many were of words the image leaves out.
-pub fn conceptnet(links: &Path, image_names: &Path) -> io::Result<(Entries, Vec<Outside>, usize)> {
+/// ConceptNet's linked entries whose word is in peeso's ConceptNet image (`<image>.names`), or,
+/// with `inside` false, only those the image leaves out. Returns them with their links and how
+/// many links were of the other kind.
+pub fn conceptnet(links: &Path, image_names: &Path, inside: bool) -> io::Result<(Entries, Vec<Outside>, usize)> {
     let words: HashSet<String> = fs::read_to_string(image_names)?.lines().filter_map(|l| l.split('\t').nth(1)).map(str::to_string).collect();
     let (mut entries, mut kept, mut left_out) = (Entries::default(), Vec::new(), 0);
     for line in fs::read_to_string(links)?.lines() {
@@ -59,7 +60,7 @@ pub fn conceptnet(links: &Path, image_names: &Path) -> io::Result<(Entries, Vec<
         let [uri, whose, id, credit] = c[..] else { continue };
         let mut parts = uri.split('/').skip(3);
         let word = parts.next().unwrap_or("").replace('_', " ");
-        if !words.contains(&word) {
+        if words.contains(&word) != inside {
             left_out += 1;
             continue;
         }

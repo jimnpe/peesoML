@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process;
 
 use peeso_membrane::image::{Graph, Source};
-use peeso_membrane::{check, fetch, keys_fetch, match_cmd, near, own, own_cmd, pack_cmd, sample, solar_usgs, solar_wikidata};
+use peeso_membrane::{check, fetch, fresh, keys_fetch, link_cmd, match_cmd, near, own, own_cmd, pack_cmd, sample, solar_usgs, solar_wikidata};
 use wikidata::fetch::{Cache, ENDPOINT, Wdqs, today};
 use wikidata::parse_roots;
 
@@ -22,6 +22,10 @@ const USAGE: &str = "usage:
   peeso-membrane match <own-links' options> [--conceptnet-near conceptnet-near.tsv] [--out matcher] [--seed 20270503]   (train, and choose on dev)
   peeso-membrane match-final <the same>   (scores the held-out half; works once)
   peeso-membrane pack-sheet <the same>    (what other sources have under the IT pack's names, for a person to mark)
+  peeso-membrane fetch-fresh <the same> [--fresh-cache fresh_cache]   (Wikidata items peesoML doesn't have, to test on only)
+  peeso-membrane match-fresh <the same> [--fresh-cache fresh_cache]   (does answering only with a shared name help? works once)
+  peeso-membrane link-words <the same> [--links link-words.txt]   (ConceptNet words to link; then conceptnet-near with it as --conceptnet-links)
+  peeso-membrane link <the same> [--more-near more-near.tsv] [--links links]   (all links, each tagged stated or inferred; nothing reads them)
 practice graph:
   peeso-membrane fetch [--roots data/membrane/solar-roots.tsv] [--cache solar_cache]
   peeso-membrane compile-wikidata [--cache solar_cache] [--out solar-wikidata.hdc]
@@ -104,7 +108,7 @@ fn main() -> io::Result<()> {
             keys_fetch::merged(&items.into_iter().collect::<Vec<_>>(), &Cache::new(&path("--cache", "wikidata_cache")), &mut Wdqs::new(None))?;
         }
         "own-links" => own_cmd::run(&paths(&opt), seed)?,
-        "match" | "match-final" | "pack-sheet" => {
+        "match" | "match-final" | "pack-sheet" | "fetch-fresh" | "match-fresh" | "link-words" | "link" => {
             let o = match_cmd::Opts {
                 near: path("--conceptnet-near", "conceptnet-near.tsv"),
                 out: path("--out", "matcher"),
@@ -115,6 +119,10 @@ fn main() -> io::Result<()> {
             match cmd.as_str() {
                 "match" => match_cmd::choose(&paths(&opt), &o)?,
                 "match-final" => match_cmd::finish(&paths(&opt), &o)?,
+                "fetch-fresh" => println!("{} items", fresh::fetch(&paths(&opt), &o, &Cache::new(&path("--fresh-cache", "fresh_cache")), &mut Wdqs::new(None))?),
+                "match-fresh" => fresh::score(&paths(&opt), &o, &path("--fresh-cache", "fresh_cache"))?,
+                "link-words" => println!("{} words", link_cmd::words(&paths(&opt), &path("--links", "link-words.txt"))?),
+                "link" => link_cmd::run(&paths(&opt), &o, &path("--more-near", "more-near.tsv"), &path("--links", "links"))?,
                 _ => println!("{} questions about the IT pack", pack_cmd::sheet(&paths(&opt), &o)?),
             }
         }

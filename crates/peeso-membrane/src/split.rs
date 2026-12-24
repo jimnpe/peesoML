@@ -15,6 +15,8 @@ pub enum Part {
     Train,
     Dev,
     HeldOut,
+    /// Looked at before and of no more use (only in the second look with the halves changed over).
+    Seen,
 }
 
 #[derive(Default)]
@@ -82,6 +84,18 @@ impl Groups {
         }
         (n.len(), n.values().copied().max().unwrap_or(0))
     }
+}
+
+/// The halves changed over: the matcher learns from the half that was held out, and what the first
+/// one learned from, which no matcher was ever scored on, is scored. The old dev part was seen.
+pub fn changed_over(parts: &HashMap<String, Part>, seed: u64) -> HashMap<String, Part> {
+    let other = |id: &str, p: Part| match p {
+        Part::Train => Part::HeldOut,
+        Part::HeldOut if concept_id(&format!("over/{seed}/{id}")) >> 24 & 0xffff < 13107 => Part::Dev,
+        Part::HeldOut => Part::Train,
+        Part::Dev | Part::Seen => Part::Seen,
+    };
+    parts.iter().map(|(id, p)| (id.clone(), other(id, *p))).collect()
 }
 
 /// Half held out; of the rest, a fifth for choosing.

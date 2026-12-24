@@ -39,8 +39,13 @@ pub fn class(a: &Entry, b: &Entry, left: &Entries, right: &Entries) -> Class {
         let alone = |n: &str| left.called(n, false).count() == 1 && right.called(n, false).count() == 1;
         return if same.iter().any(|n| alone(n)) { Class::Easy } else { Class::Shared };
     }
-    let any = |x: &Entry, y: &Entry| x.names.iter().chain(&x.others).any(|n| y.names.contains(n) || y.others.contains(n));
-    if any(a, b) { Class::OtherName } else { Class::NoName }
+    if share_name(a, b) { Class::OtherName } else { Class::NoName }
+}
+
+/// A name or an other name of the one is also one of the other's, letter for letter. A synonym
+/// that ConceptNet states is not a name.
+pub fn share_name(a: &Entry, b: &Entry) -> bool {
+    a.names.iter().chain(&a.others).any(|n| b.names.contains(n) || b.others.contains(n))
 }
 
 /// What names alone would answer for `a`: the only one with the name or, failing that, the only

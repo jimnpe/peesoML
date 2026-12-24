@@ -98,7 +98,7 @@ pub struct Sources {
 }
 
 pub fn load(p: &Paths) -> io::Result<Sources> {
-    let (cn, cn_out, cn_left) = own::conceptnet(&p.conceptnet_links, &p.conceptnet_names)?;
+    let (cn, cn_out, cn_left) = own::conceptnet(&p.conceptnet_links, &p.conceptnet_names, true)?;
     let (dict, by_ili, dict_left) = own::dictionary(&p.dictionary_xml, &p.dictionary)?;
     let wd = own::wikidata(&p.wikidata_cache, &p.almanac)?;
     let (pack, drives) = (own::pack(&p.pack)?, own::drives(&p.drives)?);
