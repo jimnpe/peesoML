@@ -37,6 +37,11 @@ what the user tells it as structured records the user can list, search, edit and
 - Other wordings, small talk, follow-ups and plain statements (`turn`, with the `understand` crate's
   rules): each step runs only when the cheaper one before it had no answer. A statement is
   remembered only after the user says yes to the offer, which lasts one turn.
+- Follow-ups by name (`lean`): "she", "its", "there", "and where?" get the name of what the last questions were
+  about, told apart by the almanac (a person or not). Two that fit are asked back. A conversation taken up again
+  (`new_conversation`, `retell`) reads its last 5 questions once more and stores nothing.
+- How the last reply came about (`take_trace`, `explain`), for a report: read as, taken for, facts used and
+  passed over with the reason. No personal memory is listed.
 - Reactions, casual spelling and lines that ask nothing (`chatty`): short replies that take turns. A short line
   that is no question is asked back instead of "I don't know". What is remembered stays as typed.
 - Requests it can't carry out and questions with something missing (`asks`): "I can't do that yet", or which one is

@@ -22,7 +22,7 @@ const POINTERS: &[&str] = &["it", "its", "they", "them", "their", "theirs", "he"
 /// What something has: an address, a price. Without "of …" nothing says whose.
 const PARTS: &[&str] = &[
     "address", "addresses", "street address", "phone number", "phone", "telephone number", "number", "contact number", "contact information", "postcode", "post code", "postal code", "zip code", "area", "price", "prices", "price range", "total price", "cost", "total cost", "full cost", "fee", "entrance fee", "entry fee", "admission fee", "total", "fare", "rating", "ratings", "star rating", "average rating", "genre", "director", "cast", "plot", "menu",
-    "reference number", "confirmation number", "location", "exact location", "arrival time", "departure time", "start time", "starting time", "end time", "duration", "opening hours", "hours", "date", "day", "name", "title", "website", "email", "email address", "check in time", "reviews", "rent", "balance", "travel time", "cuisine", "type", "population",
+    "reference number", "confirmation number", "location", "exact location", "arrival time", "departure time", "start time", "starting time", "end time", "duration", "opening hours", "hours", "date", "day", "name", "title", "website", "email", "email address", "check in time", "reviews", "rent", "balance", "travel time", "cuisine", "type", "population", "capital", "capital city", "founder", "author", "birthday",
 ];
 /// A thing one can only mean when it was named before.
 const THINGS: &[&str] = &[

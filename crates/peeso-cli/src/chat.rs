@@ -9,6 +9,8 @@ mod offers;
 mod opts;
 mod person;
 mod place;
+mod report_cmd;
+mod reporting;
 mod review;
 mod serve;
 mod web;
@@ -17,16 +19,20 @@ use std::collections::HashSet;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process;
+use std::time::Instant;
 
 use answer::Answerer;
 use offers::{Offers, Search};
 use opts::{Opts, parse};
 use place::{Event, Lookup};
+use reporting::Reporting;
+use reports::Message;
 
 pub const USAGE: &str = "  peeso-cli chat ... [--search | --search-always] [--think] [--no-missed] [--country <code>] [--locate] [--no-crisis-lookup]   ask before looking things up, or always look them up; think about open questions later; keep no missed-questions log
   peeso-cli missed list [open|labelled|ignored] | label <id> <type> [key words] | ignore <id> | delete <id> | export  [--personal personal.hdc]
   peeso-cli alias list | delete <word>  [--personal personal.hdc]
-  peeso-cli serve --api [--users users] [--listen 0.0.0.0:8717] [--source-line] [--accounts accounts.json] [chat's source options]   an OpenAI-compatible API for the home network; each account's memory is <users>/<account>/personal.hdc, and --source-line ends a reply that states a fact with its source
+  peeso-cli serve --api [--users users] [--listen 0.0.0.0:8717] [--source-line] [--missed] [--accounts accounts.json] [chat's source options]   an OpenAI-compatible API for the home network; each account's memory is <users>/<account>/personal.hdc, and --source-line ends a reply that states a fact with its source; --missed also keeps the questions it can't answer
+  peeso-cli report list | show <id> | delete <id>  [--personal personal.hdc] [--accounts accounts.json]   what `report this` saved; chat and serve keep it for --report-days <n> (30)
   peeso-cli think [chat's source options] | think list | think delete <id>  [--personal personal.hdc]";
 
 /// Peak resident memory of this process, in MB.
@@ -43,6 +49,7 @@ pub fn dispatch(cmd: &str, args: &[String]) -> io::Result<()> {
         "alias" => review::alias(args),
         "think" => run_think(args),
         "serve" => serve::run(args),
+        "report" => report_cmd::run(args),
         _ => memory::run(args),
     }
 }
@@ -103,6 +110,10 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     // Search is off unless asked for; it writes only to the online overlay.
     let mut offers = Offers::new(&o.personal, overlay, o.search, o.missed, o.think);
     let mut logged = HashSet::new();
+    reporting::prune(&o.personal, o.report_days)?;
+    let mut reports = Reporting::new(&o, false, "");
+    // This session, for "report this". It is never written down unless that is said.
+    let mut said: Vec<Message> = Vec::new();
     let mut gate = converse::Gate::open(&o.conv, o.personal.with_file_name("converse-rejections.log"))?;
     if gate.on() {
         eprintln!("The conversational engine is on (model {}).", o.conv.model.display());
@@ -144,7 +155,25 @@ fn run_chat(args: &[String]) -> io::Result<()> {
             break;
         }
         // The engine phrases replies that state facts; search acts only on "I don't know".
-        let text = shown(&mut a, &mut offers, &mut gate, q)?;
+        let (forgets, start) = (Reporting::forgets(&a, q), Instant::now());
+        let text = if let Some(text) = reports.turn(&mut a, &said, q)? {
+            a.net.guard(text)
+        } else {
+            a.take_trace();
+            let mut text = shown(&mut a, &mut offers, &mut gate, q)?;
+            let ms = start.elapsed().as_millis();
+            if let Some(held) = reports.still_held(&a, &forgets)? {
+                text = format!("{text} {held}");
+            }
+            let trace = a.take_trace();
+            reports.keep(q, &text, trace, ms);
+            text
+        };
+        if reporting::in_crisis(&a, q) {
+            said.clear();
+            reports.drop_traces();
+        }
+        said.extend([(false, q), (true, &text)].map(|(peeso, t)| Message { peeso, text: t.to_string() }));
         // After answering: the benchmark's clock stops at the echoed question.
         if o.echo {
             println!("> {q}");

@@ -9,7 +9,7 @@
 use serde_json::{Value, json};
 
 use crate::http::Bad;
-use crate::{Answer, Asked, MODEL};
+use crate::{Answer, Asked, MODEL, Said};
 
 /// A chat completions request.
 #[derive(Debug, PartialEq, Eq)]
@@ -43,15 +43,14 @@ pub fn read(body: &[u8]) -> Result<Request, Bad> {
     if messages.last().is_none_or(|m| m["role"] != "user") {
         return Err(Bad(400, "the last message must be the user's"));
     }
-    let mut said: Vec<Option<String>> = messages.iter().filter(|m| m["role"] == "user").map(|m| text(&m["content"])).collect();
-    let line = said.pop().flatten().ok_or(Bad(400, "peeso reads text only"))?;
+    // An earlier message that isn't text was refused then; it keeps its place.
+    let both = messages.iter().filter(|m| m["role"] == "user" || m["role"] == "assistant");
+    let mut chat: Vec<Said> = both.map(|m| Said { peeso: m["role"] == "assistant", text: text(&m["content"]).unwrap_or_default() }).collect();
+    let line = chat.pop().map(|m| m.text).filter(|_| text(&messages[messages.len() - 1]["content"]).is_some()).ok_or(Bad(400, "peeso reads text only"))?;
     if line.is_empty() {
         return Err(Bad(400, "the message is empty"));
     }
-    // An earlier message that isn't text was refused then; it keeps its place.
-    let before = said.into_iter().map(Option::unwrap_or_default).collect();
-    let replied = messages.iter().rfind(|m| m["role"] == "assistant").and_then(|m| text(&m["content"])).unwrap_or_default();
-    Ok(Request { asked: Asked { before, line, replied }, stream: v["stream"] == true, usage: v["stream_options"]["include_usage"] == true })
+    Ok(Request { asked: Asked { chat, line }, stream: v["stream"] == true, usage: v["stream_options"]["include_usage"] == true })
 }
 
 /// What a request for a title gets.
@@ -82,7 +81,7 @@ fn words(s: &str) -> usize {
 
 impl Reply {
     pub fn new(id: String, created: u64, asked: &Asked) -> Self {
-        Self { id, created, asked_words: asked.before.iter().chain([&asked.line]).map(|m| words(m)).sum() }
+        Self { id, created, asked_words: asked.chat.iter().filter(|m| !m.peeso).map(|m| words(&m.text)).sum::<usize>() + words(&asked.line) }
     }
 
     fn usage(&self, text: &str) -> Value {
@@ -163,7 +162,7 @@ mod tests {
         let r = asked(json!({"model": "peeso", "stream": true, "temperature": 1, "messages": [
             {"role": "system", "content": "be nice"}, {"role": "user", "content": "what is\n a dog?"},
             {"role": "assistant", "content": "An animal."}, {"role": "user", "content": [{"type": "text", "text": "where\tis it?"}]}]})).unwrap();
-        assert_eq!(r.asked, Asked { before: vec!["what is a dog?".into()], line: "where is it?".into(), replied: "An animal.".into() });
+        assert_eq!(r.asked, Asked { chat: vec![Said { peeso: false, text: "what is a dog?".into() }, Said { peeso: true, text: "An animal.".into() }], line: "where is it?".into() });
         assert!(r.stream && !r.usage);
     }
 
@@ -197,7 +196,7 @@ mod tests {
 
     #[test]
     fn sources_are_there_only_when_there_are_some() {
-        let r = Reply::new("x".into(), 1, &Asked { before: vec![], line: "one two".into(), ..Asked::default() });
+        let r = Reply::new("x".into(), 1, &Asked { line: "one two".into(), ..Asked::default() });
         let v: Value = serde_json::from_str(&r.whole(&Answer { text: "a b c".into(), sources: vec!["WordNet".into()], more: false })).unwrap();
         assert_eq!((&v["sources"][0], &v["usage"]["total_tokens"]), (&json!("WordNet"), &json!(5)));
         assert!(!r.whole(&Answer::default()).contains("sources"));

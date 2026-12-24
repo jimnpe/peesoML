@@ -23,6 +23,8 @@ pub struct Opts {
     pub search: Search,
     pub missed: bool,
     pub think: bool,
+    /// Days a report of a bad reply is kept (0: until it is deleted).
+    pub report_days: u32,
     pub country: Option<String>,
     pub locate: bool,
     pub crisis_lookup: bool,
@@ -65,6 +67,7 @@ pub fn flags(args: &[String]) -> Opts {
         search: Search::Off,
         missed: true,
         think: false,
+        report_days: 30,
         country: None,
         locate: false,
         crisis_lookup: true,
@@ -81,11 +84,11 @@ pub fn flags(args: &[String]) -> Opts {
             i += 1;
             continue;
         }
-        if matches!(flag, "--search" | "--search-always" | "--no-missed" | "--think" | "--locate" | "--no-crisis-lookup") {
+        if matches!(flag, "--search" | "--search-always" | "--missed" | "--no-missed" | "--think" | "--locate" | "--no-crisis-lookup") {
             match flag {
                 "--search" if o.search == Search::Off => o.search = Search::Ask,
                 "--search-always" => o.search = Search::Always,
-                "--no-missed" => o.missed = false,
+                "--missed" | "--no-missed" => o.missed = flag == "--missed",
                 "--think" => o.think = true,
                 "--locate" => o.locate = true,
                 "--no-crisis-lookup" => o.crisis_lookup = false,
@@ -108,6 +111,7 @@ pub fn flags(args: &[String]) -> Opts {
         };
         let num = |v: &str| v.parse::<f32>().unwrap_or_else(|_| { eprintln!("{flag}: not a number"); process::exit(2) });
         match flag {
+            "--report-days" => o.report_days = num(v) as u32,
             "--country" => o.country = Some(v.to_string()),
             "--concepts" => o.sources.conceptnet.push(PathBuf::from(v)),
             "--lod" => o.sources.lod.push(PathBuf::from(v)),

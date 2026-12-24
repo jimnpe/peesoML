@@ -7,6 +7,7 @@
 #   build-base <what>  core | conceptnet | wiktionary | wikidata | world | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
+#   report <cmd>       list, show or delete the reports made with "report this" (asks for the API key)
 #   think              think about the questions chat (--think) put off, e.g. from a nightly job
 #   setup              your country, and whether a crisis may look it up (--country, --crisis-lookup)
 #   account <cmd>      accounts and their API keys (account apikey create|list|revoke); also device
@@ -29,6 +30,9 @@
 # Only the name of the thing asked about is sent, never the question or anything about you.
 # PEESO_THINK=on (default off): what it can't answer waits for `think`, and the answer comes in a
 # later conversation.
+#
+# PEESO_MISSED=on (default off): the API also keeps the questions it can't answer, for `missed`.
+# PEESO_REPORT_DAYS (default 30): how long a report made with "report this" is kept; 0 keeps it.
 #
 # With PEESO_API=on each account's memory is /data/users/<account>. The commands here use the one
 # of PEESO_USER: `docker exec -e PEESO_USER=<account> …` reaches the same memory.
@@ -78,6 +82,15 @@ switches() {
   esac
 }
 
+# How long reports are kept.
+days() {
+  case "${PEESO_REPORT_DAYS:-}" in
+    "") ;;
+    *[!0-9]*) echo "peesoML: PEESO_REPORT_DAYS is a number of days, not \"$PEESO_REPORT_DAYS\"; reports are kept for 30." >&2 ;;
+    *) echo --report-days "$PEESO_REPORT_DAYS" ;;
+  esac
+}
+
 need_base() {
   if [ ! -f "$root/core/BUILT" ]; then
     echo "peesoML: the knowledge base is not built yet. Run: docker compose run --rm peeso-base" >&2
@@ -98,15 +111,17 @@ case "$cmd" in
     fi
     if [ "${PEESO_API:-}" = on ]; then
       cite=(); [ "${PEESO_API_SOURCE_LINE:-}" = on ] && cite=(--source-line)
+      [ "${PEESO_MISSED:-}" = on ] && cite+=(--missed)
       # shellcheck disable=SC2046
-      exec peeso-cli serve --api "${cite[@]}" $(flags) $(switches) --users /data/users --listen 0.0.0.0:8717
+      exec peeso-cli serve --api "${cite[@]}" $(flags) $(switches) $(days) --users /data/users --listen 0.0.0.0:8717
     fi
     exec sleep infinity ;;
   build-base) exec peeso-base.sh "${1:-core}" ;;
   chat)
     need_base; mkdir -p "$user_dir"
     # shellcheck disable=SC2046
-    exec peeso-cli chat $(flags) $(switches) --online "$user_dir/online.hdc" --personal "$personal" "$@" ;;
+    exec peeso-cli chat $(flags) $(switches) $(days) --online "$user_dir/online.hdc" --personal "$personal" "$@" ;;
+  report) exec peeso-cli report "$@" --personal "$personal" --accounts /data/config/accounts.json ;;
   missed) exec peeso-cli missed "$@" --personal "$personal" ;;
   think)
     case "${1:-}" in list | delete) exec peeso-cli think "$@" --personal "$personal" ;; esac

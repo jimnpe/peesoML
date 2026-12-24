@@ -414,7 +414,8 @@ never the address. An entry there can show that such a message was written, unle
 of the service.
 
 **What it couldn't answer.** Every such question is kept in `personal.hdc.missed`, on your own
-machine only (`--no-missed` turns it off). `peeso-cli missed list | label <id> <type> [key words] |
+machine only (`--no-missed` turns it off). The API keeps none unless you start it with `serve --missed`
+(`PEESO_MISSED=on` in the container). `peeso-cli missed list | label <id> <type> [key words] |
 ignore <id> | delete <id> | export` reviews them. With `chat --think`, it says "I'll think about
 that tonight" once a question is in the queue (`personal.hdc.thoughts`, at most 20), and the next
 session reports each one back, also when there was no luck. Thinking means asking again of what is
@@ -422,7 +423,28 @@ known by then, plus a new search if you had agreed to one. `peeso-cli think` doe
 job; without one, it happens when the next chat starts. `think list` and `think delete <id>` show
 and change the queue.
 
-Tests: `scripts/understand_test.py` (seeded wordings, follow-ups and small talk against the real
+**Follow-ups.** "When was she born?", "and where?", "what's its population?" and "what about Oslo?" lean on
+the last five questions. A chat app sends the whole chat with each message, so this also works in an older
+chat and after a restart, and peesoML stores none of it. When two things fit, it asks which one you mean.
+What you made it forget doesn't come back from an old chat.
+
+**Report this.** When a reply is bad, type "report this", or with a note "report this: it got the date
+wrong". That saves the last 10 messages ("report this whole chat" saves all of them), how the question was
+read, the facts used and passed over, and how long it took. It is one Markdown file in
+`<users>/<account>/reports/` (for `chat`, in `reports/` next to `personal.hdc`) and never leaves your machine.
+
+- Only this puts chat text on disk, and only when you ask. Reports go after 30 days (`--report-days <n>`,
+  0 keeps them).
+- Passwords, keys and card numbers are replaced by a placeholder. **This goes by fixed rules and can miss
+  some**, so read a report before you give it to anyone.
+- If the chat touched on a crisis, the messages stay out unless you say yes to having them in.
+- Nobody else can read your reports through peesoML, an admin neither. They are not encrypted: whoever can
+  read the machine's disk can read them.
+- "Show my reports" and "delete report 7f3a" work in the chat. `peeso-cli report list | show <id> | delete <id>`
+  does the same with `--personal <path>`, and asks for the account's API key (`PEESO_KEY`).
+- When you say "forget that …" and a report still has it, peeso says so and offers to delete the report.
+
+Tests: `scripts/follow_test.py` (follow-ups in seeded and real conversations), `scripts/understand_test.py` (seeded wordings, follow-ups and small talk against the real
 knowledge, any two builds), `scripts/reworded_test.py` (the same wordings with typos, missing words and
 synonyms), `scripts/outside_test.py` (other people's wording from CLINC150 and MASSIVE, and words without
 facts), `scripts/extract_test.py` (dates, times, numbers and units against

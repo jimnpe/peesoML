@@ -38,6 +38,7 @@ pub mod question;
 mod react;
 pub mod pointing;
 pub mod records;
+pub mod report;
 pub mod request;
 pub mod shape;
 pub mod spans;
@@ -50,6 +51,6 @@ pub mod thoughts;
 pub mod token;
 pub mod when;
 
-pub use followup::{History, Resolved};
+pub use followup::{History, Resolved, TURNS};
 pub use question::{Kind, Question};
 pub use talk::Act;
