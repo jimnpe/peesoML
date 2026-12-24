@@ -47,24 +47,26 @@ fn small_talk() {
         ("Hey there!", Act::Greeting), ("good evening everybody", Act::Greeting), ("thank you so much", Act::Thanks), ("ok thanks, bye", Act::Thanks),
         ("uh okay see you later", Act::Bye), ("How are you?", Act::HowAreYou), ("hi, how's it going?", Act::HowAreYou), ("what's your name?", Act::WhoAreYou),
         ("I've got an idea", Act::Opening), ("I've got something to tell you", Act::Opening), ("can I tell you something?", Act::Opening),
+        ("ok", Act::Ack), ("Got it.", Act::Ack), ("that would be perfect", Act::Ack), ("Please do it!", Act::Ack), ("not sure", Act::Unsure), ("Maybe...", Act::Unsure), ("I don't really know", Act::Unsure),
+        ("no, that's all I need", Act::Done), ("nah, not right now", Act::No), ("wow, thanks", Act::Thanks), ("Yes, please. Goodbye.", Act::Bye), ("haha", Act::Laugh), ("that's completely wrong", Act::Disagree),
         ("I am so happy", Act::GoodMood), ("not good", Act::BadMood), ("my day was horrible", Act::BadMood),
     ] {
         assert_eq!(talk::read(line), Some(act), "{line}");
     }
-    for line in ["thanks to rain, what floods?", "what is good?", "is it bad?", "hello world program", "what are you made of?", "what is a robot?", "my dog is sad"] {
+    for line in ["thanks to rain, what floods?", "what is good?", "is it bad?", "hello world program", "what are you made of?", "what is a robot?", "my dog is sad", "is it good", "a perfect number", "do you agree", "not sure what a dog is", "I don't know what a lamp is", "ok, what is a lamp", "what a day, thanks", "right angle"] {
         assert_eq!(talk::read(line), None, "{line}");
     }
 }
 
 #[test]
 fn yes_and_no() {
-    for y in ["yes", "Yes please", "sure, go ahead", "ok", "please do", "do it", "yes, look it up", "of course"] {
+    for y in ["yes", "Yes please", "sure, go ahead", "ok", "please do", "do it", "yes, look it up", "of course", "sounds good", "go for it", "why not", "ok thanks", "got it"] {
         assert_eq!(yes_no(y), Some(true), "{y}");
     }
-    for n in ["no", "no thanks", "nope", "don't", "not now", "no, that's ok"] {
+    for n in ["no", "no thanks", "nope", "don't", "not now", "no, that's ok", "I don't think so", "that's all I need"] {
         assert_eq!(yes_no(n), Some(false), "{n}");
     }
-    for o in ["what is it?", "yes it rained all day", "no idea what you mean", "it is"] {
+    for o in ["what is it?", "yes it rained all day", "no idea what you mean", "it is", "maybe", "not sure"] {
         assert_eq!(yes_no(o), None, "{o}");
     }
 }

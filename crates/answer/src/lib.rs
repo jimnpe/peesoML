@@ -9,6 +9,8 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+pub mod capital;
+mod chatty;
 pub mod conflict;
 pub mod crisis;
 mod define;
@@ -35,6 +37,7 @@ mod records_say;
 mod render;
 mod safe;
 mod similar;
+mod reply;
 pub mod seed;
 pub mod sense_pool;
 pub mod senses;
@@ -51,6 +54,7 @@ pub use hedge::{STRONG, hedged, strong};
 pub use intent::{Intent, classify};
 pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
+pub use reply::{Credit, Reply};
 pub use templates::Templates;
 pub use turn::question_of;
 
@@ -125,26 +129,6 @@ pub fn choose(intent: &Intent, ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tie
     (shown, tier)
 }
 
-/// Where the last answer came from, for "where did you learn that?".
-#[derive(Clone, Debug, PartialEq)]
-pub enum Credit {
-    Nothing,
-    Sources(Vec<String>),
-    /// Where the remembered record came from ("told by user on 2026-12-19 (record 3)").
-    Personal(String),
-    /// Worked out here, from no source: the template that says how.
-    Own(&'static str),
-    NoFacts,
-}
-
-#[derive(Clone, Debug)]
-pub struct Reply {
-    pub text: String,
-    pub facts: Vec<Fact>,
-    pub intent: Intent,
-    pub tier: Tier,
-}
-
 pub struct Answerer {
     pub knowledge: Knowledge,
     pub templates: Templates,
@@ -165,10 +149,14 @@ pub struct Answerer {
     record: Option<understand::records::Asked>,
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
+    /// How many replies to small talk this conversation has had, to vary them.
+    chatted: usize,
     /// "By X I mean Y", as confirmed in earlier chats.
     pub aliases: alias::Aliases,
     /// Whose crisis line a crisis reply gives (see `crisis::here`).
     pub place: crisis::Place,
+    /// The user's country, by code or name, for holidays.
+    pub country: Option<String>,
     /// Set once a message in this session sounded like a crisis: then only the line is given.
     crisis: Option<understand::crisis::Who>,
     never: almanac::Never,
@@ -184,7 +172,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, pending: None, aliases: alias::Aliases::open(personal)?, place: Default::default(), crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {

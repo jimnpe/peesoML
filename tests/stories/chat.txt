@@ -54,7 +54,7 @@ Want me to remember that your bike is in the shed?
 > what is a lamp?
 Lamp is device.
 > yes
-I don't know.
+Alright.
 
 ## days are counted from when they were said
 > remember that my exam is in 7 days
@@ -72,7 +72,7 @@ You're welcome.
 
 ## a problem is not a fact to keep
 > I'm trying to fix my lamp
-I don't know.
+I'm not sure what you mean. Could you say it another way?
 > I have a question
 Go ahead, I'm listening.
 > what is a lamp?

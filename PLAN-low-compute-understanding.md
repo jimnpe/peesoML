@@ -44,7 +44,7 @@ Read at commit 60a3cff of Rasa Open Source: the docs on intents, slots, forms, p
 |---|---|---|
 | Few intents, with the detail in the slots ("avoid intent confusion") | Yes | Ten question types, each with one or two concepts. A new wording is a new sentence shape, never a new type |
 | Rule policy first, learned policies after it, by priority | Yes, the rule half | Fixed order, cheapest first. There are no learned policies |
-| Forms: the bot asks, and the next message fills the slot. Anything else is answered as usual | Yes | "What do you mean by it?", "Want me to remember that?" and "Want me to look it up?" wait for one turn only |
+| Forms: the bot asks, and the next message fills the slot. Anything else is answered as usual | Yes | "What do you mean by it?", "Want me to remember that?" and "Would you like me to research it?" wait for one turn, and stay open after "not sure" |
 | `max_history` (5 in its example) | Yes | The last five questions, concepts only |
 | Test stories: whole conversations as tests | Yes, in our own format | `tests/stories/`, comparing the actual replies, not action names |
 | Out-of-scope messages as a test set | Yes | 1,823 real messages to Rasa's own help bot, which peesoML should say it doesn't know |

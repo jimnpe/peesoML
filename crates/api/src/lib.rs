@@ -28,6 +28,8 @@ pub struct Who {
 pub struct Asked {
     pub before: Vec<String>,
     pub line: String,
+    /// What the last reply said, as the chat app has it ("" for none).
+    pub replied: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

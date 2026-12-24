@@ -18,6 +18,11 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
   towards yes. It only recognises; `answer` has the numbers.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.
   `talk::yes_no`: whether a line accepts or turns down an offer.
+  Reactions (`react`) are part of it: agreement, uncertainty, no, done, disagreement, laughter.
+- `spelling::unstretched`, `spelling::corrected`: the line with stretched words cut to size, and with slips put
+  right in small talk and in the words that start a question. Nothing else is changed.
+- `askday::read`: the holiday a question is about and its date (`holiday`: rules in `data/understand/holidays.tsv`
+  by country, `moon`: Easter and the calendars that follow the moon). Worked out, never looked up.
 - `sums::work_out`: what a sum comes to, only when the whole line is a sum. `asknow::read`: the time, date
   or count of days a question for the clock asks about.
 - `guess::builtin().guess`: the likeliest class of a line and its probability; "none" for everything that

@@ -50,7 +50,8 @@ pub fn read(body: &[u8]) -> Result<Request, Bad> {
     }
     // An earlier message that isn't text was refused then; it keeps its place.
     let before = said.into_iter().map(Option::unwrap_or_default).collect();
-    Ok(Request { asked: Asked { before, line }, stream: v["stream"] == true, usage: v["stream_options"]["include_usage"] == true })
+    let replied = messages.iter().rfind(|m| m["role"] == "assistant").and_then(|m| text(&m["content"])).unwrap_or_default();
+    Ok(Request { asked: Asked { before, line, replied }, stream: v["stream"] == true, usage: v["stream_options"]["include_usage"] == true })
 }
 
 /// What a request for a title gets.
@@ -162,7 +163,7 @@ mod tests {
         let r = asked(json!({"model": "peeso", "stream": true, "temperature": 1, "messages": [
             {"role": "system", "content": "be nice"}, {"role": "user", "content": "what is\n a dog?"},
             {"role": "assistant", "content": "An animal."}, {"role": "user", "content": [{"type": "text", "text": "where\tis it?"}]}]})).unwrap();
-        assert_eq!(r.asked, Asked { before: vec!["what is a dog?".into()], line: "where is it?".into() });
+        assert_eq!(r.asked, Asked { before: vec!["what is a dog?".into()], line: "where is it?".into(), replied: "An animal.".into() });
         assert!(r.stream && !r.usage);
     }
 
@@ -196,7 +197,7 @@ mod tests {
 
     #[test]
     fn sources_are_there_only_when_there_are_some() {
-        let r = Reply::new("x".into(), 1, &Asked { before: vec![], line: "one two".into() });
+        let r = Reply::new("x".into(), 1, &Asked { before: vec![], line: "one two".into(), ..Asked::default() });
         let v: Value = serde_json::from_str(&r.whole(&Answer { text: "a b c".into(), sources: vec!["WordNet".into()], more: false })).unwrap();
         assert_eq!((&v["sources"][0], &v["usage"]["total_tokens"]), (&json!("WordNet"), &json!(5)));
         assert!(!r.whole(&Answer::default()).contains("sources"));

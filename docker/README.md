@@ -32,6 +32,11 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
       environment:
         PEESO_WORLD: "on"   # or "off"
   ```
+- **Looking things up** is off. `PEESO_SEARCH: "ask"` makes chat and the API say "I don't know the answer to
+  this. Would you like me to research it?", and a yes looks the thing up on Wikipedia and ArchWiki;
+  `"always"` looks it up without asking. Only the name of the thing asked about is sent.
+  `PEESO_THINK: "on"` keeps what it couldn't answer for `peeso-entrypoint.sh think`, which you run from a
+  nightly job; the answer comes at the start of a later conversation.
 - **The API for chat apps** is off unless `PEESO_API` is `on` in [`compose.yaml`](compose.yaml).
   It then answers on port 8717 of the Docker network. The published port is commented out: a chat
   app on the same network doesn't need it, and Docker's port forwarding can hide who is calling,

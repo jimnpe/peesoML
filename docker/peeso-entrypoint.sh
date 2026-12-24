@@ -22,6 +22,14 @@
 #   off   chat doesn't use them, even when they are built
 #   unset chat uses them when they are built
 #
+# PEESO_SEARCH, for a question it can't answer, in `chat` and the API:
+#   off    (default) "I don't know"; nothing is looked up
+#   ask    "Would you like me to research it?"; a yes looks it up on Wikipedia and ArchWiki
+#   always looked up without asking
+# Only the name of the thing asked about is sent, never the question or anything about you.
+# PEESO_THINK=on (default off): what it can't answer waits for `think`, and the answer comes in a
+# later conversation.
+#
 # With PEESO_API=on each account's memory is /data/users/<account>. The commands here use the one
 # of PEESO_USER: `docker exec -e PEESO_USER=<account> …` reaches the same memory.
 set -euo pipefail
@@ -55,6 +63,21 @@ flags() {
   echo "${f[@]}"
 }
 
+# What to do with a question it can't answer. Not part of `flags`: the health check looks nothing up.
+switches() {
+  case "${PEESO_SEARCH:-off}" in
+    off | "") ;;
+    ask) echo --search ;;
+    always) echo --search-always ;;
+    *) echo "peesoML: PEESO_SEARCH is off, ask or always, not \"$PEESO_SEARCH\"; nothing will be looked up." >&2 ;;
+  esac
+  case "${PEESO_THINK:-off}" in
+    off | "") ;;
+    on) echo --think ;;
+    *) echo "peesoML: PEESO_THINK is on or off, not \"$PEESO_THINK\"; it stays off." >&2 ;;
+  esac
+}
+
 need_base() {
   if [ ! -f "$root/core/BUILT" ]; then
     echo "peesoML: the knowledge base is not built yet. Run: docker compose run --rm peeso-base" >&2
@@ -76,20 +99,20 @@ case "$cmd" in
     if [ "${PEESO_API:-}" = on ]; then
       cite=(); [ "${PEESO_API_SOURCE_LINE:-}" = on ] && cite=(--source-line)
       # shellcheck disable=SC2046
-      exec peeso-cli serve --api "${cite[@]}" $(flags) --users /data/users --listen 0.0.0.0:8717
+      exec peeso-cli serve --api "${cite[@]}" $(flags) $(switches) --users /data/users --listen 0.0.0.0:8717
     fi
     exec sleep infinity ;;
   build-base) exec peeso-base.sh "${1:-core}" ;;
   chat)
     need_base; mkdir -p "$user_dir"
     # shellcheck disable=SC2046
-    exec peeso-cli chat $(flags) --personal "$personal" "$@" ;;
+    exec peeso-cli chat $(flags) $(switches) --online "$user_dir/online.hdc" --personal "$personal" "$@" ;;
   missed) exec peeso-cli missed "$@" --personal "$personal" ;;
   think)
     case "${1:-}" in list | delete) exec peeso-cli think "$@" --personal "$personal" ;; esac
     need_base; mkdir -p "$user_dir"
     # shellcheck disable=SC2046
-    exec peeso-cli think $(flags) --personal "$personal" "$@" ;;
+    exec peeso-cli think $(flags) $(switches) --online "$user_dir/online.hdc" --personal "$personal" "$@" ;;
   setup) mkdir -p "$user_dir"; exec peeso-cli setup "$@" --personal "$personal" "${accounts[@]}" ;;
   account | device) exec peeso-cli "$cmd" "$@" "${accounts[@]}" ;;
   memory) exec peeso-cli memory "$@" --personal "$personal" ;;

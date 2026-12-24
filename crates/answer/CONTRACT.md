@@ -37,6 +37,10 @@ what the user tells it as structured records the user can list, search, edit and
 - Other wordings, small talk, follow-ups and plain statements (`turn`, with the `understand` crate's
   rules): each step runs only when the cheaper one before it had no answer. A statement is
   remembered only after the user says yes to the offer, which lasts one turn.
+- Reactions, casual spelling and lines that ask nothing (`chatty`): short replies that take turns. A short line
+  that is no question is asked back instead of "I don't know". What is remembered stays as typed.
+- Capitals (`capital`) in one wording from any source; "no" to "is X the capital of Y?" only from a record.
+- Holidays (`own`), for the user's country (`Answerer::country`); another country is named in the reply.
 - Who, when, where and how many, by name (`records`): the best known item of that name that has the fact,
   two when they are about as well known, after anything the user said about it. For "where", a people, a
   landmark or a region comes before a club, a company or a small town of that name (`records_sense`).
