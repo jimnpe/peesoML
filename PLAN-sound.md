@@ -4,7 +4,7 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 
 ## Rules
 
-- **Senses and voice only.** Small CPU-friendly models, transformers included (as PRINCIPLES.md allows), each in its own removable plugin crate. A model turns sound into words or labels, or finished words into sound. It never answers, adds facts or changes the wording. Check every model's architecture and licence before adopting it, and log it in THIRD_PARTY_NOTICES.md and DECISIONS.md.
+- **Senses and voice only.** Small CPU-friendly models, transformers included (as PRINCIPLES.md allows), each in its own removable plugin crate that talks to the core only through hypervectors. A model turns sound into words or labels, or finished words into sound. It never answers, adds facts or changes the wording. Check every model's architecture and licence before adopting it, and log it in THIRD_PARTY_NOTICES.md and DECISIONS.md.
 - **Everything runs on the device.** Audio never leaves the machine.
 - **No audio is kept by default.** It's processed and thrown away. Only text and labelled events (what, when, how sure) are stored, and they're visible and deletable in `peeso memory`.
 - **Listening is obvious and in the user's control.** There's a clear indicator when the microphone is on, a mute command, and a wake word for speech. Everyone in the house is told it's listening. Every listening session is in the audit trail.
