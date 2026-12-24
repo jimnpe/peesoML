@@ -11,7 +11,7 @@ Vision shouldn't just read text or name a fixed list of objects. It should work 
 
 ## Rules
 
-- **Small CPU models only,** in a removable plugin crate that talks to the core through hypervectors. CNN-style models (for example MobileNet or EfficientNet-Lite class). No transformers. Each model under 50 MB.
+- **Small CPU models only,** in a removable plugin crate that talks to the core through hypervectors. CNN-style models (for example MobileNet or EfficientNet-Lite class). Small transformers are allowed too, for seeing only: they label what is there, and never answer or add facts (PRINCIPLES.md). Each model under 50 MB.
 - **Loaded only when an image arrives,** so peeso pays nothing until vision is used. Target: under 300 ms per image on 2 cores. Report memory.
 - **Images stay local** and aren't kept by default. Only the extracted description is stored, and only if the user wants it remembered.
 - **Secrets in screenshots:** OCR output is scanned for passwords, tokens, keys and similar before anything is stored or logged, and they're redacted.
