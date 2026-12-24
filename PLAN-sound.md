@@ -4,7 +4,7 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 
 ## Rules
 
-- **No transformers.** Small CPU-friendly models only (as PRINCIPLES.md allows), each in its own plugin crate that talks to the core only through hypervectors. Check every model's architecture and licence before adopting it, and log it in THIRD_PARTY_NOTICES.md and DECISIONS.md.
+- **Senses and voice only.** Small CPU-friendly models, transformers included (as PRINCIPLES.md allows), each in its own removable plugin crate that talks to the core only through hypervectors. A model turns sound into words or labels, or finished words into sound. It never answers, adds facts or changes the wording. Check every model's architecture and licence before adopting it, and log it in THIRD_PARTY_NOTICES.md and DECISIONS.md.
 - **Everything runs on the device.** Audio never leaves the machine.
 - **No audio is kept by default.** It's processed and thrown away. Only text and labelled events (what, when, how sure) are stored, and they're visible and deletable in `peeso memory`.
 - **Listening is obvious and in the user's control.** There's a clear indicator when the microphone is on, a mute command, and a wake word for speech. Everyone in the house is told it's listening. Every listening session is in the audit trail.
@@ -15,9 +15,9 @@ Status: planned. Build in stages, stopping after each one for review. Follow PRI
 
 - **Voice-device setup:** setting up a voice device speaks and shows the short adults-only clause from `data/terms/adults-only-short.txt` (full text in [TERMS.md](TERMS.md)).
 - **Shared voice devices** (speakers in common rooms) stay at the `general` content level by default, whatever the signed-in account allows. Only the admin can change it, per device, and the change is logged. The adults-only clause doesn't replace this default.
-- **Speech to text:** Vosk (Kaldi-based, offline, CPU). Start with a small English model, and check that model's own licence.
+- **Speech to text:** compare Vosk (Kaldi-based, offline, CPU) with a small Whisper model on the same recordings: word errors with accents and background noise, delay, CPU and memory. Check each model's own licence. Whisper can write words nobody said when it hears silence or noise, so also measure that, only pass it audio where speech was detected, and ask again when it's unsure.
 - **Wake word:** keyword spotting with Vosk's grammar mode first. A small dedicated wake-word model can come later if needed.
-- **Text to speech:** start with Piper, using only voices whose licence and recording consent are documented. Check that the architecture fits PRINCIPLES.md before adopting it. The tone follows confidence: slower and more careful when it's unsure.
+- **Text to speech:** compare Piper with Kokoro on how natural they sound to listeners, delay, CPU and memory on the target machines. Use only voices whose licence and recording consent are documented, and check the licences of the text-to-phoneme parts too. The spoken words must match the written reply exactly. The tone follows confidence: slower and more careful when it's unsure.
 - **Wiring:** speech goes in, through the existing answering path, and the answer is spoken back. Same honesty and credit rules. "Where did you learn that?" works by voice too.
 - **Gate:** word error rate on a public, licence-checked test set (for example LibriSpeech test-clean), plus the 20 questions asked by voice. Report wake-word false triggers per hour of background noise.
 

@@ -3,7 +3,8 @@
 One rule per line. If a task conflicts with one of these, stop and ask jim.
 
 ## What it is
-- peesoML is a brain-inspired personal AI that runs on a CPU. No LLMs and no transformers anywhere.
+- peesoML is a brain-inspired personal AI that runs on a CPU. No LLMs anywhere, and no transformers in its thinking: facts, reasoning, routing, understanding what is asked, deciding what to say and phrasing it.
+- Transformers are allowed only as senses and voice (speech to text, text to speech, seeing), as optional plugins that can be removed. They turn a signal into words or labels, or finished words into sound. They never add a fact, choose an answer or change its wording.
 - Small, CPU-friendly neural networks are allowed only in their own separate crates. Those crates depend on HDC, never the other way round. The HDC core and `wonder` stay free of neural networks.
 - It must run on low-end hardware. Builds target a portable baseline CPU, and faster code paths are picked at runtime.
 
