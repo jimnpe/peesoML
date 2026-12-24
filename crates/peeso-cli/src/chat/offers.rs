@@ -9,11 +9,12 @@ use std::path::{Path, PathBuf};
 use answer::{Answerer, Intent, Reply, Tier, question_of};
 use understand::calendar::{Date, Moment};
 use understand::missed::Log;
-use understand::talk::yes_no;
+use understand::Act;
+use understand::talk::{self, yes_no};
 use understand::text::normalise;
 use understand::thoughts::{Queue, Status};
 
-use super::web::{Web, concept};
+use super::web::Web;
 
 /// When `chat` may search.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -30,7 +31,7 @@ pub struct Offers {
     web: Option<Web>,
     missed: bool,
     think: bool,
-    /// The question of "Want me to look it up?", for the next message only.
+    /// The question it offered to research, for the next message only.
     offered: Option<(String, Reply)>,
     /// What this session put in the log and the queue, so it can be taken back.
     noted: Vec<String>,
@@ -74,15 +75,20 @@ impl Offers {
 
     /// The reply to `line`, with what is offered or promised when there is no answer.
     pub fn turn(&mut self, a: &mut Answerer, line: &str, gate: &mut super::converse::Gate) -> io::Result<String> {
-        if understand::crisis::read(line).is_some() {
+        let tidy = a.tidy(line);
+        if [line, &tidy].iter().any(|l| understand::crisis::read(l).is_some()) {
             self.drop_session()?;
         }
         self.sources.clear();
         self.uncredited = false;
         if let Some((question, reply)) = self.offered.take() {
-            match yes_no(line) {
+            match yes_no(&tidy) {
                 Some(true) => return self.look_up(a, &question, &reply),
                 Some(false) => return Ok(a.templates.say("declined", &[])),
+                None if talk::read(&tidy) == Some(Act::Unsure) => {
+                    self.offered = Some((question, reply));
+                    return Ok(a.templates.say("offer_open", &[]));
+                }
                 None => {}
             }
         }
@@ -91,23 +97,39 @@ impl Offers {
             self.sources = a.sources();
             self.uncredited = a.is_sourced() && matches!(reply.tier, Tier::Plain | Tier::Inherited) && reply.intent != Intent::Credit;
         }
-        if self.missed && matches!(reply.tier, Tier::DontKnow | Tier::Asked) {
+        // A line that asked nothing is no missed question.
+        let asked = reply.intent != Intent::Unclear(String::new());
+        if self.missed && asked && matches!(reply.tier, Tier::DontKnow | Tier::Asked) {
             self.late = Some((line.to_string(), guess(&reply)));
         }
-        if reply.tier != Tier::DontKnow || concept(&reply.intent).is_none() {
+        // "What is my tax rate?" is no question for a web page, but one to think about.
+        let own = a.subject(&tidy, &reply).is_none();
+        if reply.tier != Tier::DontKnow || own && question_of(&reply.intent).is_none() {
             // The conversational engine, when on, phrases it; otherwise chat's own sentence.
             return gate.say(a, &reply);
         }
-        let question = full(line, &reply);
-        match self.search {
+        let question = full(&tidy, &reply);
+        match if own { Search::Off } else { self.search } {
             Search::Always => self.look_up(a, &question, &reply),
             Search::Ask => {
-                let text = format!("{} {}", reply.text, a.templates.say("offer_search", &[]));
+                // "Not that I know of …" says more than that it doesn't know.
+                let bare = reply.text == a.templates.say("unknown", &[]);
+                let text = if bare { a.templates.say("offer_search", &[]) } else { format!("{} {}", reply.text, a.templates.say("offer_search_too", &[])) };
                 self.offered = Some((question, reply));
                 Ok(text)
             }
             Search::Off => self.promise(a, &question, reply.text.clone(), false),
         }
+    }
+
+    /// Whether `text`, a reply of this conversation from before a restart, made an offer that
+    /// `line` answers. Then the offer stands again, for `question`.
+    pub fn stands(&mut self, a: &mut Answerer, text: &str, question: &str, line: &str, gate: &mut super::converse::Gate) -> io::Result<()> {
+        if self.search == Search::Ask && text.contains(&a.templates.say("offer_search_too", &[])) && yes_no(&a.tidy(line)).is_some() {
+            self.turn(a, question, gate)?;
+            self.late = None;
+        }
+        Ok(())
     }
 
     /// Writes this turn's miss to the log. Called once the reply is on the screen, so nobody
@@ -146,7 +168,7 @@ impl Offers {
             }
             None if self.search == Search::Always => self.promise(a, question, reply.text.clone(), true),
             None => {
-                let text = a.templates.say("search_none", &[]);
+                let text = a.templates.say(if self.web.as_ref().is_some_and(|w| w.unreached) { "search_failed" } else { "search_none" }, &[]);
                 self.promise(a, question, text, true)
             }
         }

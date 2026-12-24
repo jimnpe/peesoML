@@ -53,6 +53,7 @@ fn open(o: &Opts) -> io::Result<(Answerer, PathBuf)> {
     (a.knowledge.senses, a.knowledge.min_shared, a.knowledge.inherit) = (o.senses, o.min_shared, o.inherit);
     a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open_with(p, &o.personal, o.usage.clone().map_or_else(|| p.usage_table(), Ok)?)).transpose()?;
     a.place = answer::crisis::here(o.country.as_deref());
+    a.country = o.country.clone();
     if let Some(c) = o.country.as_ref().filter(|_| a.place.line.is_none()) {
         eprintln!("No crisis line is stored for \"{c}\"; peesoML would give an international directory instead.");
     }

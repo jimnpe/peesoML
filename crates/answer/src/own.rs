@@ -3,8 +3,10 @@
 
 use std::io;
 
+use understand::askday::{self, Wants};
 use understand::asknow::{self, Now};
-use understand::calendar::Moment;
+use understand::calendar::{Date, Moment};
+use understand::holiday::{Holiday, Note};
 use understand::{question, records};
 use understand::{History, sums};
 
@@ -31,6 +33,8 @@ impl Answerer {
     pub(crate) fn own_answer(&mut self, line: &str) -> Option<Reply> {
         let (text, credit) = if let Some(n) = sums::work_out(line) {
             (self.templates.say("sum", &[("n", &sums::show(n))]), "credit_sum")
+        } else if let Some((wants, h)) = askday::read(line, Moment::now(), self.home()) {
+            (self.holiday(wants, &h, Moment::now().date), "credit_calendar")
         } else {
             let now = asknow::read(line, Moment::now())?;
             let text = match &now {
@@ -47,6 +51,29 @@ impl Answerer {
         self.last = Credit::Own(credit);
         self.last_facts.clear();
         Some(Reply { text, facts: Vec::new(), intent: Intent::Worked, tier: Tier::Plain })
+    }
+
+    /// The user's country: as set or looked up, else the one whose crisis line is given.
+    fn home(&self) -> Option<&str> {
+        self.country.as_deref().or(self.place.line.map(|l| l.code))
+    }
+
+    fn holiday(&self, wants: Wants, h: &Holiday, today: Date) -> String {
+        let date = h.date.long();
+        let vars = |span: &str| [("x", h.name.clone()), ("date", date.clone()), ("span", span.to_string())];
+        let say = |name: &str, span: &str| self.templates.say(name, &vars(span).each_ref().map(|(k, v)| (*k, v.as_str())));
+        let text = match h.date.days() - today.days() {
+            0 => say("holiday_today", ""),
+            1 => say("holiday_tomorrow", ""),
+            ..0 => say("holiday_was", ""),
+            _ if wants == Wants::Date => say("holiday_is", ""),
+            _ => say("holiday_until", &askday::span(wants, today, h.date)),
+        };
+        match h.note {
+            Note::None => text,
+            Note::Eve => format!("{text} {}", say("holiday_eve", "")),
+            Note::Moon => format!("{text} {}", say("holiday_moon", "")),
+        }
     }
 
     /// Both answers to two questions in one line. "They" in the second is the first one's thing.

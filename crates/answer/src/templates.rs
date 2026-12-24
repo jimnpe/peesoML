@@ -63,6 +63,10 @@ impl Templates {
             if *k == "x" {
                 out = out.replace("{X}", &capitalise(v));
             }
+            // "Washington, D.C." at the end of a sentence has its stop already.
+            if v.ends_with('.') {
+                out = out.replace(&format!("{{{k}}}."), v);
+            }
             out = out.replace(&format!("{{{k}}}"), v);
         }
         out

@@ -10,7 +10,10 @@
 //! - `number`, `amount`, `when`: numbers, durations, units, dates and times.
 //! - `guess`, `spans`: for lines the rules miss, a linear classifier's guess at the question, and
 //!   the words that may name its concept.
+//! - `react`: short reactions ("ok", "not sure"), part of `talk`.
+//! - `spelling`: stretched words ("hiii") and near-miss typos.
 //! - `sums`, `asknow`: sums, and questions for the clock ("what day is it").
+//! - `askday`, `holiday`, `moon`: questions about holidays, worked out by rule and country.
 //! - `missed`, `thoughts`: two local files, the questions it couldn't answer and the ones it
 //!   promised to think about.
 //!
@@ -18,6 +21,7 @@
 //! excepted, which are a few string checks).
 
 pub mod amount;
+pub mod askday;
 pub mod asknow;
 pub mod calendar;
 pub mod clock;
@@ -25,12 +29,16 @@ pub mod crisis;
 pub mod day;
 pub mod followup;
 pub mod guess;
+pub mod holiday;
 pub mod missed;
+pub mod moon;
 pub mod number;
 pub mod question;
+mod react;
 pub mod records;
 pub mod shape;
 pub mod spans;
+pub mod spelling;
 pub mod store;
 pub mod sums;
 pub mod talk;

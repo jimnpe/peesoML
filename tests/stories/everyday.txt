@@ -1,0 +1,69 @@
+# Reactions, casual spelling and holidays. Played with --country US.
+
+## reactions are answered shortly, never the same way twice running
+> ok
+Alright.
+> got it
+Good.
+> not sure
+Fair enough.
+> maybe
+That's all right. We can leave it there.
+> no, that's all I need
+All right. I'm here if you need anything.
+> haha
+Glad that made you laugh.
+> what is a lamp?
+Lamp is device.
+> sounds good
+Good.
+
+## an offer stays open until it is answered
+> my bike is in the shed
+Want me to remember that your bike is in the shed?
+> hmm
+No rush. Just say yes or no when you know.
+> ok
+OK, I'll remember that your bike is in the shed.
+> my kettle is blue
+Want me to remember that your kettle is blue?
+> I don't think so
+OK.
+
+## listening goes on
+> I have an idea
+Go ahead, I'm listening.
+> ok
+I'm listening.
+
+## stretched words and slips, but never in what is remembered
+> hiiii
+Hi! What would you like to know?
+> thnaks
+You're welcome.
+> whaaat is a laaamp?
+Lamp is device.
+> waht is a lamp
+Lamp is device.
+> remember that my cat is called Zooomie
+OK, I'll remember that your cat is called Zooomie.
+
+## a short line that asks nothing
+> purple monkey
+I'm not sure what you mean. Could you say it another way?
+> huh?
+I didn't quite follow that. What would you like to know?
+> what is a zorb?
+I don't know.
+
+## holidays
+> when is easter 2030?
+Easter Sunday is on Sunday 21 April 2030.
+> when was christmas 2020
+Christmas was on Friday 25 December 2020.
+> when is thanksgiving in canada 2030
+Thanksgiving in Canada is on Monday 14 October 2030.
+> when is passover 2030
+Passover is on Thursday 18 April 2030. It begins at sunset the evening before.
+> where did you learn that?
+I worked that out from the calendar.

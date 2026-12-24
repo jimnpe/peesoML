@@ -1,0 +1,13 @@
+# Played with --search, without a yes, so nothing is looked up.
+
+## it offers only what a page could answer
+> what is a zorb?
+I don't know the answer to this. Would you like me to research it?
+> not sure
+No rush. Just say yes or no when you know.
+> no thanks
+OK.
+> what is my zorb?
+I don't know.
+> purple monkey
+I'm not sure what you mean. Could you say it another way?

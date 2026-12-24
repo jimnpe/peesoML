@@ -72,6 +72,16 @@ fn conversations_go_as_written() {
 }
 
 #[test]
+fn everyday_talk() {
+    play("everyday.txt", &["--country", "US"]);
+}
+
+#[test]
+fn research_is_offered() {
+    play("search.txt", &["--search"]);
+}
+
+#[test]
 fn promises_are_kept_once() {
     play("think.txt", &["--think"]);
 }

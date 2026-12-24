@@ -102,6 +102,9 @@ impl Answerer {
             return Ok(None);
         }
         let mut found = concepts(g, line, &guess.class);
+        // "How tall is the tower?" isn't about "tall".
+        let measure = words(line).windows(3).find(|p| p[0] == "how" && ["is", "are", "was", "were", "does", "do", "did"].contains(&p[2].as_str())).map(|p| p[1].clone());
+        found.retain(|x| Some(x) != measure.as_ref());
         // Never a part of a known name: "nuclear engineering" isn't about "nuclear".
         let names: Vec<String> = spans::spans(line).into_iter().filter(|s| s.contains(' ') && self.knowledge.names(s, true)).collect();
         found.retain(|x| !names.iter().any(|n| n != x && format!(" {n} ").contains(&format!(" {x} "))));

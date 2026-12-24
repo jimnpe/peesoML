@@ -255,3 +255,11 @@ mood and "are you a bot" examples of its moodbot and formbot, and the messages t
 `data/test_nlu_no_responses/sara_nlu_data.yml`. Nothing is trained
 on them. The conversation tests in `tests/stories/` borrow the idea of its test stories, in a format of
 our own.
+
+## Holiday dates (checks only)
+
+The holiday rules in `data/understand/holidays.tsv` and `crates/understand/src/moon.rs` were written for this
+project; new moons follow the published formulas of Jean Meeus, *Astronomical Algorithms*. They were compared
+with the Python packages [holidays](https://github.com/vacanza/holidays) 0.111 (MIT),
+[lunardate](https://pypi.org/project/lunardate/) 0.3.1 (GPL-3.0-or-later) and [pyluach](https://pypi.org/project/pyluach/) 2.3.0 (MIT) by
+`scripts/holiday_check.py` and by hand. No code or data of theirs is part of this repository.

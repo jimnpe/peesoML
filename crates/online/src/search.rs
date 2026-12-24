@@ -153,6 +153,8 @@ pub struct Found {
     pub provider: &'static str,
     pub result: Option<PageResult>,
     pub note: String,
+    /// A page may be there but couldn't be read now (the network, or too many requests).
+    pub unreached: bool,
 }
 
 /// The search log next to the overlay: `online.hdc` → `online.hdc.search.log`.
@@ -167,9 +169,12 @@ pub fn search(providers: &[Box<dyn Provider>], fetcher: &mut dyn Fetcher, ex: &d
     let query = q.concept.as_str();
     let mut out = Vec::new();
     for p in providers {
-        let mut found = Found { provider: p.name(), result: None, note: "no page".into() };
+        let mut found = Found { provider: p.name(), result: None, note: "no page".into(), unreached: false };
         match p.candidates(fetcher, q) {
-            Err(e) => found.note = format!("search failed: {e}"),
+            Err(e) => {
+                found.unreached = true;
+                found.note = format!("search failed: {e}");
+            }
             Ok(cands) => {
                 for c in cands.iter().take(3) {
                     match fetcher.fetch(&c.url) {
@@ -188,6 +193,7 @@ pub fn search(providers: &[Box<dyn Provider>], fetcher: &mut dyn Fetcher, ex: &d
                                 match fetcher.fetch(&pick.url) {
                                     Ok(next) => page = next,
                                     Err(e) => {
+                                        found.unreached = !e.is_missing();
                                         found.note = format!("{via}{}: {e}", pick.url);
                                         break;
                                     }
@@ -205,7 +211,10 @@ pub fn search(providers: &[Box<dyn Provider>], fetcher: &mut dyn Fetcher, ex: &d
                                 break;
                             }
                         }
-                        Err(e) => found.note = format!("{}: {e}", c.url),
+                        Err(e) => {
+                            found.unreached |= !e.is_missing();
+                            found.note = format!("{}: {e}", c.url);
+                        }
                     }
                 }
             }
