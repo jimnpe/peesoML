@@ -162,6 +162,8 @@ https://snapshot.debian.org).
 | Crate | Version | Licence | Where it is used |
 |---|---|---|---|
 | ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch, `online` fetch |
+| httparse | 1.10 | MIT OR Apache-2.0 | `api`: reads the head of HTTP requests (already in the tree through ureq) |
+| getrandom | 0.4 | MIT OR Apache-2.0 | `content`: random API keys (already in the tree) |
 | legible | =0.5.1 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE; no NOTICE file) | `online`: Readability fallback (`online::extract::Legible`), used when trafilatura-rust finds under 500 characters |
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
 | serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible); `peeso-converse`: frames and pairs as JSON |

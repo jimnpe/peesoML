@@ -21,6 +21,8 @@ pub struct Web {
     providers: Vec<Box<dyn Provider>>,
     fetcher: HttpFetcher,
     ex: WithFallback<Trafilatura, Legible>,
+    /// Doesn't say on the screen what is looked up.
+    pub quiet: bool,
 }
 
 /// The concept a knowledge question asks about: the whole search query.
@@ -39,7 +41,7 @@ fn page_name(title: &str) -> &str {
 
 impl Web {
     pub fn new(overlay: PathBuf) -> Self {
-        Self { overlay, providers: vec![Box::new(Wikipedia), Box::new(ArchWiki)], fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible) }
+        Self { overlay, providers: vec![Box::new(Wikipedia), Box::new(ArchWiki)], fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible), quiet: false }
     }
 
     /// Looks up the concept of a question that ended in "I don't know". `None` when the search
@@ -49,12 +51,14 @@ impl Web {
         let names: Vec<&str> = self.providers.iter().map(|p| p.name()).collect();
         // A word the safety net blocks is looked up like any other, but not repeated here.
         let shown = |s: &str| if a.net.find(s).is_some() { "the term you asked about".to_string() } else { format!("\"{s}\"") };
-        println!("(not known offline; searching {} for {})", names.join(" and "), shown(&query));
+        if !self.quiet {
+            println!("(not known offline; searching {} for {})", names.join(" and "), shown(&query));
+        }
         // The dominant sense's own Wikipedia title (a Wikidata sitelink), and words for choosing
         // on a disambiguation page; only the concept or that title is sent anywhere.
         let context = a.knowledge.sense_words(&query, question).iter().flat_map(|w| words(w)).collect();
         let q = Query { wikipedia_title: a.knowledge.wikipedia_title(&query, question), context, ..Query::new(&query) };
-        if let Some(t) = &q.wikipedia_title {
+        if let Some(t) = q.wikipedia_title.as_ref().filter(|_| !self.quiet) {
             println!("(Wikipedia title from Wikidata: {})", shown(t));
         }
         let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;

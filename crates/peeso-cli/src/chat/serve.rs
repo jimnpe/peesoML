@@ -1,0 +1,125 @@
+//! `peeso-cli serve --api`: the OpenAI-compatible API (crate `api`), answered through the same
+//! steps as `chat`.
+//!
+//! - Every account has an answerer of its own over its own files (`<users>/<account>/`), so
+//!   nothing personal is shared between two accounts, pages read online included.
+//! - A chat app sends the whole conversation with each message. No chat is stored here: an
+//!   account's current conversation is known by the fingerprints of its messages. A request
+//!   that goes on with it does; any other starts a new one.
+//! - The accounts file is read for every request, so a revoked key or a changed content level
+//!   counts at once.
+
+use std::collections::HashMap;
+use std::io;
+use std::net::TcpListener;
+use std::path::PathBuf;
+use std::process;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use api::{Answer, Asked, Peeso, Who};
+use content::accounts::{Store, now};
+
+use super::opts::{Opts, flags};
+use super::person::Person;
+
+/// An account that asked nothing for this long is closed: its memory leaves this process.
+const IDLE: Duration = Duration::from_secs(30 * 60);
+
+type Slot = Arc<Mutex<Option<Person>>>;
+
+struct People {
+    opts: Opts,
+    users: PathBuf,
+    open: Mutex<HashMap<String, (Instant, Slot)>>,
+}
+
+/// The lock, also after a panic under it: then `reset` puts things right.
+fn lock<T>(m: &Mutex<T>, reset: impl FnOnce(&mut T)) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|p| {
+        let mut g = p.into_inner();
+        reset(&mut g);
+        m.clear_poison();
+        g
+    })
+}
+
+impl People {
+    fn slot(&self, account: &str) -> Slot {
+        let mut open = lock(&self.open, |_| {});
+        open.retain(|name, (used, _)| name == account || used.elapsed() < IDLE);
+        let entry = open.entry(account.to_string()).or_insert_with(|| (Instant::now(), Slot::default()));
+        entry.0 = Instant::now();
+        Arc::clone(&entry.1)
+    }
+}
+
+impl Peeso for People {
+    fn who(&self, key: &str) -> io::Result<Option<Who>> {
+        let store = Store::open(&self.opts.conv.accounts)?;
+        Ok(store.key(key).map(|k| Who { account: k.account.clone(), key: k.id.clone() }))
+    }
+
+    fn answer(&self, who: &Who, asked: &Asked) -> io::Result<Answer> {
+        let allow = Store::open(&self.opts.conv.accounts)?.allowance(Some(&who.account), self.opts.conv.device.as_deref());
+        let slot = self.slot(&who.account);
+        let mut person = lock(&slot, |p| *p = None);
+        if person.as_ref().is_none_or(|p| p.outdated(allow)) {
+            *person = None;
+            *person = Some(Person::open(&self.opts, &self.users, &who.account, allow)?);
+        }
+        person.as_mut().expect("opened above").answer(asked)
+    }
+
+    fn rest(&self, who: &Who, wait: Duration) -> Option<String> {
+        let (slot, until) = (self.slot(&who.account), Instant::now() + wait);
+        // Not under the lock for long: the person may already be writing the next message.
+        loop {
+            if let Some(found) = lock(&slot, |p| *p = None).as_mut()?.found() {
+                return found;
+            }
+            if Instant::now() >= until {
+                return None;
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+fn die(msg: &str) -> ! {
+    eprintln!("{msg}\nusage:\n{}", super::USAGE);
+    process::exit(2)
+}
+
+pub fn run(args: &[String]) -> io::Result<()> {
+    let (mut users, mut listen) = (PathBuf::from("users"), "0.0.0.0:8717".to_string());
+    let (mut api, mut rest, mut it) = (false, Vec::new(), args.iter());
+    while let Some(a) = it.next() {
+        let mut value = || it.next().cloned().unwrap_or_else(|| die(&format!("{a} needs a value")));
+        match a.as_str() {
+            "--api" => api = true,
+            "--users" => users = PathBuf::from(value()),
+            "--listen" => listen = value(),
+            "--personal" | "--account" | "--online" | "--echo" => die(&format!("serve doesn't take {a}: the API key says whose memory is used")),
+            _ => rest.push(a.clone()),
+        }
+    }
+    if !api {
+        die("serve needs --api");
+    }
+    let mut opts = flags(&rest);
+    opts.usage = opts.fairness.as_ref().map(|p| p.usage_table()).transpose()?;
+    let address = api::home::listen(&listen)?;
+    let trail = api::trail::Trail::open(&PathBuf::from(format!("{}.api.log", opts.conv.accounts.display())), now)?;
+    if Store::open(&opts.conv.accounts)?.keys.is_empty() {
+        eprintln!("No API keys yet: make one with `peeso-cli account apikey create <account>`.");
+    }
+    // The message of a panic can quote what someone wrote; where it happened can't.
+    std::panic::set_hook(Box::new(|p| {
+        eprintln!("(peesoML failed at {})", p.location().map_or_else(|| "an unknown place".into(), ToString::to_string));
+    }));
+    let listener = TcpListener::bind(address)?;
+    eprintln!("peesoML API on http://{}/v1 for the home network only.", listener.local_addr()?);
+    api::serve::run(listener, People { opts, users, open: Mutex::default() }, trail)
+}

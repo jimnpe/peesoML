@@ -11,6 +11,7 @@ use content::{Level, clause_version};
 
 pub const USAGE: &str = "  peeso-cli setup --accept-adults-only [--accounts accounts.json] [--terms data/terms]
   peeso-cli account create <name> (--confirm-18 | --confirmed-by <admin>) [--admin] [--country <code> --personal personal.hdc] | set <name> profanity|adult-factual on|off | list  [--accounts accounts.json]
+  peeso-cli account apikey create <account> | list | revoke <id>  [--accounts accounts.json]   keys for `serve --api`
   peeso-cli device add <name> --confirm-18 [--shared] | set <name> profanity|adult-factual on|off --by <admin>  [--accounts accounts.json]";
 
 fn die(msg: &str) -> ! {
@@ -90,6 +91,22 @@ pub fn run(cmd: &str, args: &[String]) -> io::Result<()> {
             for d in &s.devices {
                 println!("device {}{}: profanity {}, adult-factual {}", d.name, if d.shared { " (shared)" } else { "" }, d.allow.profanity, d.allow.adult_factual);
             }
+        }
+        ("account", ["apikey", "create", name]) => {
+            let (key, id) = s.create_key(name)?;
+            println!("API key {id} for {name}. It opens {name}'s personal memory and is shown only now:\n{key}");
+        }
+        ("account", ["apikey", "list"]) => {
+            for k in &s.keys {
+                println!("{}: {}, created {}", k.id, k.account, k.created);
+            }
+            if s.keys.is_empty() {
+                println!("No API keys.");
+            }
+        }
+        ("account", ["apikey", "revoke", id]) => {
+            let who = s.revoke_key(id)?;
+            println!("API key {id} of {who} no longer works.");
         }
         ("device", ["add", name]) => {
             let (text, v) = clause(&terms, true)?;

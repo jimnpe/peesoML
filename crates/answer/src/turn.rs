@@ -80,6 +80,28 @@ impl Answerer {
         })
     }
 
+    /// A new conversation with the same person, or one that is taken up again: nothing said in
+    /// another one counts here, and what was remembered there is no longer this one's to drop.
+    /// `before` is what the user said earlier in this one; only a crisis is read from it, so
+    /// that the helpline stays.
+    pub fn new_conversation(&mut self, before: &[String]) {
+        self.reset_topics();
+        self.last = Credit::Nothing;
+        self.record = None;
+        self.personal.session.clear();
+        self.aliases.keep_session();
+        self.crisis_before(before);
+    }
+
+    /// Where the last answer came from, by name.
+    pub fn sources(&self) -> Vec<String> {
+        match &self.last {
+            Credit::Sources(s) => s.clone(),
+            Credit::Personal(origin) => vec![origin.clone()],
+            Credit::Nothing | Credit::Own(_) | Credit::NoFacts => Vec::new(),
+        }
+    }
+
     pub(crate) fn turn(&mut self, line: &str) -> io::Result<Reply> {
         let reply = self.steps(line)?;
         let asked = match &reply.intent {

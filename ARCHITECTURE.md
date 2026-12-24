@@ -25,6 +25,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 12. `content`: Content levels (general, profanity, adult-factual, sensitive), the 18+ confirmation record, accounts and devices, and their audit trail. No HDC, no network; `peeso-cli` and `peeso-converse` read it.
 13. `dictionary`: What words mean, from openly licensed dictionaries, one file per source (Open English WordNet in core, English Wiktionary optional). A mapped, sorted text file and a binary search; the `answer` crate quotes it. No network, no neural network.
 14. `almanac`: Dates, places, counts and makers of well-known people, places, organisations and works, in one mapped, sorted text file that the `wikidata` crate makes. A binary search by name; the `answer` crate says what it finds. No network, no neural network.
+15. `api`: The OpenAI-compatible HTTP API for chat apps (`peeso-cli serve --api`): the message format, streaming, who may connect (the home network only) and the audit trail of requests. It has no knowledge, no accounts and no personal data of its own; `peeso-cli` answers through the same steps as `chat`. Incoming connections only.
 
 ## Two-system design
 peesoML has two systems with separate jobs. The first is the HDC memory; the second, the conversational engine (`peeso-converse`), is being built in gated phases (2026-12-20, jim's spec) and stays off by default until it passes its gate.
@@ -47,6 +48,7 @@ Rules that bind both systems:
 | HDC fairness | `usage.tsv` (built by `peeso-cli fairness build-usage`), `data/fairness/` lists | No | Yes (answers then show untagged facts; rebuild with `fairness build-usage`) |
 | Country | `<personal>.country` | Yes (`chat --locate`) | Yes (looked up again) |
 | Settings | `<personal>.settings` | Yes (`peeso-cli setup`) | Yes (back to the defaults) |
+| Accounts | `accounts.json` (+ `.audit.log`, `.api.log`) | Yes (`peeso-cli setup`, `account`, `device`; the logs also by `serve`) | No (accounts, 18+ confirmations and API keys are lost) |
 | Open questions | `<personal>.missed`, `<personal>.thoughts` | Yes (`chat`; `peeso-cli missed`, `think`) | Yes (the lists are lost) |
 | HDC fairness flags | `<personal>.flags`, `fairness.reviewed.tsv`, `fairness.audit.log` | Yes (`wrong` in chat, `peeso-cli fairness approve/reject`) | Yes (flags and reviews are lost) |
 | HDC reading | `wonder.hdc`, its book registry and source-credit files, `wonder_data/` | Yes (`wonder`) | Yes |

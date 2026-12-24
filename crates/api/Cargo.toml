@@ -1,0 +1,9 @@
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+description = "OpenAI-compatible HTTP API for the home network: models, chat completions, streaming, audit trail"
+
+[dependencies]
+httparse = "1.10"
+serde_json = "1"

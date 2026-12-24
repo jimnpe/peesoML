@@ -22,6 +22,9 @@ crate keeps the record of who confirmed that, and what each account and device m
 - The audit trail `<accounts>.audit.log` (time, action, who, detail): every 18+
   confirmation (with the clause version and who confirmed) and every level change.
 
+- API keys (`keys`): made for one account, shown once, stored as SHA-256 with a short id, the
+  account and the time; making and revoking one goes in the audit trail by its id.
+
 ## Rules
 - No age bands and no accounts for minors. peesoML does not verify ages.
 - Adult-factual means frank, factual health, anatomy and relationship information. Erotic,
@@ -31,4 +34,4 @@ crate keeps the record of who confirmed that, and what each account and device m
 
 ## Forbidden Operations
 - Writing any HDC image or personal record; network access; storing anything but names,
-  settings, times and clause versions.
+  settings, times, clause versions and the hashes and ids of API keys; showing a key twice.

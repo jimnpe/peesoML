@@ -633,7 +633,7 @@ RAYON_NUM_THREADS=2 target/release/converse-check --model converse-model --data 
   --wordnet WordNet-3.0/dict --budget 50 --out converse-check
 ```
 
-### 13. Fairness check (`peeso-cli fairness`, on by default in `chat`)
+### 14. Fairness check (`peeso-cli fairness`, on by default in `chat`)
 
 peesoML should never state a slur, an insulting slang sense or a stereotype about a group of
 people as plain fact. The `fairness` crate checks each fact as it is answered. It never edits the
@@ -693,6 +693,40 @@ peeso-cli fairness scan --concepts cn.hdc --sample 100 --seed 4242 --out sample.
 peeso-cli fairness paired --concepts cn.hdc --lod lod_base.hdc --seed-from version.txt
 peeso-cli fairness coverage --concepts cn.hdc
 ```
+
+### 15. An API for chat apps (`peeso-cli serve --api`)
+
+Chat apps that can use an OpenAI-compatible API can use peesoML as a model named `peeso`:
+`GET /v1/models` and `POST /v1/chat/completions`, also streamed. Each API key belongs to one
+account and opens that account's personal memory and nobody else's.
+
+```bash
+target/release/peeso-cli setup --accept-adults-only
+target/release/peeso-cli account create alex --confirm-18
+target/release/peeso-cli account apikey create alex        # shown once, stored hashed
+target/release/peeso-cli serve --api --users users --concepts conceptnet.hdc --dictionary english.dict
+curl http://127.0.0.1:8717/v1/chat/completions -H "Authorization: Bearer <key>" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "peeso", "messages": [{"role": "user", "content": "what is a firewall used for?"}]}'
+target/release/peeso-cli account apikey list               # then: account apikey revoke <id>
+target/release/peeso-cli audit --accounts accounts.json
+```
+
+- **The answers are those of `chat`,** from the same code with the same flags, "I don't know"
+  included. Ask "where did you learn that?" for the source; the extra field `sources` names it with
+  every reply. System messages, tools and sampling settings have no effect, and pictures and files
+  are refused.
+- **Home network only.** Connections from any but loopback, private and link-local addresses are
+  closed unread, and it won't listen on a public address. It speaks plain HTTP, so keep the chat app on the same
+  machine or Docker network, and never forward the port in the router. `--listen 127.0.0.1:8717`
+  keeps it to this machine.
+- **Memory:** `<users>/<account>/personal.hdc` and the files beside it. It is not the
+  `personal.hdc` of a plain `chat`; use `chat --personal users/alex/personal.hdc` for the same one.
+- **No chats are stored.** The app sends the conversation with each message; peesoML goes on with
+  the account's current one and starts anew when another is taken up, so "it" and "they" don't
+  reach back into a chat that was left.
+- **Audit trail:** every request is a line in `accounts.json.api.log` with time, account, key id,
+  route, status and duration, never what was said.
 
 ## Architecture & Module Boundaries
 
