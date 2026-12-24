@@ -18,7 +18,12 @@ pub const ENDPOINT: &str = "https://query.wikidata.org/sparql";
 pub const USER_AGENT: &str = "peesoML-wikidata-import/0.1 (offline knowledge build; one query every 5 s; https://www.wikidata.org/wiki/Wikidata:Data_access)";
 const MIN_GAP: Duration = Duration::from_secs(5);
 const MAX_BYTES: u64 = 64 << 20;
-const RETRIES: u32 = 4;
+/// Tries after the first, and the waits between them: 15 s, 30 s, 1, 2, 4, 8, 10 and 10 minutes.
+pub const RETRIES: u32 = 8;
+pub const FIRST_WAIT: Duration = Duration::from_secs(15);
+pub const LONGEST_WAIT: Duration = Duration::from_secs(600);
+/// Most that a `Retry-After` is followed for.
+const LONGEST_ASKED: Duration = Duration::from_secs(3600);
 
 /// Something that answers SPARQL with TSV (the live service, or a fake in tests).
 pub trait Endpoint {
@@ -54,47 +59,80 @@ impl Wdqs {
     }
 }
 
+/// What one try to ask the service brought.
+pub enum Try {
+    Answer(String),
+    /// Worth asking again: why, and how long the service said to wait.
+    Again(String, Option<Duration>),
+    /// The query itself ran out of time: worth asking again once, then it is too big.
+    TooLong(String),
+    Refused(String),
+}
+
+/// Asks until there is an answer: waits longer after each failure ([`FIRST_WAIT`], doubled up
+/// to [`LONGEST_WAIT`]), or as long as the service says if that is more, and gives up after
+/// [`RETRIES`] tries more. An overloaded service often answers 502 for a good while. A query that
+/// runs out of time twice ends in an error of the kind `TimedOut`, so it can be asked in parts.
+pub fn patiently(mut ask: impl FnMut() -> Try, mut sleep: impl FnMut(Duration)) -> io::Result<String> {
+    let (mut wait, mut too_long) = (FIRST_WAIT, 0);
+    for left in (0..=RETRIES).rev() {
+        let (why, asked) = match ask() {
+            Try::Answer(text) => return Ok(text),
+            Try::Refused(why) => return Err(io::Error::other(why)),
+            Try::Again(why, asked) => (why, asked),
+            Try::TooLong(why) if too_long > 0 => return Err(io::Error::new(io::ErrorKind::TimedOut, why)),
+            Try::TooLong(why) => {
+                too_long += 1;
+                (why, None)
+            }
+        };
+        if left == 0 {
+            return Err(io::Error::other(format!("{why}, after {} tries. Every answer so far is kept: run the same command again later to go on from here", RETRIES + 1)));
+        }
+        let pause = asked.unwrap_or_default().clamp(wait, LONGEST_ASKED);
+        eprintln!("  {why}; waiting {}s ({left} tries left)", pause.as_secs());
+        sleep(pause);
+        wait = (wait * 2).min(LONGEST_WAIT);
+    }
+    unreachable!("the last try returns")
+}
+
+impl Wdqs {
+    fn once(&mut self, q: &str) -> Try {
+        self.wait(MIN_GAP);
+        let mut resp = match self.agent.post(ENDPOINT).header("Accept", "text/tab-separated-values").send_form([("query", q)]) {
+            Ok(r) => r,
+            Err(e) => return Try::Again(format!("network error ({e})"), None),
+        };
+        let code = resp.status().as_u16();
+        if matches!(code, 429 | 500 | 502 | 503 | 504) {
+            let after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse().ok());
+            return Try::Again(format!("HTTP {code}"), after.map(Duration::from_secs));
+        }
+        if code != 200 {
+            return Try::Refused(format!("HTTP {code} from {ENDPOINT}"));
+        }
+        let mut body = String::new();
+        match resp.body_mut().as_reader().take(MAX_BYTES + 1).read_to_string(&mut body) {
+            Ok(n) if n as u64 > MAX_BYTES => Try::Refused(format!("an answer over {} MB", MAX_BYTES >> 20)),
+            // A query that runs out of time midway ends its answer with a Java error, not a code.
+            Ok(_) if body.contains("java.util.concurrent") => Try::TooLong("the service ran out of time".into()),
+            Ok(_) if cut_off(&body) => Try::Again("answer cut off".into(), None),
+            Ok(_) => Try::Answer(body),
+            Err(e) => Try::Again(format!("answer cut off ({e})"), None),
+        }
+    }
+}
+
+/// The service sometimes stops an answer partway and still reports success: the last line has no
+/// end, or the answer stops exactly where one of its 32 KB blocks does.
+fn cut_off(body: &str) -> bool {
+    !body.ends_with('\n') || body.len().is_multiple_of(32 << 10)
+}
+
 impl Endpoint for Wdqs {
     fn query(&mut self, q: &str) -> io::Result<String> {
-        let mut backoff = Duration::from_secs(10);
-        for attempt in 0..=RETRIES {
-            self.wait(MIN_GAP);
-            let resp = self.agent.post(ENDPOINT).header("Accept", "text/tab-separated-values").send_form([("query", q)]);
-            let mut resp = match resp {
-                Ok(r) => r,
-                Err(e) if attempt < RETRIES => {
-                    eprintln!("  network error ({e}); retrying in {}s", backoff.as_secs());
-                    thread::sleep(backoff);
-                    backoff *= 2;
-                    continue;
-                }
-                Err(e) => return Err(io::Error::other(e.to_string())),
-            };
-            let code = resp.status().as_u16();
-            if code == 200 {
-                let mut body = String::new();
-                match resp.body_mut().as_reader().take(MAX_BYTES).read_to_string(&mut body) {
-                    Ok(_) => return Ok(body),
-                    Err(e) if attempt < RETRIES => {
-                        eprintln!("  answer cut off ({e}); retrying in {}s", backoff.as_secs());
-                        thread::sleep(backoff);
-                        backoff *= 2;
-                        continue;
-                    }
-                    Err(e) => return Err(e),
-                }
-            }
-            if matches!(code, 429 | 500 | 502 | 503 | 504) && attempt < RETRIES {
-                let after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse::<u64>().ok());
-                let pause = after.map_or(backoff, Duration::from_secs);
-                eprintln!("  HTTP {code}; waiting {}s", pause.as_secs());
-                thread::sleep(pause);
-                backoff *= 2;
-                continue;
-            }
-            return Err(io::Error::other(format!("HTTP {code} from {ENDPOINT}")));
-        }
-        Err(io::Error::other("retries exhausted"))
+        patiently(|| self.once(q), thread::sleep)
     }
 }
 
@@ -134,16 +172,22 @@ impl Cache {
             return Ok((text, false));
         }
         let text = ep.query(q)?;
+        self.keep(rel, &text)?;
+        Ok((text, true))
+    }
+
+    /// Caches `text` at `rel` and logs it.
+    pub fn keep(&self, rel: &str, text: &str) -> io::Result<()> {
+        let path = self.path(rel);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
         let tmp = path.with_extension("part");
-        fs::write(&tmp, &text)?;
+        fs::write(&tmp, text)?;
         fs::rename(&tmp, &path)?;
         let rows = text.lines().count().saturating_sub(1);
         let mut log = OpenOptions::new().create(true).append(true).open(self.path("manifest.tsv"))?;
-        writeln!(log, "{rel}\t{}\t{rows}\t{ENDPOINT}", today())?;
-        Ok((text, true))
+        writeln!(log, "{rel}\t{}\t{rows}\t{ENDPOINT}", today())
     }
 }
 
@@ -202,4 +246,46 @@ pub fn fetch(roots: &[Root], cache: &Cache, ep: &mut dyn Endpoint) -> io::Result
         }
     }
     Ok(st)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn half_an_answer_is_no_answer() {
+        assert!(cut_off("?item\n<http://www.wikidata.org/entity/Q1") && cut_off("") && cut_off(&"1234567\n".repeat(4096)));
+        assert!(!cut_off("?item\n") && !cut_off("?item\n<http://www.wikidata.org/entity/Q1>\n"));
+    }
+
+    #[test]
+    fn waits_longer_after_each_502_and_says_how_to_go_on() {
+        let (mut asked, mut waits) = (0, Vec::new());
+        let got = patiently(
+            || {
+                asked += 1;
+                match asked {
+                    1..=5 => Try::Again("HTTP 502".into(), None),
+                    6 => Try::Again("HTTP 429".into(), Some(Duration::from_secs(900))),
+                    7 => Try::Again("HTTP 503".into(), Some(Duration::from_secs(1))),
+                    _ => Try::Answer("rows".into()),
+                }
+            },
+            |d| waits.push(d.as_secs()),
+        );
+        assert_eq!(got.unwrap(), "rows");
+        assert_eq!(waits, [15, 30, 60, 120, 240, 900, 600]);
+
+        waits.clear();
+        let err = patiently(|| Try::Again("HTTP 502".into(), None), |d| waits.push(d.as_secs())).unwrap_err().to_string();
+        assert_eq!(waits, [15, 30, 60, 120, 240, 480, 600, 600]);
+        assert!(err.contains("run the same command again"), "{err}");
+
+        waits.clear();
+        let err = patiently(|| Try::TooLong("out of time".into()), |d| waits.push(d.as_secs())).unwrap_err();
+        assert_eq!((err.kind(), &waits[..]), (io::ErrorKind::TimedOut, &[15][..]));
+
+        waits.clear();
+        assert!(patiently(|| Try::Refused("HTTP 400".into()), |d| waits.push(d.as_secs())).is_err() && waits.is_empty());
+    }
 }

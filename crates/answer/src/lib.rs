@@ -30,6 +30,8 @@ pub mod provenance;
 mod guess;
 pub mod alias;
 mod own;
+mod records;
+mod records_say;
 mod render;
 mod safe;
 mod similar;
@@ -159,6 +161,8 @@ pub struct Answerer {
     history: understand::History,
     /// The word last defined and the senses of it already said, for "what else does it mean?".
     defined: (String, Vec<String>),
+    /// What the turn before asked a record for, for "what about X?".
+    record: Option<understand::records::Asked>,
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
     /// "By X I mean Y", as confirmed in earlier chats.
@@ -167,6 +171,7 @@ pub struct Answerer {
     pub place: crisis::Place,
     /// Set once a message in this session sounded like a crisis: then only the line is given.
     crisis: Option<understand::crisis::Who>,
+    never: almanac::Never,
 }
 
 /// Replies whose topics still count as recent.
@@ -179,7 +184,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), pending: None, aliases: alias::Aliases::open(personal)?, place: Default::default(), crisis: None })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, pending: None, aliases: alias::Aliases::open(personal)?, place: Default::default(), crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {

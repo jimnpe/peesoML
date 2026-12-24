@@ -1,0 +1,8 @@
+[package]
+name = "almanac"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# The mapped file.
+storage-mmap = { path = "../storage-mmap" }

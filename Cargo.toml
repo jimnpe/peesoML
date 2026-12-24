@@ -13,6 +13,7 @@ members = [
     "crates/watch",
     "crates/peeso-converse",
     "crates/content",
+    "crates/almanac",
     "crates/dictionary",
     "crates/fairness",
     "crates/understand",

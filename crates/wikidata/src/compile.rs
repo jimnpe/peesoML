@@ -191,7 +191,7 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
     Ok(st)
 }
 
-fn fetched_dates(cache: &Path) -> (String, String) {
+pub(crate) fn fetched_dates(cache: &Path) -> (String, String) {
     let text = fs::read_to_string(cache.join("manifest.tsv")).unwrap_or_default();
     let mut dates: Vec<&str> = text.lines().filter_map(|l| l.split('\t').nth(1)).collect();
     dates.sort_unstable();

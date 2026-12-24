@@ -4,6 +4,7 @@
 //! 1. an answer to what I just asked or offered ("yes", or the name of the thing meant)
 //! 2. small talk, and follow-ups that lean on the last questions (a few string checks)
 //!    then sums, the clock, and two questions in one line (see `own`)
+//!    then what a record says of someone or something by name (`records`)
 //! 3. what a word means, when that is asked (`define`), then the exact rules (`answer_unchecked`)
 //! 4. other wordings of the same questions, asked again in the plain wording, and "what is X?"
 //!    from the dictionary
@@ -93,6 +94,7 @@ impl Answerer {
 
     pub(crate) fn steps(&mut self, line: &str) -> io::Result<Reply> {
         let exact = classify(line);
+        let last_record = self.record.take();
         // Commands about memory, credit and flags are never small talk or follow-ups.
         let command = matches!(exact, Intent::Remember(_) | Intent::Forget(_) | Intent::Credit | Intent::Wrong(_) | Intent::Slang(_));
         let mut line = line.to_string();
@@ -138,6 +140,9 @@ impl Answerer {
         if let Some(r) = self.others_asked(&line) {
             return Ok(r);
         }
+        if let Some(r) = self.recorded(&line, last_record, false) {
+            return Ok(r);
+        }
         match self.history.resolve(&line) {
             // "Why?" after "I don't know" asks about that, not about the claim.
             Some(Resolved::Full(q)) if q.kind == Kind::Why && !matches!(self.last, Credit::Sources(_)) => {
@@ -180,6 +185,9 @@ impl Answerer {
                 }
                 first = Some(r);
             }
+        }
+        if let Some(r) = self.recorded(&line, None, true) {
+            return Ok(r);
         }
         let what = first.as_ref().and_then(|r| question_of(&r.intent)).filter(|q| q.kind == Kind::What);
         if let Some(r) = what.filter(|q| !self.also_a_name(&q.x, &line)).and_then(|q| self.define(&q.x, &line, true)) {

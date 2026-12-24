@@ -38,9 +38,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
+name = "almanac"
+version = "0.2.1"
+dependencies = [
+ "storage-mmap",
+]
+
+[[package]]
 name = "answer"
 version = "0.2.1"
 dependencies = [
+ "almanac",
  "codec-lang",
  "dictionary",
  "fairness",
@@ -1377,6 +1385,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 name = "peeso-cli"
 version = "0.2.1"
 dependencies = [
+ "almanac",
  "answer",
  "codec-lang",
  "content",
@@ -2423,6 +2432,7 @@ dependencies = [
 name = "wikidata"
 version = "0.2.1"
 dependencies = [
+ "almanac",
  "answer",
  "codec-lang",
  "hdc-math",

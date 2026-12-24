@@ -16,6 +16,8 @@ what the user tells it as structured records the user can list, search, edit and
   ConceptNet Numberbatch (CC BY-SA 4.0). Mapped at the first word without facts; no vectors are read.
 - Optional `<image>.conflicts`: facts that contradict each other with the evidence for both, worked out by
   `peeso-cli conflicts`. Loaded whole (a few hundred lines); a broken line is an error.
+- Almanacs (optional, `--almanac`, made by `peeso-cli compile-wikidata --wide`): see the `almanac` crate.
+- `<personal>.never-say` (optional): names or Wikidata IDs that no record is told about.
 - Dictionaries (optional, `--dictionary`, made by `peeso-cli compile-dictionary`): see the `dictionary` crate.
 - `<personal>.aliases` (optional): words the user confirmed after "Did you mean …?".
 - Read-only Linked Open Data images (`lod_base.hdc`) with their `.lang` labels and `.source`.
@@ -35,6 +37,8 @@ what the user tells it as structured records the user can list, search, edit and
 - Other wordings, small talk, follow-ups and plain statements (`turn`, with the `understand` crate's
   rules): each step runs only when the cheaper one before it had no answer. A statement is
   remembered only after the user says yes to the offer, which lasts one turn.
+- Who, when, where and how many, by name (`records`): the best known item of that name that has the fact,
+  two when they are about as well known, after anything the user said about it.
 - What a word means (`define`): quoted from the first dictionary that has it, for "what does X mean?", and for
   "what is X?" when only ConceptNet has facts or nothing does. Packs, Wikidata and pages read online come first.
   One meaning, the main one, which must agree with those facts; the others only when asked for. Definitions of

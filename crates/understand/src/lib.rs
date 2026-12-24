@@ -28,6 +28,7 @@ pub mod guess;
 pub mod missed;
 pub mod number;
 pub mod question;
+pub mod records;
 pub mod shape;
 pub mod spans;
 pub mod store;

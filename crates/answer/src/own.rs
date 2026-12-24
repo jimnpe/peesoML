@@ -5,7 +5,7 @@ use std::io;
 
 use understand::asknow::{self, Now};
 use understand::calendar::Moment;
-use understand::question;
+use understand::{question, records};
 use understand::{History, sums};
 
 use crate::turn::question_of;
@@ -21,7 +21,7 @@ fn halves(line: &str) -> Option<(&str, &str)> {
     lower.match_indices(" and ").find_map(|(at, _)| {
         let (first, second) = (line[..at].trim_end_matches([',', '?', ' ']), &line[at + 5..]);
         let starts = lower[at + 5..].split_whitespace().next().is_some_and(|w| ASKS.contains(&w.trim_end_matches("'s")));
-        let asks = |s: &str| question::read(s).is_some() || History::asks_more(s) || question_of(&classify(s)).is_some();
+        let asks = |s: &str| question::read(s).is_some() || records::read(s).is_some() || History::asks_more(s) || question_of(&classify(s)).is_some();
         (starts && asks(first) && asks(second)).then_some((first, second))
     })
 }

@@ -461,6 +461,30 @@ peeso-cli compile-wikidata --cache wikidata_cache --out wikidata.hdc
 peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --seed data/common_sense_seed.toml
 ```
 
+**Everything else that is well known** (`--wide`): people, places, organisations and works with a
+page in at least 30 languages, and of those when someone was born or died and where, when and by
+whom something was founded, who wrote it, where it is, its capital and its population. They go
+into one file, `world.almanac`, and answer questions such as "Who wrote Dracula?", "What is the
+capital of Peru?" or "How many people live in Lyon?", each with its item and statement ID as
+credit. What has ended is told in the past tense ("The capital of the Soviet Union was Moscow").
+
+About people: of the living only the year of birth is kept, not where they were born; a death is
+told once it is six weeks old; nothing is kept on anyone under 18. The "never say" list,
+[data/wikidata/never-say.tsv](data/wikidata/never-say.tsv), has what is never told of anyone
+(family, health, religion, politics, address and so on). To keep a person or thing out of the
+answers on your own machine, put its name or Wikidata ID, one per line, in
+`<your personal file>.never-say`; it works from the next start, with no rebuild. Founders held
+back because the evidence speaks against them are listed in `world.almanac.held.tsv`.
+
+```bash
+peeso-cli wikidata-fetch --wide --cache world_cache       # about 2.5 hours; run again to go on after a stop
+peeso-cli compile-wikidata --wide --cache world_cache --out world.almanac
+peeso-cli chat --concepts conceptnet.hdc --almanac world.almanac
+```
+
+When the service is overloaded (429, 502, ...) the fetch waits 15 s, then twice as long each time
+up to 10 minutes. In the container this is the `PEESO_WORLD` switch ([docker/README.md](docker/README.md)).
+
 ### 10. Facts read online (`peeso-cli online`)
 
 Online is a bonus: with the network off, or without `online.hdc`, peesoML answers exactly as
@@ -680,6 +704,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN (legacy) | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `--trace`; used only by `peeso-cli run` | UI frameworks, HTTP/networking, language parsers |
 | [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, phrase vectors, role vectors | Mutating Cold storage directly, hardcoded translations |
 | [`answer`](crates/answer/CONTRACT.md) | Answering | Rule intents, typed-edge search across images, senses, ranking, cut-offs, reasoning, templates, personal records, credit | Reading vectors for answers, writing base images, inventing facts or sources |
+| [`almanac`](crates/almanac/CONTRACT.md) | Almanac | Dates, places, counts and makers by name, from one mapped file | Network, guessing at a similar name |
 | [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached WDQS fetch; offline compile into `wikidata.hdc` | Network use outside the fetch step, full dumps |
 | [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, search, quarantine store | Storing page text, crawling, writing any other image |
 | [`watch`](crates/watch/CONTRACT.md) | Drive watching | Backblaze slice, counted SMART facts with credit, held-out evaluation, `smartctl` check of local disks | Writing any other image, storing the raw dataset, saying a drive will fail |
@@ -732,6 +757,7 @@ Work is done only when this passes with zero warnings. Besides each crate's unit
 - `golden_phase1`, `golden_phase2`, `golden_lod`, `golden_conceptnet`: `.lang` matching, the seed pack, streaming LOD and ConceptNet compiles (filters, `--max-nodes`, antonym inhibition) and `1`/`0` feedback, through the legacy `run` REPL.
 - `golden_answer`: intents, ranked facts, both cut-offs, per-source credit, and personal records that survive a new session, can be forgotten and are migrated from the old format, with the base image left byte-for-byte unchanged.
 - `golden_pack`: a fact pack compiled into its own image and answered with its file-and-line credit; the real IT pack compiles.
+- `golden_wide`: the wide Wikidata import with a fake query service that breaks off (resume, privacy rules, answers with credit).
 - `golden_wikidata`: the Wikidata import with a fake query service (label-checked roots, caching, property mapping, aliases, `mul` labels, statement credit).
 - `golden_online`, `golden_search`: a saved page through extraction, rules and matcher into the quarantine (confirm by a second site, approve, edit, delete, no page text kept); search with a fake fetcher (concept-only query, lead sentences only, every query logged).
 - `golden_watch`, `golden_watch_drives`: synthetic drives where counting must find the pre-failure fact and beat both baselines; `watch drives` with a stand-in smartctl (alarm, normal, unknown model, NVMe), never "will fail".
