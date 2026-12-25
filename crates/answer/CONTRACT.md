@@ -37,8 +37,17 @@ what the user tells it as structured records the user can list, search, edit and
 - Other wordings, small talk, follow-ups and plain statements (`turn`, with the `understand` crate's
   rules): each step runs only when the cheaper one before it had no answer. A statement is
   remembered only after the user says yes to the offer, which lasts one turn.
+- Follow-ups by name (`lean`): "she", "its", "there", "and where?" get the name of what the last questions were
+  about, told apart by the almanac (a person or not). Two that fit are asked back. A conversation taken up again
+  (`new_conversation`, `retell`) reads its last 5 questions once more and stores nothing.
+- How the last reply came about (`take_trace`, `explain`), for a report: read as, taken for, facts used and
+  passed over with the reason. No personal memory is listed.
 - Reactions, casual spelling and lines that ask nothing (`chatty`): short replies that take turns. A short line
   that is no question is asked back instead of "I don't know". What is remembered stays as typed.
+- Requests it can't carry out and questions with something missing (`asks`): "I can't do that yet", or which one is
+  meant; the next bare name completes the question. A close thing is offered only when it works (remembering).
+  Small talk around the part of a line that matters is set aside first.
+- "Not that I know of" (`whether`): only as a sentence built from the user's own words, else plain "I don't know".
 - Capitals (`capital`) in one wording from any source; "no" to "is X the capital of Y?" only from a record.
 - Holidays (`own`), for the user's country (`Answerer::country`); another country is named in the reply.
 - Who, when, where and how many, by name (`records`): the best known item of that name that has the fact,
@@ -50,8 +59,9 @@ what the user tells it as structured records the user can list, search, edit and
   peoples pass `fairness::wording` first.
 - Sums and the clock (`own`), and two questions in one line, each answered on its own.
 - "Did you mean …?" (`guess`, `similar`): a question the classifier recognised, or the same question about
-  a word close in meaning. It is asked only when the plain question has an answer from facts, and never
-  about a word some source calls the opposite. The user's yes gives that answer; for another word it
+  a word close in meaning. It is asked only when the plain question has an answer from facts and keeps
+  every word that says what was asked, and never about a word some source calls the opposite. Another word is
+  offered only when it means the same. The user's yes gives that answer; for another word it
   is also kept as an alias. Small talk the classifier is nearly certain of is answered at once; a likely
   question about peesoML is asked back.
 - Both sides of a contradiction (`conflict`): said when the other side's evidence is as good or better. A

@@ -37,6 +37,10 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
   `"always"` looks it up without asking. Only the name of the thing asked about is sent.
   `PEESO_THINK: "on"` keeps what it couldn't answer for `peeso-entrypoint.sh think`, which you run from a
   nightly job; the answer comes at the start of a later conversation.
+- **Reports of bad replies** ("report this" in a chat) are kept for 30 days in `users/<account>/reports`;
+  `PEESO_REPORT_DAYS: "90"` changes that. Read them with
+  `docker exec -it -e PEESO_USER=alex peeso peeso-entrypoint.sh report list` (or `show <id>`), which asks for alex's API key.
+- **Questions the API can't answer** are not kept. `PEESO_MISSED: "on"` keeps them, for `peeso-entrypoint.sh missed list`.
 - **The API for chat apps** is off unless `PEESO_API` is `on` in [`compose.yaml`](compose.yaml).
   It then answers on port 8717 of the Docker network. The published port is commented out: a chat
   app on the same network doesn't need it, and Docker's port forwarding can hide who is calling,

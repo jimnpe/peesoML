@@ -50,7 +50,7 @@ Detection runs when images are built, so chat only looks up a list.
 
 - Test cases are drawn by a seeded script from the detected conflicts, split into dev and held-out. No example is picked by hand, and no fact is fixed by hand.
 - Two kinds of question per conflict: "is X Y?" for each side, and the plain question that would show either fact.
-- People can't be guessed from a script, so jim marks a drawn sample: which side is right, both, or neither.
+- People can't be guessed from a script, so the repo admin marks a drawn sample: which side is right, both, or neither.
 - Control: as many facts without a conflict, whose answers must not change.
 
 ## Gate

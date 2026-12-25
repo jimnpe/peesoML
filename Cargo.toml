@@ -18,11 +18,12 @@ members = [
     "crates/api",
     "crates/dictionary",
     "crates/fairness",
+    "crates/reports",
     "crates/understand",
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.5.0"
 edition = "2024"
 
 [profile.release]

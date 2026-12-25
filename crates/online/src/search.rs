@@ -1,6 +1,6 @@
 //! Web search as a bonus, off by default: used only when an answer would be "I don't know",
 //! with a query made of the question's concept and nothing else. Providers are pluggable;
-//! the two built in are Wikipedia and ArchWiki (jim: only these two for now). Each provider
+//! the two built in are Wikipedia and ArchWiki (repo admin: only these two for now). Each provider
 //! reads at most one page per question, through the polite fetcher, with lead-sentence
 //! extraction. Every query is shown and logged (`peeso-cli online log`).
 //!

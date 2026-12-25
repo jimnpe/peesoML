@@ -139,7 +139,7 @@ pub struct Frame {
     /// Chat marked the reply as a careful one on a sensitive topic: never phrased by the conversational engine.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sensitive: bool,
-    /// A HasProperty answer with a fact that is not strong: it says "can be" (jim, 2026-12-21).
+    /// A HasProperty answer with a fact that is not strong: it says "can be" (repo admin, 2026-12-21).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub maybe: bool,
     /// Concept name → `proper` or `mass` (`names::NameTable::annotate`), for the articles.

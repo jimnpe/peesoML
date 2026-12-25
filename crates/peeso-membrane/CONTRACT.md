@@ -35,7 +35,7 @@ sources already state, and Phase 1b, a matcher learned from them.
   peesoML never had (`fetch-fresh`), scored once; and a second look with the halves changed over.
 - `link`: all links between the sources, one `.links.tsv` per two, each tagged `stated` (with its
   credit) or `inferred` (with what inferred it, its confidence and why). ConceptNet to Wikidata and
-  Wikidata to the dictionary use the matcher as jim's exception: it didn't pass its gate.
+  Wikidata to the dictionary use the matcher as the repo admin's exception: it didn't pass its gate.
   ConceptNet to the dictionary uses names alone. How often inferred links of entries without any
   stated link are right was never measured.
 - The practice graph's images `solar-wikidata.hdc` and `solar-usgs.hdc`, each with

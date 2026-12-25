@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0](https://github.com/jimnpe/peesoML/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* follow-ups in taken-up chats, and "report this" for bad replies ([c535a9b](https://github.com/jimnpe/peesoML/commit/c535a9bc630c29e2fcba0e5514bf6b27f5dfa997))
+* follow-ups in taken-up chats, and "report this" for bad replies ([b1bbc73](https://github.com/jimnpe/peesoML/commit/b1bbc73c37d2e26af9156db6c799123ce715306c))
+
+## [0.4.0](https://github.com/jimnpe/peesoML/compare/v0.3.0...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* everyday talk, holidays, capital wording, PEESO_SEARCH and PEESO_THINK ([#41](https://github.com/jimnpe/peesoML/issues/41)) ([6d54aec](https://github.com/jimnpe/peesoML/commit/6d54aec84dc4a6e67eb62cb155de48a98adb8441))
+* honest replies to requests, questions back when something is missing, no garbled yes/no ([#42](https://github.com/jimnpe/peesoML/issues/42)) ([c8c5b05](https://github.com/jimnpe/peesoML/commit/c8c5b05f31e366ce9c22428bd3f792549b896cf4))
+
 ## [0.3.0](https://github.com/jimnpe/peesoML/compare/v0.2.1...v0.3.0) (2026-12-24)
 
 

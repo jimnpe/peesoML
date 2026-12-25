@@ -5,11 +5,12 @@
 //! 2. small talk, and follow-ups that lean on the last questions (a few string checks)
 //!    then sums, the clock, and two questions in one line (see `own`)
 //!    then what a record says of someone or something by name (`records`)
+//!    then a question that points at something nobody named (`asks`)
 //! 3. what a word means, when that is asked (`define`), then the exact rules (`answer_unchecked`)
-//! 4. other wordings of the same questions, asked again in the plain wording, and "what is X?"
-//!    from the dictionary
+//! 4. other wordings of the same questions in the plain wording, and "what is X?" by dictionary
 //! 5. the same question about a word close in meaning: asked back, or answered when the user
 //!    confirmed that word before (`similar`)
+//!    and a request to do something peesoML can't (`asks`)
 //! 6. small talk the classifier recognises
 //! 7. something the user tells about themselves: an offer to remember it
 //! 8. a question the classifier recognises: "Did you mean …?"
@@ -21,12 +22,15 @@
 use std::io;
 
 use understand::question::{self, Kind, Question};
+use understand::records;
 use understand::text::normalise;
 use understand::{History, Resolved, talk};
 
+use crate::asks::{core, filled};
 use crate::parse::{parse, second_person};
+use crate::records::again;
 use crate::told::{is_question, statements};
-use crate::{guess, Answerer, Credit, Intent, Personal, Reply, Tier, classify};
+use crate::{Answerer, Credit, Intent, Personal, Reply, Tier, classify, guess};
 
 /// What the next message may answer. It lasts one turn.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,6 +41,8 @@ pub enum Pending {
     Remember(Vec<String>),
     /// "What do you mean by it?": the question waiting for its concept.
     Which(Kind),
+    /// The same for any other question, and the word in it that the name replaces.
+    Named(String, String),
     /// "Did you mean …?": the plain question.
     Meant(String),
     /// "Did you mean …?" with another word: what was said, what was meant, the plain question.
@@ -84,9 +90,9 @@ impl Answerer {
 
     /// A new conversation with the same person, or one that is taken up again: nothing said in
     /// another one counts here, and what was remembered there is no longer this one's to drop.
-    /// `before` is what the user said earlier in this one; only a crisis is read from it, so
-    /// that the helpline stays.
-    pub fn new_conversation(&mut self, before: &[String]) {
+    /// `before` is what the user said earlier in this one, `replied` the last reply they got. A
+    /// crisis in it still counts; else the last questions are read again (see `retell`).
+    pub fn new_conversation(&mut self, before: &[String], replied: &str) -> io::Result<()> {
         self.reset_topics();
         self.chatted = 0;
         self.last = Credit::Nothing;
@@ -94,6 +100,7 @@ impl Answerer {
         self.personal.session.clear();
         self.aliases.keep_session();
         self.crisis_before(before);
+        if self.crisis.is_none() { self.retell(before, replied) } else { Ok(()) }
     }
 
     /// Where the last answer came from, by name.
@@ -111,13 +118,23 @@ impl Answerer {
     }
 
     pub(crate) fn turn(&mut self, line: &str) -> io::Result<Reply> {
-        let reply = self.steps(line)?;
+        (self.read, self.told_for) = (None, None);
+        let recent = self.topics.iter().flatten().cloned().collect();
+        let mut reply = self.steps(line)?;
+        if let Intent::IsProperty(x, y) = &reply.intent {
+            reply.text = self.said_whether(line, x, y, reply.text);
+        }
         let asked = match &reply.intent {
             Intent::Remember(s) => Some(Question::new(Kind::What, &parse(s).subject, "")).filter(|q| !q.x.is_empty()),
             i => question_of(i),
         };
         if let Some(q) = asked {
             self.history.push(q);
+        }
+        let (told, read) = (self.told_for.take(), self.read.take());
+        self.trace = Some(self.trace_of(read.clone().unwrap_or_else(|| line.to_string()), &reply, recent));
+        if let Some(line) = read {
+            self.note_topic(&line, &reply, told);
         }
         Ok(reply)
     }
@@ -153,6 +170,11 @@ impl Answerer {
                     line = q.plain();
                 }
             }
+            Some(Pending::Named(question, word)) if !command && exact_is_open(&exact) && talk::read(&line).is_none() => {
+                if let Some(q) = filled(&question, &word, &line) {
+                    line = q;
+                }
+            }
             Some(Pending::Share) if !command && !is_question(&line) && talk::read(&line).is_none() => return Ok(self.told(&line, true)),
             _ => {}
         }
@@ -162,18 +184,40 @@ impl Answerer {
         if let Some(act) = talk::read(&line).filter(|_| exact != Intent::Frustration) {
             return Ok(self.small_talk(act, offer));
         }
+        // "Thanks. And what's a lamp?": only the part that matters is read.
+        let mut polite = None;
+        if let Some((text, act)) = core(&line) {
+            (line, polite) = (text, act);
+            if matches!(classify(&line), Intent::Remember(_) | Intent::Forget(_) | Intent::Credit) {
+                return self.answer_unchecked(&line);
+            }
+        }
         if let Some(r) = self.own_answer(&line) {
             return Ok(r);
+        }
+        match self.lean(&line) {
+            Some(Ok(full)) => line = full,
+            Some(Err(ask)) => return Ok(ask),
+            None => {}
         }
         if let Some(r) = self.two_parts(&line)? {
             return Ok(r);
         }
+        self.read = Some(line.clone());
         if let Some(r) = self.others_asked(&line) {
             return Ok(r);
         }
+        let recorded = last_record.is_some();
         let whether = self.capital_whether(&line);
         if let Some(r) = whether.or_else(|| self.recorded(&line, last_record, false)).or_else(|| self.capital(&line)) {
             return Ok(r);
+        }
+        if let Some(r) = self.lacking(&line, recorded) {
+            return Ok(r);
+        }
+        // "What about Zorbia?" repeats what the record was asked, or nothing.
+        if recorded && records::read(&line).is_none() && again(&line) {
+            return Ok(self.dont_know(Intent::Unknown(normalise(&line))));
         }
         match self.history.resolve(&line) {
             // "Why?" after "I don't know" asks about that, not about the claim.
@@ -229,20 +273,23 @@ impl Answerer {
         if self.net.find(&line).is_some() {
             return Ok(first.unwrap_or_else(|| self.dont_know(Intent::Unknown(normalise(&line)))));
         }
+        if let Some(r) = self.cannot(&line) {
+            return Ok(r);
+        }
         if let Some(r) = self.similar(&line)? {
             return Ok(r);
         }
         if let Some(act) = guess::act(&line) {
             return Ok(self.small_talk(act, None));
         }
-        if !statements(&line, false).is_empty() && !is_question(&line) {
+        if !statements(&line).is_empty() && !is_question(&line) {
             return Ok(self.told(&line, false));
         }
         if let Some(r) = self.did_you_mean(&line)? {
             return Ok(r);
         }
         let none = first.unwrap_or_else(|| self.dont_know(Intent::Unknown(normalise(&line))));
-        Ok(self.no_answer(&line, none))
+        Ok(self.no_answer(&line, none, polite))
     }
 }
 

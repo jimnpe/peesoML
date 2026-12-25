@@ -9,16 +9,20 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+mod asks;
 pub mod capital;
 mod chatty;
 pub mod conflict;
 pub mod crisis;
 mod define;
 pub mod dev;
+mod explain;
 pub mod fact;
 pub mod fair;
 pub mod graph;
 mod hedge;
+mod lean;
+mod leaning;
 pub mod inherit;
 pub mod intent;
 pub mod knowledge;
@@ -35,6 +39,7 @@ mod own;
 mod records;
 mod records_say;
 mod render;
+mod retell;
 mod safe;
 mod similar;
 mod reply;
@@ -44,6 +49,7 @@ pub mod senses;
 pub mod templates;
 mod told;
 mod turn;
+mod whether;
 
 use std::io;
 use std::path::Path;
@@ -54,7 +60,8 @@ pub use hedge::{STRONG, hedged, strong};
 pub use intent::{Intent, classify};
 pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
-pub use reply::{Credit, Reply};
+pub use explain::Trace;
+pub use reply::{Credit, Reply, Tier};
 pub use templates::Templates;
 pub use turn::question_of;
 
@@ -83,21 +90,6 @@ impl Default for Config {
     fn default() -> Self {
         Self { plain: 1.0, ratio: 0.7, seed_match: 0.5, recall: 0.5, strong: STRONG }
     }
-}
-
-/// Whether a reply states facts or says it doesn't know.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tier {
-    Plain,
-    /// No direct fact: the answer comes hedged from an IsA parent (see `inherit`).
-    Inherited,
-    DontKnow,
-    /// Asked back what was meant.
-    Asked,
-    /// Someone may be in danger: the crisis line (see `crisis`).
-    Crisis,
-    /// Asked about a group stereotype the fairness check holds back: "that's a stereotype, not a fact".
-    Stereotype,
 }
 
 /// The facts a reply shows: the best-ranked usable fact, then the next ones of the same kind
@@ -147,6 +139,13 @@ pub struct Answerer {
     defined: (String, Vec<String>),
     /// What the turn before asked a record for, for "what about X?".
     record: Option<understand::records::Asked>,
+    /// What the last questions were about, newest first, for "she", "its" and "and where?".
+    said: std::collections::VecDeque<lean::Said>,
+    /// The question of this turn in full, and what a record answered it for.
+    read: Option<String>,
+    told_for: Option<(Vec<String>, understand::records::Asked)>,
+    /// How the last reply came about.
+    trace: Option<Trace>,
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
     /// How many replies to small talk this conversation has had, to vary them.
@@ -172,7 +171,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -235,7 +234,9 @@ impl Answerer {
     pub fn reset_topics(&mut self) {
         self.topics.clear();
         self.history.clear();
+        self.said.clear();
         self.pending = None;
+        self.trace = None;
         self.crisis = None;
         self.last_facts.clear();
         self.defined = Default::default();
@@ -267,7 +268,7 @@ impl Answerer {
                 let s = s.clone();
                 self.forget(&s, intent)?
             }
-            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Worked | Intent::Crisis => self.dont_know(intent),
+            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Cannot | Intent::Worked | Intent::Crisis => self.dont_know(intent),
             Intent::Credit => self.credit(intent),
             // Anything else: what the user told me first, then the seed pack.
             Intent::Unknown(_) => match self.recall(line, intent.clone()) {

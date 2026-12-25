@@ -59,7 +59,7 @@ pub struct Speaker {
     pub names: NameTable,
     pub sensitive: Vec<Vec<String>>,
     pub beam: usize,
-    /// Time for one answer, in ms (jim: 50).
+    /// Time for one answer, in ms (repo admin: 50).
     pub budget_ms: f64,
 }
 

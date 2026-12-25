@@ -2,21 +2,14 @@
 
 use std::io;
 
+use understand::lasting::lasting;
 use understand::text::normalise;
 
-use crate::parse::{VERBS, parse, second_person};
+use crate::parse::{parse, second_person};
 use crate::personal::content_words;
 use crate::turn::Pending;
 use crate::{Answerer, Credit, Intent, Reply, Tier};
 
-/// What starts a sentence about the user.
-const MINE: [&str; 6] = ["my", "our", "i", "we", "i've", "i'm"];
-/// Verbs that make "I …" a fact worth offering to remember.
-const I_DO: [&str; 28] = [
-    "am", "was", "have", "had", "live", "lived", "work", "worked", "like", "love", "hate", "prefer", "own", "use", "drive", "play", "study", "studied", "bought", "moved", "started", "grew", "keep", "always", "never", "usually", "take", "speak",
-];
-/// Words of someone who needs something now.
-const PASSING: [&str; 12] = ["problem", "problems", "trouble", "issue", "issues", "question", "questions", "help", "how", "what", "why", "something"];
 const ASKING: [&str; 21] = [
     "what", "where", "when", "why", "who", "how", "which", "is", "are", "was", "were", "do", "does", "did", "can", "could", "would", "should", "will", "tell", "explain",
 ];
@@ -42,31 +35,9 @@ fn sentences(line: &str) -> Vec<String> {
     out
 }
 
-/// "I am trying", "I'm having".
-fn i_am_doing(w: &[String]) -> bool {
-    let at = match w[0].as_str() {
-        "i'm" | "we're" => 1,
-        "i" | "we" if w.get(1).is_some_and(|v| v == "am" || v == "are") => 2,
-        _ => return false,
-    };
-    w.get(at).is_some_and(|v| v.len() > 4 && v.ends_with("ing"))
-}
-
-/// The sentences of what the user told me that state something. `sharing`: they said they
-/// wanted to tell me something, so it needn't be about themselves.
-pub(crate) fn statements(line: &str, sharing: bool) -> Vec<String> {
-    sentences(line)
-        .into_iter()
-        .filter(|s| {
-            let w: Vec<String> = normalise(s).split(' ').map(|w| w.trim_matches(',').to_string()).collect();
-            let mine = MINE.contains(&w[0].as_str());
-            let i = matches!(w[0].as_str(), "i" | "we");
-            let does = if i { w.get(1).is_some_and(|v| I_DO.contains(&v.as_str())) } else { w.iter().skip(1).any(|v| VERBS.contains(&v.as_str())) || w[0].starts_with("i'") };
-            // "I'm installing it", "I have a problem": how things stand now, not a fact to keep.
-            let passing = i_am_doing(&w) || w.iter().any(|x| PASSING.contains(&x.as_str()));
-            w.len() >= 3 && !is_question(s) && (sharing || !passing) && does && (mine || sharing) && !content_words(s).is_empty() && !parse(s).subject.is_empty()
-        })
-        .collect()
+/// The sentences of a line that state a lasting fact about the user.
+pub(crate) fn statements(line: &str) -> Vec<String> {
+    sentences(line).into_iter().filter(|s| !is_question(s) && lasting(s) && !content_words(s).is_empty() && !parse(s).subject.is_empty() && (!parse(s).relation.is_empty() || s.to_lowercase().starts_with(['i', 'w']))).collect()
 }
 
 impl Answerer {
@@ -80,7 +51,7 @@ impl Answerer {
 
     /// The user told me something: heard, with an offer to remember what it states.
     pub(crate) fn told(&mut self, line: &str, sharing: bool) -> Reply {
-        let facts = statements(line, sharing);
+        let facts = statements(line);
         let mut text = if sharing { self.templates.say("heard", &[]) } else { String::new() };
         if !facts.is_empty() {
             let said: Vec<String> = facts.iter().map(|f| second_person(f)).collect();

@@ -3,7 +3,7 @@
 # To add a line: copy one of the same kind, change the sentence, put your name and the date in the
 # last two columns. Social lines (greeting, thanks, farewell, sympathy, opener) need only the reply
 # type, `plain` and the sentence; the engine learns from them once there are 300. A line taken from a
-# dataset names it and its licence as the author; jim chose each of those (DECISIONS.md, 2026-12-23).
+# dataset names it and its licence as the author; the repo admin chose each of those (DECISIONS.md, 2026-12-23).
 # reply	question	subject	relation	objects	confidence	extra	sentence	author	added
 greeting	-	-	-	-	plain	-	Hi! What would you like to know?	claude	2026-12-20
 greeting	-	-	-	-	plain	-	Hello! What can I help you with?	claude	2026-12-20

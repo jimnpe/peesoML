@@ -47,6 +47,12 @@ const SHORT: [&str; 4] = ["uk", "us", "eu", "un"];
 /// "Where are lakes located?" is not about a state called Lakes, less known than this.
 const KNOWN_WORD: u32 = 100;
 
+/// "What about Zorbia?"
+pub(crate) fn again(line: &str) -> bool {
+    let t = normalise(line);
+    SAME_FOR.iter().any(|s| t.strip_prefix(s).is_some_and(|x| !x.is_empty()))
+}
+
 /// Whether the line has the name's first word with a capital ("Where is Mali?").
 fn as_a_name(line: &str, name: &str) -> bool {
     let first = name.split(' ').find(|w| *w != "the").unwrap_or("");
@@ -123,6 +129,7 @@ impl Answerer {
         self.last_facts = facts.clone();
         self.history.push(Question::new(Kind::What, &items[0].name, ""));
         self.record = Some(asked);
+        self.told_for = Some((items.iter().map(|i| i.name.clone()).collect(), asked));
         Some(Reply { text, facts, intent: Intent::Worked, tier: Tier::Plain })
     }
 

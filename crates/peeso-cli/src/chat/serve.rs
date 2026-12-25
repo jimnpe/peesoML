@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 use std::io;
 use std::net::TcpListener;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
@@ -26,6 +26,8 @@ use super::person::Person;
 
 /// An account that asked nothing for this long is closed: its memory leaves this process.
 const IDLE: Duration = Duration::from_secs(30 * 60);
+
+const HOUR: Duration = Duration::from_secs(60 * 60);
 
 type Slot = Arc<Mutex<Option<Person>>>;
 
@@ -88,6 +90,17 @@ impl Peeso for People {
     }
 }
 
+/// Deletes every account's reports that are too old, also of those who don't write any more.
+fn old_reports(users: &Path, days: u32) -> io::Result<()> {
+    if !users.exists() {
+        return Ok(());
+    }
+    for account in std::fs::read_dir(users)? {
+        super::reporting::prune(&account?.path().join("personal.hdc"), days)?;
+    }
+    Ok(())
+}
+
 fn die(msg: &str) -> ! {
     eprintln!("{msg}\nusage:\n{}", super::USAGE);
     process::exit(2)
@@ -110,7 +123,8 @@ pub fn run(args: &[String]) -> io::Result<()> {
     if !api {
         die("serve needs --api");
     }
-    let mut opts = flags(&rest);
+    // No chat text on disk, so no log of what couldn't be answered either, unless asked for.
+    let mut opts = flags(&[vec!["--no-missed".to_string()], rest].concat());
     opts.usage = opts.fairness.as_ref().map(|p| p.usage_table()).transpose()?;
     let address = api::home::listen(&listen)?;
     let trail = api::trail::Trail::open(&PathBuf::from(format!("{}.api.log", opts.conv.accounts.display())), now)?;
@@ -121,6 +135,13 @@ pub fn run(args: &[String]) -> io::Result<()> {
     std::panic::set_hook(Box::new(|p| {
         eprintln!("(peesoML failed at {})", p.location().map_or_else(|| "an unknown place".into(), ToString::to_string));
     }));
+    let (all, days) = (users.clone(), opts.report_days);
+    thread::spawn(move || loop {
+        if let Err(e) = old_reports(&all, days) {
+            eprintln!("(old reports could not be deleted: {})", e.kind());
+        }
+        thread::sleep(HOUR);
+    });
     let listener = TcpListener::bind(address)?;
     eprintln!("peesoML API on http://{}/v1 for the home network only.", listener.local_addr()?);
     api::serve::run(listener, People { opts, users, cite, open: Mutex::default() }, trail)

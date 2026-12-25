@@ -19,9 +19,18 @@ content = { path = "../content" }
 dictionary = { path = "../dictionary" }
 peeso-converse = { path = "../peeso-converse" }
 fairness = { path = "../fairness" }
+reports = { path = "../reports" }
 understand = { path = "../understand" }
 flate2 = "1.1.11"
 serde_json = "1"
+
+[[test]]
+name = "golden_followup"
+path = "../../tests/golden_followup.rs"
+
+[[test]]
+name = "golden_report"
+path = "../../tests/golden_report.rs"
 
 [[test]]
 name = "golden_api"

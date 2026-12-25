@@ -1,6 +1,6 @@
 # peesoML principles
 
-One rule per line. If a task conflicts with one of these, stop and ask jim.
+One rule per line. If a task conflicts with one of these, stop and ask the repo admin.
 
 ## What it is
 - peesoML is a brain-inspired personal AI that runs on a CPU. No LLMs anywhere, and no transformers in its thinking: facts, reasoning, routing, understanding what is asked, deciding what to say and phrasing it.

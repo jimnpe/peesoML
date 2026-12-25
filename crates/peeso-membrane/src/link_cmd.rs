@@ -1,6 +1,6 @@
 //! `peeso-membrane link`: the links between peesoML's own sources, written down with where each
 //! comes from. A link a source states is "stated". Everything else is "inferred": between
-//! ConceptNet and Wikidata and between Wikidata and the dictionary by the matcher (jim's
+//! ConceptNet and Wikidata and between Wikidata and the dictionary by the matcher (the repo admin's
 //! exception, 2026-12-24, it didn't pass its gate), between ConceptNet and the dictionary by
 //! names alone. No other program reads the files.
 
@@ -121,7 +121,7 @@ pub fn run(p: &Paths, o: &Opts, more_near: &Path, out: &Path) -> io::Result<()> 
         let said = stated(&mut w, &ks[i])?;
         let n = m.links(&mut w, list, clue, &known[&i])?;
         w.flush()?;
-        println!("| {} | {said} | {n} | the matcher, not passed: jim's exception |", PAIRS[i]);
+        println!("| {} | {said} | {n} | the matcher, not passed: the repo admin's exception |", PAIRS[i]);
     }
     Ok(())
 }

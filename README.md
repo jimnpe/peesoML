@@ -144,7 +144,7 @@ Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) thro
 
 ### 7. Reading Public-Domain Books (`wonder`, book prediction parked)
 
-> **Status.** Phases 1–3 are built. The anti-cheat run failed (seed 8060116191791222033): on pool books the dev split chose carryover 1.0, so the neurons only equalled repeat-previous; on the made-up language they beat it by +0.189. Book prediction is parked, by jim's call. The cause search behind `wonder why` is shared with answering.
+> **Status.** Phases 1–3 are built. The anti-cheat run failed (seed 8060116191791222033): on pool books the dev split chose carryover 1.0, so the neurons only equalled repeat-previous; on the made-up language they beat it by +0.189. Book prediction is parked, by the repo admin's call. The cause search behind `wonder why` is shared with answering.
 
 `wonder` teaches peesoML ideas from Project Gutenberg books. It stores no book text: only
 concept vectors, counts and source ids end up in its own deletable `wonder.hdc` overlay.
@@ -349,7 +349,7 @@ the old format (`personal.hdc.lang`) are moved into records on first open.
 answer, a table of general sentence shapes recognises other wordings of the same question types
 ("any idea where I'd find a kettle?") and asks the plain question instead. The last five questions
 are kept for the session, so "what is it used for?", "what about cups?" and "and where?" work; when
-nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line, and so do reactions ("ok", "sounds good", "not sure"), in wordings that take turns; after an offer "ok" means yes. Stretched words ("hiii") and plain slips ("thnaks", "waht is") are read as what they mean. A short line that asks nothing gets "I'm not sure what you mean" instead of "I don't know". "I've got something
+nothing fits, it asks 'What do you mean by "it"?'. Small talk gets a short line, and so do reactions ("ok", "sounds good", "not sure"), in wordings that take turns; after an offer "ok" means yes. Stretched words ("hiii") and plain slips ("thnaks", "waht is") are read as what they mean. A request it can't carry out ("book a table") gets "I can't do that yet", "what can you do?" a short list, and a question about "the address" of nothing named is asked back. A short line that asks nothing gets "I'm not sure what you mean" instead of "I don't know". "I've got something
 to tell you" is answered with "Go ahead", and what follows, like any plain statement about yourself,
 is met with an offer to remember it; nothing is remembered without a yes. A day counted from now
 ("next Tuesday") is worked out from the date it was said when it is recalled. Sums ("what
@@ -414,7 +414,8 @@ never the address. An entry there can show that such a message was written, unle
 of the service.
 
 **What it couldn't answer.** Every such question is kept in `personal.hdc.missed`, on your own
-machine only (`--no-missed` turns it off). `peeso-cli missed list | label <id> <type> [key words] |
+machine only (`--no-missed` turns it off). The API keeps none unless you start it with `serve --missed`
+(`PEESO_MISSED=on` in the container). `peeso-cli missed list | label <id> <type> [key words] |
 ignore <id> | delete <id> | export` reviews them. With `chat --think`, it says "I'll think about
 that tonight" once a question is in the queue (`personal.hdc.thoughts`, at most 20), and the next
 session reports each one back, also when there was no luck. Thinking means asking again of what is
@@ -422,7 +423,28 @@ known by then, plus a new search if you had agreed to one. `peeso-cli think` doe
 job; without one, it happens when the next chat starts. `think list` and `think delete <id>` show
 and change the queue.
 
-Tests: `scripts/understand_test.py` (seeded wordings, follow-ups and small talk against the real
+**Follow-ups.** "When was she born?", "and where?", "what's its population?" and "what about Oslo?" lean on
+the last five questions. A chat app sends the whole chat with each message, so this also works in an older
+chat and after a restart, and peesoML stores none of it. When two things fit, it asks which one you mean.
+What you made it forget doesn't come back from an old chat.
+
+**Report this.** When a reply is bad, type "report this", or with a note "report this: it got the date
+wrong". That saves the last 10 messages ("report this whole chat" saves all of them), how the question was
+read, the facts used and passed over, and how long it took. It is one Markdown file in
+`<users>/<account>/reports/` (for `chat`, in `reports/` next to `personal.hdc`) and never leaves your machine.
+
+- Only this puts chat text on disk, and only when you ask. Reports go after 30 days (`--report-days <n>`,
+  0 keeps them).
+- Passwords, keys and card numbers are replaced by a placeholder. **This goes by fixed rules and can miss
+  some**, so read a report before you give it to anyone.
+- If the chat touched on a crisis, the messages stay out unless you say yes to having them in.
+- Nobody else can read your reports through peesoML, an admin neither. They are not encrypted: whoever can
+  read the machine's disk can read them.
+- "Show my reports" and "delete report 7f3a" work in the chat. `peeso-cli report list | show <id> | delete <id>`
+  does the same with `--personal <path>`, and asks for the account's API key (`PEESO_KEY`).
+- When you say "forget that …" and a report still has it, peeso says so and offers to delete the report.
+
+Tests: `scripts/follow_test.py` (follow-ups in seeded and real conversations), `scripts/understand_test.py` (seeded wordings, follow-ups and small talk against the real
 knowledge, any two builds), `scripts/reworded_test.py` (the same wordings with typos, missing words and
 synonyms), `scripts/outside_test.py` (other people's wording from CLINC150 and MASSIVE, and words without
 facts), `scripts/extract_test.py` (dates, times, numbers and units against
@@ -777,7 +799,7 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 - [PLAN-users-access-and-mcp.md](PLAN-users-access-and-mcp.md): multiple users, sign-in, phone sync and the MCP server.
 
 Also:
-- [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs jim's OK.
+- [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs the repo admin's OK.
 - [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
 - [CONTRIBUTING.md](CONTRIBUTING.md): the licence policy and the checklist every dataset must pass.
 - [TERMS.md](TERMS.md): terms of use, including the adults-only clause.

@@ -10,6 +10,7 @@ use understand::spans;
 use understand::text::words;
 use understand::Act;
 
+use crate::told::is_question;
 use crate::turn::Pending;
 use crate::{Answerer, Credit, Intent, Reply, Tier};
 
@@ -20,6 +21,8 @@ const SURE_TALK: f32 = 0.95;
 const SURE_ABOUT_ME: f32 = 0.998;
 /// Less sure than that, it asks whether peesoML was meant.
 const ASK_ABOUT_ME: f32 = 0.7;
+/// Words of a question about who or what peesoML is.
+const WHO: [&str; 16] = ["who", "what", "name", "named", "called", "bot", "robot", "human", "person", "real", "machine", "computer", "program", "made", "created", "alive"];
 const ME: [&str; 7] = ["you", "your", "yours", "yourself", "u", "ur", "ai"];
 const SURE_ASK: f32 = 0.5;
 /// Added to what a word says about the kind of question when it is probably no concept.
@@ -80,6 +83,24 @@ fn addressed(line: &str) -> bool {
     words(line).iter().any(|w| ME.contains(&w.as_str()))
 }
 
+/// Whether `q` asks what the line asked: the line is a question, and no word of it that says
+/// something is left out. "Tall" is close to a word of the grammar, but a word of its own.
+fn keeps(line: &str, q: &Question, is_word: impl Fn(&str) -> bool) -> bool {
+    let w = words(line);
+    let kept: Vec<&str> = q.x.split(' ').chain(q.y.split(' ')).collect();
+    let asks = line.trim_end().ends_with('?') || w.first().is_some_and(|f| is_question(f) || spans::hazy(f));
+    asks && w.iter().all(|x| kept.contains(&x.as_str()) || spans::is_cue(x) || spans::said_around(x) && !is_word(x))
+}
+
+/// The plain question with the articles the user typed: "a kettle", not "kettle".
+pub(crate) fn as_typed(line: &str, q: &Question, plain: String) -> String {
+    let line = format!(" {} ", words(line).join(" "));
+    [&q.x, &q.y].into_iter().filter(|x| !x.is_empty()).fold(plain, |p, x| match ["a", "an", "the"].iter().find(|a| line.contains(&format!(" {a} {x} "))) {
+        Some(a) => p.replacen(x.as_str(), &format!("{a} {x}"), 1),
+        None => p,
+    })
+}
+
 impl Answerer {
     /// "Did you mean …?", when the classifier recognises a question that has an answer.
     pub(crate) fn did_you_mean(&mut self, line: &str) -> io::Result<Option<Reply>> {
@@ -93,7 +114,7 @@ impl Answerer {
             return Ok(None);
         }
         let guess = g.guess(line);
-        if guess.class == "whoareyou" && guess.p >= ASK_ABOUT_ME && addressed(line) {
+        if guess.class == "whoareyou" && guess.p >= ASK_ABOUT_ME && addressed(line) && words(line).iter().any(|w| WHO.contains(&w.as_str())) {
             return Ok(Some(self.ask_meant("who are you?".into())));
         }
         let Some(kind) = kind(&guess.class).filter(|_| guess.p >= SURE_ASK && guess.class != NONE) else { return Ok(None) };
@@ -114,9 +135,14 @@ impl Answerer {
             found.iter().map(|x| Question::new(kind, x, "")).collect()
         };
         for q in asked {
-            let q = q.plain();
-            if self.has_answer(&q)? {
-                return Ok(Some(self.ask_meant(q)));
+            if !keeps(line, &q, |w| self.knowledge.dictionaries.iter().any(|d| !d.exact(w).is_empty())) {
+                continue;
+            }
+            let plain = q.plain();
+            if self.has_answer(&plain)? {
+                let mut r = self.ask_meant(plain.clone());
+                r.text = self.templates.say("did_you_mean", &[("q", &as_typed(line, &q, plain))]);
+                return Ok(Some(r));
             }
         }
         Ok(None)

@@ -19,6 +19,10 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.
   `talk::yes_no`: whether a line accepts or turns down an offer.
   Reactions (`react`) are part of it: agreement, uncertainty, no, done, disagreement, laughter.
+- `request::read`: a clear request to do something (`Deed`: book, order, play, write, find a place) or to keep it
+  (`Keep`: calendar, reminder, list). Never for a line that asks a question anywhere in it.
+- `pointing::read`: what a question points at without naming it ("it", "the address", "which event", "anything else").
+- `lasting::lasting`: whether a sentence states a lasting fact about the user, not a passing remark.
 - `spelling::unstretched`, `spelling::corrected`: the line with stretched words cut to size, and with slips put
   right in small talk and in the words that start a question. Nothing else is changed.
 - `askday::read`: the holiday a question is about and its date (`holiday`: rules in `data/understand/holidays.tsv`
@@ -27,6 +31,7 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
   or count of days a question for the clock asks about.
 - `guess::builtin().guess`: the likeliest class of a line and its probability; "none" for everything that
   isn't for peesoML. A guess, so `answer` asks before acting on a question it names.
+- `report::read`: the commands about reports ("report this", with a note; list, show, delete), or `None`.
 - `History::resolve`: the full question a follow-up stands for, or the word nothing fits.
 - `number`, `amount`, `when`: values with their unit, date and exactness. A date that reads
   differently in different countries (3/4/2026) or a time in another zone is not read.
