@@ -13,7 +13,7 @@ fn print_usage() {
     eprintln!("  peeso-cli index-concepts --input <image.hdc> [--out <image.indexed.hdc>] [--index-rounds ...]\n  peeso-cli teach --base <base.hdc> --personal <personal.hdc> \"<cause> -> <action>: <explanation>\"");
     eprintln!("  peeso-cli run (legacy: SNN tiers, retired for answering 2026-12-19; use chat) --base <base.hdc> [--lod <image.hdc>]... --personal <personal.hdc> [--seed <toml>] [--trace]");
     eprintln!("  peeso-cli chat|answer-dev [--concepts conceptnet.hdc]... [--lod lod_base.hdc]... [--seed data/common_sense_seed.toml] [--personal personal.hdc] [--templates data/answer.lang] [--dev data/answer_dev.tsv] [--plain P --ratio R --seed-match S --recall-threshold T] [--no-senses] [--wikidata wikidata.hdc] [--online online.hdc] [--search (chat: on \"I don't know\", look the concept up on Wikipedia and ArchWiki)] [--pack <pack.hdc>]... [--inherit] [--fairness-dir data/fairness --usage <usage.tsv[.gz]> --groups <groups.tsv> --reviewed fairness.reviewed.tsv | --no-fairness] [--converse on|off (or PEESO_CONVERSE=1; off by default) --converse-model <dir>] [--accounts accounts.json --account <name> --device <name> (content settings)]");
-    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", dictionary_cmd::USAGE, chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE, account_cmd::USAGE, guess_cmd::USAGE, near_cmd::USAGE, conflicts_cmd::USAGE);
+    eprintln!("  peeso-cli memory list | search <text> | show <id> | edit <id> <field>=<value> | delete <id>  [--personal personal.hdc]\n  peeso-cli sense-ranks --wordnet <WordNet 3.0 dict dir> --out <conceptnet.hdc>.senseranks\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}\n{}", dictionary_cmd::USAGE, chat::USAGE, wikidata_cmd::USAGE, online_cmd::USAGE, pack_cmd::USAGE, watch_cmd::USAGE, audit_cmd::USAGE, fairness_cmd::USAGE, setup_cmd::USAGE, account_cmd::USAGE, guess_cmd::USAGE, near_cmd::USAGE, conflicts_cmd::USAGE, maintenance_cmd::USAGE);
 }
 mod account_cmd;
 mod audit_cmd;
@@ -22,6 +22,7 @@ mod dictionary_cmd;
 mod fairness_cmd;
 mod guess_cmd;
 mod conflicts_cmd;
+mod maintenance_cmd;
 mod near_cmd;
 mod online_cmd;
 mod pack_cmd;
@@ -204,7 +205,6 @@ fn run_repl(args: &[String]) -> io::Result<()> {
             }
         }
     }
-
     let lod_refs: Vec<&std::path::Path> = lods.iter().map(PathBuf::as_path).collect();
     let mut session = PeesoSession::open_with_lods(&base, &lod_refs, &personal, &seed, trace)?;
     let lod_nodes: u64 = session.lod_mmaps().iter().map(|m| m.superblock().node_count).sum();
@@ -218,7 +218,6 @@ fn run_repl(args: &[String]) -> io::Result<()> {
 
     let (stdin, net) = (io::stdin(), fairness::SafetyNet::builtin());
     let mut lines = stdin.lock().lines();
-
     loop {
         print!("peeso> ");
         io::stdout().flush()?;
@@ -259,7 +258,6 @@ fn run_repl(args: &[String]) -> io::Result<()> {
             }
         }
     }
-
     Ok(())
 }
 
@@ -269,6 +267,7 @@ fn main() {
         print_usage();
         process::exit(2);
     }
+    maintenance_cmd::watch(&args);
     let res = match args[1].as_str() {
         "compile-base" => run_compile(&args[2..]),
         "compile-lod" => run_compile_lod(&args[2..]),
@@ -285,6 +284,7 @@ fn main() {
         "compile-near" => near_cmd::run(&args[2..]),
         "compile-dictionary" => dictionary_cmd::run(&args[2..]),
         "conflicts" => conflicts_cmd::run(&args[2..]),
+        "maintenance" => maintenance_cmd::run(&args[2..]),
         "audit" => audit_cmd::run(&args[2..]),
         "setup" | "account" | "device" => account_cmd::run(&args[1], &args[2..]),
         _ => {

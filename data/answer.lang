@@ -206,6 +206,10 @@ say think => "I'll think about that tonight."
 say thought_found => "You asked "{q}" on {date}, and I thought about it. {answer}"
 say thought_none => "I thought about {list}. No luck: I still don't know."
 
+# While a backup is made (`maintenance flush`)
+say paused => "A backup is being made right now, so I haven't saved, changed or deleted anything. Please tell me again in a few minutes."
+say paused_search => "I can't look that up while a backup is being made. Say yes again in a few minutes."
+
 # Reports of bad replies ("report this")
 say report_saved => "Saved report {id} with {what}. It stays on this machine."
 say report_none => "There is no reply here to report yet."

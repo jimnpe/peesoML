@@ -39,8 +39,12 @@ pub fn log(personal: &Path, action: &str, id: &str) -> io::Result<()> {
     fairness::review::audit(&understand::store::beside(personal, ".audit.log"), &Moment::now().date.to_string(), action, &format!("report {id}"))
 }
 
-/// Deletes the reports next to `personal` that are too old.
+/// Deletes the reports next to `personal` that are too old, unless a backup is being made.
 pub fn prune(personal: &Path, days: u32) -> io::Result<()> {
+    let _leave = match maintenance::writing() {
+        Err(e) if maintenance::is_paused(&e) => return Ok(()),
+        leave => leave?,
+    };
     for id in Store::new(folder(personal)).prune(Moment::now().date, days)? {
         log(personal, "report-expired", &id)?;
     }
@@ -118,15 +122,17 @@ impl Reporting {
     pub fn turn(&mut self, a: &mut Answerer, chat: &[Message], line: &str) -> io::Result<Option<String>> {
         let replied = chat.last().filter(|m| m.peeso).map_or("", |m| &m.text);
         if let (Some(q), Some(yes)) = (asked(a, replied), yes_no(&a.tidy(line))) {
-            return self.answered(a, chat, &q, yes, replied).map(Some);
+            let text = self.answered(a, chat, &q, yes, replied);
+            return super::unless_paused(a, text).map(Some);
         }
         let Some(command) = report::read(line) else { return Ok(None) };
-        Ok(Some(match command {
-            Command::Make { whole, note } => self.make(a, chat, whole, note)?,
-            Command::List => self.list(a)?,
-            Command::Show(id) => self.store.read(&id)?.unwrap_or_else(|| a.templates.say("report_unknown", &[("id", &id)])),
-            Command::Delete(id) => self.delete(a, &id)?,
-        }))
+        let text = match command {
+            Command::Make { whole, note } => self.make(a, chat, whole, note),
+            Command::List => self.list(a),
+            Command::Show(id) => self.store.read(&id).map(|r| r.unwrap_or_else(|| a.templates.say("report_unknown", &[("id", &id)]))),
+            Command::Delete(id) => self.delete(a, &id),
+        };
+        super::unless_paused(a, text).map(Some)
     }
 
     fn report(&self, a: &mut Answerer, chat: &[Message], whole: bool, note: String) -> Option<Report> {
@@ -151,6 +157,8 @@ impl Reporting {
 
     fn make(&mut self, a: &mut Answerer, chat: &[Message], whole: bool, note: String) -> io::Result<String> {
         let Some(mut r) = self.report(a, chat, whole, note) else { return Ok(a.templates.say("report_none", &[])) };
+        // A report and its line in the audit log, or neither.
+        let _leave = maintenance::writing()?;
         prune(&self.audit, self.days)?;
         let kept = r.messages.as_ref().map_or(0, Vec::len);
         let said = apart(a, chat);
@@ -188,6 +196,7 @@ impl Reporting {
             return Ok(a.templates.say("report_empty", &[]));
         }
         if let Question::Delete = q {
+            let _leave = maintenance::writing()?;
             let done = ids.iter().map(|id| self.delete(a, id)).collect::<io::Result<Vec<_>>>()?;
             return Ok(done.join(" "));
         }
@@ -209,6 +218,7 @@ impl Reporting {
     }
 
     fn delete(&self, a: &Answerer, id: &str) -> io::Result<String> {
+        let _leave = maintenance::writing()?;
         if !self.store.delete(id)? {
             return Ok(a.templates.say("report_unknown", &[("id", id)]));
         }
@@ -225,6 +235,10 @@ impl Reporting {
 
     /// What to add after forgetting `facts`, when a report still holds one of them.
     pub fn still_held(&self, a: &Answerer, facts: &[String]) -> io::Result<Option<String>> {
+        // Nothing was forgotten while a backup is made.
+        if maintenance::paused() {
+            return Ok(None);
+        }
         let ids = self.store.holding(&facts.iter().map(String::as_str).collect::<Vec<_>>())?;
         let Some(first) = ids.first() else { return Ok(None) };
         let (name, list) = if ids.len() == 1 { ("report_holds", first.clone()) } else { ("reports_hold", templates::join(&ids)) };

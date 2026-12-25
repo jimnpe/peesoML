@@ -14,7 +14,10 @@
 #   memory <cmd>       see, search, edit and delete what it knows about you
 #   fairness <cmd>     list, show, approve or reject "that's not right" flags (see peeso-cli fairness)
 #   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
-#   audit              updates, rollbacks and personal-memory changes
+#   maintenance flush  for backups: finish writing, sync /data/users and /data/config to disk, pause
+#                      writes, and print the pause's id; for 15 minutes at most (PEESO_BACKUP_PAUSE, or --for 30m)
+#   maintenance resume <id>   writes go on; fails when the pause was over before, so the copy may be bad
+#   audit              updates, rollbacks, backup pauses and personal-memory changes
 #   health | version | flags
 #   <anything else>    passed to peeso-cli as is
 #
@@ -37,6 +40,10 @@
 # With PEESO_API=on each account's memory is /data/users/<account>. The commands here use the one
 # of PEESO_USER: `docker exec -e PEESO_USER=<account> …` reaches the same memory.
 set -euo pipefail
+
+# Where every command finds out that a backup is being made. Not in /data/users or /data/config, so a
+# backup of those never holds a pause.
+export PEESO_MAINTENANCE=${PEESO_MAINTENANCE-/data/logs/maintenance}
 
 root=/data/base/v${PEESO_BASE_FORMAT:-1}
 user_dir=/data/users/${PEESO_USER:-default}
@@ -109,6 +116,9 @@ case "$cmd" in
       echo "Fetching people, places, dates and counts from Wikidata in the background (about 1.5 hours)."
       peeso-base.sh world || echo "peesoML: that stopped. The next start goes on where it was, or run: build-base world" >&2 &
     fi
+    # From the start, so the first `maintenance flush` already waits for every command.
+    { mkdir -p "$PEESO_MAINTENANCE" && : >>"$PEESO_MAINTENANCE/door" && : >>"$PEESO_MAINTENANCE/lock"; } ||
+      echo "peesoML: $PEESO_MAINTENANCE can't be written, so \`maintenance flush\` won't work." >&2
     if [ "${PEESO_API:-}" = on ]; then
       cite=(); [ "${PEESO_API_SOURCE_LINE:-}" = on ] && cite=(--source-line)
       [ "${PEESO_MISSED:-}" = on ] && cite+=(--missed)
@@ -136,6 +146,12 @@ case "$cmd" in
     facts=$(ls "$root"/*/watch.hdc 2>/dev/null | head -1 || true)
     [ -n "$facts" ] || { echo "peesoML: no watch.hdc built yet (run build-base watch first)" >&2; exit 1; }
     exec peeso-cli watch "$@" --facts "$facts" ;;
+  maintenance)
+    if [ "${1:-}" = flush ]; then
+      shift
+      exec peeso-cli maintenance flush --for "${PEESO_BACKUP_PAUSE:-15m}" "$@" /data/users /data/config
+    fi
+    exec peeso-cli maintenance "$@" ;;
   audit) exec peeso-cli audit --updates /data/logs/updates.log --accounts /data/config/accounts.json --personal "$personal" "$@" ;;
   health) exec peeso-health.sh ;;
   version) echo "${PEESO_VERSION:-dev}" ;;

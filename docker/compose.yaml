@@ -23,6 +23,7 @@ services:
       # about is sent, never your question.
       PEESO_SEARCH: "off"
       PEESO_THINK: "off"        # "on": unanswered questions wait for `think` (e.g. a nightly job)
+      # PEESO_BACKUP_PAUSE: "15m"     # how long `maintenance flush` pauses writes at most
       # PEESO_API_SOURCE_LINE: "on"   # "Source: …" under every fact the API gives
     # Only for a chat app that is not on this Docker network. The API has no encryption of its own
     # and is for the home network only: put this machine's home address in place of 127.0.0.1 to

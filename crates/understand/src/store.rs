@@ -26,8 +26,9 @@ pub fn read(path: &Path) -> io::Result<Vec<Vec<String>>> {
     Ok(text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| l.split('\t').map(str::to_string).collect()).collect())
 }
 
-/// Writes the list; an empty one removes the file.
+/// Writes the list; an empty one removes the file. Refused while a backup is made.
 pub fn write(path: &Path, header: &str, rows: impl Iterator<Item = Vec<String>>) -> io::Result<()> {
+    let _leave = maintenance::writing()?;
     let lines: Vec<String> = rows.map(|r| r.iter().map(|f| clean(f)).collect::<Vec<_>>().join("\t")).collect();
     if lines.is_empty() {
         return match fs::remove_file(path) {

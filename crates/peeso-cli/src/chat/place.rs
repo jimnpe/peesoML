@@ -7,8 +7,7 @@
 //! - Every lookup is logged in `<personal>.audit.log`: time (UTC) and country, never the address
 //!   and never the reason.
 
-use std::fs::OpenOptions;
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
@@ -52,8 +51,7 @@ fn time_utc() -> String {
 }
 
 fn log(personal: &Path, code: Option<&str>) -> io::Result<()> {
-    let mut f = OpenOptions::new().create(true).append(true).open(beside(personal, ".audit.log"))?;
-    writeln!(f, "{}\tcountry-lookup\t{}", time_utc(), code.unwrap_or("not found"))
+    maintenance::append(&beside(personal, ".audit.log"), &format!("{}\tcountry-lookup\t{}", time_utc(), code.unwrap_or("not found")))
 }
 
 /// Today's answer, if there is one. An older one may be from before a journey.

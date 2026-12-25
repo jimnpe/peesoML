@@ -86,6 +86,7 @@ impl Store {
 
     /// Writes the report with this id again.
     pub fn put(&self, report: &Report, id: &str) -> io::Result<()> {
+        let _leave = maintenance::writing()?;
         DirBuilder::new().recursive(true).mode(0o700).create(&self.dir)?;
         let path = self.entry(id)?.map_or_else(|| self.dir.join(format!("{}-{id}.md", report.made.date)), |e| e.path);
         let tmp = path.with_extension("tmp");
@@ -101,12 +102,17 @@ impl Store {
 
     /// Whether there was one to delete.
     pub fn delete(&self, id: &str) -> io::Result<bool> {
+        let _leave = maintenance::writing()?;
         self.entry(id)?.map_or(Ok(false), |e| fs::remove_file(e.path).map(|()| true))
     }
 
     /// Deletes what is older than `days` (0 keeps everything) and returns the ids.
     pub fn prune(&self, today: Date, days: u32) -> io::Result<Vec<String>> {
         let old: Vec<Entry> = self.list()?.into_iter().filter(|e| days > 0 && today.days() - e.date.days() > i64::from(days)).collect();
+        if old.is_empty() {
+            return Ok(Vec::new());
+        }
+        let _leave = maintenance::writing()?;
         for e in &old {
             fs::remove_file(&e.path)?;
         }

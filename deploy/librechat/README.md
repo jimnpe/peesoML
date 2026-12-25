@@ -158,13 +158,22 @@ read its disk can read everyone's chats, messages about a crisis included. peeso
 no chats on disk and none in the logs, don't reach that far. Keep Docker's data on an encrypted
 disk. The peeso keys people enter are stored encrypted with `CREDS_KEY` from `.env`.
 
-**Back it up** (the file is readable by anyone who has it, so keep it somewhere encrypted):
+## Back up LibreChat's chats
+
+peeso's own memory is backed up separately, with a pause: see [Backups](../../README.md#backups), and run its script
+in the folder `PEESO_DATA` names. That pause doesn't cover LibreChat. Never copy the files of its database while it runs.
+
+**Back it up** while it runs (the file is readable by anyone who has it, so keep it somewhere encrypted):
 
 ```bash
 docker compose exec -T mongodb sh -c 'mongodump --quiet -u "$MONGO_INITDB_ROOT_USERNAME" \
   -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --db LibreChat --archive --gzip' \
   > librechat-chats.gz
 ```
+
+A chat that is written to at that moment may miss its last messages. For an exact copy, first run
+`docker compose stop librechat` and afterwards `docker compose start librechat`; `mongodb` has to go on running for
+`mongodump`. Check that the command succeeded (`echo $?` says 0) and that the file isn't empty.
 
 Keep `.env` with it: without `CREDS_KEY` and `CREDS_IV` everyone has to enter their key again.
 

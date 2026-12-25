@@ -49,6 +49,10 @@ fn source_line(text: &str, sources: &[String]) -> Option<String> {
     Some(format!("{}: {}", if names.len() == 1 { "Source" } else { "Sources" }, names.join(", ")))
 }
 
+fn text_of_pause(a: &Answerer, text: &str) -> bool {
+    ["paused", "paused_search"].iter().any(|t| text.contains(&a.templates.say(t, &[])))
+}
+
 pub struct Person {
     o: Opts,
     a: Answerer,
@@ -165,8 +169,10 @@ impl Person {
             self.lookup.now();
         }
         let answer = Answer { text, sources: self.offers.sources.clone(), more };
-        // A retry finds what is still being looked up in the next reply.
-        self.last = Some((Instant::now(), Answer { more: false, ..answer.clone() }));
+        // A retry finds what is still being looked up in the next reply. What a backup kept back is
+        // tried again.
+        let refused = text_of_pause(&self.a, &answer.text);
+        self.last = (!refused).then(|| (Instant::now(), Answer { more: false, ..answer.clone() }));
         Ok(answer)
     }
 

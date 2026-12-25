@@ -46,6 +46,7 @@ impl Store {
         }
         let key = format!("{PREFIX}{}", random_hex(32)?);
         let id = random_hex(4)?;
+        let _leave = maintenance::writing()?;
         let created = now();
         self.audit(&created, "api key created", account, &format!("key {id}"))?;
         self.keys.push(ApiKey { id: id.clone(), account: account.into(), sha256: sha256::hex(key.as_bytes()), created });
@@ -56,6 +57,7 @@ impl Store {
     /// Takes a key away for good; returns whose it was.
     pub fn revoke_key(&mut self, id: &str) -> io::Result<String> {
         let at = self.keys.iter().position(|k| k.id == id).ok_or_else(|| err(format!("no API key {id}")))?;
+        let _leave = maintenance::writing()?;
         let k = self.keys.remove(at);
         self.audit(&now(), "api key revoked", &k.account, &format!("key {id}"))?;
         self.save()?;

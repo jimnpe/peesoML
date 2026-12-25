@@ -38,6 +38,7 @@ pub fn run(cmd: &str, args: &[String], personal: &Path, reviewed: &Path) -> io::
         "approve" | "reject" => {
             let n = id()?;
             let note = get("--note").unwrap_or_default();
+            let _leave = maintenance::writing()?;
             let status = if cmd == "approve" { "approved" } else { "rejected" };
             let f = flags.set_status(n, status)?.ok_or_else(|| io::Error::other("no such flag"))?;
             let action = if cmd == "approve" { "quarantine" } else { "release" };
@@ -55,6 +56,7 @@ pub fn run(cmd: &str, args: &[String], personal: &Path, reviewed: &Path) -> io::
             if storage_mmap::Relation::from_name(rel).is_none() {
                 return Err(io::Error::other(format!("unknown relation {rel}")));
             }
+            let _leave = maintenance::writing()?;
             rev.add(&today, cmd, from, rel, to, &get("--note").unwrap_or_default())?;
             audit(&log, &today, cmd, &format!("{from} {rel} {to}"))?;
             println!("{cmd}d: {from} {rel} {to}");
