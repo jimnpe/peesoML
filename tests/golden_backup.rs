@@ -85,11 +85,11 @@ fn lines(path: &Path) -> usize {
     fs::read_to_string(path).unwrap_or_default().lines().count()
 }
 
-/// What one person was told is remembered and forgotten, and when.
+/// What one person was told is remembered and forgotten: asked when, answered when, and what.
 #[derive(Default)]
 struct Told {
-    kept: Vec<(Instant, usize)>,
-    gone: Vec<(Instant, usize)>,
+    kept: Vec<(Instant, Instant, usize)>,
+    gone: Vec<(Instant, Instant, usize)>,
     refused: usize,
 }
 
@@ -100,7 +100,7 @@ fn a_restore_has_what_was_confirmed_and_not_what_was_forgotten() {
     let s = h.serve();
     let told: Vec<Mutex<Told>> = names.iter().map(|_| Mutex::default()).collect();
     let (stop, seen) = (AtomicBool::new(false), h.path("copy"));
-    let window = thread::scope(|t| {
+    let (asked, flushed, resumed) = thread::scope(|t| {
         for (key, told) in keys.iter().zip(&told) {
             let (s, stop) = (&s, &stop);
             t.spawn(move || {
@@ -108,6 +108,7 @@ fn a_restore_has_what_was_confirmed_and_not_what_was_forgotten() {
                 while !stop.load(Ordering::SeqCst) {
                     n += 1;
                     let say = |l: &str| Talk::default().text(s, key, l);
+                    let asked = Instant::now();
                     let r = say(&format!("remember that locker {n}00{n} belongs to visitor {n}"));
                     let mut told = told.lock().unwrap();
                     if r == REFUSED {
@@ -117,20 +118,23 @@ fn a_restore_has_what_was_confirmed_and_not_what_was_forgotten() {
                         continue;
                     }
                     assert!(r.contains(&format!("visitor {n}")), "{r}");
-                    told.kept.push((Instant::now(), n));
+                    told.kept.push((asked, Instant::now(), n));
                     if n % 3 == 0 {
+                        let asked = Instant::now();
                         let r = say(&format!("forget that locker {n}00{n} belongs to visitor {n}"));
                         if r == REFUSED {
                             told.refused += 1;
                         } else {
                             assert!(r.contains(&format!("visitor {n}")), "{r}");
-                            told.gone.push((Instant::now(), n));
+                            told.gone.push((asked, Instant::now(), n));
                         }
                     }
                 }
             });
         }
-        thread::sleep(Duration::from_millis(1500));
+        // However slow this machine is, everybody has written enough.
+        let all = |ok: fn(&Told) -> bool| told.iter().all(|t| ok(&t.lock().unwrap()));
+        wait_for("enough is remembered and forgotten", || all(|t| t.kept.len() > 12 && t.gone.len() > 3));
         let asked = Instant::now();
         let id = flush(&h, "1m");
         let flushed = Instant::now();
@@ -138,9 +142,10 @@ fn a_restore_has_what_was_confirmed_and_not_what_was_forgotten() {
         copy(&h.dir.join("users"), &Path::new(&seen).join("users"), Duration::from_millis(40));
         fs::copy(h.path("accounts.json"), Path::new(&seen).join("accounts.json")).unwrap();
         assert_eq!(before, backed_up(&h), "a file changed during the pause");
+        wait_for("everybody is refused", || all(|t| t.refused > 0));
+        let resumed = Instant::now();
         let (ok, why) = resume(&h, &id);
         assert!(ok, "{why}");
-        let resumed = Instant::now();
         thread::sleep(Duration::from_millis(700));
         stop.store(true, Ordering::SeqCst);
         (asked, flushed, resumed)
@@ -158,26 +163,24 @@ fn a_restore_has_what_was_confirmed_and_not_what_was_forgotten() {
             let text = h.cli(&["memory", "list", "--personal", &h.path(&format!("users/{name}/personal.hdc")), "--online", &h.path("none.hdc")]);
             text.lines().filter_map(|l| l.split("visitor ").nth(1)?.trim().parse().ok()).collect::<BTreeSet<usize>>()
         };
-        let by = |all: &[(Instant, usize)], end: Instant| all.iter().filter(|x| x.0 < end).map(|x| x.1).collect::<BTreeSet<usize>>();
+        let of = |all: &[(Instant, Instant, usize)], ok: &dyn Fn(Instant, Instant) -> bool| all.iter().filter(|x| ok(x.0, x.1)).map(|x| x.2).collect::<BTreeSet<usize>>();
         let copied = list(&new);
         // Confirmed before the flush was asked for: in the copy. Forgotten by then: not in it.
-        let sure: BTreeSet<_> = by(&told.kept, window.0).difference(&by(&told.gone, window.1 + Duration::from_millis(200))).copied().collect();
-        assert!(sure.len() > 5 && !by(&told.gone, window.0).is_empty(), "too few messages to mean anything: {}", sure.len());
+        let (kept, gone) = (of(&told.kept, &|_, end| end < asked), of(&told.gone, &|_, end| end < asked));
+        let sure: BTreeSet<_> = kept.difference(&of(&told.gone, &|start, _| start < flushed)).copied().collect();
+        assert!(sure.len() > 5 && !gone.is_empty(), "too few messages to mean anything: {}", sure.len());
         assert_eq!(sure.difference(&copied).collect::<Vec<_>>(), Vec::<&usize>::new(), "{name}: confirmed, but not restored");
-        assert_eq!(by(&told.gone, window.0).intersection(&copied).collect::<Vec<_>>(), Vec::<&usize>::new(), "{name}: forgotten, but restored");
-        // Nothing is in it that wasn't said to be remembered by the time it was paused.
-        assert!(copied.is_subset(&by(&told.kept, window.1 + Duration::from_millis(200))));
-        // Nobody was told "remembered" or "forgotten" during the pause, and everybody tried.
-        let during = |all: &[(Instant, usize)]| all.iter().filter(|x| x.0 > window.1 + Duration::from_millis(200) && x.0 < window.2 - Duration::from_millis(200)).count();
-        assert_eq!((during(&told.kept), during(&told.gone)), (0, 0));
-        assert!(told.refused > 0);
+        assert_eq!(gone.intersection(&copied).collect::<Vec<_>>(), Vec::<&usize>::new(), "{name}: forgotten, but restored");
+        // Nothing is in it that wasn't asked for before the pause, or never confirmed.
+        assert!(copied.is_subset(&of(&told.kept, &|start, _| start < flushed)));
+        // Nobody was told "remembered" or "forgotten" during the pause.
+        let during = |start, end| start > flushed && end < resumed;
+        assert_eq!((of(&told.kept, &during), of(&told.gone, &during)), Default::default());
         // The memory that went on has all that was confirmed, before and after, and nothing else.
-        let end = Instant::now();
-        assert_eq!(list(&h), by(&told.kept, end).difference(&by(&told.gone, end)).copied().collect());
+        assert_eq!(list(&h), of(&told.kept, &|_, _| true).difference(&of(&told.gone, &|_, _| true)).copied().collect());
         // The restored server answers from it, with the same key.
         let one = sure.iter().next_back().unwrap();
-        let r = Talk::default().text(&s, key, &format!("what belongs to visitor {one}?"));
-        assert!(r.contains(&format!("visitor {one}")), "{r}");
+        assert!(Talk::default().text(&s, key, &format!("what belongs to visitor {one}?")).contains(&format!("visitor {one}")));
     }
 }
 
@@ -205,7 +208,6 @@ fn nothing_changes_during_a_pause_and_nothing_is_lost() {
     assert!(before.len() >= 9, "{:?}", before.keys());
     let mut t = Talk::default();
     for l in ["remember that my car is red", "forget that my bike is green", "report this", "delete report NNNN"] {
-        // There is a reply to report.
         assert!(say(&mut t, "what is a router?").to_lowercase().contains("router"));
         assert_eq!(say(&mut t, &l.replace("NNNN", &report)), REFUSED, "{l}");
     }
@@ -216,8 +218,7 @@ fn nothing_changes_during_a_pause_and_nothing_is_lost() {
     assert_eq!(say(&mut t, "yes"), REFUSED);
     // What it was told before is still known, and nothing is promised for later.
     assert!(say(&mut t, "what colour is my bike?").contains("green"));
-    let r = say(&mut t, "what is a wibblefrotz?");
-    assert!(!r.contains("tonight"), "{r}");
+    assert!(!say(&mut t, "what is a wibblefrotz?").contains("tonight"));
     // Commands on the machine say it too, and fail.
     let (personal, accounts) = (h.path("users/ann/personal.hdc"), h.path("accounts.json"));
     for c in [&["memory", "delete", "1"][..], &["memory", "edit", "1", "value=blue"], &["missed", "delete", "1"], &["setup", "--country", "CA"], &["account", "create", "ben", "--confirm-18"], &["account", "apikey", "create", "ann"]] {
@@ -246,9 +247,8 @@ fn nothing_changes_during_a_pause_and_nothing_is_lost() {
     wait_for("the missed question is there", || lines(&missed) == 3);
     assert!(fs::read_to_string(&missed).unwrap().contains("wibblefrotz"));
     assert_eq!(fs::read_dir(h.path("accounts.json.maintenance/held")).unwrap().count(), 0);
-    let mut t = Talk::default();
-    assert!(t.text(&s, k, "remember that my car is red").contains("red"));
-    assert!(t.text(&s, k, "forget that my bike is green").contains("green"));
+    assert!(Talk::default().text(&s, k, "remember that my car is red").contains("red"));
+    assert!(Talk::default().text(&s, k, "forget that my bike is green").contains("green"));
     let log = h.cli(&["audit", "--accounts", &accounts]);
     assert!(log.contains("  paused  ") && log.contains("  resumed  "), "{log}");
 }
