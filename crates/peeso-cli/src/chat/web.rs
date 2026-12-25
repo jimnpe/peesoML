@@ -74,7 +74,8 @@ pub fn with_name(text: &str, name: &str, shown: &str) -> String {
         let mut done = String::new();
         let mut rest = out.as_str();
         while let Some(at) = rest.find(&form) {
-            let whole = word(rest[..at].chars().next_back()) && word(rest[at + form.len()..].chars().next());
+            // "Sonic the Hedgehog" already says it in full.
+            let whole = word(rest[..at].chars().next_back()) && word(rest[at + form.len()..].chars().next()) && !rest[at..].starts_with(shown);
             done.push_str(&rest[..at]);
             done.push_str(if whole { shown } else { &form });
             rest = &rest[at + form.len()..];
@@ -179,5 +180,6 @@ mod tests {
         assert_eq!(with_name("Born on 1 July 2003.", "tate mcrae", "Tate McRae"), "Born on 1 July 2003.");
         assert_eq!(with_name("I didn't find the answer.", "in", "India"), "I didn't find the answer.");
         assert_eq!(with_name("Giver is a novel.", "give", "The Giver"), "Giver is a novel.");
+        assert_eq!(with_name("Sonic the Hedgehog is a game.", "sonic", "Sonic the Hedgehog"), "Sonic the Hedgehog is a game.");
     }
 }

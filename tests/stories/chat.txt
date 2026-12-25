@@ -41,6 +41,8 @@ OK, I'll remember that your cat is called Rex.
 You told me that your cat is called Rex.
 > what were the men who fought in arenas called?
 I don't know.
+> what is the name of Ada Blick's cat?
+I don't know.
 
 ## saying no
 > my email is me@example.com

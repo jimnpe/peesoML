@@ -63,7 +63,9 @@ def main():
         else:
             searched = "right" if all(t == want for t in targets) else "wrong"
         typed = " ".join(r["said"][1:]).lower()
-        private = sum(1 for q in queries for w in key(q).split() if w in PRIVATE or w not in key(typed).split())
+        # "Nina Simone's" was typed, so "simone" was too.
+        said = set(key(typed).split()) | {w[:-1] for w in key(typed).split() if w.endswith("s")}
+        private = sum(1 for q in queries for w in key(q).split() if w in PRIVATE or w not in said)
         # The answer is the last reply that isn't to a stray line ("Good." to a "yes" after an
         # answer), and not to the private line.
         real = [rep for s, rep in pairs[1:] if rep not in ("Good.", "OK.", "Alright.", "Great.")]

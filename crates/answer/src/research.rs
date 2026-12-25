@@ -104,6 +104,7 @@ impl Answerer {
         // of two as long ("the CEO of Apple" is on Apple's page).
         // A follow-up asked again with the name it leans on is about that name.
         if full != line
+            && words(&line).iter().any(|w| pointer(w).is_some())
             && let Some(x) = self.leaned_on(&full).filter(|x| self.can_look_up(x))
         {
             return self.name(&full, &x, &full);
@@ -241,6 +242,7 @@ mod tests {
         assert_eq!(capitalised("In what year was the original PlayStation released?"), ["PlayStation"]);
         assert_eq!(capitalised("Who is Harry Potter's best friend?"), ["Harry Potter"]);
         assert_eq!(capitalised("When was Saints Row 2 released?"), ["Saints Row 2"]);
+        assert_eq!(capitalised("What is J. K. Rowling's real name?"), ["J K Rowling"]);
         assert_eq!(capitalised("Who won the Presidential Election of 1816?"), ["Presidential Election of 1816"]);
     }
 }

@@ -116,7 +116,8 @@ impl Answerer {
     /// is about "great wall of china", not about China. `full`: the question asked again.
     pub(crate) fn leaned_on(&self, full: &str) -> Option<String> {
         // The follow-up itself is noted by now: what it leaned on is in the one before.
-        let line = format!(" {} ", words(full).join(" "));
+        // "What was its mother's name?" was asked again as "… harry potter's mother's name".
+        let line = format!(" {} ", words(full).iter().map(|w| w.trim_end_matches("'s")).collect::<Vec<_>>().join(" "));
         self.said.iter().take(2).flat_map(|s| s.about.iter().chain(&s.answer)).map(|t| t.name.to_lowercase()).filter(|n| line.contains(&format!(" {} ", words(n).join(" ")))).max_by_key(String::len)
     }
 
