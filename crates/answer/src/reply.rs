@@ -36,3 +36,16 @@ pub struct Reply {
     pub intent: Intent,
     pub tier: Tier,
 }
+
+/// "What is X?" says what X is before what it can do: the facts [`crate::select`] shows, after
+/// the kinds it has, when the best of them is something else.
+pub(crate) fn kind_first(ranked: &[crate::Fact], cfg: &crate::Config) -> (Vec<crate::Fact>, Tier) {
+    let is_a = |f: &crate::Fact| f.relation == storage_mmap::Relation::IsA && !f.incoming;
+    let (first, tier) = crate::select(ranked, cfg);
+    let (mut shown, kind) = crate::select(&ranked.iter().filter(|f| is_a(f)).cloned().collect::<Vec<_>>(), cfg);
+    if first.first().is_none_or(is_a) || kind == Tier::DontKnow {
+        return (first, tier);
+    }
+    shown.extend(first.into_iter().take(1));
+    (shown, kind)
+}

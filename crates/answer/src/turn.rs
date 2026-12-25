@@ -131,7 +131,7 @@ impl Answerer {
         if let Some(q) = asked {
             self.history.push(q);
         }
-        let (told, read) = (self.told_for.take(), self.read.take());
+        let (told, read) = (self.told_for.take(), self.read.clone());
         self.trace = Some(self.trace_of(read.clone().unwrap_or_else(|| line.to_string()), &reply, recent));
         if let Some(line) = read {
             self.note_topic(&line, &reply, told);

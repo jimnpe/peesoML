@@ -1,84 +1,185 @@
 //! Online search in `chat` (`--search`, `--search-always`; `offers` decides when it runs):
-//! search Wikipedia and ArchWiki for the question's concept (and nothing else), keep what the
-//! pages' lead sentences say in the quarantine overlay, and answer again with the page named.
-//! Off by default; with the network off the answer stays "I don't know".
+//! look up the question's name (and nothing else) in Wikipedia and ArchWiki, keep what the
+//! pages' opening sentences say in the quarantine overlay (dates, places and
+//! founders in the almanac beside it), and answer again with the page named. Off by default; with
+//! the network off the answer stays "I don't know", and a failure says what failed.
 
 use std::io;
 use std::path::PathBuf;
 
-use answer::graph::Graph;
-use answer::{Answerer, Reply, Tier};
+use answer::Answerer;
+use online::disambig::words;
 use online::extract::{Legible, Trafilatura, WithFallback};
 use online::fetch::HttpFetcher;
-use online::disambig::words;
-use online::search::{ArchWiki, Provider, Query, Wikipedia, log_path, search};
+use online::notes;
+use online::read::PageResult;
+use online::search::{ArchWiki, Found, Miss, Provider, Query, Wikipedia, log_path, search};
 use online::store::Store;
 use online::today;
+
+/// What to look up: the name in lower case, as typed, and the question in full with it in.
+#[derive(Clone, Debug)]
+pub struct Lookup {
+    pub name: String,
+    pub typed: String,
+    pub question: String,
+}
+
+/// What came of a look-up.
+pub enum Outcome {
+    Found(String),
+    /// Nothing usable: the most telling reason, and the sites it is about ("Wikipedia or ArchWiki").
+    Missed(Miss, String),
+}
 
 pub struct Web {
     overlay: PathBuf,
     providers: Vec<Box<dyn Provider>>,
     fetcher: HttpFetcher,
     ex: WithFallback<Trafilatura, Legible>,
-    /// The last search could not read a page that may be there.
-    pub unreached: bool,
     /// Doesn't say on the screen what is looked up.
     pub quiet: bool,
 }
 
 /// "Dynamic Host Configuration Protocol - Wikipedia" → "Dynamic Host Configuration Protocol".
 fn page_name(title: &str) -> &str {
-    title.trim_end_matches(" - Wikipedia").trim_end_matches(" - ArchWiki")
+    title.trim_end_matches(" - Wikipedia").trim_end_matches(" - ArchWiki").trim_end_matches(" - Wikidata")
+}
+
+/// The name written as the records or the user write it, wherever a reply has it in lower case
+/// ("Tate mcrae is …" → "Tate McRae is …").
+/// What a look-up that found nothing says.
+pub fn missed(miss: Miss) -> &'static str {
+    match miss {
+        Miss::NoPage => "search_no_page",
+        Miss::Unclear => "search_unclear",
+        Miss::Blocked => "search_blocked",
+        Miss::NoFacts => "search_none",
+        Miss::Unreached => "search_failed",
+    }
+}
+
+pub fn with_name(text: &str, name: &str, shown: &str) -> String {
+    let mut out = text.to_string();
+    let first_up = |s: &str| {
+        let mut c = s.chars();
+        c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default()
+    };
+    // Whole words only: "in" is no part of "find".
+    let word = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
+    for form in [first_up(name), name.to_string()] {
+        if form == shown || form.is_empty() {
+            continue;
+        }
+        let mut done = String::new();
+        let mut rest = out.as_str();
+        while let Some(at) = rest.find(&form) {
+            // "Sonic the Hedgehog" already says it in full.
+            let whole = word(rest[..at].chars().next_back()) && word(rest[at + form.len()..].chars().next()) && !rest[at..].starts_with(shown);
+            done.push_str(&rest[..at]);
+            done.push_str(if whole { shown } else { &form });
+            rest = &rest[at + form.len()..];
+        }
+        done.push_str(rest);
+        out = done;
+    }
+    out
 }
 
 impl Web {
     pub fn new(overlay: PathBuf) -> Self {
-        Self { overlay, providers: vec![Box::new(Wikipedia), Box::new(ArchWiki)], fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible), unreached: false, quiet: false }
+        let providers: Vec<Box<dyn Provider>> = vec![Box::new(Wikipedia), Box::new(ArchWiki)];
+        Self { overlay, providers, fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible), quiet: false }
     }
 
-    /// Looks up what a question that ended in "I don't know" is about, and answers it again. When
-    /// the page has no answer, what it says of the thing itself is told, as just that. `None`
-    /// when no page has a usable fact.
-    pub fn answer(&mut self, a: &mut Answerer, question: &str, reply: &Reply) -> io::Result<Option<String>> {
-        let Some(query) = a.subject(question, reply).filter(|_| reply.tier == Tier::DontKnow) else { return Ok(None) };
+    /// Looks up the name a question that ended in "I don't know" asks about, and answers it
+    /// again. When the pages have no answer, what they say of the thing itself is told, as just
+    /// that.
+    pub fn answer(&mut self, a: &mut Answerer, look: &Lookup) -> io::Result<Outcome> {
         let names: Vec<&str> = self.providers.iter().map(|p| p.name()).collect();
+        let shown_name = a.shown_name(&look.name, &look.typed);
         // A word the safety net blocks is looked up like any other, but not repeated here.
         let shown = |s: &str| if a.net.find(s).is_some() { "the term you asked about".to_string() } else { format!("\"{s}\"") };
         if !self.quiet {
-            println!("(not known offline; searching {} for {})", names.join(" and "), shown(&query));
+            println!("(not known offline; searching {} for {})", names.join(" and "), shown(&shown_name));
         }
         // The dominant sense's own Wikipedia title (a Wikidata sitelink), and words for choosing
-        // on a disambiguation page; only the concept or that title is sent anywhere.
-        let context = a.knowledge.sense_words(&query, question).iter().flat_map(|w| words(w)).collect();
-        let q = Query { wikipedia_title: a.knowledge.wikipedia_title(&query, question), context, ..Query::new(&query) };
+        // on a disambiguation page; only the name or that title is sent anywhere.
+        let context = a.knowledge.sense_words(&look.name, &look.question).iter().flat_map(|w| words(w)).collect();
+        let q = Query { typed: look.typed.clone(), known: a.known_name(&look.name), wikipedia_title: a.knowledge.wikipedia_title(&look.name, &look.question), context, ..Query::new(&look.name) };
         if let Some(t) = q.wikipedia_title.as_ref().filter(|_| !self.quiet) {
             println!("(Wikipedia title from Wikidata: {})", shown(t));
         }
         let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;
-        self.unreached = found.iter().any(|f| f.unreached) && found.iter().all(|f| f.result.is_none());
+        let read: Vec<&Found> = found.iter().filter(|f| f.result.is_some()).collect();
+        if read.is_empty() {
+            let worst = found.iter().map(|f| f.miss).max().unwrap_or_default();
+            let sites: Vec<&str> = found.iter().filter(|f| f.miss == worst).map(|f| f.provider).collect();
+            return Ok(Outcome::Missed(worst, sites.join(" or ")));
+        }
+        // The page's own title says how the name is written ("The Mountain Goats").
+        let titled = |t: &&str| [look.name.clone(), format!("the {}", look.name)].contains(&t.to_lowercase());
+        let shown_name = read.iter().filter_map(|f| f.result.as_ref()).map(|r| page_name(&r.title)).find(titled).map_or(shown_name, str::to_string);
+        self.keep(&read, look)?;
+        a.knowledge.reopen_online(&self.overlay)?;
+        let pages = |r: &answer::Reply| -> Vec<String> {
+            let used = found.iter().filter_map(|f| f.result.as_ref().map(|r| (f.provider, r))).filter(|(_, p)| r.facts.iter().any(|fact| fact.credits.iter().any(|c| c.contains(&p.url))));
+            used.map(|(provider, p)| format!("the {provider} page on {}", page_name(&p.title))).collect()
+        };
+        let again = a.answer(&look.question)?;
+        // "When was it founded?" next is about what was looked up.
+        a.looked_up(&look.name);
+        let used = pages(&again);
+        if !used.is_empty() {
+            return Ok(Outcome::Found(with_name(&format!("According to {}: {}", used.join(" and "), again.text), &look.name, &shown_name)));
+        }
+        let about = a.read_online_only(&format!("what is {}?", look.name))?;
+        let used = pages(&about);
+        if used.is_empty() {
+            return Ok(Outcome::Missed(Miss::NoFacts, read[0].provider.to_string()));
+        }
+        // "Who is X?" is answered by what X is; anything else only gets told about X.
+        let text = if understand::research::named(&look.question).is_some_and(|x| x == look.name) {
+            format!("According to {}: {}", used.join(" and "), about.text)
+        } else {
+            a.templates.say("search_about", &[("pages", &used.join(" and ")), ("answer", &about.text)])
+        };
+        Ok(Outcome::Found(with_name(&text, &look.name, &shown_name)))
+    }
+
+    /// Facts into the overlay; dates, places and founders into the almanac beside it.
+    fn keep(&self, read: &[&Found], look: &Lookup) -> io::Result<()> {
         let mut store = Store::open(&self.overlay)?;
-        for r in found.iter().filter_map(|f| f.result.as_ref()) {
+        for r in read.iter().filter_map(|f| f.result.as_ref()) {
             for (rec, ..) in &r.facts {
                 store.add(rec.clone());
             }
         }
         store.save()?;
-        if !self.overlay.exists() {
-            return Ok(None);
+        for r in read.iter().filter_map(|f| f.result.as_ref()).filter(|r| !r.dated.is_empty()) {
+            notes::keep(&self.overlay, &item(r, look), std::slice::from_ref(&look.name))?;
         }
-        a.knowledge.online = vec![Graph::open(&self.overlay)?];
-        let pages = |r: &Reply| -> Vec<String> {
-            let read = found.iter().filter_map(|f| f.result.as_ref().map(|r| (f.provider, r)));
-            let used = read.filter(|(_, p)| r.facts.iter().any(|fact| fact.credits.iter().any(|c| c.contains(&p.url))));
-            used.map(|(provider, p)| format!("the {provider} page on {}", page_name(&p.title))).collect()
-        };
-        let again = a.answer(question)?;
-        let used = pages(&again);
-        if !used.is_empty() {
-            return Ok(Some(format!("According to {}: {}", used.join(" and "), again.text)));
-        }
-        let about = a.read_online_only(&format!("what is {query}?"))?;
-        let used = pages(&about);
-        Ok((!used.is_empty()).then(|| a.templates.say("search_about", &[("pages", &used.join(" and ")), ("answer", &about.text)])))
+        Ok(())
+    }
+}
+
+/// The almanac item for what one page said.
+fn item(r: &PageResult, look: &Lookup) -> almanac::Item {
+    let name = Some(page_name(&r.title)).filter(|n| !n.is_empty() && !n.starts_with("http")).map_or_else(|| look.typed.clone(), str::to_string);
+    let facts: Vec<_> = r.dated.iter().map(|d| (d.prop, d.value.clone(), r.url.clone())).collect();
+    notes::item(&r.url, 0, &name, "", &facts, &online::today())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_as_written() {
+        assert_eq!(with_name("Tate mcrae is a canadian singer.", "tate mcrae", "Tate McRae"), "Tate McRae is a canadian singer.");
+        assert_eq!(with_name("Born on 1 July 2003.", "tate mcrae", "Tate McRae"), "Born on 1 July 2003.");
+        assert_eq!(with_name("I didn't find the answer.", "in", "India"), "I didn't find the answer.");
+        assert_eq!(with_name("Giver is a novel.", "give", "The Giver"), "Giver is a novel.");
+        assert_eq!(with_name("Sonic the Hedgehog is a game.", "sonic", "Sonic the Hedgehog"), "Sonic the Hedgehog is a game.");
     }
 }

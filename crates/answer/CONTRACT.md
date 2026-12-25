@@ -58,6 +58,12 @@ what the user tells it as structured records the user can list, search, edit and
   One meaning, the main one, which must agree with those facts; the others only when asked for. Definitions of
   peoples pass `fairness::wording` first.
 - Sums and the clock (`own`), and two questions in one line, each answered on its own.
+- What to look up for a question left unanswered (`research::Answerer::target`): the whole name from the question
+  as typed, known or not, never one known word of it; for "the singer of X", X; the question in full with "it" worked
+  out first, or "it" when nothing fits (asked about, never searched); never a verb or a leftover word; nothing for
+  the user's own things; never where a living person was born.
+- "What is X?" says what X is (IsA, with "a" or "an" before a kind of thing) before what it can do; a name written
+  in mixed capitals in the records ("YouTube") is written so.
 - "Did you mean …?" (`guess`, `similar`): a question the classifier recognised, or the same question about
   a word close in meaning. It is asked only when the plain question has an answer from facts and keeps
   every word that says what was asked, and never about a word some source calls the opposite. Another word is

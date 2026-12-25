@@ -104,15 +104,19 @@ impl Record {
     /// Share of the record's subject-and-relation words the question names, if the slot fits.
     pub fn score(&self, question: &str) -> f32 {
         // "what" asks about anything; when, where and who must fit the record's slot.
-        if let Some(s) = question_slot(question)
-            && s != Slot::What
-            && s != self.slot
-        {
+        if question_slot(question).is_some_and(|s| s != Slot::What && s != self.slot) {
             return 0.0;
         }
         let key = content_words(&self.key_text());
         let q = content_words(question);
-        key.iter().filter(|k| q.contains(k)).count() as f32 / key.len().max(1) as f32
+        // "Called" alone is no question about "my sister", nor is "Katniss Everdeen's sister":
+        // the subject has to be in it, and not as somebody else's.
+        let (subject, typed) = (content_words(&self.subject), question.to_lowercase().replace('’', "'"));
+        let short = ["what's", "who's", "where's", "when's", "how's", "it's", "that's", "there's", "he's", "she's", "here's"];
+        let mine = typed.split(|c: char| !c.is_alphanumeric()).any(|w| ["my", "our", "i", "me", "mine", "ours"].contains(&w));
+        let others = !mine && typed.split(|c: char| !c.is_alphanumeric() && c != '\'').any(|w| w.ends_with("'s") && !short.contains(&w) && !subject.contains(&w[..w.len() - 2].to_string()));
+        let off = !subject.is_empty() && !subject.iter().any(|k| q.contains(k)) || others;
+        if off { 0.0 } else { key.iter().filter(|k| q.contains(k)).count() as f32 / key.len().max(1) as f32 }
     }
 }
 

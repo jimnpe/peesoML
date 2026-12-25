@@ -64,6 +64,6 @@ Sorry, what do you mean by that?
 
 ## the part that matters
 > Thanks! What is a lamp?
-Lamp is device.
+Lamp is a device.
 > Great. Remember that my lamp is red.
 OK, I'll remember that your lamp is red.

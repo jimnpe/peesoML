@@ -76,7 +76,7 @@ fn reads_offline_quarantines_confirms_and_credits() {
     let sources = Sources { conceptnet: vec![image.clone()], online: vec![overlay.clone()], ..Sources::default() };
     let mut a = Answerer::open_sources(&sources, &templates, &root.join("personal.hdc"), Config::default()).unwrap();
     let reply = a.answer("what is btrfs?").unwrap();
-    assert!(reply.text.starts_with("Btrfs is file system.") && reply.text.contains("[read online [\"Storage notes\" on "), "{}", reply.text);
+    assert!(reply.text.starts_with("Btrfs is a file system.") && reply.text.contains("[read online [\"Storage notes\" on "), "{}", reply.text);
     assert!(reply.text.contains("confirmed by 2 sites"), "{}", reply.text);
     let reply = a.answer("what is a swap file used for?").unwrap();
     assert!(reply.text.contains("not yet confirmed"), "{}", reply.text);

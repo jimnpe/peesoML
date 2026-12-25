@@ -13,7 +13,11 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 - `question::read`: a `Question` (type and one or two concepts), or nothing. `Question::plain` is
   the plain wording the `answer` crate's exact rules know.
 - `records::read`: what a line asks a record for (born, founded, author, capital, population, place)
-  and the name as typed; whether there is such a name is for `answer` to say.
+  and the name as typed; whether there is such a name is for `answer` to say. `records::between`:
+  the whole name between a shape's start and end, of any length.
+- `research::asks_research`: whether a line only asks to look up what was left unanswered ("can
+  you find out?", "look it up", "research it"). `research::named`: the whole name a line asks
+  about outright ("who is X?", "tell me about X"). `research::title_case`.
 - `crisis::read`: whether someone (the user, or someone they write about) may be in danger. Errs
   towards yes. It only recognises; `answer` has the numbers.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.

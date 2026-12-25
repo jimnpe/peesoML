@@ -9,7 +9,7 @@ use understand::text::words;
 use understand::{Act, question, records, spans, spelling, talk};
 
 use crate::told::{is_question, statements};
-use crate::turn::{NO_CONCEPT, Pending, question_of};
+use crate::turn::{Pending, question_of};
 use crate::{Answerer, Credit, Intent, Reply, Tier, classify};
 
 /// A longer line that starts with none of these may ask something in a way the rules miss.
@@ -17,7 +17,6 @@ const SHORT_LINE: usize = 8;
 const TELLING: [&str; 24] = ["i", "we", "my", "our", "yes", "no", "yeah", "yep", "nope", "ok", "okay", "thanks", "thank", "sure", "that", "this", "it", "but", "so", "well", "oh", "great", "sorry", "actually"];
 /// Asks for something, though not with a question word.
 const REQUESTS: &[&str] = &["classify", "identify", "provide", "make", "sort", "select", "think", "imagine", "brainstorm", "suggest", "generate", "create", "choose", "pick", "solve", "convert", "count", "rank", "categorize", "complete", "extract", "rewrite", "discuss", "outline", "recommend", "tell", "explain", "describe", "define", "name", "list", "give", "show", "write", "say", "teach", "compare", "find", "calculate", "translate", "summarise"];
-const OWN: [&str; 6] = ["my", "our", "mine", "ours", "myself", "your"];
 /// Words of a question, wherever they stand.
 const ASKING: [&str; 9] = ["what", "where", "when", "which", "who", "why", "how", "know", "wonder"];
 /// Said when an answer wasn't understood or heard.
@@ -38,20 +37,14 @@ impl Answerer {
         if tidy != line && talk::read(&tidy).is_none() && telling() { line.to_string() } else { tidy }
     }
 
-    /// What a question is about, for looking it up: the name the rules found in it, else the
-    /// longest stretch of it that is a known name. `None` for a line that asks nothing, and for
-    /// a question about the user's own things, which no page can answer.
+    /// What a question is about, for looking it up (see [`crate::research`]). `None` for a line
+    /// that asks nothing, for one whose "it" stands for nothing said, and for a question about
+    /// the user's own things, which no page can answer.
     pub fn subject(&self, line: &str, reply: &Reply) -> Option<String> {
-        let w = words(line);
-        let own = w.iter().any(|w| OWN.contains(&w.as_str())) || w.windows(2).any(|p| p[1] == "i" && ["am", "did", "have", "was"].contains(&p[0].as_str()));
-        if own || self.net.find(line).is_some() {
-            return None;
+        match self.target(line, reply) {
+            crate::research::Target::Name { name, .. } => Some(name),
+            _ => None,
         }
-        let ruled = question_of(&reply.intent).or_else(|| question::read(line)).map(|q| q.x);
-        let ruled = ruled.or_else(|| records::read(line).map(|r| r.1));
-        let named = |s: &String| !s.split(' ').any(spans::hazy) && (self.knowledge.names(s, true) || self.knowledge.dictionaries.iter().any(|d| !d.exact(s).is_empty()));
-        let best = || Some(line).filter(|l| is_question(l)).and_then(|l| spans::spans(l).into_iter().filter(named).max_by_key(|s| (s.split(' ').count(), s.len())));
-        ruled.filter(|x| !NO_CONCEPT.contains(&x.as_str())).or_else(best)
     }
 
     /// The answer from pages read online alone, for telling what such a page says.

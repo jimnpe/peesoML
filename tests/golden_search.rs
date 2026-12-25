@@ -36,6 +36,10 @@ impl Fetcher for Fake {
             "https://en.wikipedia.org/wiki/Firewall" => DISAMBIG.as_bytes().to_vec(),
             "https://en.wikipedia.org/wiki/Firewall_(computing)" => article("Firewall (computing) - Wikipedia", "In computing, a firewall is a network security system that monitors and controls traffic."),
             "https://wiki.archlinux.org/title/Dhcp_(Magyar)" => article("dhcp (Magyar)", "A DHCP is a magyar oldal, which must not be read."),
+            "https://en.wikipedia.org/wiki/Ada_Blick" => article("Ada Blick - Wikipedia", "Ada Rosner Blick (born July 1, 1960) is a Zorbian singer-songwriter and dancer. Born in Dax City, Zorbia, she began singing at the age of nine."),
+            "https://en.wikipedia.org/wiki/The_Wug_Goats" => article("The Wug Goats - Wikipedia", "The Wug Goats is a Zorbian folk band formed in Dax by Ada Blick. The band was founded in 1991 by Ada Blick and Bo Dax."),
+            "https://en.wikipedia.org/wiki/Quiet_page" => article("Quiet page - Wikipedia", "Quiet page has nothing that the rules read in it at all."),
+            "https://en.wikipedia.org/wiki/Shut" => return Err(Refusal::Robots),
             _ => return Err(Refusal::Http(404)),
         };
         Ok(Page { url: url.to_string(), html })
@@ -97,4 +101,35 @@ fn searches_by_concept_reads_leads_and_logs() {
     let found = search(&providers, &mut off, &Trafilatura::new(), &Query::new("dhcp"), "2026-12-19", &log).unwrap();
     assert!(found.iter().all(|f| f.result.is_none()));
     assert_eq!(fs::read_to_string(&log).unwrap().lines().count(), 4);
+}
+
+#[test]
+fn whole_names_in_their_capitals_and_honest_misses() {
+    use online::search::Miss;
+    let root = std::env::temp_dir().join("peesoml_golden_search_names");
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    let log = root.join("search.log");
+    let providers: Vec<Box<dyn Provider>> = vec![Box::new(Wikipedia)];
+    let mut web = Fake { asked: Vec::new(), offline: false };
+    // Typed in lower case: the title case of the whole name is tried, never one word of it.
+    let found = search(&providers, &mut web, &Trafilatura::new(), &Query::new("ada blick"), "2026-12-25", &log).unwrap();
+    let r = found[0].result.as_ref().expect("the person's page is read");
+    let dated: Vec<String> = r.dated.iter().map(|d| format!("{} {}", d.prop.name(), d.value)).collect();
+    assert_eq!(dated, ["born on 1 July 1960", "born_in Dax City"]);
+    assert_eq!(r.facts[0].0.to, "zorbian singer-songwriter and dancer");
+    assert!(web.asked.iter().all(|u| !u.ends_with("/Blick") && !u.ends_with("/Ada")), "{:?}", web.asked);
+    // "The" names: tried with and without it; founders and the year read from the opening.
+    let q = Query { typed: "the wug goats".into(), ..Query::new("the wug goats") };
+    let found = search(&providers, &mut web, &Trafilatura::new(), &q, "2026-12-25", &log).unwrap();
+    let r = found[0].result.as_ref().expect("the band's page is read");
+    assert_eq!(r.facts[0].0.to, "zorbian folk band");
+    let dated: Vec<String> = r.dated.iter().map(|d| format!("{} {}", d.prop.name(), d.value)).collect();
+    assert_eq!(dated, ["founded in 1991", "founder Ada Blick", "founder Bo Dax"]);
+    // Every miss says why.
+    let miss = |name: &str, web: &mut Fake| search(&providers, web, &Trafilatura::new(), &Query::new(name), "2026-12-25", &log).unwrap()[0].miss;
+    assert_eq!(miss("nobody here", &mut web), Miss::NoPage);
+    assert_eq!(miss("quiet page", &mut web), Miss::NoFacts);
+    assert_eq!(miss("shut", &mut web), Miss::Blocked);
+    assert_eq!(miss("ada blick", &mut Fake { asked: Vec::new(), offline: true }), Miss::Unreached);
 }

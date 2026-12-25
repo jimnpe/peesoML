@@ -8,6 +8,8 @@ hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 codec-lang = { path = "../codec-lang" }
 wonder = { path = "../wonder" }
+almanac = { path = "../almanac" }
+understand = { path = "../understand" }
 ureq = "3.6"
 # Pinned: 0.2 is young; it sits behind our own `extract::MainText` interface so it can be swapped.
 trafilatura-rust = "=0.2.0"

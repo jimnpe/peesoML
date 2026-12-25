@@ -98,16 +98,28 @@ need_base() {
   fi
 }
 
+# The world build in the background: a stopped download tries again by itself, after 1 minute,
+# then twice as long each time up to an hour, going on where it was. `peeso-base.sh status`
+# shows how far it got and the last error.
+retry_world() {
+  local wait=60
+  until peeso-base.sh world; do
+    echo "peesoML: the world build stopped; trying again in $((wait / 60)) min (peeso-base.sh status shows why)" >&2
+    sleep "$wait"
+    wait=$((wait * 2 > 3600 ? 3600 : wait * 2))
+  done
+}
+
 cmd=${1:-serve}; [ $# -gt 0 ] && shift
 case "$cmd" in
   serve)
     [ -f "$root/core/BUILT" ] && [ -f "$root/dictionary/BUILT" ] || peeso-base.sh core
     mkdir -p "$user_dir"
-    echo "peesoML ${PEESO_VERSION:-dev} ready. Built: $(peeso-base.sh status | cut -d: -f1 | tr '\n' ' ')"
+    echo "peesoML ${PEESO_VERSION:-dev} ready. Built: $(peeso-base.sh built | tr '\n' ' ')"
     echo "Ask with: docker exec -it peeso peeso-entrypoint.sh chat"
     if [ "${PEESO_WORLD:-}" = on ] && [ ! -f "$root/world/BUILT" ]; then
       echo "Fetching people, places, dates and counts from Wikidata in the background (about 1.5 hours)."
-      peeso-base.sh world || echo "peesoML: that stopped. The next start goes on where it was, or run: build-base world" >&2 &
+      retry_world &
     fi
     if [ "${PEESO_API:-}" = on ]; then
       cite=(); [ "${PEESO_API_SOURCE_LINE:-}" = on ] && cite=(--source-line)
