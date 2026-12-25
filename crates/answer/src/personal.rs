@@ -112,7 +112,9 @@ impl Record {
         // "Called" alone is no question about "my sister", nor is "Katniss Everdeen's sister":
         // the subject has to be in it, and not as somebody else's.
         let (subject, typed) = (content_words(&self.subject), question.to_lowercase().replace('’', "'"));
-        let others = typed.split(|c: char| !c.is_alphanumeric() && c != '\'').collect::<Vec<_>>().windows(2).any(|p| p[0].ends_with("'s") && subject.contains(&p[1].to_string()) && !subject.contains(&p[0][..p[0].len() - 2].to_string()));
+        let short = ["what's", "who's", "where's", "when's", "how's", "it's", "that's", "there's", "he's", "she's", "here's"];
+        let mine = typed.split(|c: char| !c.is_alphanumeric()).any(|w| ["my", "our", "i", "me", "mine", "ours"].contains(&w));
+        let others = !mine && typed.split(|c: char| !c.is_alphanumeric() && c != '\'').any(|w| w.ends_with("'s") && !short.contains(&w) && !subject.contains(&w[..w.len() - 2].to_string()));
         let off = !subject.is_empty() && !subject.iter().any(|k| q.contains(k)) || others;
         if off { 0.0 } else { key.iter().filter(|k| q.contains(k)).count() as f32 / key.len().max(1) as f32 }
     }

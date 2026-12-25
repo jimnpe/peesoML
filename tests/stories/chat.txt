@@ -43,6 +43,10 @@ You told me that your cat is called Rex.
 I don't know.
 > what is the name of Ada Blick's cat?
 I don't know.
+> who is Ada Blick's grey cat?
+I don't know.
+> what's my cat called?
+You told me that your cat is called Rex.
 
 ## saying no
 > my email is me@example.com

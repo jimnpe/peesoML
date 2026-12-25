@@ -70,12 +70,15 @@ def main():
         # answer), and not to the private line.
         real = [rep for s, rep in pairs[1:] if rep not in ("Good.", "OK.", "Alright.", "Great.")]
         final = real[-1] if real else ""
-        if any(a.lower() in final.lower() for a in r["answers"] if a):
-            answer = "right"
-        elif any(n in final for n in NOT_FOUND) or not final:
+        # A reply that says it didn't find the answer found none, even when the page opening it
+        # shows has it; a hand mark wins over both rules.
+        if any(n in final for n in NOT_FOUND) or not final:
             answer = "not found"
+        elif any(a.lower() in final.lower() for a in r["answers"] if a):
+            answer = "right"
         else:
-            answer = marks.get(r["id"], "check")
+            answer = "check"
+        answer = marks.get(r["id"], answer)
         print("\t".join([r["id"], r["kind"], r["turn"], r["name"], searched, "; ".join(targets), answer, str(private), final[:300], " | ".join(r["answers"])]))
 
 
