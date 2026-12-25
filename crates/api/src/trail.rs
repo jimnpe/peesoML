@@ -1,13 +1,13 @@
 //! The audit trail of requests: `time<TAB>account<TAB>key id<TAB>route<TAB>status<TAB>ms`.
-//! Never a word of a message, an answer, a key or an unknown path.
+//! Never a word of a message, an answer, a key or an unknown path. While a backup is made the lines are
+//! held, and added after it (crate `maintenance`).
 
-use std::fs::{File, OpenOptions};
-use std::io::{self, Write};
-use std::path::Path;
-use std::sync::Mutex;
+use std::fs::OpenOptions;
+use std::io;
+use std::path::{Path, PathBuf};
 
 pub struct Trail {
-    file: Mutex<File>,
+    path: PathBuf,
     now: fn() -> String,
 }
 
@@ -22,11 +22,13 @@ pub struct Entry<'a> {
 impl Trail {
     /// Appends to the file at `path`; `now` gives the time (UTC).
     pub fn open(path: &Path, now: fn() -> String) -> io::Result<Self> {
-        Ok(Self { file: Mutex::new(OpenOptions::new().create(true).append(true).open(path)?), now })
+        // A trail that can't be written is found out now, not at the first request.
+        OpenOptions::new().create(true).append(true).open(path)?;
+        Ok(Self { path: path.to_path_buf(), now })
     }
 
     pub fn note(&self, e: &Entry) -> io::Result<()> {
-        let line = format!("{}\t{}\t{}\t{}\t{}\t{} ms\n", (self.now)(), e.account, e.key, e.route, e.status, e.ms);
-        self.file.lock().unwrap_or_else(|p| p.into_inner()).write_all(line.as_bytes())
+        let line = format!("{}\t{}\t{}\t{}\t{}\t{} ms", (self.now)(), e.account, e.key, e.route, e.status, e.ms);
+        maintenance::append(&self.path, &line)
     }
 }

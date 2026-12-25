@@ -34,6 +34,7 @@ fn key(from: &str, relation: &str, to: &str) -> (String, String, String) {
 
 /// The audit trail line: `date<TAB>action<TAB>what`.
 pub fn audit(log: &Path, date: &str, action: &str, what: &str) -> io::Result<()> {
+    let _leave = maintenance::writing()?;
     let mut f = OpenOptions::new().create(true).append(true).open(log)?;
     writeln!(f, "{date}\t{action}\t{}", clean(what))
 }
@@ -80,6 +81,7 @@ impl Flags {
         if let Some(f) = self.flags.iter().find(|f| f.status == "pending" && key(&f.from, &f.relation, &f.to) == key(from, relation, to)) {
             return Ok(f.id);
         }
+        let _leave = maintenance::writing()?;
         let id = self.flags.iter().map(|f| f.id).max().unwrap_or(0) + 1;
         let reason = if reason.trim().is_empty() { "no reason given".to_string() } else { reason.trim().to_string() };
         self.flags.push(Flag { id, date: date.into(), status: "pending".into(), from: from.into(), relation: relation.into(), to: to.into(), credits: credits.into(), reason });
@@ -92,6 +94,7 @@ impl Flags {
     }
 
     pub fn set_status(&mut self, id: u64, status: &str) -> io::Result<Option<Flag>> {
+        let _leave = maintenance::writing()?;
         let Some(f) = self.flags.iter_mut().find(|f| f.id == id) else { return Ok(None) };
         f.status = status.into();
         let f = f.clone();
@@ -132,6 +135,7 @@ impl Reviewed {
     }
 
     pub fn add(&mut self, date: &str, action: &str, from: &str, relation: &str, to: &str, note: &str) -> io::Result<()> {
+        let _leave = maintenance::writing()?;
         let new = !self.path.exists();
         let mut f = OpenOptions::new().create(true).append(true).open(&self.path)?;
         if new {

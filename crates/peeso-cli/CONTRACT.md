@@ -10,6 +10,7 @@
 - Compiled immutable 4 KB-aligned `base.hdc`, `lod_base.hdc`, and `conceptnet.hdc` (+ `.hdc.lang` sidecar; ConceptNet also `.hdc.names`, one `concept_id<TAB>name` line per node, `.hdc.source`, and `.hdc.edgeinfo` + `.hdc.datasets`: per edge the number of distinct contributors, the dataset and licence bits of every assertion merged into it, and the WordNet sense bits of both ends (first 64 sense tags); LOD also `.hdc.source` naming its dumps, licence "unknown" because the catalog has none) binary images (`ReadOnlyBase`, resting salience `0.10`, `plasticity_flags = 0`).
 - Persistent plastic personal overlay `personal.hdc` updated via dopamine LTP / penalty LTD feedback.
 - Interactive REPL responses querying the Common-Sense graph and any number of Cold LOD graphs (`--lod` is repeatable), with optional `--trace` diagnostics.
+- `maintenance flush` prints the pause's id, and `maintenance resume` exits with an error unless that pause held until then. While one holds, every command that changes someone's files fails, and `chat` and `serve` say so.
 
 ## Forbidden Operations
 - **NO HDC bitwise math** (`bind`, `bundle`, `similarity`, `matching_bits`, bit shifts, or XOR/XNOR operations).

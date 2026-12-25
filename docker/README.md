@@ -19,7 +19,7 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
   read-only after), `/data/users` (personal layers, on encrypted storage), `/data/config`,
   `/data/logs`.
 - **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|world|watch|status`,
-  `chat`, `account …`, `memory …`, `watch drives`, `audit`, `health`, `version`; anything else goes to
+  `chat`, `account …`, `memory …`, `watch drives`, `maintenance …`, `audit`, `health`, `version`; anything else goes to
   `peeso-cli`.
 - **People, places, dates and counts from Wikidata** are a switch in the compose file. `on` fetches
   them in the background at the first start (about 1.5 hours, one query every 5 s, and a stopped
@@ -55,6 +55,9 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
   ```
   `PEESO_API_SOURCE_LINE: "on"` ends a reply that states a fact with "Source: …".
   [`deploy/librechat`](../deploy/librechat/README.md) is a complete setup with a chat page.
+- **Backups:** `docker exec peeso peeso-entrypoint.sh maintenance flush` prints an id and pauses writes to `users` and
+  `config`; `… maintenance resume <id>` ends the pause, and fails if it was over before (15 minutes, or
+  `PEESO_BACKUP_PAUSE`, or `flush --for 45m`). See [Backups](../README.md#backups) for a script and the restore.
 - **Health check** (`peeso-health.sh`): asks a real question ("what is a firewall used for?")
   with a throwaway personal store and expects an answer.
 - **Labels:** `org.opencontainers.image.source`, `.version`, `.revision`, `.licenses=AGPL-3.0`.

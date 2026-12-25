@@ -53,6 +53,7 @@ dependencies = [
  "dictionary",
  "fairness",
  "hdc-math",
+ "maintenance",
  "storage-mmap",
  "understand",
  "wonder",
@@ -63,6 +64,7 @@ name = "api"
 version = "0.5.0"
 dependencies = [
  "httparse",
+ "maintenance",
  "serde_json",
 ]
 
@@ -338,6 +340,7 @@ name = "content"
 version = "0.5.0"
 dependencies = [
  "getrandom 0.4.4",
+ "maintenance",
  "serde",
  "serde_json",
 ]
@@ -630,6 +633,7 @@ version = "0.5.0"
 dependencies = [
  "bzip2",
  "flate2",
+ "maintenance",
  "sha2",
  "storage-mmap",
 ]
@@ -1196,6 +1200,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
+name = "maintenance"
+version = "0.5.0"
+
+[[package]]
 name = "markup5ever"
 version = "0.39.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1349,6 +1357,7 @@ dependencies = [
  "codec-lang",
  "hdc-math",
  "legible",
+ "maintenance",
  "storage-mmap",
  "trafilatura-rust",
  "ureq",
@@ -1403,6 +1412,7 @@ dependencies = [
  "fairness",
  "flate2",
  "hdc-math",
+ "maintenance",
  "online",
  "peeso-converse",
  "reports",
@@ -1740,6 +1750,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 name = "reports"
 version = "0.5.0"
 dependencies = [
+ "maintenance",
  "understand",
 ]
 
@@ -2232,6 +2243,7 @@ name = "understand"
 version = "0.5.0"
 dependencies = [
  "libc",
+ "maintenance",
 ]
 
 [[package]]
