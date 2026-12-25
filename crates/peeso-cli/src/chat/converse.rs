@@ -24,7 +24,7 @@ use peeso_converse::{generate, split};
 /// Shown instead of a reply the content settings don't allow.
 pub const WITHHELD: &str = "I can't talk about that with the content settings on this account or device.";
 
-/// Time for the engine on one answer (jim: 50 ms).
+/// Time for the engine on one answer (repo admin: 50 ms).
 pub const BUDGET_MS: f64 = 50.0;
 
 #[derive(Clone)]

@@ -119,12 +119,12 @@ impl Checker {
             }
             v.reasons.push(format!("new word: {w}"));
         }
-        // jim (2026-12-21): the stiff "Yes, it is: …" form is gone from the phrasings.
+        // the repo admin (2026-12-21): the stiff "Yes, it is: …" form is gone from the phrasings.
         let low = sentence.to_lowercase();
         if ["yes, it is:", "yes, they are:"].iter().any(|p| low.starts_with(p)) {
             v.reasons.push("old yes form: yes, it is:".into());
         }
-        // jim (2026-12-22): phrases, not words. A name only whole, in a known fact span; no
+        // the repo admin (2026-12-22): phrases, not words. A name only whole, in a known fact span; no
         // fragment, nothing said twice.
         let r = crate::spans::read(f, sentence);
         v.reasons.extend(r.reasons);

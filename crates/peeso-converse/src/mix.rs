@@ -1,4 +1,4 @@
-//! What one training epoch is made of (jim, 2026-12-21): ConceptNet surface sentences at most
+//! What one training epoch is made of (repo admin, 2026-12-21): ConceptNet surface sentences at most
 //! a quarter of each epoch, Wikipedia and hand-written pairs seen more often, and no social
 //! replies (greetings, thanks, goodbyes, sympathy, openers) until there are [`SOCIAL_MIN`] hand-written
 //! ones: until then chat picks a hand-written line at random instead of asking the conversational engine.

@@ -144,7 +144,7 @@ Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) thro
 
 ### 7. Reading Public-Domain Books (`wonder`, book prediction parked)
 
-> **Status.** Phases 1–3 are built. The anti-cheat run failed (seed 8060116191791222033): on pool books the dev split chose carryover 1.0, so the neurons only equalled repeat-previous; on the made-up language they beat it by +0.189. Book prediction is parked, by jim's call. The cause search behind `wonder why` is shared with answering.
+> **Status.** Phases 1–3 are built. The anti-cheat run failed (seed 8060116191791222033): on pool books the dev split chose carryover 1.0, so the neurons only equalled repeat-previous; on the made-up language they beat it by +0.189. Book prediction is parked, by the repo admin's call. The cause search behind `wonder why` is shared with answering.
 
 `wonder` teaches peesoML ideas from Project Gutenberg books. It stores no book text: only
 concept vectors, counts and source ids end up in its own deletable `wonder.hdc` overlay.
@@ -799,7 +799,7 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 - [PLAN-users-access-and-mcp.md](PLAN-users-access-and-mcp.md): multiple users, sign-in, phone sync and the MCP server.
 
 Also:
-- [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs jim's OK.
+- [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs the repo admin's OK.
 - [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
 - [CONTRIBUTING.md](CONTRIBUTING.md): the licence policy and the checklist every dataset must pass.
 - [TERMS.md](TERMS.md): terms of use, including the adults-only clause.

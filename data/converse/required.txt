@@ -1,5 +1,5 @@
 # Words the conversational engine's sentence must keep, besides every name, number and credit marker in the
-# frame (jim, Phase 3). Decoding only accepts candidates that have all of them, and the
+# frame (repo admin, Phase 3). Decoding only accepts candidates that have all of them, and the
 # faithfulness check tests them again.
 #
 #   <when> => alternative | alternative ...

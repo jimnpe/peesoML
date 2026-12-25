@@ -1,4 +1,4 @@
-//! Phrase-level faithfulness (jim, 2026-12-22): a sentence is read as a *skeleton* — each
+//! Phrase-level faithfulness (repo admin, 2026-12-22): a sentence is read as a *skeleton* — each
 //! frame name it says, whole, becomes its role (S subject, Y the asked property, P parent,
 //! O object, V the concept in between, C a credit marker), articles go, lists collapse
 //! ("O, O and O" → "O") — so a name can only be said whole, and only in a fact span

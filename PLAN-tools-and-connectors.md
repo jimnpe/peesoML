@@ -51,7 +51,7 @@ Gate: every tool has exact-answer tests, including edge cases (leap years, time-
     - **Allowed with conditions** (CC BY-SA, GNU FDL, LGPL, MPL, GPL, AGPL, ODbL): accepted with its conditions recorded (credit, share-alike, kept in its own file). AI model and output licences, and custom data terms, are held for review, case by case.
     - **Blocklist** (any NC, any ND, research-only or academic-only, no licence stated, site terms that forbid reuse or AI training): refused, with the reason shown, unless the user has turned on the danger zone below.
   - **Re-uploads** inherit the original licence, so the original source is the one checked.
-  - **Unknown or unclear:** the source is held for review. It never guesses. What peesoML itself ships or trains on is held for jim. On a user's own device, the user is asked.
+  - **Unknown or unclear:** the source is held for review. It never guesses. What peesoML itself ships or trains on is held for the repo admin. On a user's own device, the user is asked.
 - **Danger zone (off by default):** a setting under Advanced. While it's on, the user may import any source, whatever its licence or site terms. Turning it on shows this notice, which the user must accept:
 
   > "This is not supported and we don't recommend it. Sources added this way have no confirmed licence and are for your personal use only. You're responsible for how you use them."

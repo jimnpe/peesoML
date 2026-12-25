@@ -4,7 +4,7 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
 `online.hdc` overlay labelled "read online". Online is a bonus: nothing else needs this crate.
 
 ## Inputs
-- A URL jim asks for (`peeso-cli online read`), or saved HTML pages (`online test-pages`).
+- A URL the repo admin asks for (`peeso-cli online read`), or saved HTML pages (`online test-pages`).
 - The concept images (ConceptNet, Wikidata) through the `wonder` matcher, read-only.
 - `<image>.wordclasses` (WordNet 3.0 word classes, `peeso-cli online word-classes`): both
   sides of a fact must be noun phrases with a noun head.
