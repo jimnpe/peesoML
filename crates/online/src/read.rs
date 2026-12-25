@@ -9,7 +9,8 @@ use crate::concepts::concept;
 use crate::words::WordClasses;
 use crate::extract::MainText;
 use crate::fetch::{Page, split_url};
-use crate::lead::{clean_title, lead, lead_facts, lead_site};
+use crate::dated::{Dated, OPENING, dated};
+use crate::lead::{clean_title, lead, lead_facts, lead_site, opening};
 use crate::patterns::{raw_facts, sentences};
 use crate::store::Record;
 
@@ -41,6 +42,8 @@ pub struct PageResult {
     pub skipped: bool,
     /// (record, rule, subject span, object span) — spans for checking only, never stored.
     pub facts: Vec<(Record, &'static str, String, String)>,
+    /// Dates, places and makers the opening sentences give (kept apart, see `notes`).
+    pub dated: Vec<Dated>,
     pub millis: f64,
 }
 
@@ -96,6 +99,7 @@ fn lead_into(r: &mut PageResult, text: &str, fetched: &str, subject: Option<&str
     if r.skipped {
         return;
     }
+    r.dated = dated(&opening(text, OPENING), &subject);
     let all = lead(text);
     r.sentences = all.len();
     for f in all.iter().flat_map(|s| lead_facts(s)) {

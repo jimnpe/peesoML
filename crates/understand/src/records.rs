@@ -144,6 +144,15 @@ fn ends(shape: &str, words: &[&str]) -> Option<usize> {
     (1..words.len()).find(|&at| starts(shape, &words[at..]) == Some(words.len() - at))
 }
 
+/// The name between a shape's start and end (`a|b` either word, `[a]` may be left out), of
+/// any length up to the longest title: "who is {the lead singer of the mountain goats}".
+pub fn between(words: &[&str], before: &str, after: &str) -> Option<String> {
+    let from = starts(before, words)?;
+    let name = &words[from..];
+    let name = &name[..ends(after, name)?];
+    (!name.is_empty() && name.len() <= LONGEST).then(|| name.join(" "))
+}
+
 /// What a line asks a record for, and the name as it was typed but in small letters.
 pub fn read(line: &str) -> Option<(Asked, String)> {
     let text = normalise(line).replace(',', " ").replace("whats ", "what is ").replace("whos ", "who is ").replace("when's ", "when is ");

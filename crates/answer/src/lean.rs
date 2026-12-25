@@ -68,7 +68,7 @@ impl Answerer {
             None => {
                 let read = records::read(line);
                 let q = question_of(&reply.intent).or_else(|| question::read(line));
-                let x = q.map(|q| if q.kind == Kind::Common { Vec::new() } else { vec![q.x] }).or_else(|| read.as_ref().map(|r| vec![r.1.clone()]));
+                let x = q.map(|q| if q.kind == Kind::Common { Vec::new() } else { vec![q.x] }).or_else(|| read.as_ref().map(|r| vec![r.1.clone()])).or_else(|| understand::research::named(line).map(|x| vec![x]));
                 let x = x.filter(|x| x.iter().all(|x| !NO_CONCEPT.contains(&x.as_str()) && !own(x) && self.is_name(x) && !words(x).iter().any(|w| ASKS.contains(&w.as_str()))));
                 (x.unwrap_or_else(|| capitals(line)), read.map(|r| r.0))
             }
@@ -87,6 +87,14 @@ impl Answerer {
         }
         let someone = answer.is_empty() && w.iter().any(|x| ["who", "whom", "whose"].contains(&x.as_str())) && !about.iter().any(|t| t.sort == Sort::Person);
         self.said.push_front(Said { about, answer, asked, words: w, someone });
+        self.said.truncate(understand::TURNS);
+    }
+
+    /// What was just looked up online is what "it" or "she" stands for next.
+    pub fn looked_up(&mut self, name: &str) {
+        let about = vec![self.thing(name)];
+        self.history.push(understand::question::Question::new(Kind::What, name, ""));
+        self.said.push_front(Said { about, answer: Vec::new(), asked: None, words: words(name), someone: false });
         self.said.truncate(understand::TURNS);
     }
 

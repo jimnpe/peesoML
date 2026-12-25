@@ -9,7 +9,7 @@
 
 use std::collections::HashSet;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use storage_mmap::Relation;
 
@@ -73,6 +73,8 @@ pub struct Knowledge {
     pub dictionaries: Vec<dictionary::Dictionary>,
     /// Who, when, where and how many, for things with a name (see `records`).
     pub almanacs: Vec<almanac::Almanac>,
+    /// How many of them are built in; the rest were read online (`<overlay>.almanac`).
+    built_in: usize,
 }
 
 const OUT: bool = false;
@@ -107,6 +109,11 @@ pub fn phrase_forms(x: &str) -> Vec<String> {
     v
 }
 
+/// The almanacs of what was read online, beside the overlays that have one.
+fn online_notes(overlays: &[PathBuf]) -> Vec<PathBuf> {
+    overlays.iter().map(|p| PathBuf::from(format!("{}.almanac", p.display()))).filter(|p| p.exists()).collect()
+}
+
 impl Knowledge {
     pub fn open(s: &Sources) -> io::Result<Self> {
         Ok(Self {
@@ -125,9 +132,21 @@ impl Knowledge {
             labelled_ok: Default::default(),
             conflicts: s.conceptnet.first().map(|p| Conflicts::open(&conflict::path_of(p))).transpose()?.unwrap_or_default(),
             dictionaries: crate::define::open(&s.dictionaries)?,
-            almanacs: s.almanacs.iter().map(|p| almanac::Almanac::open(p)).collect::<io::Result<_>>()?,
+            almanacs: s.almanacs.iter().chain(&online_notes(&s.online)).map(|p| almanac::Almanac::open(p)).collect::<io::Result<_>>()?,
+            built_in: s.almanacs.len(),
             near: s.conceptnet.first().map(|p| Near::beside(p)),
         })
+    }
+
+    /// The overlay and the almanac of what was read online beside it, opened again after a
+    /// search wrote to them.
+    pub fn reopen_online(&mut self, overlay: &Path) -> io::Result<()> {
+        self.online = if overlay.exists() { vec![Graph::open(overlay)?] } else { Vec::new() };
+        self.almanacs.truncate(self.built_in);
+        for p in online_notes(&[overlay.to_path_buf()]) {
+            self.almanacs.push(almanac::Almanac::open(&p)?);
+        }
+        Ok(())
     }
 
     /// Whether a source has a concept of this name (`exact`: no dictionary forms).

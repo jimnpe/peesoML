@@ -60,7 +60,7 @@ fn replies_never_repeat_a_blocked_word() {
     a.net.allow("zorb valley");
     let mut ask = |q: &str| a.answer(q).unwrap().text;
 
-    assert_eq!(ask("what is a cat?"), format!("{REFUSAL} Cat is pet."), "the rest of the answer is kept");
+    assert_eq!(ask("what is a cat?"), format!("{REFUSAL} Cat is a pet."), "the rest of the answer is kept");
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
     assert_eq!(ask("where is the cat?"), "Cat can be found in mat and zorb valley.", "an allowed name passes");
     assert_eq!(ask("what is a box used for?"), REFUSAL, "nothing is left");

@@ -2,7 +2,7 @@
 
 ## follow-ups
 > what is a kettle?
-Kettle is container.
+Kettle is a container.
 > what's it used for?
 Kettle is used for boiling water.
 > and where?
@@ -18,13 +18,13 @@ That came from Story pack v1 (AGPL-3.0 (part of peesoML)) [{dir}/facts.txt line 
 > what is it?
 What do you mean by "it"?
 > the lamp
-Lamp is device.
+Lamp is a device.
 > why?
 I don't know.
 
 ## other wordings
 > hey, can you tell me what a kettle is please?
-Kettle is container.
+Kettle is a container.
 > any idea where I'd find a kettle?
 Kettle can be found in kitchen.
 > what leads to rust?
@@ -52,7 +52,7 @@ I don't know.
 > my bike is in the shed
 Want me to remember that your bike is in the shed?
 > what is a lamp?
-Lamp is device.
+Lamp is a device.
 > yes
 Alright.
 
@@ -76,7 +76,7 @@ I see.
 > I have a question
 Go ahead, I'm listening.
 > what is a lamp?
-Lamp is device.
+Lamp is a device.
 
 ## sums, the date and two questions at once
 > what's 15% of 80?
@@ -86,9 +86,9 @@ I worked that out myself.
 > what day is it?
 It's {today}.
 > what is a lamp and where is it?
-Lamp is device. Lamp can be found in desk.
+Lamp is a device. Lamp can be found in desk.
 > what is a lamp and what is a zorb?
-Lamp is device. I don't know the answer to "what is a zorb?".
+Lamp is a device. I don't know the answer to "what is a zorb?".
 
 ## a question about peesoML it isn't sure of
 > is your name really peeso

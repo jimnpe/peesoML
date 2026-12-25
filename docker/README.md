@@ -18,12 +18,13 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
 - **No knowledge or personal data in the image.** Volumes: `/data/base` (built on first run,
   read-only after), `/data/users` (personal layers, on encrypted storage), `/data/config`,
   `/data/logs`.
-- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|world|watch|status`,
+- **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|world|watch|status` (`status` also lists what is unfinished or failed, with how far it got and its last error),
   `chat`, `account …`, `memory …`, `watch drives`, `audit`, `health`, `version`; anything else goes to
   `peeso-cli`.
 - **People, places, dates and counts from Wikidata** are a switch in the compose file. `on` fetches
-  them in the background at the first start (about 1.5 hours, one query every 5 s, and a stopped
-  fetch goes on where it was); `off` leaves them out of the answers. Without the switch they are
+  them in the background at the first start (about 1.5 hours, one query every 5 s; a stopped
+  fetch tries again by itself after a minute, then twice as long each time up to an hour, and goes on
+  where it was); `off` leaves them out of the answers. Without the switch they are
   used once `build-base world` has been run.
 
   ```yaml
@@ -33,7 +34,7 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
         PEESO_WORLD: "on"   # or "off"
   ```
 - **Looking things up** is off. `PEESO_SEARCH: "ask"` makes chat and the API say "I don't know the answer to
-  this. Would you like me to research it?", and a yes looks the thing up on Wikipedia and ArchWiki;
+  this. Would you like me to look up X?", naming what it would look up, and a yes (or "can you find out?") looks the thing up on Wikipedia and ArchWiki;
   `"always"` looks it up without asking. Only the name of the thing asked about is sent.
   `PEESO_THINK: "on"` keeps what it couldn't answer for `peeso-entrypoint.sh think`, which you run from a
   nightly job; the answer comes at the start of a later conversation.

@@ -52,6 +52,23 @@ pub fn subject(intent: &Intent) -> &str {
     }
 }
 
+/// Words for stuff, not things: no "a" before them ("Linux is software").
+const STUFF: [&str; 40] = [
+    "software", "hardware", "malware", "information", "music", "food", "water", "art", "data", "equipment", "furniture", "money", "research", "advice", "knowledge", "energy", "matter", "material", "stuff", "clothing",
+    "weather", "traffic", "news", "evidence", "metal", "plastic", "science", "mathematics", "physics", "chemistry", "biology", "history", "philosophy", "medicine", "technology", "entertainment", "education", "literature", "poetry", "grammar",
+];
+
+/// What a thing is, said with "a" or "an" when it is one of a kind: "social networking platform"
+/// → "a social networking platform"; "software", "the capital", "cats" and "Linux" stay as they are.
+fn kind_of(template: &str, x: &str) -> String {
+    let words: Vec<&str> = x.split(' ').collect();
+    let (first, last) = (words[0].to_lowercase(), words[words.len() - 1].to_lowercase());
+    let counted = ["a", "an", "the", "one", "some", "any", "every", "each", "this", "that", "my", "your", "its", "their", "his", "her", "our", "no"];
+    let plural = last.ends_with('s') && !["ss", "us", "is", "ys"].iter().any(|e| last.ends_with(e)) && last.len() > 3;
+    let bare = counted.contains(&first.as_str()) || first.chars().next().is_some_and(|c| c.is_uppercase() || c.is_ascii_digit()) || plural || STUFF.contains(&last.as_str()) || last.ends_with("ness") || last.ends_with("ism");
+    if template != "IsA" || bare || x.is_empty() { x.to_string() } else { format!("{} {x}", crate::inherit::article(x)) }
+}
+
 /// `hedged`: a HasProperty fact is not strong, so that relation says "can be".
 pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact], hedged: bool) -> String {
     if let Intent::IsProperty(x, y) = intent {
@@ -78,8 +95,8 @@ pub fn reply(t: &Templates, intent: &Intent, facts: &[Fact], hedged: bool) -> St
         }
         let name = template_name(f, matches!(intent, Intent::CommonGround(..)), hedged);
         match groups.iter_mut().find(|g| g.0 == name) {
-            Some(g) => g.1.push(f.answer().to_string()),
-            None => groups.push((name, vec![f.answer().to_string()])),
+            Some(g) => g.1.push(kind_of(&name, f.answer())),
+            None => groups.push((name.clone(), vec![kind_of(&name, f.answer())])),
         }
     }
     let mut parts: Vec<String> = groups.iter().map(|(name, list)| t.facts(name, subject, list)).collect();

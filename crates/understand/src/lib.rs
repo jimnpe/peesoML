@@ -14,6 +14,7 @@
 //! - `spelling`: stretched words ("hiii") and near-miss typos.
 //! - `sums`, `asknow`: sums, and questions for the clock ("what day is it").
 //! - `askday`, `holiday`, `moon`: questions about holidays, worked out by rule and country.
+//! - `research`: "can you find out?", and names asked about outright ("who is X?").
 //! - `missed`, `thoughts`: two local files, the questions it couldn't answer and the ones it
 //!   promised to think about.
 //!
@@ -40,6 +41,7 @@ pub mod pointing;
 pub mod records;
 pub mod report;
 pub mod request;
+pub mod research;
 pub mod shape;
 pub mod spans;
 pub mod spelling;

@@ -54,7 +54,9 @@ impl Answerer {
             self.last_facts.clear();
             return Ok(Reply { text, facts: Vec::new(), intent: reply.intent, tier: Tier::Plain });
         }
-        Ok(if self.net.find(&reply.text).is_some() { self.without_the_word(reply) } else { reply })
+        let mut reply = if self.net.find(&reply.text).is_some() { self.without_the_word(reply) } else { reply };
+        reply.text = self.as_written(&reply);
+        Ok(reply)
     }
 
     fn without_the_word(&mut self, mut reply: Reply) -> Reply {

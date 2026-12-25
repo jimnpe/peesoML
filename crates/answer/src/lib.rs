@@ -43,6 +43,7 @@ mod retell;
 mod safe;
 mod similar;
 mod reply;
+pub mod research;
 pub mod seed;
 pub mod sense_pool;
 pub mod senses;
@@ -115,6 +116,7 @@ pub fn choose(intent: &Intent, ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tie
             let direct = ranked.iter().filter(usable).filter(|f| f.text.is_none()).take(MAX_FACTS);
             direct.chain(ranked.iter().filter(usable).filter(|f| f.text.is_some()).take(MAX_FACTS)).cloned().collect()
         }
+        Intent::WhatIs(_) => return reply::kind_first(ranked, cfg),
         _ => return select(ranked, cfg),
     };
     let tier = if shown.is_empty() { Tier::DontKnow } else { Tier::Plain };
