@@ -47,25 +47,36 @@ pub fn as_typed(line: &str, name: &str) -> String {
     (0..have.len()).find(|&i| low.len() >= i + want.len() && low[i..i + want.len()] == want[..]).map_or_else(|| name.to_string(), |i| have[i..i + want.len()].join(" "))
 }
 
-/// The longest run of words written with capitals, past the word that opens the line: "is it
-/// true that Ada Blick wrote it?" → "Ada Blick".
-fn capitalised(line: &str) -> Option<String> {
+/// The runs of words written with capitals, past the word that opens the line, with a number
+/// that goes with them: "is it true that Ada Blick wrote it?" → "Ada Blick", "when did Saints Row 2
+/// come out?" → "Saints Row 2". The first word of the line counts only when the next one has a
+/// capital too ("Under what name …" names nothing), and "Harry Potter's" is "Harry Potter".
+fn capitalised(line: &str) -> Vec<String> {
     let w = typed_words(line);
     let cap = |x: &String| x.chars().next().is_some_and(char::is_uppercase) && x != "I";
-    let mut best: Vec<String> = Vec::new();
+    let digits = |x: &String| x.chars().all(|c| c.is_ascii_digit());
+    let mut runs: Vec<Vec<String>> = Vec::new();
     let mut run: Vec<String> = Vec::new();
     for (i, x) in w.iter().enumerate() {
-        let inside = !run.is_empty() && SMALL.contains(&x.as_str()) && w.get(i + 1).is_some_and(cap);
-        if cap(x) && !(i == 0 && OPENING.contains(&x.to_lowercase().as_str())) || inside {
+        let next = w.get(i + 1);
+        let inside = !run.is_empty() && SMALL.contains(&x.as_str()) && next.is_some_and(|n| cap(n) || digits(n));
+        let first = i == 0 && (OPENING.contains(&x.to_lowercase().as_str()) || !next.is_some_and(cap));
+        if cap(x) && !first || inside || !run.is_empty() && digits(x) {
             run.push(x.clone());
-        } else {
-            run.clear();
-        }
-        if run.len() > best.len() {
-            best = run.clone();
+        } else if !run.is_empty() {
+            runs.push(std::mem::take(&mut run));
         }
     }
-    (!best.is_empty()).then(|| best.join(" "))
+    runs.push(run);
+    let own = |r: &mut Vec<String>| {
+        if let Some(l) = r.last_mut() {
+            *l = l.trim_end_matches("'s").trim_end_matches("’s").to_string();
+        }
+    };
+    runs.into_iter().filter(|r| !r.is_empty()).map(|mut r| {
+        own(&mut r);
+        r.join(" ")
+    }).collect()
 }
 
 fn pointer(x: &str) -> Option<&'static str> {
@@ -89,7 +100,24 @@ impl Answerer {
         let real = |x: &String| !x.is_empty() && !["who", "what", "which", "whom"].contains(&x.as_str());
         let ruled = question_of(&reply.intent).map(|q| q.x).filter(real);
         let ruled = ruled.or_else(|| records::read(&full).map(|r| r.1).filter(real)).or_else(|| named(&full).filter(real)).or_else(|| question::read(&full).map(|q| q.x).filter(real));
-        let cap = capitalised(typed);
+        // The names typed with capitals come first: the longest that can name a page, the last
+        // of two as long ("the CEO of Apple" is on Apple's page).
+        // A follow-up asked again with the name it leans on is about that name.
+        if full != line
+            && let Some(x) = self.leaned_on(&full).filter(|x| self.can_look_up(x))
+        {
+            return self.name(&full, &x, &full);
+        }
+        // A follow-up's own words may have none: "what is the largest city in it?" after Canada.
+        let typed = if capitalised(typed).is_empty() && self.read.is_some() { full.as_str() } else { typed };
+        let runs: Vec<String> = capitalised(typed).into_iter().filter(|r| self.can_look_up(&normalise(r))).collect();
+        let longest = runs.iter().map(|r| words(r).len()).max().unwrap_or(0);
+        let cap = runs.into_iter().rev().find(|r| words(r).len() == longest);
+        if let Some(c) = &cap
+            && ruled.as_ref().is_none_or(|x| pointer(x).is_none())
+        {
+            return self.name(typed, &normalise(c), &full);
+        }
         if let Some(x) = ruled {
             // "Is it true that Ada Blick wrote it?": the name typed with capitals is meant.
             let inside = || words(&x).iter().find_map(|w| pointer(w)).filter(|_| self.is_unknown(&x));
@@ -140,10 +168,11 @@ impl Answerer {
     }
 
     /// The thing a role belongs to: "the lead singer of the mountain goats" is on the page of
-    /// "the mountain goats", unless the whole is a name ("the bank of england").
+    /// "the mountain goats", "the largest city in turkey" on the page of "turkey", unless the
+    /// whole is a name ("the bank of england").
     fn owner(&self, x: &str) -> String {
         let mut x = x.to_string();
-        while let Some((_, rest)) = x.split_once(" of ").filter(|_| self.is_unknown(&x)) {
+        while let Some((_, rest)) = [" of ", " in ", " for "].iter().find_map(|o| x.split_once(o)).filter(|_| self.is_unknown(&x)) {
             x = rest.to_string();
         }
         x
@@ -204,9 +233,14 @@ mod tests {
         assert_eq!(as_typed("who is Tate McRae?", "tate mcrae"), "Tate McRae");
         assert_eq!(as_typed("who is tate mcrae?", "tate mcrae"), "tate mcrae");
         assert_eq!(as_typed("what is AC/DC?", "ac dc"), "ac dc");
-        assert_eq!(capitalised("Is it true that Ada Blick wrote it?").as_deref(), Some("Ada Blick"));
-        assert_eq!(capitalised("who is the Bank of England?").as_deref(), Some("Bank of England"));
-        assert_eq!(capitalised("What is love?"), None);
-        assert_eq!(capitalised("can I ask about Zorbia"), Some("Zorbia".into()));
+        assert_eq!(capitalised("Is it true that Ada Blick wrote it?"), ["Ada Blick"]);
+        assert_eq!(capitalised("who is the Bank of England?"), ["Bank of England"]);
+        assert!(capitalised("What is love?").is_empty());
+        assert_eq!(capitalised("can I ask about Zorbia"), ["Zorbia"]);
+        assert_eq!(capitalised("Under what name did Jay-Z start rapping?"), ["Jay-Z"]);
+        assert_eq!(capitalised("In what year was the original PlayStation released?"), ["PlayStation"]);
+        assert_eq!(capitalised("Who is Harry Potter's best friend?"), ["Harry Potter"]);
+        assert_eq!(capitalised("When was Saints Row 2 released?"), ["Saints Row 2"]);
+        assert_eq!(capitalised("Who won the Presidential Election of 1816?"), ["Presidential Election of 1816"]);
     }
 }

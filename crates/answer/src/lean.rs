@@ -42,6 +42,28 @@ pub(crate) struct Said {
     someone: bool,
 }
 
+/// A pointer the other rules leave alone: after a word that ties it to the rest ("the largest
+/// city in it"), as what a question asks about ("who built it?"), or as who does something ("on
+/// what holiday was it fought?"). Not "what is it?", "what time is it?" or "is it true that …".
+fn inner(line: &str) -> Option<String> {
+    let w = words(line);
+    let ties = ["of", "in", "for", "from", "about", "at", "on", "by", "with", "to", "into", "near"];
+    let them = |x: &str| ["it", "them", "him", "her"].contains(&x);
+    let copula = |x: &str| ["is", "was", "are", "were", "be", "been", "'s"].contains(&x);
+    let aux = |x: &str| ["is", "was", "are", "were", "did", "does", "do", "has", "have", "had", "can", "will", "would"].contains(&x);
+    let filler = |x: &str| ["true", "possible", "ok", "okay", "raining", "time", "that", "so", "now", "here", "there"].contains(&x);
+    let wh = |x: &str| ["who", "whom", "what", "when", "where", "which", "why", "how"].contains(&x);
+    if !w.first().is_some_and(|x| ASKS.contains(&x.as_str()) || ties.contains(&x.as_str())) {
+        return None;
+    }
+    // "Is it true that Ada Blick wrote it?" asks about Ada Blick, not about what came before.
+    let opened = w.iter().take(3).any(|x| wh(x));
+    let tied = w.windows(2).find(|p| ties.contains(&p[0].as_str()) && them(&p[1])).map(|p| p[1].clone());
+    let object = || matches!(&w[..], [.., before, last] if them(last) && !copula(before) && (3..=5).contains(&w.len()) && wh(&w[0])).then(|| w[w.len() - 1].clone());
+    let doer = || w.windows(3).find(|p| aux(&p[0]) && p[1] == "it" && !filler(&p[2])).map(|p| p[1].clone());
+    tied.or_else(object).or_else(doer).filter(|_| opened)
+}
+
 impl Answerer {
     fn thing(&self, name: &str) -> Thing {
         let known = self.knowledge.almanacs.iter().find_map(|a| a.find(name).into_iter().max_by_key(|(_, i)| i.links).map(|f| f.1));
@@ -69,7 +91,7 @@ impl Answerer {
                 let read = records::read(line);
                 let q = question_of(&reply.intent).or_else(|| question::read(line));
                 let x = q.map(|q| if q.kind == Kind::Common { Vec::new() } else { vec![q.x] }).or_else(|| read.as_ref().map(|r| vec![r.1.clone()])).or_else(|| understand::research::named(line).map(|x| vec![x]));
-                let x = x.filter(|x| x.iter().all(|x| !NO_CONCEPT.contains(&x.as_str()) && !own(x) && self.is_name(x) && !words(x).iter().any(|w| ASKS.contains(&w.as_str()))));
+                let x = x.filter(|x| x.iter().all(|x| !NO_CONCEPT.contains(&x.as_str()) && !own(x) && (self.is_name(x) || !reply.facts.is_empty()) && !words(x).iter().any(|w| ASKS.contains(&w.as_str()))));
                 (x.unwrap_or_else(|| capitals(line)), read.map(|r| r.0))
             }
         };
@@ -88,6 +110,14 @@ impl Answerer {
         let someone = answer.is_empty() && w.iter().any(|x| ["who", "whom", "whose"].contains(&x.as_str())) && !about.iter().any(|t| t.sort == Sort::Person);
         self.said.push_front(Said { about, answer, asked, words: w, someone });
         self.said.truncate(understand::TURNS);
+    }
+
+    /// The name a follow-up was asked again with: "who built it?" after the Great Wall of China
+    /// is about "great wall of china", not about China. `full`: the question asked again.
+    pub(crate) fn leaned_on(&self, full: &str) -> Option<String> {
+        // The follow-up itself is noted by now: what it leaned on is in the one before.
+        let line = format!(" {} ", words(full).join(" "));
+        self.said.iter().take(2).flat_map(|s| s.about.iter().chain(&s.answer)).map(|t| t.name.to_lowercase()).filter(|n| line.contains(&format!(" {} ", words(n).join(" ")))).max_by_key(String::len)
     }
 
     /// What was just looked up online is what "it" or "she" stands for next.
@@ -202,12 +232,14 @@ impl Answerer {
         }
         let (question, word) = match pointing::read(line) {
             _ if there => (format!("{} in it", w[..w.len() - 1].join(" ")), "it".to_string()),
-            Some(Missing::Pointer(w)) => (line.to_string(), w),
+            _ if pointed().is_some_and(|p| p == "there") && inner(line).is_some() => (line.to_string(), inner(line).unwrap_or_default()),
+            Some(Missing::Pointer(w)) if w != "there" || inner(line).is_none() => (line.to_string(), w),
             Some(Missing::Whole(part)) => (format!("{} is the {part} of it", if words(line).iter().any(|w| w == "who") { "who" } else { "what" }), "it".to_string()),
             _ => match (owned, pointed()) {
                 (Some(part), _) => (format!("what is the {part} of it"), "it".to_string()),
                 (None, Some(word)) => (line.to_string(), word),
-                _ => return None,
+                // "Who is the current emperor of it?", "what is the largest city in it?".
+                _ => (line.to_string(), inner(line)?),
             },
         };
         let mut meant = self.meant_by(&word);

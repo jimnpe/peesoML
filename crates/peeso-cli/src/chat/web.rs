@@ -28,8 +28,8 @@ pub struct Lookup {
 /// What came of a look-up.
 pub enum Outcome {
     Found(String),
-    /// Nothing usable: the most telling reason, and the site it is about.
-    Missed(Miss, &'static str),
+    /// Nothing usable: the most telling reason, and the sites it is about ("Wikipedia or ArchWiki").
+    Missed(Miss, String),
 }
 
 pub struct Web {
@@ -48,16 +48,39 @@ fn page_name(title: &str) -> &str {
 
 /// The name written as the records or the user write it, wherever a reply has it in lower case
 /// ("Tate mcrae is …" → "Tate McRae is …").
+/// What a look-up that found nothing says.
+pub fn missed(miss: Miss) -> &'static str {
+    match miss {
+        Miss::NoPage => "search_no_page",
+        Miss::Unclear => "search_unclear",
+        Miss::Blocked => "search_blocked",
+        Miss::NoFacts => "search_none",
+        Miss::Unreached => "search_failed",
+    }
+}
+
 pub fn with_name(text: &str, name: &str, shown: &str) -> String {
     let mut out = text.to_string();
     let first_up = |s: &str| {
         let mut c = s.chars();
         c.next().map(|f| f.to_uppercase().chain(c).collect::<String>()).unwrap_or_default()
     };
+    // Whole words only: "in" is no part of "find".
+    let word = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
     for form in [first_up(name), name.to_string()] {
-        if form != shown && !form.is_empty() {
-            out = out.replace(&form, shown);
+        if form == shown || form.is_empty() {
+            continue;
         }
+        let mut done = String::new();
+        let mut rest = out.as_str();
+        while let Some(at) = rest.find(&form) {
+            let whole = word(rest[..at].chars().next_back()) && word(rest[at + form.len()..].chars().next());
+            done.push_str(&rest[..at]);
+            done.push_str(if whole { shown } else { &form });
+            rest = &rest[at + form.len()..];
+        }
+        done.push_str(rest);
+        out = done;
     }
     out
 }
@@ -89,8 +112,9 @@ impl Web {
         let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;
         let read: Vec<&Found> = found.iter().filter(|f| f.result.is_some()).collect();
         if read.is_empty() {
-            let worst = found.iter().max_by_key(|f| f.miss).map_or((Miss::NoPage, "Wikipedia"), |f| (f.miss, f.provider));
-            return Ok(Outcome::Missed(worst.0, worst.1));
+            let worst = found.iter().map(|f| f.miss).max().unwrap_or_default();
+            let sites: Vec<&str> = found.iter().filter(|f| f.miss == worst).map(|f| f.provider).collect();
+            return Ok(Outcome::Missed(worst, sites.join(" or ")));
         }
         // The page's own title says how the name is written ("The Mountain Goats").
         let titled = |t: &&str| [look.name.clone(), format!("the {}", look.name)].contains(&t.to_lowercase());
@@ -111,7 +135,7 @@ impl Web {
         let about = a.read_online_only(&format!("what is {}?", look.name))?;
         let used = pages(&about);
         if used.is_empty() {
-            return Ok(Outcome::Missed(Miss::NoFacts, read[0].provider));
+            return Ok(Outcome::Missed(Miss::NoFacts, read[0].provider.to_string()));
         }
         // "Who is X?" is answered by what X is; anything else only gets told about X.
         let text = if understand::research::named(&look.question).is_some_and(|x| x == look.name) {
@@ -153,5 +177,7 @@ mod tests {
     fn names_as_written() {
         assert_eq!(with_name("Tate mcrae is a canadian singer.", "tate mcrae", "Tate McRae"), "Tate McRae is a canadian singer.");
         assert_eq!(with_name("Born on 1 July 2003.", "tate mcrae", "Tate McRae"), "Born on 1 July 2003.");
+        assert_eq!(with_name("I didn't find the answer.", "in", "India"), "I didn't find the answer.");
+        assert_eq!(with_name("Giver is a novel.", "give", "The Giver"), "Giver is a novel.");
     }
 }

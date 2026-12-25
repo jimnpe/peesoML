@@ -112,7 +112,10 @@ impl Record {
         }
         let key = content_words(&self.key_text());
         let q = content_words(question);
-        key.iter().filter(|k| q.contains(k)).count() as f32 / key.len().max(1) as f32
+        // "Called" alone is no question about "my sister": the subject has to be in it.
+        let subject = content_words(&self.subject);
+        let off = !subject.is_empty() && !subject.iter().any(|k| q.contains(k));
+        if off { 0.0 } else { key.iter().filter(|k| q.contains(k)).count() as f32 / key.len().max(1) as f32 }
     }
 }
 

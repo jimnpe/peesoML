@@ -59,13 +59,17 @@ const STUFF: [&str; 40] = [
 ];
 
 /// What a thing is, said with "a" or "an" when it is one of a kind: "social networking platform"
-/// → "a social networking platform"; "software", "the capital", "cats" and "Linux" stay as they are.
+/// → "a social networking platform"; "software", "the capital", "cats", "Linux", "in italy" and
+/// "very old" stay as they are.
 fn kind_of(template: &str, x: &str) -> String {
     let words: Vec<&str> = x.split(' ').collect();
     let (first, last) = (words[0].to_lowercase(), words[words.len() - 1].to_lowercase());
     let counted = ["a", "an", "the", "one", "some", "any", "every", "each", "this", "that", "my", "your", "its", "their", "his", "her", "our", "no"];
     let plural = last.ends_with('s') && !["ss", "us", "is", "ys"].iter().any(|e| last.ends_with(e)) && last.len() > 3;
-    let bare = counted.contains(&first.as_str()) || first.chars().next().is_some_and(|c| c.is_uppercase() || c.is_ascii_digit()) || plural || STUFF.contains(&last.as_str()) || last.ends_with("ness") || last.ends_with("ism");
+    // "In italy", "thousands of years old", "made of steel": no kind of thing, so no "a".
+    let ties = ["in", "on", "at", "from", "near", "of", "part", "made", "found", "used", "thousands", "hundreds", "millions", "many", "very", "more", "most", "less", "too", "so", "not", "about", "like"];
+    let quality = ["old", "new", "big", "small", "large", "young", "long", "tall", "high", "low", "short", "wide", "deep", "famous", "popular", "important", "good", "bad", "great", "beautiful", "dangerous", "useful", "ancient", "modern"];
+    let bare = ties.contains(&first.as_str()) || quality.contains(&last.as_str()) || counted.contains(&first.as_str()) || first.chars().next().is_some_and(|c| c.is_uppercase() || c.is_ascii_digit()) || plural || STUFF.contains(&last.as_str()) || last.ends_with("ness") || last.ends_with("ism");
     if template != "IsA" || bare || x.is_empty() { x.to_string() } else { format!("{} {x}", crate::inherit::article(x)) }
 }
 

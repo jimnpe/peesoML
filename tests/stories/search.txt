@@ -17,3 +17,19 @@ I'm not sure what you mean. Could you say it another way?
 What would you like me to look up?
 > when was it founded?
 What do you mean by "it"?
+
+## it looks up the name, not the words around it
+> In what year was the original Zorbatron released?
+I don't know the answer to this. Would you like me to look up Zorbatron?
+> no
+OK.
+> Who is the head coach for the Zorbia Wanderers?
+I don't know the answer to this. Would you like me to look up Zorbia Wanderers?
+> no
+OK.
+> what is a zorb?
+I don't know the answer to this. Would you like me to look up Zorb?
+> who built it?
+I don't know the answer to this. Would you like me to look up Zorb?
+> no
+OK.

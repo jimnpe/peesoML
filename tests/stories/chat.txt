@@ -39,6 +39,8 @@ Got it. Want me to remember that your cat is called Rex?
 OK, I'll remember that your cat is called Rex.
 > what is my cat called?
 You told me that your cat is called Rex.
+> what were the men who fought in arenas called?
+I don't know.
 
 ## saying no
 > my email is me@example.com

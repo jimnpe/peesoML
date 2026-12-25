@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 
 use answer::research::Target;
 use answer::{Answerer, Intent, Reply, Tier, question_of};
-use online::search::Miss;
 use understand::calendar::{Date, Moment};
 use understand::missed::Log;
 use understand::research::asks_research;
@@ -40,6 +39,8 @@ pub struct Offers {
     looked: std::collections::HashSet<String>,
     /// The last question nobody looked up yet, for "can you find out?".
     open: Option<(String, Lookup)>,
+    /// The pointer of the last question, when what it stands for was never worked out.
+    unclear: Option<String>,
     /// What this session put in the log and the queue, so it can be taken back.
     noted: Vec<String>,
     queued: Vec<String>,
@@ -62,17 +63,6 @@ fn full(asked: &str, reply: &Reply) -> String {
     question_of(&reply.intent).filter(|q| !alone(&q.x)).map_or_else(|| asked.to_string(), |q| q.plain())
 }
 
-/// What a look-up that found nothing says.
-fn missed(miss: Miss) -> &'static str {
-    match miss {
-        Miss::NoPage => "search_no_page",
-        Miss::Unclear => "search_unclear",
-        Miss::Blocked => "search_blocked",
-        Miss::NoFacts => "search_none",
-        Miss::Unreached => "search_failed",
-    }
-}
-
 /// The question type the rules took a line for, in one word.
 fn guess(reply: &Reply) -> String {
     question_of(&reply.intent).map_or_else(|| "unknown".into(), |q| format!("{:?}", q.kind).to_lowercase())
@@ -80,7 +70,7 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, looked: Default::default(), open: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), uncredited: false }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, looked: Default::default(), open: None, unclear: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), uncredited: false }
     }
 
     /// Says nothing about a search on the screen, for a server whose output is a log.
@@ -113,11 +103,14 @@ impl Offers {
         // "Can you find out?": the last question left open, at once.
         if asks_research(&tidy) {
             return match (self.open.take(), self.search) {
+                // "It" was never worked out: still which one.
+                (None, _) if self.unclear.is_some() => Ok(a.templates.say("research_which", &[("x", self.unclear.as_deref().unwrap_or("it"))])),
                 (None, _) => Ok(a.templates.say("research_what", &[])),
                 (Some(_), Search::Off) => Ok(a.templates.say("search_off", &[])),
                 (Some((question, look)), _) => self.look_up(a, &question, &look),
             };
         }
+        self.unclear = None;
         let reply = a.answer(line)?;
         if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_)) {
             self.sources = a.sources();
@@ -145,7 +138,11 @@ impl Offers {
         let look = match target {
             Target::Name { name, typed, question } => Lookup { name, typed, question },
             // "When was it founded?" with nothing said before: which one, before any search.
-            Target::Unclear(word) if self.search != Search::Off => return Ok(format!("{} {}", reply.text, a.templates.say("research_which", &[("x", &word)]))),
+            Target::Unclear(word) if self.search != Search::Off => {
+                let text = format!("{} {}", reply.text, a.templates.say("research_which", &[("x", &word)]));
+                self.unclear = Some(word);
+                return Ok(text);
+            }
             _ => return self.promise(a, &question, reply.text.clone(), false),
         };
         let shown = a.shown_name(&look.name, &look.typed);
@@ -219,7 +216,7 @@ impl Offers {
             }
             Outcome::Missed(miss, site) => {
                 let name = a.shown_name(&look.name, &look.typed);
-                let text = a.templates.say(missed(miss), &[("x", &name), ("site", site)]);
+                let text = a.templates.say(super::web::missed(miss), &[("x", &name), ("site", &site)]);
                 self.promise(a, question, text, true)
             }
         }
