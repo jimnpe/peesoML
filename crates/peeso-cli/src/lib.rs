@@ -126,6 +126,7 @@ impl PeesoSession {
                 seed.pack.merge(personal_pack.clone());
             }
         } else {
+            let _leave = maintenance::writing()?;
             kernel.save_personal_hdc(personal_path)?;
         }
         Ok(Self {
@@ -208,6 +209,7 @@ impl PeesoSession {
         self.kernel
             .hot
             .promote(rule.concept_id, cause_hv, 1.0, self.kernel.current_tick);
+        let _leave = maintenance::writing()?;
         self.kernel.save_personal_hdc(&self.personal_path)?;
         teach::save_personal_lang(&self.personal_path, &self.personal_pack)?;
 
@@ -223,6 +225,7 @@ impl PeesoSession {
         let Some(last) = self.last_query.take() else {
             return Ok(None);
         };
+        let _leave = maintenance::writing()?;
         let updated = match feedback {
             Feedback::ThumbsUp => {
                 let weight = self.kernel.reward_ltp(last.query_hv, last.concept_id);

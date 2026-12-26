@@ -70,6 +70,8 @@ pub fn item(id: &str, links: u32, name: &str, kind: &str, facts: &[(Prop, String
 /// Keeps `item` (under its own name and the `asked` ones), in place of what an earlier look-up
 /// kept for it.
 pub fn keep(overlay: &Path, item: &Item, asked: &[String]) -> io::Result<()> {
+    // A backup's pause holds it off, before anything is read or changed.
+    let _leave = maintenance::writing()?;
     let file = path(overlay);
     let old = fs::read_to_string(&file).unwrap_or_default();
     let other = |l: &&str| {

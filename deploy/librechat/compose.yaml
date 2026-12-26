@@ -28,6 +28,7 @@ services:
       PEESO_THINK: ${PEESO_THINK:-off}
       PEESO_MISSED: ${PEESO_MISSED:-off}   # on: keep the questions it can't answer
       PEESO_REPORT_DAYS: ${PEESO_REPORT_DAYS:-30}   # how long "report this" reports are kept
+      PEESO_BACKUP_PAUSE: ${PEESO_BACKUP_PAUSE:-15m}   # how long `maintenance flush` pauses writes at most
     networks: [chat, out]
 
   librechat:

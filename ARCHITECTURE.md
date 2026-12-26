@@ -27,6 +27,7 @@ peesoML is a deterministic, CPU-first, 3-tier memory and associative reasoning e
 14. `almanac`: Dates, places, counts and makers of well-known people, places, organisations and works, in one mapped, sorted text file that the `wikidata` crate makes. A binary search by name; the `answer` crate says what it finds. No network, no neural network.
 15. `api`: The OpenAI-compatible HTTP API for chat apps (`peeso-cli serve --api`): the message format, streaming, who may connect (the home network only) and the audit trail of requests. It has no knowledge, no accounts and no personal data of its own; `peeso-cli` answers through the same steps as `chat`. Incoming connections only.
 16. `reports`: Reports of bad replies, made only when the person types "report this": the Markdown format, taking out what looks like a secret, and one folder per account with a time limit. No network access, no answering; which messages go in is the caller's decision.
+17. `maintenance`: "Pause and flush" for backups. Every process that writes a file which chatting changes asks here first; `flush` waits for the writes under way, brings the files to disk and pauses the rest until `resume` or an end time. Log lines are held meanwhile, anything else is refused. No knowledge, no network.
 
 ## Two-system design
 peesoML has two systems with separate jobs. The first is the HDC memory; the second, the conversational engine (`peeso-converse`), is being built in gated phases (2026-12-20, the repo admin's spec) and stays off by default until it passes its gate.

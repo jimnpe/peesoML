@@ -156,12 +156,14 @@ impl Store {
 
     /// Appends to the audit log (date, action, record id).
     pub fn log(&self, action: &str, id: u32) -> io::Result<()> {
+        let _leave = maintenance::writing()?;
         let mut f = OpenOptions::new().create(true).append(true).open(format!("{}.audit.log", self.path.display()))?;
         writeln!(f, "{}\t{action}\to{id}", crate::today())
     }
 
     /// Writes the records and rebuilds the image.
     pub fn save(&self) -> io::Result<()> {
+        let _leave = maintenance::writing()?;
         if let Some(dir) = self.path.parent().filter(|d| !d.as_os_str().is_empty()) {
             fs::create_dir_all(dir)?;
         }

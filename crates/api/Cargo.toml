@@ -5,5 +5,6 @@ edition.workspace = true
 description = "OpenAI-compatible HTTP API for the home network: models, chat completions, streaming, audit trail"
 
 [dependencies]
+maintenance = { path = "../maintenance" }
 httparse = "1.10"
 serde_json = "1"

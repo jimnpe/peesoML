@@ -38,6 +38,7 @@ impl Aliases {
     }
 
     pub fn add(&mut self, said: &str, meant: &str) -> io::Result<()> {
+        let _leave = maintenance::writing()?;
         self.items.retain(|a| a.said != said);
         self.items.push(Alias { date: Moment::now().date.to_string(), said: said.into(), meant: meant.into() });
         self.session.push(said.into());
@@ -46,6 +47,7 @@ impl Aliases {
 
     /// Whether there was one to delete.
     pub fn delete(&mut self, said: &str) -> io::Result<bool> {
+        let _leave = maintenance::writing()?;
         let n = self.items.len();
         self.items.retain(|a| a.said != said);
         if self.items.len() == n {
@@ -62,6 +64,10 @@ impl Aliases {
 
     /// Takes back what this session added.
     pub(crate) fn drop_session(&mut self) -> io::Result<()> {
+        if self.session.is_empty() {
+            return Ok(());
+        }
+        maintenance::end_early()?;
         for said in std::mem::take(&mut self.session) {
             self.delete(&said)?;
         }

@@ -8,8 +8,8 @@
 //! frame chat decided is phrased by the network within 50 ms; whatever fails the check, runs
 //! out of time or is bypassed keeps chat's own sentence. Rejected sentences are logged.
 
-use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
+use std::fs;
+use std::io;
 use std::path::PathBuf;
 
 use answer::{Answerer, Reply};
@@ -102,9 +102,8 @@ impl Gate {
         f.sensitive = self.lists.levels(&reply.text).contains(&Level::Sensitive);
         let s = sp.say(&f, &reply.text).map_err(err)?;
         if !s.rejections.is_empty() || s.path == Way::Deadline {
-            let mut out = OpenOptions::new().create(true).append(true).open(&self.log)?;
             let line = serde_json::json!({"time": content::accounts::now(), "frame": f, "path": s.path, "ms": s.ms, "rejections": s.rejections});
-            writeln!(out, "{line}")?;
+            maintenance::append(&self.log, &line.to_string())?;
         }
         Ok(match s.path {
             Way::Greedy | Way::Beam => with_credit(&s.text, &f),

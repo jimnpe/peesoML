@@ -75,14 +75,24 @@ fn run_think(args: &[String]) -> io::Result<()> {
     let o = parse(args);
     let (mut a, overlay) = open(&o)?;
     let mut web = (o.search != Search::Off).then(|| web::Web::new(overlay));
-    println!("Thought about {} question(s).", offers::think(&mut a, &o.personal, web.as_mut())?);
+    println!("Thought about {} question(s).", web::think(&mut a, &o.personal, web.as_mut())?);
     Ok(())
+}
+
+/// `reply`, or that a backup is being made when that is why it failed. Whatever writes asks for leave
+/// before it changes anything, so nothing was half done.
+fn unless_paused(a: &Answerer, reply: io::Result<String>) -> io::Result<String> {
+    match reply {
+        Err(e) if maintenance::is_paused(&e) => Ok(a.templates.say("paused", &[])),
+        r => r,
+    }
 }
 
 /// The reply to a line as it is shown: the content gate, then the last gate. Whatever wrote the
 /// reply, it is checked before anyone sees it.
 fn shown(a: &mut Answerer, offers: &mut Offers, gate: &mut converse::Gate, line: &str) -> io::Result<String> {
-    let mut text = offers.turn(a, line, gate)?;
+    let text = offers.turn(a, line, gate);
+    let mut text = unless_paused(a, text)?;
     if !gate.allowed(&text) {
         text = converse::WITHHELD.to_string();
         offers.sources.clear();
@@ -95,10 +105,8 @@ fn shown(a: &mut Answerer, offers: &mut Offers, gate: &mut converse::Gate, line:
 fn log_merges(a: &Answerer, logged: &mut HashSet<String>, log: &Path) -> io::Result<()> {
     let fresh: Vec<String> = a.knowledge.merges.borrow_mut().drain(..).filter(|m| logged.insert(m.clone())).collect();
     if !fresh.is_empty() {
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(log)?;
-        for m in fresh {
-            writeln!(f, "{}\t{m}", online::today())?;
-        }
+        let lines: Vec<String> = fresh.iter().map(|m| format!("{}\t{m}", online::today())).collect();
+        lines.iter().try_for_each(|l| maintenance::append(log, l))?;
     }
     Ok(())
 }

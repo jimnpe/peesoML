@@ -5,9 +5,10 @@
 //! the network off the answer stays "I don't know", and a failure says what failed.
 
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use answer::Answerer;
+use answer::research::Target;
+use answer::{Answerer, Tier};
 use online::disambig::words;
 use online::extract::{Legible, Trafilatura, WithFallback};
 use online::fetch::HttpFetcher;
@@ -16,6 +17,7 @@ use online::read::PageResult;
 use online::search::{ArchWiki, Found, Miss, Provider, Query, Wikipedia, log_path, search};
 use online::store::Store;
 use online::today;
+use understand::thoughts::{Queue, Status};
 
 /// What to look up: the name in lower case, as typed, and the question in full with it in.
 #[derive(Clone, Debug)]
@@ -168,6 +170,31 @@ fn item(r: &PageResult, look: &Lookup) -> almanac::Item {
     let name = Some(page_name(&r.title)).filter(|n| !n.is_empty() && !n.starts_with("http")).map_or_else(|| look.typed.clone(), str::to_string);
     let facts: Vec<_> = r.dated.iter().map(|d| (d.prop, d.value.clone(), r.url.clone())).collect();
     notes::item(&r.url, 0, &name, "", &facts, &online::today())
+}
+
+/// Thinks about every waiting question: asks it again of what is known now and, when the user
+/// had agreed to a search for it and search is on, looks it up once more. Returns how many.
+pub fn think(a: &mut Answerer, personal: &Path, mut web: Option<&mut Web>) -> io::Result<usize> {
+    let mut queue = Queue::open(personal)?;
+    let waiting: Vec<_> = queue.items.iter().filter(|t| t.status == Status::Waiting).cloned().collect();
+    for t in &waiting {
+        a.reset_topics();
+        let reply = a.answer(&t.question)?;
+        let found = match (&mut web, reply.tier) {
+            (Some(w), Tier::DontKnow) if t.search => match a.target(&t.question, &reply) {
+                Target::Name { name, typed, question } => match w.answer(a, &Lookup { name, typed, question })? {
+                    Outcome::Found(text) => Some(text),
+                    Outcome::Missed(..) => None,
+                },
+                _ => None,
+            },
+            (_, Tier::DontKnow | Tier::Asked) => None,
+            _ => Some(reply.text),
+        };
+        queue.finish(t.id, found.as_deref())?;
+    }
+    a.reset_topics();
+    Ok(waiting.len())
 }
 
 #[cfg(test)]
