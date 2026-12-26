@@ -9,6 +9,7 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+mod asked;
 mod asks;
 pub mod capital;
 mod chatty;
