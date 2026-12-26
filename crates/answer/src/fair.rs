@@ -152,6 +152,7 @@ impl Answerer {
         if facts.is_empty() {
             return Ok(self.said("flag_none", &[], intent, Credit::NoFacts));
         }
+        let _leave = maintenance::writing()?;
         let (today, mut ids, mut what) = (crate::personal::today(), Vec::new(), Vec::new());
         for f in &facts {
             let id = check.flags.add(&today, &f.from, f.relation.name(), &f.to, &f.credits.join("; "), reason)?;

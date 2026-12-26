@@ -100,6 +100,9 @@ pub fn run(args: &[String]) -> io::Result<()> {
         }
     }
 
+    if let Some(s) = maintenance::here() {
+        show("Backups: time, what happened, the pause", &s.log_path().display().to_string(), last)?;
+    }
     if let Some(accounts) = get("--accounts") {
         show("Adults-only confirmations, content levels and API keys", &format!("{accounts}.audit.log"), last)?;
         show("API requests: time, account, key, route, status, duration", &format!("{accounts}.api.log"), last)?;

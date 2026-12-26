@@ -771,6 +771,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`snn-kernel`](crates/snn-kernel/CONTRACT.md) | 3-tier SNN (legacy) | `HotRingBuffer` (`mlock`), `WarmOverlay`, LIF ticks, STDP, `--trace`; used only by `peeso-cli run` | UI frameworks, HTTP/networking, language parsers |
 | [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, phrase vectors, role vectors | Mutating Cold storage directly, hardcoded translations |
 | [`answer`](crates/answer/CONTRACT.md) | Answering | Rule intents, typed-edge search across images, senses, ranking, cut-offs, reasoning, templates, personal records, credit | Reading vectors for answers, writing base images, inventing facts or sources |
+| [`maintenance`](crates/maintenance/CONTRACT.md) | Pause for backups | The pause with an end time, the locks every writer takes, lines held until it is over | Network, saying that a pause held when it didn't |
 | [`almanac`](crates/almanac/CONTRACT.md) | Almanac | Dates, places, counts and makers by name, from one mapped file | Network, guessing at a similar name |
 | [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached WDQS fetch; offline compile into `wikidata.hdc` | Network use outside the fetch step, full dumps |
 | [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, search, quarantine store | Storing page text, crawling, writing any other image |
@@ -890,6 +891,90 @@ peeso>
 ```
 
 ---
+
+## Backups
+
+**peesoML makes no backups by itself, neither on this machine nor anywhere else.** Making them, keeping
+a copy away from home and trying a restore now and then are up to you, with whatever backup tool you
+use. Three things to know first:
+
+- **Backups are not encrypted for now.** The copy holds everyone's memory as plain files, so keep it on
+  an encrypted disk or let your backup tool encrypt it.
+- **Older backups still hold what was forgotten since.** "Forget that …" reaches this machine's memory,
+  not a copy made earlier. Restoring it brings the fact back, so delete old copies when that matters.
+- **Copies away from home are your responsibility,** including who can read them.
+
+| Folder in the container | In a backup? | What it holds |
+| :--- | :--- | :--- |
+| `/data/users` | **yes** | each person's memory, facts read online for them, reports, their audit log |
+| `/data/config` | **yes** | accounts and 18+ confirmations, hashed API keys, content levels, fairness reviews, audit logs |
+| `/data/logs` | if you like | the update log and the log of backup pauses |
+| `/data/base` | no | knowledge anyone can download; `build-base` makes it again |
+| LibreChat's database | **yes, by itself** | logins and all chats; see [below](#librechats-database) |
+
+### Pause, copy, resume
+
+Copied while somebody is writing, the files can disagree with each other. So `maintenance flush` finishes what is
+being written, brings `users` and `config` to disk and pauses writes; `maintenance resume` lets them go on.
+
+```bash
+#!/usr/bin/env bash
+# Run in the folder that holds peeso's `users` and `config`, as root: the files belong to peeso's own user.
+set -eu
+out=backups/$(date +%F-%H%M)
+mkdir -p backups && chmod 700 backups
+rm -rf backups/unfinished
+
+id=$(docker exec peeso peeso-entrypoint.sh maintenance flush)
+copied=yes
+mkdir backups/unfinished && cp -a users config backups/unfinished/ || copied=no   # or your own backup tool
+# Fails when the pause was over before the copy was: then the copy may be bad.
+docker exec peeso peeso-entrypoint.sh maintenance resume "$id"
+
+[ "$copied" = yes ] && mv backups/unfinished "$out" && echo "Backup made: $out"
+```
+
+- **The pause ends by itself** after 15 minutes, also when the backup, peeso or the machine crashed.
+  `flush --for 45m` or `PEESO_BACKUP_PAUSE` changes that. It is logged (`peeso-entrypoint.sh audit`).
+- **`resume` fails if the pause was over before.** Then something may have been written during the copy: throw the
+  copy away and make a new one with a longer pause. It also fails when someone in a crisis wrote
+  meanwhile and what they had just told peeso was deleted, which doesn't wait for a backup.
+- **peeso goes on answering.** "Remember …", "forget …", "report this" and "that's wrong" are refused
+  with "A backup is being made right now, so I haven't saved, changed or deleted anything", and have to
+  be said again. No question is looked up online. Lines for the audit logs, and missed questions if you keep them,
+  wait in `/data/logs/maintenance` and are added afterwards.
+- **A snapshot is quicker.** If your disk has snapshots, take one between the two commands and copy from that.
+- **Stopping peeso** (`docker stop peeso`) and copying the folders is just as safe.
+- **Without Docker:** `peeso-cli maintenance flush users accounts.json*` in the folder where `serve` runs, then
+  `maintenance resume <id>`. Every peeso command finds the pause next to the accounts file, or where
+  `PEESO_MAINTENANCE` says; set that one if you use more than one accounts file.
+
+### Restore
+
+Into empty folders, never over the present ones, which would mix the two:
+
+```bash
+docker stop peeso
+mv users users-before && mv config config-before
+cp -a backups/2030-05-17-0300/users backups/2030-05-17-0300/config .
+sudo chown -R 10001:10001 users config
+docker start peeso
+docker exec -e PEESO_USER=alex peeso peeso-entrypoint.sh memory list
+```
+
+The API keys work as before; a key revoked after the backup works again, so revoke it once more.
+Knowledge that is missing in `base` is built at the start.
+
+### LibreChat's database
+
+`maintenance flush` doesn't cover it: LibreChat keeps its chats in its own database (MongoDB), and copying the
+files of a running database gives a broken copy. Use one of these:
+
+- **While it runs:** `mongodump`, which asks the database for its contents. The command, and the one to put
+  it back, are in [deploy/librechat](deploy/librechat/README.md#back-up-librechats-chats).
+- **Stopped first:** `docker compose stop librechat mongodb`, copy the volume, `docker compose start mongodb librechat`.
+
+Its backup holds all chats unencrypted, also those in which someone asked peeso to forget something.
 
 ## Docker and releases
 

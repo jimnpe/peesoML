@@ -17,6 +17,7 @@ members = [
     "crates/api",
     "crates/dictionary",
     "crates/fairness",
+    "crates/maintenance",
     "crates/reports",
     "crates/understand",
 ]

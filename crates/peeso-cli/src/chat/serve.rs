@@ -27,6 +27,9 @@ use super::person::Person;
 /// An account that asked nothing for this long is closed: its memory leaves this process.
 const IDLE: Duration = Duration::from_secs(30 * 60);
 
+/// For when there is no answerer, and so no templates, yet.
+const PAUSED: &str = "A backup is being made right now. Please ask me again in a few minutes.";
+
 const HOUR: Duration = Duration::from_secs(60 * 60);
 
 type Slot = Arc<Mutex<Option<Person>>>;
@@ -70,7 +73,11 @@ impl Peeso for People {
         let mut person = lock(&slot, |p| *p = None);
         if person.as_ref().is_none_or(|p| p.outdated(allow)) {
             *person = None;
-            *person = Some(Person::open(&self.opts, &self.users, &who.account, allow, self.cite)?);
+            *person = Some(match Person::open(&self.opts, &self.users, &who.account, allow, self.cite) {
+                // Memory in the first format is rewritten when it is opened, which has to wait.
+                Err(e) if maintenance::is_paused(&e) => return Ok(Answer { text: PAUSED.into(), ..Answer::default() }),
+                p => p?,
+            });
         }
         person.as_mut().expect("opened above").answer(asked)
     }
@@ -135,6 +142,16 @@ pub fn run(args: &[String]) -> io::Result<()> {
     std::panic::set_hook(Box::new(|p| {
         eprintln!("(peesoML failed at {})", p.location().map_or_else(|| "an unknown place".into(), ToString::to_string));
     }));
+    // From the start, so the first `maintenance flush` already waits for this process.
+    if let Some(s) = maintenance::here() {
+        if let Err(e) = s.make() {
+            eprintln!("(backups can't pause this server, {} can't be written: {e})", s.dir().display());
+        }
+        thread::spawn(|| loop {
+            thread::sleep(Duration::from_secs(1));
+            crate::maintenance_cmd::settle();
+        });
+    }
     let (all, days) = (users.clone(), opts.report_days);
     thread::spawn(move || loop {
         if let Err(e) = old_reports(&all, days) {

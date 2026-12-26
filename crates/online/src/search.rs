@@ -15,7 +15,7 @@
 //!   ("Fail2ban (Magyar)") and sub-pages are not read.
 
 use std::collections::HashSet;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::disambig::{choose, is_disambiguation, listed};
@@ -219,8 +219,7 @@ pub fn search(providers: &[Box<dyn Provider>], fetcher: &mut dyn Fetcher, ex: &d
                 }
             }
         }
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(log)?;
-        writeln!(f, "{today}\t{}\t{query}\t{}", p.name(), found.note)?;
+        maintenance::append(log, &format!("{today}\t{}\t{query}\t{}", p.name(), found.note))?;
         out.push(found);
     }
     Ok(out)

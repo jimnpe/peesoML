@@ -17,6 +17,7 @@ peesoML as a model named `peeso`.
 - Errors in the OpenAI format: 400, 401, 404, 405, 408, 411, 413, 431, 500, 503.
 - One line per request in the audit trail, before the reply: time (UTC), account, key id, route,
   status, milliseconds.
+- While a backup is made (crate `maintenance`) those lines are held, and added after it.
 
 ## Rules
 - Connections from outside loopback, private and link-local addresses are closed unread, and a

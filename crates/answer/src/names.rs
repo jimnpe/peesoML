@@ -117,7 +117,9 @@ impl NameTable {
             None => {
                 let bytes = build(&text, st, mmap);
                 let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-                let written = fs::File::create(&tmp).and_then(|mut f| f.write_all(&bytes)).and_then(|_| fs::rename(&tmp, &path));
+                // The index of what was read online lies with someone's memory, so it can be paused too.
+                let leave = maintenance::writing();
+                let written = leave.and_then(|_leave| fs::File::create(&tmp).and_then(|mut f| f.write_all(&bytes)).and_then(|_| fs::rename(&tmp, &path)));
                 match written.and_then(|_| MappedBytes::open(&path)) {
                     Ok(b) if fresh(&b, st, nodes) => Bytes::Mapped(b),
                     _ => Bytes::Owned(bytes),

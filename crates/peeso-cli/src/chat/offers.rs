@@ -7,9 +7,11 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use answer::{Answerer, Intent, Reply, Tier, question_of};
+use maintenance::Kind;
 use understand::calendar::{Date, Moment};
 use understand::missed::Log;
 use understand::Act;
+use understand::store::clean;
 use understand::talk::{self, yes_no};
 use understand::text::normalise;
 use understand::thoughts::{Queue, Status};
@@ -77,12 +79,19 @@ impl Offers {
     pub fn turn(&mut self, a: &mut Answerer, line: &str, gate: &mut super::converse::Gate) -> io::Result<String> {
         let tidy = a.tidy(line);
         if [line, &tidy].iter().any(|l| understand::crisis::read(l).is_some()) {
-            self.drop_session()?;
+            // Whatever happens to the files, the reply to this one comes.
+            if let Err(e) = self.drop_session() {
+                eprintln!("(what this chat had noted could not be deleted: {e})");
+            }
         }
         self.sources.clear();
         self.uncredited = false;
         if let Some((question, reply)) = self.offered.take() {
             match yes_no(&tidy) {
+                Some(true) if maintenance::paused() => {
+                    self.offered = Some((question, reply));
+                    return Ok(a.templates.say("paused_search", &[]));
+                }
                 Some(true) => return self.look_up(a, &question, &reply),
                 Some(false) => return Ok(a.templates.say("declined", &[])),
                 None if talk::read(&tidy) == Some(Act::Unsure) => {
@@ -109,7 +118,7 @@ impl Offers {
             return gate.say(a, &reply);
         }
         let question = full(&tidy, &reply);
-        match if own { Search::Off } else { self.search } {
+        match if own || maintenance::paused() { Search::Off } else { self.search } {
             Search::Always => self.look_up(a, &question, &reply),
             Search::Ask => {
                 // "Not that I know of …" says more than that it doesn't know.
@@ -133,10 +142,16 @@ impl Offers {
     }
 
     /// Writes this turn's miss to the log. Called once the reply is on the screen, so nobody
-    /// waits for the disk.
+    /// waits for the disk. During a backup it is held, and written after it.
     pub fn settle(&mut self) -> io::Result<()> {
+        crate::maintenance_cmd::settle();
         if let Some((question, guess)) = self.late.take() {
-            Log::open(&self.personal)?.add(&question, &guess, &today())?;
+            if let Err(e) = Log::open(&self.personal)?.add(&question, &guess, &today()) {
+                if !maintenance::is_paused(&e) {
+                    return Err(e);
+                }
+                maintenance::hold(Kind::Missed, &self.personal, &[today(), guess, clean(&question)].join("\t"))?;
+            }
             self.noted.push(question);
         }
         Ok(())
@@ -146,6 +161,11 @@ impl Offers {
     /// session logged and queued goes (the answerer drops what it was told).
     fn drop_session(&mut self) -> io::Result<()> {
         self.offered = None;
+        if self.noted.is_empty() && self.queued.is_empty() {
+            return Ok(());
+        }
+        maintenance::end_early()?;
+        crate::maintenance_cmd::settle();
         if !self.noted.is_empty() {
             let mut log = Log::open(&self.personal)?;
             for q in self.noted.drain(..) {
@@ -176,7 +196,7 @@ impl Offers {
 
     /// Adds "I'll think about that tonight." once the question is queued.
     fn promise(&mut self, a: &Answerer, question: &str, text: String, search: bool) -> io::Result<String> {
-        if !self.think {
+        if !self.think || maintenance::paused() {
             return Ok(text);
         }
         let mut queue = Queue::open(&self.personal)?;
@@ -193,10 +213,12 @@ impl Offers {
     /// What came of the questions queued in earlier sessions; each is reported once and leaves
     /// the queue. A question nobody has thought about yet is thought about now.
     pub fn report(&mut self, a: &mut Answerer) -> io::Result<Vec<String>> {
-        if !self.think {
+        // They wait until a backup is made.
+        if !self.think || maintenance::paused() {
             return Ok(Vec::new());
         }
         think(a, &self.personal, self.web.as_mut())?;
+        let _leave = maintenance::writing()?;
         let mut queue = Queue::open(&self.personal)?;
         let mut out = Vec::new();
         let mut none = Vec::new();

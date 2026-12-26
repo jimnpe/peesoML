@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+maintenance = { path = "../maintenance" }
 hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 codec-lang = { path = "../codec-lang" }

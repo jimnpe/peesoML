@@ -143,6 +143,7 @@ impl Personal {
             return Ok(());
         }
         let pack = LangRulePack::from_file(&lang)?;
+        let _leave = maintenance::writing()?;
         let old: Vec<(u64, String)> =
             pack.realizations.iter().filter_map(|r| r.snippet.strip_prefix(TAG).map(|s| (r.concept_id, s.to_string()))).collect();
         if old.is_empty() {
@@ -173,6 +174,7 @@ impl Personal {
         if content_words(sentence).is_empty() {
             return Err(io::Error::other("nothing to remember"));
         }
+        let _leave = maintenance::writing()?;
         let id = self.add(sentence, &today(), TOLD)?;
         self.session.push(id);
         self.log("remember", id)?;
@@ -198,6 +200,7 @@ impl Personal {
     /// Changes one field (`subject`, `relation`, `slot`, `value`, `sentence`); notes the edit
     /// in the source.
     pub fn edit(&mut self, id: u32, field: &str, value: &str) -> io::Result<()> {
+        let _leave = maintenance::writing()?;
         let bad = |m: String| io::Error::new(io::ErrorKind::InvalidInput, m);
         self.get(id).ok_or_else(|| bad(format!("no record {id}")))?;
         let r = self.records.iter_mut().find(|r| r.id == id).expect("found above");
@@ -231,6 +234,7 @@ impl Personal {
 
     /// Removes the record and its bridge for good; returns it (for the reply only).
     pub fn delete(&mut self, id: u32, how: &str) -> io::Result<Record> {
+        let _leave = maintenance::writing()?;
         let at = self.records.iter().position(|r| r.id == id).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("no record {id}")))?;
         let r = self.records.remove(at);
         self.session.retain(|s| *s != id);

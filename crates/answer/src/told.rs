@@ -65,6 +65,8 @@ impl Answerer {
     }
 
     pub(crate) fn remember_all(&mut self, facts: &[String]) -> io::Result<Reply> {
+        // All of them or none.
+        let _leave = maintenance::writing()?;
         let mut said = Vec::new();
         for f in facts {
             said.push(self.personal.remember(f)?);

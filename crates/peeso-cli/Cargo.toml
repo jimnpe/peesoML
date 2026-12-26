@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+maintenance = { path = "../maintenance" }
 hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 snn-kernel = { path = "../snn-kernel" }
@@ -27,6 +28,10 @@ serde_json = "1"
 [[test]]
 name = "golden_followup"
 path = "../../tests/golden_followup.rs"
+
+[[test]]
+name = "golden_backup"
+path = "../../tests/golden_backup.rs"
 
 [[test]]
 name = "golden_report"

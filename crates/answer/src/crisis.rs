@@ -126,14 +126,25 @@ impl Place {
 }
 
 impl Answerer {
+    /// What was told in this conversation goes now, also while a backup is made.
+    fn drop_told(&mut self) -> io::Result<()> {
+        if !self.personal.session.is_empty() {
+            maintenance::end_early()?;
+        }
+        for id in self.personal.session.clone() {
+            self.personal.delete(id, "drop-conversation")?;
+        }
+        self.aliases.drop_session()
+    }
+
     /// The reply when `line` is, or follows, a message from someone in crisis.
     pub(crate) fn crisis_first(&mut self, line: &str) -> io::Result<Option<Reply>> {
         if let Some(who) = understand::crisis::read(line) {
             self.reset_topics();
-            for id in self.personal.session.clone() {
-                self.personal.delete(id, "drop-conversation")?;
+            // Whatever happens to the files, the reply to this one comes.
+            if let Err(e) = self.drop_told() {
+                eprintln!("(what was told in this chat could not be deleted: {e})");
             }
-            self.aliases.drop_session()?;
             self.crisis = Some(who);
             if self.place.basis == Basis::Guess && self.place.may_look_up {
                 self.place.basis = Basis::Looking;
