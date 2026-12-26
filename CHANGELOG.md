@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/jimnpe/peesoML/compare/v0.5.0...v0.6.0) (2026-12-26)
+
+
+### Features
+
+* pause and flush for backups, with a tested restore ([#48](https://github.com/jimnpe/peesoML/issues/48)) ([1bd5532](https://github.com/jimnpe/peesoML/commit/1bd553278a5298ef0c82b0afae8253897791fc45))
+
 ## [0.5.0](https://github.com/jimnpe/peesoML/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
