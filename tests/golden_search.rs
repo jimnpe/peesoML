@@ -40,6 +40,7 @@ impl Fetcher for Fake {
             "https://en.wikipedia.org/wiki/The_Wug_Goats" => article("The Wug Goats - Wikipedia", "The Wug Goats is a Zorbian folk band formed in Dax by Ada Blick. The band was founded in 1991 by Ada Blick and Bo Dax."),
             "https://en.wikipedia.org/wiki/Quiet_page" => article("Quiet page - Wikipedia", "Quiet page has nothing that the rules read in it at all."),
             "https://en.wikipedia.org/wiki/Shut" => return Err(Refusal::Robots),
+            "https://en.wikipedia.org/wiki/Crowded" => return Err(Refusal::Busy(std::time::Duration::from_secs(60))),
             _ => return Err(Refusal::Http(404)),
         };
         Ok(Page { url: url.to_string(), html })
@@ -131,5 +132,9 @@ fn whole_names_in_their_capitals_and_honest_misses() {
     assert_eq!(miss("nobody here", &mut web), Miss::NoPage);
     assert_eq!(miss("quiet page", &mut web), Miss::NoFacts);
     assert_eq!(miss("shut", &mut web), Miss::Blocked);
+    // "Too many requests": it stops at once, and asks nothing more of the site.
+    let before = web.asked.len();
+    assert_eq!(miss("crowded", &mut web), Miss::Busy);
+    assert_eq!(web.asked.len(), before + 1, "{:?}", &web.asked[before..]);
     assert_eq!(miss("ada blick", &mut Fake { asked: Vec::new(), offline: true }), Miss::Unreached);
 }

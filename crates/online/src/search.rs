@@ -73,6 +73,8 @@ pub enum Miss {
     Blocked,
     /// A page is there, but its opening says nothing the rules can read.
     NoFacts,
+    /// The site said "too many requests" and asked to wait.
+    Busy,
     /// The site couldn't be reached, or answered with an error: it may be there another time.
     Unreached,
 }
@@ -81,6 +83,7 @@ impl Miss {
     fn of(e: &Refusal) -> Self {
         match e {
             Refusal::Robots => Self::Blocked,
+            Refusal::Busy(_) => Self::Busy,
             Refusal::Http(404 | 410) | Refusal::BadUrl | Refusal::NotHtml(_) => Self::NoPage,
             Refusal::TooBig | Refusal::Http(_) | Refusal::Network(_) | Refusal::RobotsUnread(_) => Self::Unreached,
         }
@@ -140,6 +143,8 @@ fn read_pages(p: &dyn Provider, fetcher: &mut dyn Fetcher, ex: &dyn MainText, q:
     for c in cands.iter().take(3) {
         let mut page = match fetcher.fetch(&c.url) {
             Ok(page) => page,
+            // "Too many requests": nothing more is asked of that site now.
+            Err(e @ Refusal::Busy(_)) => return found.missed(Miss::Busy, format!("{}: {e}", c.url)),
             Err(e) => {
                 found.missed(Miss::of(&e), format!("{}: {e}", c.url));
                 continue;

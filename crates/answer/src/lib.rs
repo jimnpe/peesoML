@@ -50,6 +50,7 @@ pub mod sense_pool;
 pub mod senses;
 pub mod templates;
 mod told;
+mod written;
 mod turn;
 mod whether;
 

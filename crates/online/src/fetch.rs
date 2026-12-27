@@ -47,6 +47,8 @@ pub enum Refusal {
     Network(String),
     /// The site's robots.txt couldn't be read just now, so nothing there may be read yet.
     RobotsUnread(String),
+    /// The site said "too many requests": nothing is asked of it for this long.
+    Busy(Duration),
 }
 
 impl Refusal {
@@ -64,6 +66,7 @@ impl std::fmt::Display for Refusal {
             Self::NotHtml(t) => write!(f, "not HTML ({t})"),
             Self::TooBig => write!(f, "larger than {MAX_BYTES} bytes"),
             Self::Http(c) => write!(f, "HTTP {c}"),
+            Self::Busy(d) => write!(f, "too many requests, asked to wait {} s", d.as_secs()),
             Self::Network(e) => write!(f, "network error: {e}"),
             Self::RobotsUnread(e) => write!(f, "robots.txt could not be read ({e}); asked again in a few minutes"),
         }
@@ -98,6 +101,8 @@ pub struct HttpFetcher {
     robots: HashMap<String, Rules>,
     last: HashMap<String, Instant>,
     gap: Duration,
+    /// Sites that said "too many requests", and until when they are left alone.
+    busy: HashMap<String, Instant>,
 }
 
 impl Default for HttpFetcher {
@@ -126,7 +131,7 @@ impl HttpFetcher {
             .max_redirects(3)
             .http_status_as_error(false)
             .build();
-        Self { agent: config.into(), robots: HashMap::new(), last: HashMap::new(), gap }
+        Self { agent: config.into(), robots: HashMap::new(), last: HashMap::new(), gap, busy: HashMap::new() }
     }
 
     fn wait(&mut self, site: &str) {
@@ -141,9 +146,24 @@ impl HttpFetcher {
     }
 
     fn get(&mut self, site: &str, url: &str, limit: u64) -> Result<(u16, String, Vec<u8>), Refusal> {
+        // A site that asked us to wait gets no request at all until then.
+        if let Some(until) = self.busy.get(site).copied() {
+            match until.checked_duration_since(Instant::now()) {
+                Some(left) if !left.is_zero() => return Err(Refusal::Busy(left)),
+                _ => {
+                    self.busy.remove(site);
+                }
+            }
+        }
         self.wait(site);
         let mut resp = self.agent.get(url).call().map_err(|e| Refusal::Network(e.to_string()))?;
         let code = resp.status().as_u16();
+        let after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        if code == 429 || code == 503 && after.is_some() {
+            let wait = retry_after(after.as_deref());
+            self.busy.insert(site.to_string(), Instant::now() + wait);
+            return Err(Refusal::Busy(wait));
+        }
         let kind = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_lowercase();
         let mut body = Vec::new();
         if code == 200 {
@@ -210,9 +230,27 @@ impl Fetcher for HttpFetcher {
     }
 }
 
+/// How long a "too many requests" asks to wait: its `Retry-After` in seconds, at most an hour;
+/// a minute when it gives none, or gives a date.
+pub fn retry_after(header: Option<&str>) -> Duration {
+    let secs = header.and_then(|h| h.trim().parse::<u64>().ok()).unwrap_or(BUSY_WAIT);
+    Duration::from_secs(secs.clamp(1, 3600))
+}
+
+/// The wait after a "too many requests" that names none.
+const BUSY_WAIT: u64 = 60;
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waits_as_asked() {
+        assert_eq!(retry_after(Some("120")), Duration::from_secs(120));
+        assert_eq!(retry_after(None), Duration::from_secs(60));
+        assert_eq!(retry_after(Some("Wed, 21 Oct 2026 07:28:00 GMT")), Duration::from_secs(60));
+        assert_eq!(retry_after(Some("99999")), Duration::from_secs(3600));
+    }
 
     #[test]
     fn splits_urls() {

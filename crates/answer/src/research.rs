@@ -51,7 +51,12 @@ pub fn as_typed(line: &str, name: &str) -> String {
 /// that goes with them: "is it true that Ada Blick wrote it?" → "Ada Blick", "when did Saints Row 2
 /// come out?" → "Saints Row 2". The first word of the line counts only when the next one has a
 /// capital too ("Under what name …" names nothing), and "Harry Potter's" is "Harry Potter".
-fn capitalised(line: &str) -> Vec<String> {
+/// A word that only joins others ("of", "the"), or points at something said before.
+pub(crate) fn is_small(w: &str) -> bool {
+    SMALL.contains(&w) || POINTERS.contains(&w) || NO_CONCEPT.contains(&w) || ["is", "are", "was", "were", "and", "or", "by", "with", "from"].contains(&w)
+}
+
+pub(crate) fn capitalised(line: &str) -> Vec<String> {
     let w = typed_words(line);
     let cap = |x: &String| x.chars().next().is_some_and(char::is_uppercase) && x != "I";
     let digits = |x: &String| x.chars().all(|c| c.is_ascii_digit());

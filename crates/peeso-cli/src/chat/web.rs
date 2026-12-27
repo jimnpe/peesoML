@@ -57,6 +57,7 @@ pub fn missed(miss: Miss) -> &'static str {
         Miss::Unclear => "search_unclear",
         Miss::Blocked => "search_blocked",
         Miss::NoFacts => "search_none",
+        Miss::Busy => "search_busy",
         Miss::Unreached => "search_failed",
     }
 }

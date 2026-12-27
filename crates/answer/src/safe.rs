@@ -35,6 +35,7 @@ fn term(x: &str) -> String {
 impl Answerer {
     /// Answers a line; no reply contains a word the safety net blocks.
     pub fn answer(&mut self, line: &str) -> io::Result<Reply> {
+        let typed = line;
         let tidy = &self.tidy(line);
         for l in [line, tidy] {
             if let Some(r) = self.crisis_first(l)? {
@@ -56,6 +57,7 @@ impl Answerer {
         }
         let mut reply = if self.net.find(&reply.text).is_some() { self.without_the_word(reply) } else { reply };
         reply.text = self.as_written(&reply);
+        reply.text = self.names_written(typed, &reply.text);
         Ok(reply)
     }
 

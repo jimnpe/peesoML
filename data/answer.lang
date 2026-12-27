@@ -200,6 +200,7 @@ say crisis_anywhere => "If anyone is in immediate danger, call your local emerge
 say offer_search => "I don't know the answer to this. Would you like me to look up {x}?"
 say offer_search_too => "Would you like me to look up {x}?"
 say search_about => "I didn't find the answer to that. This is what {pages} says: {answer}"
+say search_busy => "I can't look up {x} just now: {site} is busy and asked me to wait. Ask me again in a few minutes."
 say search_failed => "I tried to look up {x}, but couldn't reach {site} just now. Ask me again in a few minutes."
 say search_blocked => "I can't look up {x} there: {site} doesn't allow programs to read that page."
 say search_no_page => "I looked for a page on {x}, but didn't find one."
