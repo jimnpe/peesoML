@@ -210,7 +210,8 @@ impl Answerer {
         let Some((known, first)) = with.next().filter(|(w, _)| *w as f32 >= LEAST_KNOWN * top) else { return Vec::new() };
         // A better known one of the same sort that has no such fact may be the one asked about:
         // the fact of a lesser known namesake isn't said for it.
-        if all.iter().any(|(w, i)| *w > known && i.kind == first.kind && i.of(prop).is_empty()) {
+        // So is one whose founding date isn't told at all (`Sort::is_founding`): not Google+'s for Google.
+        if all.iter().any(|(w, i)| *w > known && (i.kind == first.kind && i.of(prop).is_empty() || prop == Prop::Founded && i.sort.is_founding())) {
             return Vec::new();
         }
         let values = |i: &Item| i.of(prop).iter().map(|f| f.value.clone()).collect::<Vec<_>>();

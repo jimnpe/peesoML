@@ -48,6 +48,13 @@ const NOWHERE: [&str; 14] = ["currency", "language", "macrolanguage", "dialect",
 const HAPPENS: [&str; 14] = ["crisis", "conflict", "war", "battle", "operation", "plan", "campaign", "revolution", "uprising", "rebellion", "protest", "disaster", "massacre", "assassination"];
 
 impl Sort {
+    /// Whether it is founded, formed or established. Its founding date isn't told: checked against
+    /// Wikipedia, about a quarter of Wikidata's were wrong for companies, bands, places and
+    /// everything else alike (DECISIONS 2026-12-27).
+    pub fn is_founding(self) -> bool {
+        matches!(self, Founded | Formed | Established)
+    }
+
     pub fn happens<'a>(mut kinds: impl Iterator<Item = &'a str>) -> bool {
         kinds.any(|k| HAPPENS.contains(&k.split(" of ").next().unwrap_or(k).rsplit(' ').next().unwrap_or(k)))
     }
