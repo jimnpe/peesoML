@@ -9,11 +9,12 @@ use almanac::{Item, Prop, key};
 use storage_mmap::Relation;
 use understand::question::{Kind, Question};
 use understand::records::{self, Asked};
-use understand::text::normalise;
+use understand::text::{normalise, words};
 
 use crate::fact::Fact;
 use sense::{is_other, meant_first};
 use crate::templates::capitalise;
+use crate::turn::Pending;
 use crate::{Answerer, Credit, Intent, Reply, Tier};
 
 /// An item is meant only when it is at least this share as well known as the best known one of
@@ -116,21 +117,41 @@ impl Answerer {
             return None;
         }
         let credit = credit.clone();
-        // "The Eiffel Tower", when that is how it was asked for.
-        let the = |i: &Item| normalise(line).contains(&format!("the {}", name.trim_start_matches("the "))) && key(&name) == key(&i.name);
-        let several = items.len() > 1;
-        let said: Vec<String> = items.iter().enumerate().map(|(n, i)| self.told_of(i, asked, line, the(i), items.get(1 - n).filter(|_| several))).collect();
-        let mut text = said.join(" ");
-        if several {
-            text = format!("{} {text}", self.templates.say("record_several", &[]));
+        // Two of that name, and neither clearly the better known: which one is asked, not both told.
+        if let [a, b] = &items[..] {
+            let x = format!("{} or {}", self.label(a, asked, b), self.label(b, asked, a));
+            let text = self.templates.say("record_which", &[("x", &x)]);
+            self.pending = Some(Pending::Choose(asked, line.to_string(), items.clone(), credit));
+            (self.last, self.last_facts) = (Credit::NoFacts, Vec::new());
+            return Some(Reply { text, facts: Vec::new(), intent: Intent::Unclear(name), tier: Tier::Asked });
         }
-        let facts: Vec<Fact> = items.iter().flat_map(|i| i.of(prop(asked)).into_iter().map(|f| fact(i, f, &credit, &text)).collect::<Vec<_>>()).collect();
+        Some(self.tell_items(items, asked, line, &name, &credit))
+    }
+
+    /// The answer about the one the user picked: "the country", "the one born in 1960", "the
+    /// second". Nothing when the line picks none of them.
+    pub(crate) fn chosen(&mut self, asked: Asked, question: &str, items: Vec<Item>, credit: &str, line: &str) -> Option<Reply> {
+        let w = words(line);
+        let at = |n: &str, i: usize| w.iter().any(|x| x == n).then_some(i);
+        let labels: Vec<Vec<String>> = items.iter().enumerate().map(|(n, i)| words(&self.label(i, asked, &items[1 - n]))).collect();
+        let fits: Vec<usize> = (0..items.len()).filter(|&n| w.iter().any(|x| x.len() > 2 && labels[n].contains(x) && !labels[1 - n].contains(x))).collect();
+        let pick = at("first", 0).or_else(|| at("second", 1)).or_else(|| at("last", 1)).or_else(|| (fits.len() == 1).then(|| fits[0]))?;
+        let item = items.into_iter().nth(pick)?;
+        let name = item.name.clone();
+        Some(self.tell_items(vec![item], asked, question, &name, credit))
+    }
+
+    fn tell_items(&mut self, items: Vec<Item>, asked: Asked, line: &str, name: &str, credit: &str) -> Reply {
+        // "The Eiffel Tower", when that is how it was asked for.
+        let the = |i: &Item| normalise(line).contains(&format!("the {}", name.trim_start_matches("the "))) && key(name) == key(&i.name);
+        let text = items.iter().map(|i| self.told_of(i, asked, line, the(i), None)).collect::<Vec<_>>().join(" ");
+        let facts: Vec<Fact> = items.iter().flat_map(|i| i.of(prop(asked)).into_iter().map(|f| fact(i, f, credit, &text)).collect::<Vec<_>>()).collect();
         self.last = Credit::Sources(facts.iter().flat_map(|f| f.credits.clone()).collect());
         self.last_facts = facts.clone();
         self.history.push(Question::new(Kind::What, &items[0].name, ""));
         self.record = Some(asked);
         self.told_for = Some((items.iter().map(|i| i.name.clone()).collect(), asked));
-        Some(Reply { text, facts, intent: Intent::Worked, tier: Tier::Plain })
+        Reply { text, facts, intent: Intent::Worked, tier: Tier::Plain }
     }
 
     /// Whether the name is an ordinary word, written like one, and the item a little known one;
@@ -154,6 +175,17 @@ impl Answerer {
         if asked == Asked::In {
             found.retain(|(_, i)| !is_other(i, name, line, |n| !a.find(n).is_empty()));
         }
+        // "Mohammed Ali" is another spelling of one Muhammad Ali's name: the others called that may
+        // be meant too, and the best known of them may be the one asked about. Not for a name of
+        // its own ("the Zorbian Republic").
+        if found.iter().all(|(_, i)| key(&i.name) != key(name))
+            && let Some(called) = found.first().map(|f| f.1.name.clone()).filter(|c| spelled_alike(&key(c), &key(name)))
+        {
+            // The one that has the name asked for counts double: another wins only clearly ahead.
+            let more: Vec<(u32, Item)> = a.find(&called).into_iter().filter(|(_, i)| !found.iter().any(|f| f.1.id == i.id)).map(|(w, i)| (w / 2, i)).collect();
+            found.extend(more);
+            found.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.id.cmp(&b.1.id)));
+        }
         meant_first(&mut found, &a.find(&other), name, asked, line);
         found
     }
@@ -170,11 +202,17 @@ impl Answerer {
             let a = c.assess(&i.name.to_lowercase(), Relation::RelatedTo, &value.to_lowercase(), true);
             a.released || a.quarantine.is_none()
         });
+        let all: Vec<(u32, Item)> = found.clone();
         let mut with = found.into_iter().filter(|(_, i)| {
             let facts = i.of(prop);
             !facts.is_empty() && facts.iter().all(|f| free(i, &f.value))
         });
         let Some((known, first)) = with.next().filter(|(w, _)| *w as f32 >= LEAST_KNOWN * top) else { return Vec::new() };
+        // A better known one of the same sort that has no such fact may be the one asked about:
+        // the fact of a lesser known namesake isn't said for it.
+        if all.iter().any(|(w, i)| *w > known && i.kind == first.kind && i.of(prop).is_empty()) {
+            return Vec::new();
+        }
         let values = |i: &Item| i.of(prop).iter().map(|f| f.value.clone()).collect::<Vec<_>>();
         // A book and its series have the same author, give or take one.
         let same = |a: &[String], b: &[String]| a.iter().all(|v| b.contains(v)) || b.iter().all(|v| a.contains(v));
@@ -190,9 +228,33 @@ impl Answerer {
     }
 }
 
+/// Two spellings of one name: at most one letter in four changed, added or left out.
+fn spelled_alike(a: &str, b: &str) -> bool {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut next = vec![i + 1];
+        for (j, y) in b.iter().enumerate() {
+            next.push((row[j] + usize::from(x != y)).min(row[j + 1] + 1).min(next[j] + 1));
+        }
+        row = next;
+    }
+    row[b.len()] * 4 <= a.len().max(b.len())
+}
+
 fn fact(item: &Item, f: &almanac::Fact, credit: &str, text: &str) -> Fact {
     Fact {
         from: capitalise(&item.name), relation: Relation::RelatedTo, to: f.value.clone(), incoming: false, weight: 2.0, sources: 1,
         credits: vec![format!("{credit}: {} {}", item.id, f.source)], text: Some(text.to_string()), matched: 1.0, sense: 0, ids: (0, 0),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn spellings_of_one_name() {
+        assert!(super::spelled_alike("mohammed ali", "muhammad ali"));
+        assert!(!super::spelled_alike("zorbian republic", "zorbia"));
+        assert!(!super::spelled_alike("ali", "eli"));
     }
 }

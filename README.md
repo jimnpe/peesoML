@@ -527,13 +527,18 @@ title as subject ("Btrfs is a … file system"); other sites are skipped and the
 patterns are off (`--general-patterns` turns them on for comparison only).
 
 **Search** (`chat --search`, off by default): when an answer would be "I don't know", peesoML
-says "I don't know the answer to this. Would you like me to research it?" and searches only on a yes
-(`--search-always` skips the question). In the container this is `PEESO_SEARCH=off|ask|always`, and
+names what it would look up, "I don't know the answer to this. Would you like me to look up Tate McRae?",
+and searches only on a yes, or on "can you find out?", "look it up" or "research it", which look up the
+last unanswered question at once (`--search-always` skips the question). In the container this is `PEESO_SEARCH=off|ask|always`, and
 `PEESO_THINK=on|off` is `--think`; both are off unless you turn them on. It is not offered for a question about your own
-things. It looks the name of the thing asked about, and nothing else, up on Wikipedia (by title) and ArchWiki (its
-search), reads one page each, keeps the lead facts in `online.hdc` and answers "According to
-the ArchWiki page on X: …". When the page has no answer, it says so and tells what the page says
-about the thing itself. Every query is shown and logged; `peeso-cli online log` lists them.
+things. It looks up the whole name from the question, known or not (never one known word of it), and nothing else:
+on Wikipedia by title (as the records write the name, as typed, then in title case) and on ArchWiki (its
+search). A follow-up's "it" or "she" is worked out first; when nothing fits, it asks which one. It reads one page each,
+keeps the lead facts in `online.hdc` (and dates of birth, death and founding, birthplaces and founders from
+the opening sentences in `online.hdc.almanac`, under the almanac's rules for people) and answers "According to
+the Wikipedia page on X: …". When the page has no answer, it says so and tells what the page says
+about the thing itself. A failed look-up says what failed: no page, a page that doesn't answer it,
+several things of that name, a site that doesn't allow it, or a site it couldn't reach. about the thing itself. Every query is shown and logged; `peeso-cli online log` lists them.
 When the concept's dominant sense is a Wikidata item, its own Wikipedia title (sitelink) is
 used. A disambiguation page is followed only to the listed meaning whose wording matches the
 sense or the question; otherwise the answer stays "I don't know". Main text comes from

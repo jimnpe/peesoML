@@ -13,18 +13,26 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
 - `online.hdc` (rebuilt from the records) with `.names`, `.edgecredits`, `.source`, and
   `online.hdc.records`: one line per fact with relation, concepts, URL, page title, site, date
   fetched, licence, status (unconfirmed / confirmed by N sites / approved).
+- `online.hdc.almanac` (`notes`): dates of birth, death and founding, birthplaces and founders
+  read from the opening sentences, in the almanac's own format, one item per page, each fact
+  with its page's address. The almanac's rules for people apply before anything is kept.
 
 ## Interfaces
 - `fetch::Fetcher` (`HttpFetcher`): polite GET — robots.txt, 5 s per site (or Crawl-delay),
-  clear User-Agent, timeouts, 2 MB limit, HTML only.
+  clear User-Agent, timeouts, HTML only; of a page over 2 MB only the first 2 MB are read. A
+  robots.txt that couldn't be read blocks its site for 5 minutes, then is asked for again.
 - `extract::MainText` (`Trafilatura`, trafilatura-rust `=0.2.0`; `Legible`, legible `=0.5.1`;
   `WithFallback`, the second when the first finds under 500 characters): page → main text + metadata.
 - `disambig`: detects disambiguation pages and picks a listed link by shared words, or none.
 - `patterns::raw_facts` (six rules; the "if X, then Y" rule was dropped), `concepts::concept`, `words::WordClasses`, `store::Store` (add, approve, edit, delete, trusted).
 
 - `lead::lead_facts`, `read::read_lead`: lead-sentence facts (Wikipedia and ArchWiki only).
-- `search::Provider` (`Wikipedia` by title, `ArchWiki` OpenSearch) and `search::search`: one
-  page per provider per question; every query logged to `<overlay>.search.log`.
+- `search::Provider` (`sites::Wikipedia` by title, `sites::ArchWiki` OpenSearch) and
+  `search::search`: one page per provider per question; every query logged to
+  `<overlay>.search.log`. `search::Query` carries the name in lower case, as typed and as a
+  record writes it; `sites::titles` gives the titles tried. `search::Miss` says why a provider
+  gave nothing (no page, unclear, blocked, no facts, unreached).
+- `dated::dated`: the date, place and founder rules over the opening sentences.
 
 - `country::look_up` (in a crisis with no country set, and `chat --locate`): the country code of this machine's public IP address from
   api.country.is. Nothing is added to the request and the address in the answer is dropped.

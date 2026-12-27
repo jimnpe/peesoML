@@ -13,7 +13,9 @@
 #                               every 5 s; stopped or refused, the next run goes on where it was)
 #   peeso-base.sh watch         downloads Backblaze Drive Stats 2023 (~3.7 GB, deleted after)
 #                               and learns the drive-failure facts for `watch drives`
-#   peeso-base.sh status        lists what is built
+#   peeso-base.sh built         the names of the built sources, one per line
+#   peeso-base.sh status        lists what is built, and what is unfinished or failed, with its
+#                               progress and last error
 set -euo pipefail
 
 share=${PEESO_SHARE:-/opt/peeso/share}
@@ -24,22 +26,59 @@ conceptnet_url=${PEESO_CONCEPTNET_URL:-https://s3.amazonaws.com/conceptnet/downl
 
 log() { echo "peeso-base: $*" >&2; }
 
+# What a build is doing, for `status`: $root/.<name>.state (state, since, attempt, error) and the
+# build's own output in $root/.<name>.log. Both go once the source is built.
+state() {
+  local name=$1 what=$2 error=${3:-} f="$root/.$1.state" attempt=1
+  [ -f "$f" ] && attempt=$(sed -n 's/^attempt=//p' "$f")
+  [ "$what" = building ] && [ -f "$f" ] && attempt=$((attempt + 1))
+  printf 'state=%s\nsince=%s\nattempt=%s\npid=%s\nerror=%s\n' "$what" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${attempt:-1}" "$$" "$error" > "$f"
+}
+
 # Builds one source into a scratch folder, then moves it into place and makes it read-only,
-# so a half-built folder is never used.
+# so a half-built folder is never used. A failure is noted with its last error and returns 1.
 build() {
   local name=$1; shift
   local dir="$root/$name"
   if [ -f "$dir/BUILT" ]; then log "$name: already built ($(head -1 "$dir/BUILT"))"; return 0; fi
   mkdir -p "$root"
-  local tmp="$root/.$name.partial"
+  local tmp="$root/.$name.partial" out="$root/.$name.log"
   rm -rf "$tmp"; mkdir -p "$tmp"
+  state "$name" building
   log "$name: building"
-  "build_$name" "$tmp"
+  if ! "build_$name" "$tmp" 2> >(tee "$out" >&2); then
+    sleep 1 # the last lines of the log
+    state "$name" failed "$(grep -v '^[[:space:]]*$' "$out" | tail -1 | cut -c1-300)"
+    log "$name: failed; peeso-base.sh status shows why"
+    return 1
+  fi
   printf 'built %s by peesoML %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${PEESO_VERSION:-dev}" > "$tmp/BUILT"
   for f in "$@"; do printf '%s\n' "$f" >> "$tmp/BUILT"; done
   chmod -R a-w "$tmp"
   mv "$tmp" "$dir"
+  rm -f "$root/.$name.state" "$out"
   log "$name: done"
+}
+
+# One line per source that is unfinished or failed: since when, which attempt, how far it got
+# (the last progress line of its output, and what its cache holds) and the last error.
+unfinished() {
+  local f name cache line
+  for f in "$root"/.*.state; do
+    [ -f "$f" ] || continue
+    name=$(basename "$f" .state); name=${name#.}
+    [ -f "$root/$name/BUILT" ] && continue
+    what=$(sed -n 's/^state=//p' "$f")
+    # A build that was cut off (the container stopped) says so.
+    [ "$what" = building ] && ! kill -0 "$(sed -n 's/^pid=//p' "$f")" 2>/dev/null && what="stopped while building"
+    line="$name: $what since $(sed -n 's/^since=//p' "$f") (attempt $(sed -n 's/^attempt=//p' "$f"))"
+    case "$name" in world) cache=/data/base/world_cache ;; wikidata) cache=/data/base/wikidata_cache ;; *) cache="$root/.$name.partial" ;; esac
+    [ -d "$cache" ] && line="$line; cached so far: $(find "$cache" -type f | wc -l) files, $(du -sh "$cache" | cut -f1)"
+    [ -f "$root/.$name.log" ] && progress=$(grep -E '[0-9]+/[0-9]+|items so far|downloading' "$root/.$name.log" | tail -1 | sed 's/^ *//') && [ -n "$progress" ] && line="$line; last step: $progress"
+    error=$(sed -n 's/^error=//p' "$f")
+    [ -n "$error" ] && line="$line; last error: $error"
+    echo "$line"
+  done
 }
 
 build_core() {
@@ -107,8 +146,10 @@ case "${1:-core}" in
   watch) build watch "source: Backblaze Drive Stats 2023 Q1-Q4, $backblaze_url (cite Backblaze; the data itself is not kept)" ;;
   wikidata) build wikidata "source: Wikidata Query Service (cached in /data/base/wikidata_cache)" ;;
   world) build world "source: Wikidata Query Service (CC0 1.0, cached in /data/base/world_cache)" ;;
+  built) for d in "$root"/*/; do [ -f "$d/BUILT" ] && basename "$d"; done; true ;;
   status)
     for d in "$root"/*/; do [ -f "$d/BUILT" ] && echo "$(basename "$d"): $(head -1 "$d/BUILT")"; done
+    unfinished
     true ;;
-  *) echo "usage: peeso-base.sh core|conceptnet|wiktionary|wikidata|world|watch|status" >&2; exit 2 ;;
+  *) echo "usage: peeso-base.sh core|conceptnet|wiktionary|wikidata|world|watch|status|built" >&2; exit 2 ;;
 esac

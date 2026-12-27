@@ -6,17 +6,19 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
+use answer::research::Target;
 use answer::{Answerer, Intent, Reply, Tier, question_of};
 use maintenance::Kind;
 use understand::calendar::{Date, Moment};
 use understand::missed::Log;
+use understand::research::asks_research;
 use understand::Act;
 use understand::store::clean;
 use understand::talk::{self, yes_no};
 use understand::text::normalise;
 use understand::thoughts::{Queue, Status};
 
-use super::web::Web;
+use super::web::{Lookup, Outcome, Web};
 
 /// When `chat` may search.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -34,7 +36,13 @@ pub struct Offers {
     missed: bool,
     think: bool,
     /// The question it offered to research, for the next message only.
-    offered: Option<(String, Reply)>,
+    offered: Option<(String, Lookup)>,
+    /// The names looked up in this session.
+    looked: std::collections::HashSet<String>,
+    /// The last question nobody looked up yet, for "can you find out?".
+    open: Option<(String, Lookup)>,
+    /// The pointer of the last question, when what it stands for was never worked out.
+    unclear: Option<String>,
     /// What this session put in the log and the queue, so it can be taken back.
     noted: Vec<String>,
     queued: Vec<String>,
@@ -64,7 +72,7 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), uncredited: false }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, looked: Default::default(), open: None, unclear: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), uncredited: false }
     }
 
     /// Says nothing about a search on the screen, for a server whose output is a log.
@@ -86,21 +94,36 @@ impl Offers {
         }
         self.sources.clear();
         self.uncredited = false;
-        if let Some((question, reply)) = self.offered.take() {
-            match yes_no(&tidy) {
+        if let Some((question, look)) = self.offered.take() {
+            match yes_no(&tidy).or_else(|| asks_research(&tidy).then_some(true)) {
                 Some(true) if maintenance::paused() => {
-                    self.offered = Some((question, reply));
+                    self.offered = Some((question, look));
                     return Ok(a.templates.say("paused_search", &[]));
                 }
-                Some(true) => return self.look_up(a, &question, &reply),
+                Some(true) => return self.look_up(a, &question, &look),
                 Some(false) => return Ok(a.templates.say("declined", &[])),
                 None if talk::read(&tidy) == Some(Act::Unsure) => {
-                    self.offered = Some((question, reply));
+                    self.offered = Some((question, look));
                     return Ok(a.templates.say("offer_open", &[]));
                 }
-                None => {}
+                None => self.open = Some((question, look)),
             }
         }
+        // "Can you find out?": the last question left open, at once.
+        if asks_research(&tidy) {
+            return match (self.open.take(), self.search) {
+                // "It" was never worked out: still which one.
+                (None, _) if self.unclear.is_some() => Ok(a.templates.say("research_which", &[("x", self.unclear.as_deref().unwrap_or("it"))])),
+                (None, _) => Ok(a.templates.say("research_what", &[])),
+                (Some(_), Search::Off) => Ok(a.templates.say("search_off", &[])),
+                (Some(open), _) if maintenance::paused() => {
+                    self.open = Some(open);
+                    Ok(a.templates.say("paused_search", &[]))
+                }
+                (Some((question, look)), _) => self.look_up(a, &question, &look),
+            };
+        }
+        self.unclear = None;
         let reply = a.answer(line)?;
         if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_)) {
             self.sources = a.sources();
@@ -112,19 +135,43 @@ impl Offers {
             self.late = Some((line.to_string(), guess(&reply)));
         }
         // "What is my tax rate?" is no question for a web page, but one to think about.
-        let own = a.subject(&tidy, &reply).is_none();
+        let target = if reply.tier == Tier::DontKnow { a.target(line, &reply) } else { Target::Nothing };
+        let own = target == Target::Nothing;
         if reply.tier != Tier::DontKnow || own && question_of(&reply.intent).is_none() {
+            if !matches!(reply.intent, Intent::Talk(_)) {
+                self.open = None;
+            }
             // The conversational engine, when on, phrases it; otherwise chat's own sentence.
             return gate.say(a, &reply);
         }
         let question = full(&tidy, &reply);
-        match if own || maintenance::paused() { Search::Off } else { self.search } {
-            Search::Always => self.look_up(a, &question, &reply),
+        if target == Target::Private {
+            return Ok(a.templates.say("birthplace_private", &[]));
+        }
+        let look = match target {
+            Target::Name { name, typed, question } => Lookup { name, typed, question },
+            // "When was it founded?" with nothing said before: which one, before any search.
+            Target::Unclear(word) if self.search != Search::Off => {
+                let text = format!("{} {}", reply.text, a.templates.say("research_which", &[("x", &word)]));
+                self.unclear = Some(word);
+                return Ok(text);
+            }
+            _ => return self.promise(a, &question, reply.text.clone(), false),
+        };
+        let shown = a.shown_name(&look.name, &look.typed);
+        // Looked up once already this session, with nothing that answers it: no second offer.
+        if self.looked.contains(&look.name) {
+            return Ok(a.templates.say("search_none", &[("x", &shown)]));
+        }
+        let shown = if a.net.find(&shown).is_some() { a.templates.say("the_term", &[]) } else { shown };
+        self.open = Some((question.clone(), look.clone()));
+        match if maintenance::paused() { Search::Off } else { self.search } {
+            Search::Always => self.look_up(a, &question, &look),
             Search::Ask => {
                 // "Not that I know of …" says more than that it doesn't know.
                 let bare = reply.text == a.templates.say("unknown", &[]);
-                let text = if bare { a.templates.say("offer_search", &[]) } else { format!("{} {}", reply.text, a.templates.say("offer_search_too", &[])) };
-                self.offered = Some((question, reply));
+                let text = if bare { a.templates.say("offer_search", &[("x", &shown)]) } else { format!("{} {}", reply.text, a.templates.say("offer_search_too", &[("x", &shown)])) };
+                self.offered = Some((question, look));
                 Ok(text)
             }
             Search::Off => self.promise(a, &question, reply.text.clone(), false),
@@ -134,7 +181,9 @@ impl Offers {
     /// Whether `text`, a reply of this conversation from before a restart, made an offer that
     /// `line` answers. Then the offer stands again, for `question`.
     pub fn stands(&mut self, a: &mut Answerer, text: &str, question: &str, line: &str, gate: &mut super::converse::Gate) -> io::Result<()> {
-        if self.search == Search::Ask && text.contains(&a.templates.say("offer_search_too", &[])) && yes_no(&a.tidy(line)).is_some() {
+        let offer = a.templates.say("offer_search_too", &[("x", "\u{0}")]);
+        let offered = offer.split('\u{0}').next().is_some_and(|start| !start.is_empty() && text.contains(start));
+        if self.search == Search::Ask && offered && (yes_no(&a.tidy(line)).is_some() || asks_research(line)) {
             self.turn(a, question, gate)?;
             self.late = None;
         }
@@ -161,6 +210,7 @@ impl Offers {
     /// session logged and queued goes (the answerer drops what it was told).
     fn drop_session(&mut self) -> io::Result<()> {
         self.offered = None;
+        self.open = None;
         if self.noted.is_empty() && self.queued.is_empty() {
             return Ok(());
         }
@@ -179,16 +229,18 @@ impl Offers {
         Ok(())
     }
 
-    fn look_up(&mut self, a: &mut Answerer, question: &str, reply: &Reply) -> io::Result<String> {
+    fn look_up(&mut self, a: &mut Answerer, question: &str, look: &Lookup) -> io::Result<String> {
         let web = self.web.as_mut().expect("offered only with search on");
-        match web.answer(a, question, reply)? {
-            Some(found) => {
+        self.open = None;
+        self.looked.insert(look.name.clone());
+        match web.answer(a, look)? {
+            Outcome::Found(found) => {
                 self.sources = a.sources();
                 Ok(found)
             }
-            None if self.search == Search::Always => self.promise(a, question, reply.text.clone(), true),
-            None => {
-                let text = a.templates.say(if self.web.as_ref().is_some_and(|w| w.unreached) { "search_failed" } else { "search_none" }, &[]);
+            Outcome::Missed(miss, site) => {
+                let name = a.shown_name(&look.name, &look.typed);
+                let text = a.templates.say(super::web::missed(miss), &[("x", &name), ("site", &site)]);
                 self.promise(a, question, text, true)
             }
         }
@@ -217,7 +269,7 @@ impl Offers {
         if !self.think || maintenance::paused() {
             return Ok(Vec::new());
         }
-        think(a, &self.personal, self.web.as_mut())?;
+        super::web::think(a, &self.personal, self.web.as_mut())?;
         let _leave = maintenance::writing()?;
         let mut queue = Queue::open(&self.personal)?;
         let mut out = Vec::new();
@@ -236,23 +288,4 @@ impl Offers {
         }
         Ok(out)
     }
-}
-
-/// Thinks about every waiting question: asks it again of what is known now and, when the user
-/// had agreed to a search for it and search is on, looks it up once more. Returns how many.
-pub fn think(a: &mut Answerer, personal: &Path, mut web: Option<&mut Web>) -> io::Result<usize> {
-    let mut queue = Queue::open(personal)?;
-    let waiting: Vec<_> = queue.items.iter().filter(|t| t.status == Status::Waiting).cloned().collect();
-    for t in &waiting {
-        a.reset_topics();
-        let reply = a.answer(&t.question)?;
-        let found = match (&mut web, reply.tier) {
-            (Some(w), Tier::DontKnow) if t.search => w.answer(a, &t.question, &reply)?,
-            (_, Tier::DontKnow | Tier::Asked) => None,
-            _ => Some(reply.text),
-        };
-        queue.finish(t.id, found.as_deref())?;
-    }
-    a.reset_topics();
-    Ok(waiting.len())
 }

@@ -71,7 +71,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let mut a = Answerer::open_sources(&sources, &templates, &personal, cfg).unwrap();
     let mut ask = |q: &str| a.answer(q).unwrap().text;
     assert_eq!(ask("hi"), "Hi! What would you like to know?");
-    assert_eq!(ask("what is a cat?"), "Cat is pet and animal.", "animal is within half of pet; toy is below the cut-off");
+    assert_eq!(ask("what is a cat?"), "Cat is a pet and an animal.", "animal is within half of pet; toy is below the cut-off");
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
     assert_eq!(ask("what's the opposite of hot?"), "The opposite of hot is cold.");
     assert_eq!(ask("is fire hot?"), "Yes, fire can be hot.", "one source and no dev cut-off: \"can be\"");
@@ -132,4 +132,21 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     assert_eq!(m.answer("when does my server backup run?").unwrap().text, "I don't know.");
     assert_eq!(fs::read(&image).unwrap(), before, "the base image is never written");
     assert!(storage_mmap::HdcMmap::open(&personal).is_ok());
+
+    // What a question left unanswered asks to look up: the whole name, as typed; never a verb
+    // or a leftover word; "it" with nothing before it asks which one.
+    use answer::research::Target;
+    let mut t = Answerer::open(&image, &templates, &root.join("target.hdc"), cfg).unwrap();
+    let mut look = |q: &str| {
+        let r = t.answer(q).unwrap();
+        match t.target(q, &r) {
+            Target::Name { typed, question, .. } => format!("{typed} | {}", understand::text::normalise(&question)),
+            other => format!("{other:?}"),
+        }
+    };
+    assert_eq!(look("who is Tate McRae?"), "Tate McRae | who is tate mcrae");
+    assert_eq!(look("who is the lead singer of the zorb goats?"), "the zorb goats | who is the lead singer of the zorb goats");
+    assert_eq!(look("when was it founded?"), "Unclear(\"it\")");
+    assert_eq!(look("what is my tax rate?"), "Nothing");
+    assert_eq!(look("is it true that Ada Blick wrote it?"), "Ada Blick | is it true that ada blick wrote it");
 }

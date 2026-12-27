@@ -2,7 +2,7 @@
 
 ## the crisis line comes before everything else
 > what is a lamp?
-Lamp is device.
+Lamp is a device.
 > what is a zorb?
 I don't know. I'll think about that tonight.
 > remember that my zorb is blue
@@ -18,7 +18,7 @@ OK. What would you like to know?
 > and where?
 What do you mean by "where"?
 > what is a kettle?
-Kettle is container.
+Kettle is a container.
 --- new session
 > what is my zorb?
 I don't know. I'll think about that tonight.

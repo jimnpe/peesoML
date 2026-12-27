@@ -14,7 +14,7 @@ All right. I'm here if you need anything.
 > haha
 Glad that made you laugh.
 > what is a lamp?
-Lamp is device.
+Lamp is a device.
 > sounds good
 Good.
 
@@ -42,9 +42,9 @@ Hi! What would you like to know?
 > thnaks
 You're welcome.
 > whaaat is a laaamp?
-Lamp is device.
+Lamp is a device.
 > waht is a lamp
-Lamp is device.
+Lamp is a device.
 > remember that my cat is called Zooomie
 OK, I'll remember that your cat is called Zooomie.
 

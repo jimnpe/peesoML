@@ -9,6 +9,7 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+mod asked;
 mod asks;
 pub mod capital;
 mod chatty;
@@ -43,11 +44,13 @@ mod retell;
 mod safe;
 mod similar;
 mod reply;
+pub mod research;
 pub mod seed;
 pub mod sense_pool;
 pub mod senses;
 pub mod templates;
 mod told;
+mod written;
 mod turn;
 mod whether;
 
@@ -115,6 +118,7 @@ pub fn choose(intent: &Intent, ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tie
             let direct = ranked.iter().filter(usable).filter(|f| f.text.is_none()).take(MAX_FACTS);
             direct.chain(ranked.iter().filter(usable).filter(|f| f.text.is_some()).take(MAX_FACTS)).cloned().collect()
         }
+        Intent::WhatIs(_) => return reply::kind_first(ranked, cfg),
         _ => return select(ranked, cfg),
     };
     let tier = if shown.is_empty() { Tier::DontKnow } else { Tier::Plain };

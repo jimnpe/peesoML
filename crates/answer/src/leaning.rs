@@ -64,12 +64,16 @@ pub(crate) fn capitals(line: &str) -> Vec<String> {
         }
         now.clear();
     };
-    for (i, raw) in line.split_whitespace().enumerate() {
+    let all: Vec<&str> = line.split_whitespace().collect();
+    // "Bridge to Terabithia", "Need for Speed": a small word between capitals is part of a title.
+    let next_capital = |i: usize| all.get(i + 1).is_some_and(|n| n.trim_matches(|c: char| !c.is_alphanumeric()).chars().next().is_some_and(char::is_uppercase));
+    for (i, raw) in all.iter().enumerate() {
         let w = raw.trim_matches(|c: char| !c.is_alphanumeric());
         let w = w.strip_suffix("'s").or_else(|| w.strip_suffix("’s")).unwrap_or(w);
         let capital = w.chars().next().is_some_and(char::is_uppercase) && w != "I" && !w.starts_with("I'");
         let asks = i == 0 && (understand::spans::said_around(&w.to_lowercase()) || now.is_empty() && !line.contains(&format!(" {w}")));
-        let joins = !now.is_empty() && ["of", "the", "de", "van", "von", "and", "la"].contains(&w);
+        let title = ["to", "for", "in", "on", "at", "a", "an", "with", "from", "into", "over", "under"].contains(&w) && next_capital(i) && !raw.ends_with(',');
+        let joins = !now.is_empty() && (["of", "the", "de", "van", "von", "and", "la"].contains(&w) || title);
         if capital && !asks || joins {
             now.push(w);
         } else {
@@ -103,6 +107,9 @@ mod tests {
         assert_eq!(of("When did Ada Blick go to the House of Wug?"), ["Ada Blick", "House of Wug"]);
         assert_eq!(of("Is Zorbia's river long?"), ["Zorbia"]);
         assert!(of("What is a lamp?").is_empty() && of("how tall is it").is_empty());
+        assert_eq!(of("what is Bridge to Terabithia?"), ["Bridge to Terabithia"]);
+        assert_eq!(of("Who made Need for Speed?"), ["Need for Speed"]);
+        assert_eq!(of("Do you mean France or Paris?"), ["France", "Paris"]);
     }
 
     #[test]

@@ -75,7 +75,7 @@ fn run_think(args: &[String]) -> io::Result<()> {
     let o = parse(args);
     let (mut a, overlay) = open(&o)?;
     let mut web = (o.search != Search::Off).then(|| web::Web::new(overlay));
-    println!("Thought about {} question(s).", offers::think(&mut a, &o.personal, web.as_mut())?);
+    println!("Thought about {} question(s).", web::think(&mut a, &o.personal, web.as_mut())?);
     Ok(())
 }
 

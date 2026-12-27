@@ -127,17 +127,23 @@ impl Answerer {
         (rival && key(&area.value) != key(&item.name)).then(|| area.value.clone())
     }
 
+    /// The name with what tells it from `other`: two people by when they were born, two towns by
+    /// where they are, anything else by what it is ("Zorbia (province)").
+    pub(crate) fn label(&self, item: &Item, asked: Asked, other: &Item) -> String {
+        let born = item.of(Prop::Born).first().filter(|_| asked != Asked::Born).map(|f| format!("born {}", f.value));
+        let area = || region(item).filter(|_| other.kind == item.kind).map(|f| f.value.clone());
+        let died = || item.of(Prop::Died).first().filter(|_| asked != Asked::Died).map(|f| format!("died {}", f.value));
+        let what = || if item.kind == other.kind { died().unwrap_or_else(|| item.id.clone()) } else { item.kind.clone() };
+        format!("{} ({})", name_of(item, false), born.or_else(area).unwrap_or_else(what))
+    }
+
     /// `the`: the user said "the" before the name; `other`: a second item told beside this one.
     pub(crate) fn told_of(&self, item: &Item, asked: Asked, line: &str, the: bool, other: Option<&Item>) -> String {
         let facts = item.of(prop(asked));
         let first = facts[0].value.as_str();
         let mut x = name_of(item, the);
         if let Some(other) = other {
-            // Two people are told apart by when they were born, two towns by where they are,
-            // anything else by what it is.
-            let born = item.of(Prop::Born).first().filter(|_| asked != Asked::Born).map(|f| format!("born {}", f.value));
-            let area = || region(item).filter(|_| other.kind == item.kind).map(|f| f.value.clone());
-            x = format!("{x} ({})", born.or_else(area).unwrap_or_else(|| item.kind.clone()));
+            x = self.label(item, asked, other);
         } else if asked != Asked::In
             && let Some(area) = self.apart(item)
         {
