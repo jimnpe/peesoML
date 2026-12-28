@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/jimnpe/peesoML/compare/v0.8.0...v0.8.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* build world.almanac in the container, and name the file in errors ([#64](https://github.com/jimnpe/peesoML/issues/64)) ([fd0a8ee](https://github.com/jimnpe/peesoML/commit/fd0a8ee3842fe0134d11f9e5a454a839821f9049))
+
 ## [0.8.0](https://github.com/jimnpe/peesoML/compare/v0.7.1...v0.8.0) (2026-12-28)
 
 
