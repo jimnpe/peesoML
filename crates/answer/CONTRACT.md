@@ -74,6 +74,8 @@ what the user tells it as structured records the user can list, search, edit and
   fact ruled out by its negative is quarantined. Negative facts are evidence only, never an answer.
 - A crisis message (`crisis`, found by `understand::crisis`) is answered before every other step, with
   a number from `data/crisis/lines.tsv` for the known country only. Nothing of that conversation is kept.
+  Whoever handles a line before `Answerer::answer` does (a report command, an offer to look something up) asks
+  `crisis_in(line)` and `in_crisis()` first and leaves the line to `answer`.
 - `personal.hdc.records`: one tab-separated record per line (id, date, source, subject,
   relation, slot, value, sentence); `personal.hdc`: each record's key vector, one node per
   record, rewritten from the records on every change with `storage-mmap`'s writer (personal

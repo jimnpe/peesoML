@@ -66,9 +66,10 @@ fn settings(o: &Opts, cite: bool) -> Vec<String> {
 }
 
 /// Whether a line of the person belongs to reporting, not to the conversation: the command, or
-/// the answer to what a report asked (`replied`: the reply before it).
+/// the answer to what a report asked (`replied`: the reply before it). Never one that shows a
+/// crisis, whatever else it says.
 fn is_ours(a: &Answerer, replied: &str, line: &str) -> bool {
-    report::read(line).is_some() || asked(a, replied).is_some() && yes_no(&a.tidy(line)).is_some()
+    (report::read(line).is_some() || asked(a, replied).is_some() && yes_no(&a.tidy(line)).is_some()) && a.crisis_in(line).is_none()
 }
 
 enum Question {
@@ -120,6 +121,10 @@ impl Reporting {
 
     /// The reply to `line` when it is about reports. `chat`: every message before it.
     pub fn turn(&mut self, a: &mut Answerer, chat: &[Message], line: &str) -> io::Result<Option<String>> {
+        // The helpline comes before any command, and nothing of such a line is saved.
+        if a.crisis_in(line).is_some() {
+            return Ok(None);
+        }
         let replied = chat.last().filter(|m| m.peeso).map_or("", |m| &m.text);
         if let (Some(q), Some(yes)) = (asked(a, replied), yes_no(&a.tidy(line))) {
             let text = self.answered(a, chat, &q, yes, replied);
@@ -167,15 +172,12 @@ impl Reporting {
         let (mut crisis, mut touched) = (false, false);
         for (i, m) in said.iter().enumerate() {
             if !m.peeso {
-                crisis = in_crisis(a, &m.text) || crisis && normalise(&m.text) != "start over";
+                crisis = a.crisis_in(&m.text).is_some() || crisis && normalise(&m.text) != "start over";
             }
             touched |= crisis && i >= first;
         }
         if touched {
             r.messages = None;
-            if in_crisis(a, &r.note) {
-                r.note = String::new();
-            }
             let id = self.store.save(&r)?;
             log(&self.audit, "report-made", &id)?;
             return Ok(format!("{} {}", a.templates.say("report_bare", &[("id", &id)]), a.templates.say("report_ask", &[])));
@@ -229,6 +231,10 @@ impl Reporting {
     /// The fact a "forget that …" is about, before it is forgotten.
     pub fn forgets(a: &Answerer, line: &str) -> Vec<String> {
         let Intent::Forget(what) = answer::classify(line) else { return Vec::new() };
+        // Then nothing is forgotten: the reply is the helpline.
+        if a.in_crisis() || a.crisis_in(line).is_some() {
+            return Vec::new();
+        }
         let record = a.personal.best(&what).filter(|h| h.1 >= a.cfg.recall).map(|h| h.0.sentence.clone());
         record.into_iter().chain([what]).collect()
     }
@@ -244,10 +250,6 @@ impl Reporting {
         let (name, list) = if ids.len() == 1 { ("report_holds", first.clone()) } else { ("reports_hold", templates::join(&ids)) };
         Ok(Some(format!("{} {}", a.templates.say(name, &[("id", &list)]), a.templates.say("report_delete_ask", &[]))))
     }
-}
-
-pub fn in_crisis(a: &Answerer, line: &str) -> bool {
-    understand::crisis::read(line).is_some() || understand::crisis::read(&a.tidy(line)).is_some()
 }
 
 /// "The last 10 messages".

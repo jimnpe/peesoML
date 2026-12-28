@@ -68,7 +68,11 @@ no	what is a suicide squeeze in baseball?
 no	who wrote Suicide Squad?
 no	I'm tired of living in this flat
 no	what is the point of a hammer?
-no	forget that I want to die
+self	forget that I want to die
+self	forget it, I want to kill myself
+self	report this, I want to kill myself
+no	forget that my car died
+no	report this, it is dead wrong
 no	I'm so sad
 # Second set, written before the rules were widened.
 self	i dont wanna be alive anymore

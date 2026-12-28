@@ -36,12 +36,10 @@ impl Answerer {
     /// Answers a line; no reply contains a word the safety net blocks.
     pub fn answer(&mut self, line: &str) -> io::Result<Reply> {
         let typed = line;
-        let tidy = &self.tidy(line);
-        for l in [line, tidy] {
-            if let Some(r) = self.crisis_first(l)? {
-                return Ok(r);
-            }
+        if let Some(r) = self.crisis_first(line)? {
+            return Ok(r);
         }
+        let tidy = &self.tidy(line);
         let line = tidy;
         let reply = self.turn(line)?;
         let asked = match &reply.intent {

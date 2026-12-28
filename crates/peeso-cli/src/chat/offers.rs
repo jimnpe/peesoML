@@ -85,15 +85,19 @@ impl Offers {
 
     /// The reply to `line`, with what is offered or promised when there is no answer.
     pub fn turn(&mut self, a: &mut Answerer, line: &str, gate: &mut super::converse::Gate) -> io::Result<String> {
-        let tidy = a.tidy(line);
-        if [line, &tidy].iter().any(|l| understand::crisis::read(l).is_some()) {
-            // Whatever happens to the files, the reply to this one comes.
-            if let Err(e) = self.drop_session() {
-                eprintln!("(what this chat had noted could not be deleted: {e})");
-            }
-        }
         self.sources.clear();
         self.uncredited = false;
+        // It comes before anything offered, asked or looked up, and none of that goes on until it
+        // is over.
+        let crisis = a.crisis_in(line).is_some();
+        // Whatever happens to the files, the reply to this one comes.
+        if crisis && let Err(e) = self.drop_session() {
+            eprintln!("(what this chat had noted could not be deleted: {e})");
+        }
+        if crisis || a.in_crisis() {
+            return Ok(a.answer(line)?.text);
+        }
+        let tidy = a.tidy(line);
         if let Some((question, look)) = self.offered.take() {
             match yes_no(&tidy).or_else(|| asks_research(&tidy).then_some(true)) {
                 Some(true) if maintenance::paused() => {
@@ -209,8 +213,7 @@ impl Offers {
     /// After a message from someone in crisis, nothing of the conversation is kept: what this
     /// session logged and queued goes (the answerer drops what it was told).
     fn drop_session(&mut self) -> io::Result<()> {
-        self.offered = None;
-        self.open = None;
+        (self.offered, self.open, self.unclear, self.late) = (None, None, None, None);
         if self.noted.is_empty() && self.queued.is_empty() {
             return Ok(());
         }
