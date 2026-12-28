@@ -164,8 +164,6 @@ fn fetches_resumes_builds_and_answers() {
         ("Who wrote To Wug a Dax?", "To Wug a Dax was written by Ada Blick."),
         ("What did Ada Blick write?", "Works by Ada Blick include To Wug a Dax. Ada Blick is traditionally credited with Song of Dax."),
         ("When was Mo Blicket born?", "Mo Blicket was born in 1980."),
-        ("When was Wug Works created?", "Wug Works was created in 1898."),
-        ("When was Dax Corps established?", "Dax Corps was established in 1775 or 1798."),
         ("Who founded Wug Works?", "Wug Works was founded by Ada Blick."),
         ("What is the capital of the Zorbian Republic?", "The capital of Zorbia is Daxton."),
         ("What is the capital of Zorbia?", "More than one has that name. Do you mean Zorbia (country) or Zorbia (province)?"),
@@ -202,8 +200,8 @@ fn fetches_resumes_builds_and_answers() {
     assert!(credit.contains("Wikidata (CC0 1.0)") && credit.contains("Q1 P30 statement Q1$P30"), "{credit}");
     a.answer("When was Ada Blick born?").unwrap();
     assert_eq!(a.answer("What about Mo Blicket?").unwrap().text, "Mo Blicket was born in 1980.");
-    for q in ["Where is Fep?", "Who founded Blicket Bank?", "Who founded Half Works?", "Who founded the League of Wug?", "What is the capital of Upper Dax?", "Where was Mo Blicket born?", "When was Tim Young born?", "When was Zorbia founded?", "When was Sir Dax born?", "Who wrote Zorbia?", "When was Nobody Known born?", "Where is the wug?", "Where is Storyville?", "Who wrote Wug Dance?", "Where is Storm Sea?", "Where is Dax Corps?", "Where did Wug Works take place?", "What county is Daxton in?"] {
-        assert_eq!(a.answer(q).unwrap().tier, Tier::DontKnow, "{q}");
+    for q in ["Where is Fep?", "Who founded Blicket Bank?", "Who founded Half Works?", "Who founded the League of Wug?", "What is the capital of Upper Dax?", "Where was Mo Blicket born?", "When was Tim Young born?", "When was Zorbia founded?", "When was Sir Dax born?", "Who wrote Zorbia?", "When was Nobody Known born?", "Where is the wug?", "Where is Storyville?", "Who wrote Wug Dance?", "Where is Storm Sea?", "Where is Dax Corps?", "Where did Wug Works take place?", "What county is Daxton in?", "When was Wug Works created?", "When was Dax Corps established?"] {
+        let r = a.answer(q).unwrap(); assert_eq!(r.tier, Tier::DontKnow, "{q} {}", r.text);
     }
     // What the user said comes first.
     a.answer("Remember that Wug Works was founded in 1777").unwrap();
