@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.7.0](https://github.com/jimnpe/peesoML/compare/v0.6.0...v0.7.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* "When was X founded?" is answered only from a page that peeso reads or from what the person told it.
+
+### Features
+
+* research look-ups that read pages, ask which name is meant, and wait when a site is busy ([#49](https://github.com/jimnpe/peesoML/issues/49)) ([5ed657e](https://github.com/jimnpe/peesoML/commit/5ed657e4e38133e434f8029445852800d9ffe735))
+
+
+### Bug Fixes
+
+* stop telling founding dates from Wikidata ([#53](https://github.com/jimnpe/peesoML/issues/53)) ([b4f1d03](https://github.com/jimnpe/peesoML/commit/b4f1d036093a2eab3ac415877ac357953984580e))
+
 ## [0.6.0](https://github.com/jimnpe/peesoML/compare/v0.5.0...v0.6.0) (2026-12-26)
 
 
