@@ -945,6 +945,7 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 - [PLAN-historian.md](PLAN-historian.md): when facts were true, how far each source is trusted, and finding what is missing (next to be built).
 - [PLAN-low-compute-understanding.md](PLAN-low-compute-understanding.md): understanding the user with little to no extra compute (the grammar, classifier and close words are built). It replaces the heavier Stage 1 options in PLAN-conversation.md.
 - [PLAN-mannerisms.md](PLAN-mannerisms.md): sarcasm, slang, idioms and other non-literal language.
+- [PLAN-natural-chat.md](PLAN-natural-chat.md): cleaning up what was said, choosing the meaning, showing what peeso heard, and no dead ends.
 - [PLAN-package-tracking.md](PLAN-package-tracking.md): package tracking.
 - [PLAN-runner-and-locksmith.md](PLAN-runner-and-locksmith.md): runner and locksmith (automatic unlocking of encrypted storage).
 - [PLAN-sound.md](PLAN-sound.md): sound.
