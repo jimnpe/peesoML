@@ -38,6 +38,9 @@ impl Fetcher for Fake {
             "https://wiki.archlinux.org/title/Dhcp_(Magyar)" => article("dhcp (Magyar)", "A DHCP is a magyar oldal, which must not be read."),
             "https://en.wikipedia.org/wiki/Ada_Blick" => article("Ada Blick - Wikipedia", "Ada Rosner Blick (born July 1, 1960) is a Zorbian singer-songwriter and dancer. Born in Dax City, Zorbia, she began singing at the age of nine."),
             "https://en.wikipedia.org/wiki/The_Wug_Goats" => article("The Wug Goats - Wikipedia", "The Wug Goats is a Zorbian folk band formed in Dax by Ada Blick. The band was founded in 1991 by Ada Blick and Bo Dax."),
+            "https://en.wikipedia.org/wiki/Daxton" => boxed(),
+            "https://en.wikipedia.org/wiki/Bo_Wug" => article("Bo Wug - Wikipedia", "Bo Wug (born 3 May 1931) was a Zorbian painter.").into_iter().chain(BO_WUG_BOX.bytes()).collect(),
+            "https://en.wikipedia.org/wiki/Wug_Tower" => article("Wug Tower - Wikipedia", "Wug Tower is a tower in Daxton.").into_iter().chain(r#"<table class="infobox"><tr><th class="infobox-label">Built</th><td class="infobox-data">1887–1889</td></tr></table>"#.bytes()).collect(),
             "https://en.wikipedia.org/wiki/Quiet_page" => article("Quiet page - Wikipedia", "Quiet page has nothing that the rules read in it at all."),
             "https://en.wikipedia.org/wiki/Shut" => return Err(Refusal::Robots),
             "https://en.wikipedia.org/wiki/Crowded" => return Err(Refusal::Busy(std::time::Duration::from_secs(60))),
@@ -55,6 +58,17 @@ impl Fetcher for Fake {
         Ok(Page { url: url.to_string(), html: json.as_bytes().to_vec() })
     }
 }
+
+/// A town's page with a box of key facts, as Wikipedia writes it.
+fn boxed() -> Vec<u8> {
+    let row = |l: &str, d: &str| format!("<tr><th scope=\"row\" class=\"infobox-label\">{l}</th><td class=\"infobox-data\">{d}</td></tr>");
+    let table = format!("<table class=\"infobox ib-settlement vcard\"><tbody>{}{}{}{}</tbody></table>", row("Country", "Zorbia"), row("Founded", "1824"), row("Incorporated", "1833 (village)<br/>1851<span class=\"noprint\">; 175 years ago</span> (city)"), row("Founder", "<a href=\"/wiki/Ada_Blick\">Ada Blick</a> and Bo Dax"));
+    let page = String::from_utf8(article("Daxton - Wikipedia", "Daxton is a city in Zorbia. The city was founded in 1820 by Cy Dax.")).unwrap();
+    page.replace("<article>", &format!("<article>{table}")).into_bytes()
+}
+
+/// A box that disagrees with the page's opening: the box comes first.
+const BO_WUG_BOX: &str = r#"<table class="infobox"><tr><th class="infobox-label">Born</th><td class="infobox-data">3 May 1931<br/>Wugville, Zorbia</td></tr><tr><th class="infobox-label">Died</th><td class="infobox-data">9 June 1990 (aged 59)</td></tr></table>"#;
 
 const DISAMBIG: &str = r#"<html><head><title>Firewall - Wikipedia</title></head><body><div id="mw-content-text"><p><b>Firewall</b> may refer to:</p><ul><li><a href="/wiki/Firewall_(computing)" title="Firewall (computing)">Firewall (computing)</a>, a technological barrier designed to prevent unauthorized communications between computer networks or hosts</li><li><a href="/wiki/Firewall_(construction)" title="Firewall (construction)">Firewall (construction)</a>, a barrier inside a building, designed to limit the spread of fire</li></ul><div id="disambigbox" class="dmbox-disambig"></div></div></body></html>"#;
 
@@ -127,6 +141,31 @@ fn whole_names_in_their_capitals_and_honest_misses() {
     assert_eq!(r.facts[0].0.to, "zorbian folk band");
     let dated: Vec<String> = r.dated.iter().map(|d| format!("{} {}", d.prop.name(), d.value)).collect();
     assert_eq!(dated, ["founded in 1991", "founder Ada Blick", "founder Bo Dax"]);
+    // A box's dates come with their labels, and say what it was; the opening adds nothing of that kind.
+    let found = search(&providers, &mut web, &Trafilatura::new(), &Query::new("daxton"), "2026-12-25", &log).unwrap();
+    let r = found[0].result.as_ref().expect("the town's page is read");
+    let dated: Vec<String> = r.dated.iter().map(|d| format!("{} {} {}", d.prop.name(), d.value, d.label.clone().unwrap_or_default())).collect();
+    assert_eq!(dated, ["founded in 1824 Founded", "founded in 1833 (village) Incorporated", "founded in 1851 (city) Incorporated", "founder Ada Blick ", "founder Bo Dax "]);
+    let overlay = root.join("online.hdc");
+    online::notes::keep(&overlay, &online::notes::from_page(&r.url, "Daxton", &r.dated, "2026-12-25"), &[]).unwrap();
+    let found = search(&providers, &mut web, &Trafilatura::new(), &Query::new("bo wug"), "2026-12-25", &log).unwrap();
+    let r = found[0].result.as_ref().expect("the painter's page is read");
+    online::notes::keep(&overlay, &online::notes::from_page(&r.url, "Bo Wug", &r.dated, "2026-12-25"), &[]).unwrap();
+    let found = search(&providers, &mut web, &Trafilatura::new(), &Query::new("wug tower"), "2026-12-25", &log).unwrap();
+    let r = found[0].result.as_ref().expect("the tower's page is read");
+    online::notes::keep(&overlay, &online::notes::from_page(&r.url, "Wug Tower", &r.dated, "2026-12-25"), &[]).unwrap();
+    let sources = answer::Sources { almanacs: vec![online::notes::path(&overlay)], ..answer::Sources::default() };
+    let mut a = answer::Answerer::open_sources(&sources, std::path::Path::new("../../data/answer.lang"), &root.join("personal.hdc"), answer::Config::default()).unwrap();
+    for (q, want) in [
+        ("When was Daxton founded?", "Daxton: founded in 1824; incorporated in 1833 (village) and in 1851 (city)."),
+        ("Who founded Daxton?", "Daxton was co-founded by Ada Blick and Bo Dax."),
+        ("When was Bo Wug born?", "Bo Wug was born on 3 May 1931."),
+        ("Where was Bo Wug born?", "Bo Wug was born in Wugville, Zorbia."),
+        ("When did Bo Wug die?", "Bo Wug died on 9 June 1990."),
+        ("When was Wug Tower built?", "Wug Tower was built from 1887 to 1889."),
+    ] {
+        assert_eq!(a.answer(q).unwrap().text, want, "{q}");
+    }
     // Every miss says why.
     let miss = |name: &str, web: &mut Fake| search(&providers, web, &Trafilatura::new(), &Query::new(name), "2026-12-25", &log).unwrap()[0].miss;
     assert_eq!(miss("nobody here", &mut web), Miss::NoPage);

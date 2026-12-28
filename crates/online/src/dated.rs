@@ -18,11 +18,13 @@ const FOUNDING: [&str; 10] = ["founded", "established", "launched", "created", "
 /// Words that may stand inside a name ("Leonardo da Vinci").
 const INSIDE: [&str; 6] = ["de", "da", "van", "von", "of", "the"];
 
-/// One fact found: what it says, and its value as the almanac writes it ("on 1 July 2003").
+/// One fact found: what it says, its value as the almanac writes it ("on 1 July 2003"), and for
+/// a date read in a page's box, the box's label for it ("Incorporated").
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dated {
     pub prop: Prop,
     pub value: String,
+    pub label: Option<String>,
 }
 
 fn month(w: &str) -> Option<i64> {
@@ -102,13 +104,28 @@ fn about(t: &[String], subject: &str) -> bool {
     ["it", "he", "she", "they", "the"].contains(&first.as_str()) || subject.split(' ').any(|s| s == first)
 }
 
+/// Whether the words before a verb name the subject itself, not a part of it ("The Cyrillic
+/// version of Wug Script was created…"): a pronoun, the subject's name, or "the" and a word
+/// or two ("the band").
+fn whole_subject(before: &[String], subject: &str) -> bool {
+    let mut w: Vec<&str> = before.iter().map(String::as_str).filter(|x| x.chars().any(char::is_alphanumeric)).collect();
+    while w.last().is_some_and(|l| ["was", "were", "is", "been", "has", "have", "officially", "originally", "first"].contains(l)) {
+        w.pop();
+    }
+    let named = |n: &[&str]| n.join(" ") == subject.strip_prefix("the ").unwrap_or(subject);
+    match w.split_first() {
+        Some((&"the", rest)) => rest.len() <= 2 || named(rest),
+        _ => w.len() == 1 && ["it", "he", "she", "they"].contains(&w[0]) || named(&w),
+    }
+}
+
 /// The facts the opening sentences of a page on `subject` (lower case) give.
 pub fn dated(sentences: &[String], subject: &str) -> Vec<Dated> {
     let mut out: Vec<Dated> = Vec::new();
     let mut push = |prop: Prop, value: String| {
         let single = matches!(prop, Prop::Born | Prop::Died | Prop::BornIn | Prop::Founded);
         if !(single && out.iter().any(|d| d.prop == prop)) && !out.iter().any(|d| d.prop == prop && d.value == value) {
-            out.push(Dated { prop, value });
+            out.push(Dated { prop, value, label: None });
         }
     };
     for (n, s) in sentences.iter().take(OPENING).enumerate() {
@@ -146,7 +163,7 @@ pub fn dated(sentences: &[String], subject: &str) -> Vec<Dated> {
                 }
             }
             let passive = i > 0 && matches!(low[i - 1].as_str(), "was" | "were" | "is" | "been" | "officially" | "originally" | "first");
-            if FOUNDING.contains(&w) && passive && about(&t, subject) {
+            if FOUNDING.contains(&w) && passive && about(&t, subject) && whole_subject(&low[..i], subject) {
                 if low.get(i + 1).is_some_and(|x| x == "in" || x == "on") && let Some(d) = date_after(&t, i + 2, 4) {
                     push(Prop::Founded, d.say());
                 }
@@ -181,5 +198,8 @@ mod tests {
         let yt = read(&["YouTube is an American online video sharing platform owned by Google.", "YouTube was founded on February 14, 2005, by Chad Hurley, Jawed Karim, and Steve Chen, who were employees of PayPal."], "youtube");
         assert_eq!(yt, [(Prop::Founded, "on 14 February 2005".into()), (Prop::Founder, "Chad Hurley".into()), (Prop::Founder, "Jawed Karim".into()), (Prop::Founder, "Steve Chen".into())]);
         assert!(read(&["Wug (1990–2000) was a band.", "Ada Blick was founded in spirit."], "wug").is_empty());
+        // A part of it isn't it.
+        assert!(read(&["Wug Script is a typeface.", "The Cyrillic version of Wug Script was created in 1993."], "wug script").is_empty());
+        assert_eq!(read(&["Wug Script was officially created in 1969."], "wug script"), [(Prop::Founded, "in 1969".into())]);
     }
 }
