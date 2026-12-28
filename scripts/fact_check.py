@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check facts that peeso states from the almanac against the English Wikipedia article (held-out, scored once).
 
-    fact_check.py draw  world.almanac --seed N --per-group 60 --exclude used_ids.txt > drawn.tsv
+    fact_check.py draw  world.almanac --seed N --per-group 60 --exclude used_ids.txt [--group births --born-from 1900] > drawn.tsv
     fact_check.py ask   drawn.tsv --chat "bash hc.sh" --per-group 60 > asked.tsv
     fact_check.py read  asked.tsv > read.tsv
 
@@ -47,8 +47,7 @@ def question(group, name, sort):
         "deaths": f"When did {name} die?",
         "birthplaces": f"Where was {name} born?",
         "founders": f"Who founded {name}?",
-        # "When was it built?" isn't understood yet; "created" is, and the reply uses the fitting verb.
-        "began": f"When was {name} created?",
+        "began": f"When was {name} {BEGAN.get(sort, 'created')}?",
     }[group]
 
 
@@ -67,6 +66,12 @@ def draw(a):
             prop = c.split("|")[0]
             group = PROPS.get(prop)
             if group == "began" and f[6] not in BEGAN:
+                continue
+            if a.group and group != a.group:
+                continue
+            # Births told only from a year on: every year in the date as stored is that year or later.
+            years = [int(y) for y in re.findall(r"\b\d{3,4}\b", c.split("|")[1])]
+            if group == "births" and a.born_from and (not years or min(years) < a.born_from or re.search(r"BC|AD|century|\d0s\b", c)):
                 continue
             if group and (f[2], group) not in pools.get(group, {}):
                 pools.setdefault(group, {})[(f[2], group)] = (f[0], f[4], f[5], f[6], c.split("|")[1])
@@ -148,6 +153,8 @@ def main():
     d.add_argument("--seed", type=int, required=True)
     d.add_argument("--per-group", type=int, default=60)
     d.add_argument("--exclude")
+    d.add_argument("--group")
+    d.add_argument("--born-from", type=int)
     k = s.add_parser("ask")
     k.add_argument("drawn")
     k.add_argument("--chat", required=True)

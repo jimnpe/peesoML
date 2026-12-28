@@ -15,7 +15,8 @@ Dates, places, counts and makers of well-known people, places, organisations and
 
 ## Rules
 - Never guesses at a similar name, and never fills in a missing fact.
-- Never tells a Wikidata fact of a property in `untold` (dates of beginning, deaths, founders), even from an
-  older file that holds it: checked against Wikipedia, too many were wrong. The same facts read on a page, whose
-  source is the page's address, are told.
+- Never tells a Wikidata fact of a property in `untold` (dates of beginning, deaths, founders, births and
+  birthplaces), even from an older file that holds it: checked against Wikipedia, too many were wrong.
+  The same facts read on a page, whose source is the page's address, are told. `Item::of` gives only what is
+  told; `Item::known` gives every fact, for checks that say nothing of it (whether someone has died).
 - No network access, no neural network; nothing is loaded into memory when a file is opened.

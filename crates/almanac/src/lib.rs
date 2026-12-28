@@ -131,8 +131,7 @@ impl Item {
     fn parse(line: &str) -> Option<Self> {
         let mut c = line.split('\t').skip(2);
         let (id, links, name, kind, sort) = (c.next()?, c.next()?.parse().ok()?, c.next()?, c.next()?, c.next()?);
-        // Files made before the rules still hold facts that aren't told (`Fact::is_untold`).
-        let facts = c.filter_map(Fact::parse).filter(|f| !f.is_untold()).collect();
+        let facts = c.filter_map(Fact::parse).collect();
         Some(Self { id: id.into(), links, name: name.into(), kind: kind.into(), sort: Sort::read(sort), facts })
     }
 
@@ -150,7 +149,15 @@ impl Item {
         format!("{}\t>\t{}\t{}", key(alias), self.id, key(&self.name))
     }
 
+    /// The facts that are told: never one from Wikidata that isn't (`Fact::is_untold`), which
+    /// older files still hold.
     pub fn of(&self, prop: Prop) -> Vec<&Fact> {
+        self.facts.iter().filter(|f| f.prop == prop && !f.is_untold()).collect()
+    }
+
+    /// Every fact, told or not: only for checks that say nothing of it, such as whether someone
+    /// has died.
+    pub fn known(&self, prop: Prop) -> Vec<&Fact> {
         self.facts.iter().filter(|f| f.prop == prop).collect()
     }
 }
@@ -266,6 +273,10 @@ mod tests {
         let f = |p: Prop, source: &str| Fact::new(p, "x", source).is_untold();
         assert!(f(Prop::Founded, "P571 statement Q1$a") && f(Prop::Died, "P570 statement Q1$b") && f(Prop::Founder, "P112 statement Q1$c") && f(Prop::Started, "P112 statement Q2$c"));
         assert!(!f(Prop::Founded, "https://en.wikipedia.org/wiki/Zorbia") && !f(Prop::Died, "https://en.wikipedia.org/wiki/Bo_Dax") && !f(Prop::Capital, "P36 statement Q1$d"));
+        // Kept for checks, never told.
+        let i = Item { facts: vec![Fact::new(Prop::Died, "in 2001", "P570 statement Q1$b")], ..Item::default() };
+        assert!(i.of(Prop::Died).is_empty() && i.known(Prop::Died).len() == 1);
+        assert_eq!(Item::parse(&i.row()).unwrap().known(Prop::Died).len(), 1);
     }
 
     #[test]
