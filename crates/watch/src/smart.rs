@@ -34,7 +34,7 @@ pub struct Facts {
 
 impl Facts {
     pub fn open(image: &Path) -> io::Result<Self> {
-        let text = std::fs::read_to_string(format!("{}.facts", image.display()))?;
+        let text = fs_err::read_to_string(format!("{}.facts", image.display()))?;
         let mut dataset = "Backblaze Drive Stats".to_string();
         let mut facts = Vec::new();
         for line in text.lines() {

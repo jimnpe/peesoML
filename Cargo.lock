@@ -41,6 +41,7 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 name = "almanac"
 version = "0.8.0"
 dependencies = [
+ "fs-err",
  "storage-mmap",
 ]
 
@@ -52,6 +53,7 @@ dependencies = [
  "codec-lang",
  "dictionary",
  "fairness",
+ "fs-err",
  "hdc-math",
  "maintenance",
  "storage-mmap",
@@ -300,6 +302,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 name = "codec-lang"
 version = "0.8.0"
 dependencies = [
+ "fs-err",
  "hdc-math",
  "snn-kernel",
  "storage-mmap",
@@ -339,6 +342,7 @@ dependencies = [
 name = "content"
 version = "0.8.0"
 dependencies = [
+ "fs-err",
  "getrandom 0.4.4",
  "maintenance",
  "serde",
@@ -633,6 +637,7 @@ version = "0.8.0"
 dependencies = [
  "bzip2",
  "flate2",
+ "fs-err",
  "maintenance",
  "sha2",
  "storage-mmap",
@@ -713,6 +718,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
+]
+
+[[package]]
+name = "fs-err"
+version = "3.3.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8facec013726209d526295c247544b8a279dc184aaa6e483c7d3903c20ee1f0f"
+dependencies = [
+ "autocfg",
 ]
 
 [[package]]
@@ -1356,6 +1370,7 @@ dependencies = [
  "almanac",
  "answer",
  "codec-lang",
+ "fs-err",
  "hdc-math",
  "legible",
  "maintenance",
@@ -1413,6 +1428,7 @@ dependencies = [
  "dictionary",
  "fairness",
  "flate2",
+ "fs-err",
  "hdc-math",
  "maintenance",
  "online",
@@ -1986,6 +2002,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 name = "storage-mmap"
 version = "0.8.0"
 dependencies = [
+ "fs-err",
  "hdc-math",
  "libc",
 ]
@@ -2422,6 +2439,7 @@ dependencies = [
 name = "watch"
 version = "0.8.0"
 dependencies = [
+ "fs-err",
  "hdc-math",
  "serde_json",
  "storage-mmap",
@@ -2467,6 +2485,7 @@ dependencies = [
  "almanac",
  "answer",
  "codec-lang",
+ "fs-err",
  "hdc-math",
  "storage-mmap",
  "ureq",

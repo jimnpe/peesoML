@@ -11,7 +11,7 @@
 //! sentence text, so nothing of it is left. Sentences remembered before records existed
 //! (`personal.hdc.lang`) are migrated on open, marked as migrated with an unknown date.
 
-use std::fs::{self, File, OpenOptions};
+use fs_err::{self as fs, File, OpenOptions};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 

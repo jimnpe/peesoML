@@ -179,6 +179,7 @@ https://snapshot.debian.org).
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
 | serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible); `peeso-converse`: frames and pairs as JSON |
 | serde (derive) | 1 | MIT OR Apache-2.0 | `peeso-converse`: the meaning frame (already in the tree through legible) |
+| fs-err | 3 | MIT OR Apache-2.0 | Most crates: `std::fs` with the name of the file in every error; no dependencies of its own |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump), `fairness` (Wiktionary dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |

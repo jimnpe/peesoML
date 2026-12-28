@@ -46,7 +46,14 @@ build() {
   rm -rf "$tmp"; mkdir -p "$tmp"
   state "$name" building
   log "$name: building"
-  if ! "build_$name" "$tmp" 2> >(tee "$out" >&2); then
+  # Not `if ! build_…`: there, bash would go on after a step that fails, and half a build would
+  # count as a whole one.
+  local code=0
+  set +e
+  ( set -e; "build_$name" "$tmp" ) 2> >(tee "$out" >&2)
+  code=$?
+  set -e
+  if [ "$code" != 0 ]; then
     sleep 1 # the last lines of the log
     state "$name" failed "$(grep -v '^[[:space:]]*$' "$out" | tail -1 | cut -c1-300)"
     log "$name: failed; peeso-base.sh status shows why"

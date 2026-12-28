@@ -1,7 +1,7 @@
 //! `peeso-cli wikidata-fetch` (the only networked step: bounded, rate-limited, cached SPARQL)
 //! and `peeso-cli compile-wikidata` (offline: cache → `wikidata.hdc`).
 
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::PathBuf;
 use std::process;
@@ -40,8 +40,8 @@ pub fn run(cmd: &str, args: &[String]) -> io::Result<()> {
         println!("Wikidata people, places, dates and counts: {sent} queries sent, {cached} answered from the cache -> {}", cache.display());
         return Ok(());
     }
-    let roots = parse_roots(&fs::read_to_string(&roots)?);
     if cmd == "wikidata-fetch" {
+        let roots = parse_roots(&fs::read_to_string(&roots)?);
         let mut ep = Wdqs::new(contact.as_deref());
         let s = fetch(&roots, &Cache::new(&cache), &mut ep)?;
         println!("Wikidata fetch: {} items, {} queries sent, {} answered from the cache ({} items under excluded roots) -> {}", s.items, s.queries_sent, s.queries_cached, s.excluded, cache.display());
@@ -58,6 +58,7 @@ pub fn run(cmd: &str, args: &[String]) -> io::Result<()> {
         }
         return Ok(());
     }
+    let roots = parse_roots(&fs::read_to_string(&roots)?);
     let s = compile_with_list(&cache, &roots, &out, list.as_deref())?;
     let size = fs::metadata(&out)?.len() + ["names", "source", "edgecredits", "sitelinks"].iter().filter_map(|x| fs::metadata(format!("{}.{x}", out.display())).ok()).map(|m| m.len()).sum::<u64>();
     println!(

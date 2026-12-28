@@ -6,7 +6,7 @@
 //! CC0 1.0, dates fetched) and `<image>.edgecredits` (one line per edge, in edge order).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs::{self, File};
+use fs_err::{self as fs, File};
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 

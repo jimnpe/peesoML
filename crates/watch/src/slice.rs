@@ -3,7 +3,7 @@
 //! `<slice>.drives` (index, serial, model). Derived data, kept outside the repo.
 
 use std::collections::HashMap;
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -85,15 +85,15 @@ pub fn write(input: impl BufRead, models: &[String], out: &Path) -> io::Result<S
         writeln!(d, "{i}\t{serial}\t{}", models[*model as usize])?;
     }
     d.flush()?;
-    std::fs::write(side(out, "models"), models.join("\n") + "\n")?;
+    fs_err::write(side(out, "models"), models.join("\n") + "\n")?;
     st.drives = order.len();
     Ok(st)
 }
 
 /// The slice's drives (serial, model index) and model names.
 pub fn drives(base: &Path) -> io::Result<(Vec<String>, Vec<String>)> {
-    let models: Vec<String> = std::fs::read_to_string(side(base, "models"))?.lines().map(str::to_string).collect();
-    let serials = std::fs::read_to_string(side(base, "drives"))?.lines().filter_map(|l| l.split('\t').nth(1).map(str::to_string)).collect();
+    let models: Vec<String> = fs_err::read_to_string(side(base, "models"))?.lines().map(str::to_string).collect();
+    let serials = fs_err::read_to_string(side(base, "drives"))?.lines().filter_map(|l| l.split('\t').nth(1).map(str::to_string)).collect();
     Ok((serials, models))
 }
 

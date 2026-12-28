@@ -45,7 +45,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
     let found = detect(&graphs.iter().collect::<Vec<_>>(), &negatives);
     let out = all("--out").into_iter().next().unwrap_or_else(|| path_of(first));
     let text: Vec<String> = found.iter().map(Conflict::row).collect();
-    std::fs::write(&out, format!("{HEADER}\n{}\n", text.join("\n")))?;
+    fs_err::write(&out, format!("{HEADER}\n{}\n", text.join("\n")))?;
     let mut count: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     for c in &found {
         let n = count.entry(c.kind.name()).or_default();

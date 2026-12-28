@@ -1,6 +1,6 @@
 use core::mem::{align_of, size_of};
 use core::slice;
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, Error, ErrorKind, Write};
 use std::path::Path;
 

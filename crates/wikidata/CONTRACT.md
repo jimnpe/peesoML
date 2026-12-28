@@ -29,6 +29,7 @@ systems, operating systems, storage) into a removable `wikidata.hdc` image.
 
 ## Forbidden Operations
 - **No network outside `fetch`**; `compile` reads only the cache.
+- **A cached answer that can't be read is an error**, never a reason to ask again.
 - **Never send a query already in the cache**, never more than one query every 5 seconds,
   never without the User-Agent, never anything personal (a contact is added only with `--contact`).
 - **Never write any other image**; deleting `wikidata.hdc*` removes the source cleanly.

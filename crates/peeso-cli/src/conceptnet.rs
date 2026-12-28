@@ -3,7 +3,7 @@
 mod graph;
 pub mod provenance;
 
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
 
@@ -192,7 +192,7 @@ pub fn compile_conceptnet(
     }
 
     let (nodes, edges, inhibitory) = graph.write(out_hdc_path, &opts.lang)?;
-    std::fs::write(format!("{}.source", out_hdc_path.display()), CONCEPTNET_SOURCE)?;
+    fs_err::write(format!("{}.source", out_hdc_path.display()), CONCEPTNET_SOURCE)?;
     stats.nodes = nodes;
     stats.edges = edges;
     stats.inhibitory_edges = inhibitory;
