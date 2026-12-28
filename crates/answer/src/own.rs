@@ -81,8 +81,9 @@ impl Answerer {
         let Some((first, second)) = halves(line) else { return Ok(None) };
         let a = self.turn(first)?;
         let (credit, facts) = (self.last.clone(), self.last_facts.clone());
-        let asked = self.pending.clone();
+        let (asked, doubt) = (self.pending.clone(), self.doubt);
         let b = self.steps(second)?;
+        self.doubt = self.doubt.max(doubt);
         let known = |r: &Reply| !matches!(r.tier, Tier::DontKnow | Tier::Asked);
         if !known(&a) && !known(&b) {
             // One question back at a time: the first.

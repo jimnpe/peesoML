@@ -47,7 +47,7 @@ fn a_report_has_the_messages_and_how_the_reply_came_about() {
     let text = reports(&h, "ann").pop().unwrap().1;
     let reply = old.0[5]["content"].as_str().unwrap().split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(text.contains(&format!("Asked:\n> what is a firewall used for?\n\nReplied:\n> {reply}")), "{text}");
-    for part in ["- Note: it is only half the answer\n", "- Account: ann\n", "- Sources loaded: ", "source line on", "- Taken for: UsedFor(\"firewall\")", "- Used: firewall UsedFor", "- Took: ", "> what is a router?"] {
+    for part in ["- Note: it is only half the answer\n", "- Account: ann\n", "- Sources loaded: ", "source line always", "- Taken for: UsedFor(\"firewall\")", "- Used: firewall UsedFor", "- Took: ", "> what is a router?"] {
         assert!(text.contains(part), "{part}: {text}");
     }
     assert!(!text.contains("flurbnozzle") && !text.contains("server"));

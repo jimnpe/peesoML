@@ -49,11 +49,15 @@ impl Answerer {
         };
         if let Some(b) = asked.and_then(|x| self.net.find(&x).cloned()) {
             let text = self.templates.say("net_label", &[("refusal", REFUSAL), ("source", &b.source), ("labels", &b.labels)]);
-            self.last = Credit::Sources(vec![b.source]);
+            (self.last, self.doubt) = (Credit::Sources(vec![b.source]), crate::Due::No);
             self.last_facts.clear();
             return Ok(Reply { text, facts: Vec::new(), intent: reply.intent, tier: Tier::Plain });
         }
         let mut reply = if self.net.find(&reply.text).is_some() { self.without_the_word(reply) } else { reply };
+        // Names of sources stay as they are.
+        if matches!(reply.intent, Intent::Credit | Intent::Sources) {
+            return Ok(reply);
+        }
         reply.text = self.as_written(&reply);
         reply.text = self.names_written(typed, &reply.text);
         Ok(reply)
@@ -95,6 +99,8 @@ impl Answerer {
         self.net.find(&text).is_none().then(|| {
             self.last = Credit::Sources(render::credits(&kept));
             self.last_facts = kept.clone();
+            // What the other side says is no longer in it.
+            self.doubt = if crate::hedge::unsure(&reply.intent, &kept, &self.cfg) { crate::Due::Needed } else { crate::Due::No };
             reply.facts = kept;
             text
         })

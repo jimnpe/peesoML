@@ -21,6 +21,7 @@ use std::time::{Duration, Instant};
 use api::{Answer, Asked, Peeso, Who};
 use content::accounts::{Store, now};
 
+use super::cite::Cite;
 use super::opts::{Opts, flags};
 use super::person::Person;
 
@@ -37,7 +38,7 @@ type Slot = Arc<Mutex<Option<Person>>>;
 struct People {
     opts: Opts,
     users: PathBuf,
-    cite: bool,
+    cite: Cite,
     open: Mutex<HashMap<String, (Instant, Slot)>>,
 }
 
@@ -115,12 +116,13 @@ fn die(msg: &str) -> ! {
 
 pub fn run(args: &[String]) -> io::Result<()> {
     let (mut users, mut listen) = (PathBuf::from("users"), "0.0.0.0:8717".to_string());
-    let (mut api, mut cite, mut rest, mut it) = (false, false, Vec::new(), args.iter());
+    let (mut api, mut cite, mut rest, mut it) = (false, Cite::Never, Vec::new(), args.iter().peekable());
     while let Some(a) = it.next() {
         let mut value = || it.next().cloned().unwrap_or_else(|| die(&format!("{a} needs a value")));
         match a.as_str() {
             "--api" => api = true,
-            "--source-line" => cite = true,
+            // Without a mode it is what it was before there were any.
+            "--source-line" => cite = it.next_if(|v| !v.starts_with("--")).map_or(Cite::Always, |v| Cite::named(v).unwrap_or_else(|| die(&format!("--source-line is when-needed, always or never, not \"{v}\"")))),
             "--users" => users = PathBuf::from(value()),
             "--listen" => listen = value(),
             "--personal" | "--account" | "--online" | "--echo" => die(&format!("serve doesn't take {a}: the API key says whose memory is used")),

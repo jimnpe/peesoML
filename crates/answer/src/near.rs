@@ -52,6 +52,11 @@ impl Near {
         self.file.get_or_init(|| MappedBytes::open(&self.path).ok().filter(|b| valid(b))).as_deref()
     }
 
+    /// Whether there is no such file, or not a usable one.
+    pub fn is_empty(&self) -> bool {
+        self.bytes().is_none()
+    }
+
     /// The concepts nearest to `word` and how close they are (0 to 1), nearest first.
     pub fn of(&self, word: &str) -> Vec<(String, f32)> {
         let Some(b) = self.bytes() else { return Vec::new() };

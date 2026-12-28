@@ -3,7 +3,8 @@
 #
 #   serve              (default) check the base is built, then stay up for `docker exec`, and with
 #                      PEESO_API=on answer chat apps on port 8717 (see peeso-cli serve --api);
-#                      PEESO_API_SOURCE_LINE=on ends a reply that states a fact with its source
+#                      PEESO_API_SOURCE_LINE=when-needed|always|never says when a reply
+#                      ends with its source (on and off still work: always and never)
 #   build-base <what>  core | conceptnet | wiktionary | wikidata | world | status   (see peeso-base.sh)
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
@@ -132,7 +133,12 @@ case "$cmd" in
     { mkdir -p "$PEESO_MAINTENANCE" && : >>"$PEESO_MAINTENANCE/door" && : >>"$PEESO_MAINTENANCE/lock"; } ||
       echo "peesoML: $PEESO_MAINTENANCE can't be written, so \`maintenance flush\` won't work." >&2
     if [ "${PEESO_API:-}" = on ]; then
-      cite=(); [ "${PEESO_API_SOURCE_LINE:-}" = on ] && cite=(--source-line)
+      cite=()
+      case "${PEESO_API_SOURCE_LINE:-}" in
+        "") ;;
+        on | always | when-needed | off | never) cite=(--source-line "$PEESO_API_SOURCE_LINE") ;;
+        *) echo "peesoML: PEESO_API_SOURCE_LINE is when-needed, always or never, not \"$PEESO_API_SOURCE_LINE\"; no source line is shown." >&2 ;;
+      esac
       [ "${PEESO_MISSED:-}" = on ] && cite+=(--missed)
       # shellcheck disable=SC2046
       exec peeso-cli serve --api "${cite[@]}" $(flags) $(switches) $(days) --users /data/users --listen 0.0.0.0:8717
