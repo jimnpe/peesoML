@@ -22,9 +22,18 @@ A real browser in a sandbox, for pages that peeso's page reader can't handle bec
 ### 2. A computer of its own
 
 - **A virtual machine only peeso uses,** cut off from the home network except for what the owner allows. Its state can be rolled back.
-- **It sees the screen as a remote session sends it:** only the parts that changed. Nothing changes, nothing is worked on.
+- **It sees the screen as a remote session sends it:** only the parts that changed. Nothing changes, nothing is worked on. See "How it sees the screen".
 - **It acts through the same session,** with mouse and keyboard. After each step it checks that the screen shows what it expected. If not, it stops and says so.
 - **Its own accounts:** its own email address and its own password manager. The owner shares single passwords with it, and can take each one back.
+
+## How it sees the screen
+
+- **Only the box that changed, never a full screenshot each time.** A remote session already sends changes as small rectangles. Each one is kept as its picture, its place (left, top, width, height), the window it is in, whether that window is in front or behind, and the time. So peeso knows what changed, where, and that a popup came up over a page rather than the page itself changing.
+- **A small, coarse picture of the whole screen** is refreshed now and then, so a box has its surroundings: "this is inside the sign-in form".
+- Boxes that touch or change together are joined. Something that never stops changing (a video, a blinking cursor) is noticed and looked at less often.
+- **It must run well on spinning disks.** What is on the screen now lives in memory. The disk is only for what is kept.
+- What is kept is collected in memory and written as one batch into one append-only file: at the end of the session, or sooner when its share of memory is nearly full. Never many small files, and no constant small writes, so the drives can rest. If the power goes, the examples not yet written are lost; that is accepted.
+- **Teaching it:** the owner can label a box, such as "this is a sign-in page" or "this is an error message". Labelled boxes are the examples it learns to recognise screens from. Everything else is forgotten when the session ends.
 
 ## Who gives orders
 
@@ -48,7 +57,7 @@ It shows what it is about to do and waits. No answer means no.
 ## Secrets
 
 - A password goes from the password manager into the field. It is never written to a log, a report, a screenshot, a fact or the historian.
-- Screens are looked at and forgotten. Keeping one needs the owner's yes, with passwords and codes blacked out.
+- Screens are looked at and forgotten. Keeping one, as a labelled example too, needs the owner's yes, with passwords and codes blacked out before it is written. Examples stay on the owner's machine.
 - The rules for cleaning private data out of what plugins see must be written and in force before any of this sees a private account.
 
 ## Always there
@@ -60,7 +69,7 @@ It shows what it is about to do and waits. No answer means no.
 ## Stages
 
 1. **Reading browser.** *Gate:* on 60 fresh script-built pages, compare the facts read with the page by hand: 5% wrong or less. Every planted order on a page is ignored. Every page that forbids automated reading is left alone.
-2. **Watching only.** It describes what is on the virtual machine's screen and what changed. No input.
+2. **Watching only.** It describes what is on the virtual machine's screen and what changed. No input. *Gate:* on recorded sessions, every change is reported at the right place and in the right window. Report the memory used, and the disk writes during a session on a spinning disk: none between batches.
 3. **Hands in practice programs** inside the virtual machine, with no real accounts. *Gate:* tasks done, tasks failed, and wrong clicks. Planted orders followed: none. Steps from the list above done without asking: none.
 4. **One real account at a time,** the least risky first, each one turned on by the owner.
 
