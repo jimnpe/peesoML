@@ -29,12 +29,17 @@ impl Answerer {
         if matches!(classify(line), Intent::Remember(_) | Intent::Forget(_)) {
             return line.to_string();
         }
+        let tidy = self.respelled(line);
+        let telling = || !is_question(line) && (self.pending == Some(Pending::Share) || !statements(line).is_empty());
+        if tidy != line && talk::read(&tidy).is_none() && telling() { line.to_string() } else { tidy }
+    }
+
+    /// The same for any line, also one that is kept as typed.
+    pub(crate) fn respelled(&self, line: &str) -> String {
         let d = &self.knowledge.dictionaries;
         let known = |w: &str| if d.is_empty() { self.knowledge.names(w, true) } else { d.iter().any(|d| !d.senses(w).is_empty()) };
         let cut = spelling::unstretched(line, &known);
-        let tidy = spelling::corrected(&cut, &known).unwrap_or(cut);
-        let telling = || !is_question(line) && (self.pending == Some(Pending::Share) || !statements(line).is_empty());
-        if tidy != line && talk::read(&tidy).is_none() && telling() { line.to_string() } else { tidy }
+        spelling::corrected(&cut, &known).unwrap_or(cut)
     }
 
     /// What a question is about, for looking it up (see [`crate::research`]). `None` for a line

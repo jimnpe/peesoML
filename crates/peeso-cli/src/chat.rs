@@ -177,7 +177,7 @@ fn run_chat(args: &[String]) -> io::Result<()> {
             reports.keep(q, &text, trace, ms);
             text
         };
-        if reporting::in_crisis(&a, q) {
+        if a.crisis_in(q).is_some() {
             said.clear();
             reports.drop_traces();
         }
