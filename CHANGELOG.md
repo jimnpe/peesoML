@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/jimnpe/peesoML/compare/v0.7.0...v0.7.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* stop telling Wikidata facts that failed the check against Wikipedia ([#54](https://github.com/jimnpe/peesoML/issues/54)) ([ef55403](https://github.com/jimnpe/peesoML/commit/ef55403218a2964c8502d6372ff425ff148367f1))
+
 ## [0.7.0](https://github.com/jimnpe/peesoML/compare/v0.6.0...v0.7.0) (2026-12-28)
 
 

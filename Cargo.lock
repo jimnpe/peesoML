@@ -39,14 +39,14 @@ checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
 name = "almanac"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "storage-mmap",
 ]
 
 [[package]]
 name = "answer"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "almanac",
  "codec-lang",
@@ -61,7 +61,7 @@ dependencies = [
 
 [[package]]
 name = "api"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "httparse",
  "maintenance",
@@ -298,7 +298,7 @@ checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
 name = "codec-lang"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "hdc-math",
  "snn-kernel",
@@ -337,7 +337,7 @@ dependencies = [
 
 [[package]]
 name = "content"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "getrandom 0.4.4",
  "maintenance",
@@ -522,7 +522,7 @@ dependencies = [
 
 [[package]]
 name = "dictionary"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "fairness",
  "storage-mmap",
@@ -629,7 +629,7 @@ checksum = "d817e038c30374a4bcb22f94d0a8a0e216958d4c3dcde369b1439fec4bdda6e6"
 
 [[package]]
 name = "fairness"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "bzip2",
  "flate2",
@@ -906,7 +906,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "hdc-math"
-version = "0.7.0"
+version = "0.7.1"
 
 [[package]]
 name = "heck"
@@ -1201,7 +1201,7 @@ checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
 name = "maintenance"
-version = "0.7.0"
+version = "0.7.1"
 
 [[package]]
 name = "markup5ever"
@@ -1351,7 +1351,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "online"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "almanac",
  "answer",
@@ -1403,7 +1403,7 @@ checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
 
 [[package]]
 name = "peeso-cli"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "almanac",
  "answer",
@@ -1429,7 +1429,7 @@ dependencies = [
 
 [[package]]
 name = "peeso-converse"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "answer",
  "candle-core",
@@ -1750,7 +1750,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reports"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "maintenance",
  "understand",
@@ -1951,7 +1951,7 @@ checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
 name = "snn-kernel"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "hdc-math",
  "libc",
@@ -1984,7 +1984,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "storage-mmap"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "hdc-math",
  "libc",
@@ -2242,7 +2242,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "understand"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "libc",
  "maintenance",
@@ -2420,7 +2420,7 @@ dependencies = [
 
 [[package]]
 name = "watch"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "hdc-math",
  "serde_json",
@@ -2462,7 +2462,7 @@ dependencies = [
 
 [[package]]
 name = "wikidata"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "almanac",
  "answer",
@@ -2577,7 +2577,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wonder"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "bzip2",
  "codec-lang",
