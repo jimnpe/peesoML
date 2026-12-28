@@ -15,8 +15,7 @@ Dates, places, counts and makers of well-known people, places, organisations and
 
 ## Rules
 - Never guesses at a similar name, and never fills in a missing fact.
-- Never tells when something founded, formed or established began (`Sort::is_founding`), even from an older file
-  that holds the date: about a quarter of Wikidata's founding dates were wrong when checked. Other dates of
-  beginning (built, made, painted, written, created) are told only of a known kind of thing that couldn't be an
-  organisation, a place or a group (`Sort::date_is_told`).
+- Never tells a Wikidata fact of a property in `untold` (dates of beginning, deaths, founders), even from an
+  older file that holds it: checked against Wikipedia, too many were wrong. The same facts read on a page, whose
+  source is the page's address, are told.
 - No network access, no neural network; nothing is loaded into memory when a file is opened.

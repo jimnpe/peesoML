@@ -160,11 +160,9 @@ fn fetches_resumes_builds_and_answers() {
     for (q, want) in [
         ("When was Ada Blick born?", "Ada Blick was born on 7 November 1867."),
         ("Where was she born?", "Ada Blick was born in Daxton."),
-        ("When did A. B. Blick die?", "Ada Blick died on 4 July 1934."),
         ("Who wrote To Wug a Dax?", "To Wug a Dax was written by Ada Blick."),
         ("What did Ada Blick write?", "Works by Ada Blick include To Wug a Dax. Ada Blick is traditionally credited with Song of Dax."),
         ("When was Mo Blicket born?", "Mo Blicket was born in 1980."),
-        ("Who founded Wug Works?", "Wug Works was founded by Ada Blick."),
         ("What is the capital of the Zorbian Republic?", "The capital of Zorbia is Daxton."),
         ("What is the capital of Zorbia?", "More than one has that name. Do you mean Zorbia (country) or Zorbia (province)?"),
         ("the province", "The capital of Zorbia is Blickville."),
@@ -172,17 +170,12 @@ fn fetches_resumes_builds_and_answers() {
         ("What is the capital of Old Zorbia?", "The capital of Old Zorbia was Daxton."),
         ("Where is Old Zorbia?", "Old Zorbia was in Wugland."),
         ("Who wrote Wugmap?", "Wugmap was made by Ada Blick."),
-        ("When was Wugmap founded?", "Wugmap was made in 1539."),
-        ("When was Wugcore created?", "Wugcore emerged in 1988."),
-        ("Who founded Twin Works?", "Twin Works was co-founded by Ada Blick and Bo Dax."),
-        ("What did Bo Dax found?", "Bo Dax co-founded Twin Works with Ada Blick."),
         ("Where are the Daxton Wugs?", "The Daxton Wugs play home games at Wug Field, Daxton, Upper Dax, Greater Dax, Zorbia."),
         ("Where is Blicket Bank?", "Blicket Bank is based in Daxton, Upper Dax, Greater Dax, Zorbia."),
         ("Who wrote Song of Dax?", "Song of Dax is traditionally attributed to Ada Blick."),
         ("Where was Cy Blick born?", "Cy Blick was born at Blick Farm, Little Dax, Greater Dax."),
         ("What state is Fep in?", "Fep is in Upper Dax, Greater Dax, Zorbia."),
         ("Where is the Zorbia?", "Zorbia is in Wugland."),
-        ("Who founded Dax Falls?", "Dax Falls, Greater Dax, was founded by Ada Blick."),
         ("Where was Bo Dax born?", "Bo Dax was born in Dax Falls, Greater Dax."),
         ("How many people live in Daxton?", "Daxton had 2,103,778 people in 2023."),
         ("Where is Daxton?", "Daxton is in Upper Dax, Greater Dax, Zorbia."),
@@ -200,7 +193,9 @@ fn fetches_resumes_builds_and_answers() {
     assert!(credit.contains("Wikidata (CC0 1.0)") && credit.contains("Q1 P30 statement Q1$P30"), "{credit}");
     a.answer("When was Ada Blick born?").unwrap();
     assert_eq!(a.answer("What about Mo Blicket?").unwrap().text, "Mo Blicket was born in 1980.");
-    for q in ["Where is Fep?", "Who founded Blicket Bank?", "Who founded Half Works?", "Who founded the League of Wug?", "What is the capital of Upper Dax?", "Where was Mo Blicket born?", "When was Tim Young born?", "When was Zorbia founded?", "When was Sir Dax born?", "Who wrote Zorbia?", "When was Nobody Known born?", "Where is the wug?", "Where is Storyville?", "Who wrote Wug Dance?", "Where is Storm Sea?", "Where is Dax Corps?", "Where did Wug Works take place?", "What county is Daxton in?", "When was Wug Works created?", "When was Dax Corps established?"] {
+    for q in ["Where is Fep?", "Who founded Blicket Bank?", "Who founded Half Works?", "Who founded the League of Wug?", "What is the capital of Upper Dax?", "Where was Mo Blicket born?", "When was Tim Young born?", "When was Zorbia founded?", "When was Sir Dax born?", "Who wrote Zorbia?", "When was Nobody Known born?", "Where is the wug?", "Where is Storyville?", "Who wrote Wug Dance?", "Where is Storm Sea?", "Where is Dax Corps?", "Where did Wug Works take place?", "What county is Daxton in?", "When was Wug Works created?", "When was Dax Corps established?",
+        // Deaths, founders and dates of beginning aren't told from Wikidata (`almanac::untold`).
+        "When did A. B. Blick die?", "Who founded Wug Works?", "When was Wugmap founded?", "When was Wugcore created?", "Who founded Twin Works?", "What did Bo Dax found?", "Who founded Dax Falls?"] {
         let r = a.answer(q).unwrap(); assert_eq!(r.tier, Tier::DontKnow, "{q} {}", r.text);
     }
     // What the user said comes first.
