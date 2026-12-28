@@ -77,11 +77,13 @@ pub struct Fact {
     pub with: Vec<String>,
     /// For what someone founded or made: the sort of thing it is.
     pub sort: Sort,
+    /// What the page's box calls a date ("Incorporated"); said with it.
+    pub label: String,
 }
 
 impl Fact {
     pub fn new(prop: Prop, value: &str, source: &str) -> Self {
-        Self { prop, value: value.into(), source: source.into(), was: false, with: Vec::new(), sort: Sort::default() }
+        Self { prop, value: value.into(), source: source.into(), was: false, with: Vec::new(), sort: Sort::default(), label: String::new() }
     }
 
     fn parse(cell: &str) -> Option<Self> {
@@ -91,9 +93,10 @@ impl Fact {
         for note in p {
             match note {
                 "was" => out.was = true,
-                other => match other.strip_prefix("with ") {
-                    Some(who) => out.with = who.split("; ").map(str::to_string).collect(),
-                    None => out.sort = Sort::read(other.strip_prefix("as ").unwrap_or("")),
+                other => match (other.strip_prefix("with "), other.strip_prefix("label ")) {
+                    (Some(who), _) => out.with = who.split("; ").map(str::to_string).collect(),
+                    (_, Some(label)) => out.label = label.into(),
+                    _ => out.sort = Sort::read(other.strip_prefix("as ").unwrap_or("")),
                 },
             }
         }
@@ -109,6 +112,9 @@ impl Fact {
         }
         if self.sort != Sort::default() {
             out += &format!("|as {}", self.sort.name());
+        }
+        if !self.label.is_empty() {
+            out += &format!("|label {}", clean(&self.label));
         }
         out
     }
@@ -277,6 +283,8 @@ mod tests {
         let i = Item { facts: vec![Fact::new(Prop::Died, "in 2001", "P570 statement Q1$b")], ..Item::default() };
         assert!(i.of(Prop::Died).is_empty() && i.known(Prop::Died).len() == 1);
         assert_eq!(Item::parse(&i.row()).unwrap().known(Prop::Died).len(), 1);
+        let labelled = Item { facts: vec![Fact { label: "Incorporated".into(), ..Fact::new(Prop::Founded, "in 1851 (city)", "https://en.wikipedia.org/wiki/Daxton") }], ..Item::default() };
+        assert_eq!(Item::parse(&labelled.row()).unwrap(), labelled);
     }
 
     #[test]

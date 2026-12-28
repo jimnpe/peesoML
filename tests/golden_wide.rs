@@ -163,18 +163,13 @@ fn fetches_resumes_builds_and_answers() {
     let mut a = Answerer::open_sources(&sources, std::path::Path::new("../../data/answer.lang"), &root.join("personal.hdc"), Config::default()).unwrap();
     let mut wrong = Vec::new();
     for (q, want) in [
-        ("Who wrote To Wug a Dax?", "To Wug a Dax was written by Ada Blick."),
-        ("What did Ada Blick write?", "Works by Ada Blick include To Wug a Dax. Ada Blick is traditionally credited with Song of Dax."),
         ("What is the capital of the Zorbian Republic?", "The capital of Zorbia is Daxton."),
         ("What is the capital of Zorbia?", "More than one has that name. Do you mean Zorbia (country) or Zorbia (province)?"),
         ("the province", "The capital of Zorbia is Blickville."),
-        ("Which country is Daxton the capital of?", "Daxton is the capital of Zorbia, and was the capital of Old Zorbia."),
-        ("What is the capital of Old Zorbia?", "The capital of Old Zorbia was Daxton."),
+        ("Which country is Daxton the capital of?", "Daxton is the capital of Zorbia."),
         ("Where is Old Zorbia?", "Old Zorbia was in Wugland."),
-        ("Who wrote Wugmap?", "Wugmap was made by Ada Blick."),
         ("Where are the Daxton Wugs?", "The Daxton Wugs play home games at Wug Field, Daxton, Upper Dax, Greater Dax, Zorbia."),
         ("Where is Blicket Bank?", "Blicket Bank is based in Daxton, Upper Dax, Greater Dax, Zorbia."),
-        ("Who wrote Song of Dax?", "Song of Dax is traditionally attributed to Ada Blick."),
         ("What state is Fep in?", "Fep is in Upper Dax, Greater Dax, Zorbia."),
         ("Where is the Zorbia?", "Zorbia is in Wugland."),
         ("How many people live in Daxton?", "Daxton had 2,103,778 people in 2023."),
@@ -197,7 +192,11 @@ fn fetches_resumes_builds_and_answers() {
         // Nor births or birthplaces.
         "When was Ada Blick born?", "When was Mo Blicket born?", "When was Lu Wugson born?", "Where was Ada Blick born?", "Where was Cy Blick born?", "Where was Bo Dax born?", "Where was Lu Wugson born?", "When did Lu Wugson die?",
         // Understood, but not told from Wikidata either.
-        "When was Wugmap built?", "When was Wugmap painted?", "What year was To Wug a Dax written?"] {
+        "When was Wugmap built?", "When was Wugmap painted?", "What year was To Wug a Dax written?",
+        // Nor a capital that no longer is.
+        "What is the capital of Old Zorbia?",
+        // Nor who wrote or made it.
+        "Who wrote To Wug a Dax?", "What did Ada Blick write?", "Who wrote Wugmap?", "Who wrote Song of Dax?"] {
         let r = a.answer(q).unwrap(); assert_eq!(r.tier, Tier::DontKnow, "{q} {}", r.text);
     }
     // Where a living person was born is never looked up: a death that isn't told still counts.

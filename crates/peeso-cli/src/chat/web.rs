@@ -169,8 +169,7 @@ impl Web {
 /// The almanac item for what one page said.
 fn item(r: &PageResult, look: &Lookup) -> almanac::Item {
     let name = Some(page_name(&r.title)).filter(|n| !n.is_empty() && !n.starts_with("http")).map_or_else(|| look.typed.clone(), str::to_string);
-    let facts: Vec<_> = r.dated.iter().map(|d| (d.prop, d.value.clone(), r.url.clone())).collect();
-    notes::item(&r.url, 0, &name, "", &facts, &online::today())
+    notes::from_page(&r.url, &name, &r.dated, &online::today())
 }
 
 /// Thinks about every waiting question: asks it again of what is known now and, when the user

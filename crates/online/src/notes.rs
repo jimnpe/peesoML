@@ -67,6 +67,17 @@ pub fn item(id: &str, links: u32, name: &str, kind: &str, facts: &[(Prop, String
     Item { id: id.to_string(), links, name: name.to_string(), kind: kind.to_string(), sort: Sort::of(kind.split(", ")), facts }
 }
 
+/// The item for what one page gave (`dated`), each fact with the page's address; a date from
+/// the page's box keeps the box's label ("Incorporated").
+pub fn from_page(url: &str, name: &str, dated: &[crate::dated::Dated], today: &str) -> Item {
+    let facts: Vec<_> = dated.iter().map(|d| (d.prop, d.value.clone(), url.to_string())).collect();
+    let mut out = item(url, 0, name, "", &facts, today);
+    for f in &mut out.facts {
+        f.label = dated.iter().find(|d| d.prop == f.prop && d.value == f.value).and_then(|d| d.label.clone()).unwrap_or_default();
+    }
+    out
+}
+
 /// Keeps `item` (under its own name and the `asked` ones), in place of what an earlier look-up
 /// kept for it.
 pub fn keep(overlay: &Path, item: &Item, asked: &[String]) -> io::Result<()> {

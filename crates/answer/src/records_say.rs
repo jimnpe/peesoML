@@ -137,6 +137,28 @@ impl Answerer {
         format!("{} ({})", name_of(item, false), born.or_else(area).unwrap_or_else(what))
     }
 
+    /// Dates from a page's box, each said with the box's label: "Daxton was incorporated in
+    /// 1851.", "Daxton: founded in 1824; incorporated in 1833 (village) and in 1851 (city)."
+    fn labelled(&self, x: &str, facts: &[&Fact], were: &str) -> String {
+        let mut groups: Vec<(&str, Vec<String>)> = Vec::new();
+        for f in facts {
+            match groups.iter_mut().find(|g| g.0 == f.label) {
+                Some(g) => g.1.push(f.value.clone()),
+                None => groups.push((&f.label, vec![f.value.clone()])),
+            }
+        }
+        // "Incorporated", not "UN" or "Construction started": a label said as is otherwise.
+        let low = |l: &str| if l.chars().nth(1).is_some_and(char::is_lowercase) { l.to_lowercase() } else { l.to_string() };
+        if let [(label, values)] = &groups[..]
+            && !label.contains(' ')
+            && (label.ends_with("ed") || ["Built", "Written", "Begun"].contains(label))
+        {
+            return self.templates.say("record_founded", &[("x", x), ("y", &join(values)), ("began", &format!("{were} {}", low(label)))]);
+        }
+        let parts: Vec<String> = groups.iter().map(|(l, v)| format!("{} {}", low(l), join(v))).collect();
+        self.templates.say("record_dates", &[("x", x), ("y", &parts.join("; "))])
+    }
+
     /// `the`: the user said "the" before the name; `other`: a second item told beside this one.
     pub(crate) fn told_of(&self, item: &Item, asked: Asked, line: &str, the: bool, other: Option<&Item>) -> String {
         let facts = item.of(prop(asked));
@@ -166,6 +188,7 @@ impl Answerer {
             Asked::Born => say("record_born", first),
             Asked::Died => say("record_died", first),
             Asked::BornIn => say("record_born_in", &placed(&if first.contains(", ") { first.into() } else { the_place(first) })),
+            Asked::Founded if facts.iter().any(|f| !f.label.is_empty()) => self.labelled(&x, &facts, were),
             Asked::Founded => self.templates.say("record_founded", &[("x", &x), ("y", first), ("began", &item.sort.began(asked_verb).replacen("was", were, 1))]),
             Asked::Founder => made(item.sort.done(asked_verb, facts.len() > 1)),
             Asked::Started => say("record_started", &deeds(&facts)),

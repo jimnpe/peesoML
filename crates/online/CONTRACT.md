@@ -14,7 +14,7 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
   `online.hdc.records`: one line per fact with relation, concepts, URL, page title, site, date
   fetched, licence, status (unconfirmed / confirmed by N sites / approved).
 - `online.hdc.almanac` (`notes`): dates of birth, death and founding, birthplaces and founders
-  read from the opening sentences, in the almanac's own format, one item per page, each fact
+  read from the page's box and opening sentences (a box's date with its label), in the almanac's own format, one item per page, each fact
   with its page's address. The almanac's rules for people apply before anything is kept.
 
 ## Interfaces
@@ -33,6 +33,9 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
   record writes it; `sites::titles` gives the titles tried. `search::Miss` says why a provider
   gave nothing (no page, unclear, blocked, no facts, unreached).
 - `dated::dated`: the date, place and founder rules over the opening sentences.
+- `infobox::facts` (with `markup`, a small reader of Wikipedia's markup): a Wikipedia page's box of key
+  facts: born, died, birthplace, founders, and dates of beginning with the box's label ("Incorporated"),
+  which the answer says. The box comes first; the opening sentences add only what it doesn't give.
 
 - `country::look_up` (in a crisis with no country set, and `chat --locate`): the country code of this machine's public IP address from
   api.country.is. Nothing is added to the request and the address in the answer is dropped.
