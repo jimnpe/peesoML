@@ -4,7 +4,7 @@
 //! in the cache is never sent again, so a stopped fetch resumes and the build works offline.
 
 use std::collections::BTreeSet;
-use std::fs::{self, OpenOptions};
+use fs_err::{self as fs, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::thread;
@@ -165,11 +165,14 @@ impl Cache {
         self.dir.join(rel)
     }
 
-    /// The cached answer at `rel`, or the service's answer (then cached and logged).
+    /// The cached answer at `rel`, or the service's answer (then cached and logged). An answer that
+    /// is there but can't be read is an error: it is never asked for again.
     pub fn get(&self, rel: &str, q: &str, ep: &mut dyn Endpoint) -> io::Result<(String, bool)> {
         let path = self.path(rel);
-        if let Ok(text) = fs::read_to_string(&path) {
-            return Ok((text, false));
+        match fs::read_to_string(&path) {
+            Ok(text) => return Ok((text, false)),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
         }
         let text = ep.query(q)?;
         self.keep(rel, &text)?;

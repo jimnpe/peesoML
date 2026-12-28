@@ -4,7 +4,7 @@
 //! (file and line of each fact). Answers search it with `chat --pack <image>`.
 
 use std::collections::{BTreeMap, HashMap};
-use std::fs::{self, File};
+use fs_err::{self as fs, File};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 

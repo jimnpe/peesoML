@@ -1,5 +1,5 @@
 use std::collections::{BTreeSet, HashMap};
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 

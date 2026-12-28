@@ -75,7 +75,7 @@ fn zone() -> Option<String> {
     {
         return Some(tz.trim_start_matches(':').to_string());
     }
-    let link = std::fs::read_link("/etc/localtime").ok()?;
+    let link = fs_err::read_link("/etc/localtime").ok()?;
     link.to_str()?.split_once("zoneinfo/").map(|(_, z)| z.to_string())
 }
 

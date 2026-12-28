@@ -1,7 +1,7 @@
 //! Read-only memory map of any sidecar file (name tables, their sorted indexes), so readers
 //! can binary-search them in place instead of loading them into the heap.
 
-use std::fs::File;
+use fs_err::File;
 use std::io;
 use std::ops::Deref;
 use std::os::unix::io::AsRawFd;

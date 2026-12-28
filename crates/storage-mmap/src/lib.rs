@@ -5,7 +5,7 @@ mod types;
 
 use core::mem::size_of;
 use core::slice;
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, Error, ErrorKind};
 use std::os::unix::io::AsRawFd;
 use std::path::Path;

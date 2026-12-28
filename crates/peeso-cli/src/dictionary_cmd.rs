@@ -24,7 +24,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
         _ => return Err(usage()),
     };
     let text = to_text(credit, &[note, "Senses labelled slang, derogatory, slur, offensive or vulgar are left out.", "word<TAB>part of speech<TAB>uses<TAB>definition"], senses);
-    std::fs::write(out, &text)?;
+    fs_err::write(out, &text)?;
     println!("{} senses -> {}", text.lines().filter(|l| !l.starts_with('#')).count(), out.display());
     Ok(())
 }

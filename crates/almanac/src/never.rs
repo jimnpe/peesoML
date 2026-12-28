@@ -3,7 +3,7 @@
 //! anything (what it is, why); `#` starts a comment.
 
 use std::collections::HashSet;
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 

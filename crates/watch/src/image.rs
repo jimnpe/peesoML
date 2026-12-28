@@ -3,7 +3,7 @@
 //! `<image>.facts` (the same facts, machine-readable, with the alarm threshold, for
 //! `peeso-cli watch drives`) and the full counts table as `watch.observed.tsv`.
 
-use std::fs::{self, File};
+use fs_err::{self as fs, File};
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 

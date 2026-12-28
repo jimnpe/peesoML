@@ -55,7 +55,7 @@ impl WordClasses {
     }
 
     pub fn load(path: &Path) -> io::Result<Self> {
-        Ok(Self::from_tsv(&std::fs::read_to_string(path)?))
+        Ok(Self::from_tsv(&fs_err::read_to_string(path)?))
     }
 
     /// The word's class; an inflected form takes its lemma's class (-s keeps it, -ed and -ing
@@ -90,7 +90,7 @@ impl WordClasses {
 pub fn build_from_wordnet(dir: &Path) -> io::Result<String> {
     // (tag count, senses) per class: n, v, a (adjective and satellite), r.
     let mut counts: HashMap<String, [(u64, u32); 4]> = HashMap::new();
-    for line in std::fs::read_to_string(dir.join("index.sense"))?.lines() {
+    for line in fs_err::read_to_string(dir.join("index.sense"))?.lines() {
         let mut cols = line.split(' ');
         let (Some(key), Some(tag)) = (cols.next(), cols.nth(2)) else { continue };
         let Some((lemma, rest)) = key.split_once('%') else { continue };

@@ -3,7 +3,7 @@
 //! the definition, and the synonyms listed under it). The definition's markup is handed on as written, for the
 //! `dictionary` crate; the usage table keeps none of it.
 
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, BufRead, BufReader};
 use std::path::Path;
 

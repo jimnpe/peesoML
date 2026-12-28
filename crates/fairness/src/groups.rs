@@ -12,7 +12,7 @@
 //! `data/fairness/stereotype-relations.tsv` is quarantined as a group stereotype.
 
 use std::collections::{BTreeMap, HashMap};
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 

@@ -77,7 +77,7 @@ fn join(before: &str, after: &str) -> String {
 impl Wording {
     /// An absent file is an empty list (the layer is removable).
     pub fn load(path: &Path) -> io::Result<Self> {
-        match std::fs::read_to_string(path) {
+        match fs_err::read_to_string(path) {
             Ok(t) => Self::parse(&t).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("{}: {e}", path.display()))),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e),

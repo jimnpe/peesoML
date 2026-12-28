@@ -8,7 +8,7 @@
 //! - `fairness.audit.log`: date, action and the flag id or fact, for every action. Shared base
 //!   images are never edited: these files are read beside them.
 
-use std::fs::{self, OpenOptions};
+use fs_err::{self as fs, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 

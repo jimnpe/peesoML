@@ -8,7 +8,7 @@
 //! frame chat decided is phrased by the network within 50 ms; whatever fails the check, runs
 //! out of time or is bypassed keeps chat's own sentence. Rejected sentences are logged.
 
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::PathBuf;
 

@@ -1,7 +1,7 @@
 //! One account of `serve --api`: its answerer, and how far its current conversation has got.
 
 use std::collections::HashSet;
-use std::fs;
+use fs_err as fs;
 use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::path::{Path, PathBuf};

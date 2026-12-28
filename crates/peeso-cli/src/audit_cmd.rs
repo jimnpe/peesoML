@@ -5,7 +5,7 @@
 //! when given, the personal memory's audit log (`<personal>.audit.log`: date, action, record
 //! id, never the content).
 
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::{Path, PathBuf};
 

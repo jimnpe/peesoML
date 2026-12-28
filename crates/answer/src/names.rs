@@ -7,7 +7,7 @@
 //! node count `m`; then `n` u32 line offsets sorted by (name, offset), `n` sorted by
 //! (id, offset), and `m` (u64 concept id, u32 node, u32 0) records sorted by id.
 
-use std::fs;
+use fs_err as fs;
 use std::io::{self, Write};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
