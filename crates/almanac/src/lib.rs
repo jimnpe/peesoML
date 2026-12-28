@@ -10,6 +10,7 @@
 pub mod key;
 pub mod never;
 pub mod sort;
+mod untold;
 pub mod when;
 
 use std::io;
@@ -27,7 +28,7 @@ pub enum Prop {
     Born,
     Died,
     BornIn,
-    /// When it began: built, made, written. Only for known kinds of things (`Sort::date_is_told`).
+    /// When it began: founded, built, made, written. Never from Wikidata (`UNTOLD`).
     Founded,
     Founder,
     /// The other way round: what this person founded.
@@ -130,10 +131,8 @@ impl Item {
     fn parse(line: &str) -> Option<Self> {
         let mut c = line.split('\t').skip(2);
         let (id, links, name, kind, sort) = (c.next()?, c.next()?.parse().ok()?, c.next()?, c.next()?, c.next()?);
-        // Files made before the rule still hold founding dates: they aren't told (`Sort::date_is_told`).
-        let sort = Sort::read(sort);
-        let facts = c.filter_map(Fact::parse).filter(|f| f.prop != Prop::Founded || Sort::date_is_told(std::iter::once(kind))).collect();
-        Some(Self { id: id.into(), links, name: name.into(), kind: kind.into(), sort, facts })
+        let facts = c.filter_map(Fact::parse).collect();
+        Some(Self { id: id.into(), links, name: name.into(), kind: kind.into(), sort: Sort::read(sort), facts })
     }
 
     /// The item's line in the file.
@@ -150,7 +149,15 @@ impl Item {
         format!("{}\t>\t{}\t{}", key(alias), self.id, key(&self.name))
     }
 
+    /// The facts that are told: never one from Wikidata that isn't (`Fact::is_untold`), which
+    /// older files still hold.
     pub fn of(&self, prop: Prop) -> Vec<&Fact> {
+        self.facts.iter().filter(|f| f.prop == prop && !f.is_untold()).collect()
+    }
+
+    /// Every fact, told or not: only for checks that say nothing of it, such as whether someone
+    /// has died.
+    pub fn known(&self, prop: Prop) -> Vec<&Fact> {
         self.facts.iter().filter(|f| f.prop == prop).collect()
     }
 }
@@ -259,6 +266,17 @@ mod tests {
         let capital = first.of(Prop::Capital)[0];
         assert_eq!((capital.value.as_str(), capital.was, capital.with.join("+"), capital.sort, first.sort), ("Dax/ton", true, "Bo Dax+Lu Wug".into(), Sort::Made, Sort::Emerged));
         std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn some_wikidata_facts_are_not_told_but_the_same_read_on_a_page_are() {
+        let f = |p: Prop, source: &str| Fact::new(p, "x", source).is_untold();
+        assert!(f(Prop::Founded, "P571 statement Q1$a") && f(Prop::Died, "P570 statement Q1$b") && f(Prop::Founder, "P112 statement Q1$c") && f(Prop::Started, "P112 statement Q2$c"));
+        assert!(!f(Prop::Founded, "https://en.wikipedia.org/wiki/Zorbia") && !f(Prop::Died, "https://en.wikipedia.org/wiki/Bo_Dax") && !f(Prop::Capital, "P36 statement Q1$d"));
+        // Kept for checks, never told.
+        let i = Item { facts: vec![Fact::new(Prop::Died, "in 2001", "P570 statement Q1$b")], ..Item::default() };
+        assert!(i.of(Prop::Died).is_empty() && i.known(Prop::Died).len() == 1);
+        assert_eq!(Item::parse(&i.row()).unwrap().known(Prop::Died).len(), 1);
     }
 
     #[test]

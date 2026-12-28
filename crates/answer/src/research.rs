@@ -161,12 +161,14 @@ impl Answerer {
         w.iter().any(|w| OWN.contains(&w.as_str())) || w.windows(2).any(|p| p[1] == "i" && ["am", "did", "have", "was"].contains(&p[0].as_str()))
     }
 
-    /// Whether a record has `x` as someone born in the last 115 years who hasn't died.
+    /// Whether a record has `x` as someone born in the last 115 years who hasn't died. Facts that
+    /// aren't told count here (`Item::known`): a death or birth from Wikidata is never said, but
+    /// still shows who isn't living.
     fn living(&self, x: &str) -> bool {
         let year = |v: &str| v.rsplit(' ').next().and_then(|y| y.parse::<i64>().ok());
         let now = i64::from(understand::calendar::Moment::now().date.y);
         let item = self.knowledge.almanacs.iter().find_map(|a| a.find(x).into_iter().next().map(|f| f.1));
-        item.is_some_and(|i| i.of(almanac::Prop::Died).is_empty() && i.of(almanac::Prop::Born).first().and_then(|b| year(&b.value)).is_some_and(|y| now - y < 115))
+        item.is_some_and(|i| i.known(almanac::Prop::Died).is_empty() && i.known(almanac::Prop::Born).first().and_then(|b| year(&b.value)).is_some_and(|y| now - y < 115))
     }
 
     fn is_unknown(&self, x: &str) -> bool {

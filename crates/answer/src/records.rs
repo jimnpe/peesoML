@@ -5,7 +5,7 @@
 #[path = "records_sense.rs"]
 mod sense;
 
-use almanac::{Item, Prop, Sort, key};
+use almanac::{Item, Prop, key};
 use storage_mmap::Relation;
 use understand::question::{Kind, Question};
 use understand::records::{self, Asked};
@@ -210,8 +210,10 @@ impl Answerer {
         let Some((known, first)) = with.next().filter(|(w, _)| *w as f32 >= LEAST_KNOWN * top) else { return Vec::new() };
         // A better known one of the same sort that has no such fact may be the one asked about:
         // the fact of a lesser known namesake isn't said for it.
-        // So is one whose date of beginning isn't told (`Sort::date_is_told`): not Google+'s for Google.
-        if all.iter().any(|(w, i)| *w > known && (i.kind == first.kind && i.of(prop).is_empty() || prop == Prop::Founded && !Sort::date_is_told(std::iter::once(i.kind.as_str())))) {
+        // So is any better known one when such facts aren't told from Wikidata (`Prop::is_untold`),
+        // or when it has one that isn't (an old birth): not Google+'s founding date for Google.
+        let hidden = |i: &Item| prop.is_untold() || !i.known(prop).is_empty();
+        if all.iter().any(|(w, i)| *w > known && i.of(prop).is_empty() && (i.kind == first.kind || hidden(i))) {
             return Vec::new();
         }
         let values = |i: &Item| i.of(prop).iter().map(|f| f.value.clone()).collect::<Vec<_>>();
