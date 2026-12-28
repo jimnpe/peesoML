@@ -183,11 +183,11 @@ impl Raw {
             if !living {
                 out.extend(self.told(Prop::BornIn, "P19", known).into_iter().take(1).map(|f| Fact { was: false, ..f.1 }));
             }
-        } else if let Some((said, source)) = self.date("P571", false).filter(|_| !country && !joined && !made_up && !happens && !self.sort(names).is_founding()) {
+        } else if let Some((said, source)) = self.date("P571", false).filter(|_| !country && !joined && !made_up && !happens && Sort::date_is_told(self.kinds.iter().filter_map(|k| names.get(k)).map(String::as_str))) {
             // When a country was founded depends on what is counted: Wikidata has 1784 for the
             // United States and 1921 for the United Kingdom. So it does for the states of the
-            // United States: colony, independence or joining. Founding dates aren't made at all
-            // (`Sort::is_founding`); when something was built, made or written is.
+            // United States: colony, independence or joining. Founding dates aren't made at all,
+            // nor dates of things of no known kind (`Sort::date_is_told`).
             out.push(Fact::new(Prop::Founded, &said, &source));
         }
         if self.is_written(names) && !happens {

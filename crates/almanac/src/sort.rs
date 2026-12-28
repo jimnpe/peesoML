@@ -44,6 +44,13 @@ const LAST: [(Sort, &[&str]); 9] = [
 
 const NOWHERE: [&str; 14] = ["currency", "language", "macrolanguage", "dialect", "people", "peoples", "tribe", "ceremony", "domain", "genre", "prize", "medal", "decoration", "religion"];
 
+/// Words in the kind of an organisation, a place or a group of people.
+const BODIES: [&str; 40] = [
+    "country", "state", "city", "town", "village", "municipality", "commune", "settlement", "county", "district", "province", "region", "territory", "empire", "kingdom", "dynasty", "republic",
+    "polity", "federation", "nation", "people", "family", "clan", "tribe", "group", "band", "team", "society", "association", "union", "league", "council", "committee", "assembly", "body", "foundation",
+    "school", "church", "order", "military",
+];
+
 /// What happens has no author and no founder, and isn't founded.
 const HAPPENS: [&str; 14] = ["crisis", "conflict", "war", "battle", "operation", "plan", "campaign", "revolution", "uprising", "rebellion", "protest", "disaster", "massacre", "assassination"];
 
@@ -53,6 +60,15 @@ impl Sort {
     /// everything else alike (DECISIONS 2026-12-27).
     pub fn is_founding(self) -> bool {
         matches!(self, Founded | Formed | Established)
+    }
+
+    /// Whether a date of beginning can be told of something of these kinds: only when a kind
+    /// says what sort of thing it is, that sort isn't founded, and no kind could be an
+    /// organisation, a place or a group ("historical country", "municipality", "dynasty").
+    /// The catch-all "created" comes from the same Wikidata property as founding dates.
+    pub fn date_is_told<'a>(kinds: impl Iterator<Item = &'a str> + Clone) -> bool {
+        let words = |k: &str| k.to_lowercase().split([' ', '/', '-']).map(str::to_string).collect::<Vec<_>>();
+        Self::told(kinds.clone()).is_some_and(|s| !s.is_founding()) && !kinds.into_iter().any(|k| words(k).iter().any(|w| BODIES.contains(&w.as_str()) || ORGANISATION.contains(&w.as_str())))
     }
 
     pub fn happens<'a>(mut kinds: impl Iterator<Item = &'a str>) -> bool {
@@ -133,6 +149,15 @@ impl Sort {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_date_of_beginning_only_for_known_things() {
+        let told = |k: &[&str]| Sort::date_is_told(k.iter().copied());
+        assert!(told(&["painting"]) && told(&["operating system"]) && told(&["national flag"]) && told(&["skyscraper"]));
+        for k in [&[""][..], &["historical country"], &["municipality of the Czech Republic"], &["dynasty"], &["thing"], &["website", "business"], &["rock band"], &["software", "company"]] {
+            assert!(!told(k), "{k:?}");
+        }
+    }
 
     #[test]
     fn the_verb_fits_the_thing() {

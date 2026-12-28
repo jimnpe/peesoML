@@ -27,7 +27,7 @@ pub enum Prop {
     Born,
     Died,
     BornIn,
-    /// When it began: built, made, written. Never for what is founded (`Sort::is_founding`).
+    /// When it began: built, made, written. Only for known kinds of things (`Sort::date_is_told`).
     Founded,
     Founder,
     /// The other way round: what this person founded.
@@ -130,9 +130,9 @@ impl Item {
     fn parse(line: &str) -> Option<Self> {
         let mut c = line.split('\t').skip(2);
         let (id, links, name, kind, sort) = (c.next()?, c.next()?.parse().ok()?, c.next()?, c.next()?, c.next()?);
-        // Files made before the rule still hold founding dates: they aren't told (`Sort::is_founding`).
+        // Files made before the rule still hold founding dates: they aren't told (`Sort::date_is_told`).
         let sort = Sort::read(sort);
-        let facts = c.filter_map(Fact::parse).filter(|f| f.prop != Prop::Founded || !sort.is_founding()).collect();
+        let facts = c.filter_map(Fact::parse).filter(|f| f.prop != Prop::Founded || Sort::date_is_told(std::iter::once(kind))).collect();
         Some(Self { id: id.into(), links, name: name.into(), kind: kind.into(), sort, facts })
     }
 
