@@ -14,7 +14,7 @@ const EPOCHS: usize = 15;
 const SEED: u64 = 20261226;
 
 fn load(path: &str) -> io::Result<Vec<(String, String)>> {
-    let text = std::fs::read_to_string(path)?;
+    let text = fs_err::read_to_string(path)?;
     Ok(text.lines().filter_map(|l| l.split_once('\t')).map(|(c, l)| (c.to_string(), l.to_string())).collect())
 }
 
@@ -25,7 +25,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
     };
     let lines = load(from)?;
     let model = train(&lines, BITS, EPOCHS, SEED);
-    std::fs::write(out, model.write())?;
+    fs_err::write(out, model.write())?;
     println!("{} lines, classes {} -> {out}", lines.len(), model.classes.join(", "));
     get("--tune").map_or(Ok(()), |path| report(&model, &load(path)?))
 }

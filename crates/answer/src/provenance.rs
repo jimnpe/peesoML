@@ -3,9 +3,9 @@
 //! licences it came from, and the WordNet senses of its two concepts. Records are read on
 //! demand (24 bytes each; 8 in the first format, without senses); nothing is loaded whole.
 
-use std::fs::{self, File};
+use fs_err::{self as fs, File};
 use std::io::{self, Read};
-use std::os::unix::fs::FileExt;
+use fs_err::os::unix::fs::FileExt;
 use std::path::Path;
 
 const MAGIC_V1: &[u8; 8] = b"PEEDGEI1";

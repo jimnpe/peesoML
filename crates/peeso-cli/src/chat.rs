@@ -209,7 +209,7 @@ fn run_sense_ranks(args: &[String]) -> io::Result<()> {
         process::exit(2);
     };
     let text = answer::senses::build_ranks(&dict)?;
-    std::fs::write(&out, &text)?;
+    fs_err::write(&out, &text)?;
     eprintln!("{} sense ranks -> {}", text.lines().filter(|l| !l.starts_with('#')).count(), out.display());
     Ok(())
 }

@@ -22,7 +22,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
             let (Some(slice), Some(out), Some(dataset)) = (get("--slice"), get("--out"), get("--dataset")) else { return Err(usage()) };
             let report = watch::run::run(&PathBuf::from(slice), &PathBuf::from(&out), &dataset)?;
             match get("--report") {
-                Some(p) => std::fs::write(p, &report)?,
+                Some(p) => fs_err::write(p, &report)?,
                 None => print!("{report}"),
             }
         }

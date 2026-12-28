@@ -601,6 +601,8 @@ peeso-cli chat --concepts conceptnet.hdc --almanac world.almanac
 
 When the service is overloaded (429, 502, ...) the fetch waits 15 s, then twice as long each time
 up to 10 minutes. In the container this is the `PEESO_WORLD` switch ([docker/README.md](docker/README.md)).
+Up to version 0.8.0 the container's build always failed at its last step, after the fetch. A later version builds it from
+what was fetched, without fetching again.
 
 ### 10. Facts read online (`peeso-cli online`)
 
@@ -976,6 +978,8 @@ RUSTFLAGS="-D warnings -C target-cpu=x86-64-v2" cargo test --workspace
 
 Work is done only when this passes with zero warnings. Besides each crate's unit tests, the golden tests in [`tests/`](tests/) cover, with no network:
 - `golden_phase1`, `golden_phase2`, `golden_lod`, `golden_conceptnet`: `.lang` matching, the seed pack, streaming LOD and ConceptNet compiles (filters, `--max-nodes`, antonym inhibition) and `1`/`0` feedback, through the legacy `run` REPL.
+- `golden_world`: the `world` import as the container runs it, from a folder without `data/` and from a complete cache; CI also
+  runs it in the built image (`scripts/check-world-build.sh`: read-only, no network, then a restart and a question)
 - `golden_api`, `golden_followup`, `golden_report`, `golden_backup`, `golden_crisis`, `golden_sources`: the real server over a real connection: same answers as `chat`, accounts kept apart, follow-ups after a restart, reports, whole backups, the helpline inside any command, and when a source is named.
 - `golden_dictionary`, `golden_near`, `golden_stories`, `golden_terms`: definitions, "Did you mean …?", whole conversations, and the adults-only clause word for word.
 - `golden_fairness`, `golden_safety`: stereotypes and labelled words held back, and no blocked word in a reply.

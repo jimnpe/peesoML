@@ -5,7 +5,7 @@
 //! answering stays far below the image's size in memory.
 
 use std::collections::HashMap;
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::{Path, PathBuf};
 

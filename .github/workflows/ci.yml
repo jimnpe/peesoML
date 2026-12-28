@@ -149,3 +149,8 @@ jobs:
             -v /tmp/base:/data/base:ro peesoml:ci health
           docker run --rm peesoml:ci version
           docker run --rm --cap-drop ALL --cap-add SYS_RAWIO --entrypoint smartctl peesoml:ci --version | head -1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12
+        with:
+          toolchain: stable
+      - name: The world build works from its cache, read-only and without a network, and answers after a restart
+        run: scripts/check-world-build.sh peesoml:ci

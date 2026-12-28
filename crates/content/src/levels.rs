@@ -59,7 +59,7 @@ impl Lists {
 
     /// From the repository's `data/` folder.
     pub fn load(data: &Path) -> io::Result<Self> {
-        let read = |p: &str| std::fs::read_to_string(data.join(p));
+        let read = |p: &str| fs_err::read_to_string(data.join(p));
         Ok(Self::parse(&read("content/profanity.txt")?, &read("content/adult-factual.txt")?, &read("converse/sensitive.txt")?))
     }
 

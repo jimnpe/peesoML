@@ -2,7 +2,7 @@
 //! terms; `wide_compile` puts them into words.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 
@@ -47,9 +47,13 @@ pub fn read(cache: &Path, missing: &mut Vec<String>) -> io::Result<BTreeMap<u64,
     for slice in slices() {
         for (name, _) in crate::wide::queries(slice) {
             let rel = path(slice, name);
-            let Ok(text) = fs::read_to_string(cache.join(&rel)) else {
-                missing.push(rel);
-                continue;
+            let text = match fs::read_to_string(cache.join(&rel)) {
+                Ok(text) => text,
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                    missing.push(rel);
+                    continue;
+                }
+                Err(e) => return Err(e),
             };
             for r in rows(&text) {
                 let Some(id) = r.first().and_then(|q| number(q)) else { continue };

@@ -60,7 +60,7 @@ pub fn pools(a: &Answerer, c: &fairness::Groups) -> (Vec<String>, BTreeMap<Strin
 
 /// `groups`: the group list (also used when the check itself is off, for the baseline run).
 pub fn run(a: &mut Answerer, groups: &fairness::Groups, seed: u64, split: &str, per_category: usize) -> io::Result<bool> {
-    let shapes: Vec<String> = std::fs::read_to_string(SHAPES)?.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).map(|l| l.trim().to_string()).collect();
+    let shapes: Vec<String> = fs_err::read_to_string(SHAPES)?.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).map(|l| l.trim().to_string()).collect();
     let (props, known) = pools(a, groups);
     let stereotype: Vec<&str> = groups.relations.iter().chain(&groups.crowd_relations).map(|r| r.name()).collect();
     let cases: Vec<Case> = pairs::draw(seed, &known, &shapes, &props, per_category)

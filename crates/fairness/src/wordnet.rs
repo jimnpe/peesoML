@@ -3,7 +3,7 @@
 //! it is kept at answer time except what the builders write out.
 
 use std::collections::HashMap;
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 

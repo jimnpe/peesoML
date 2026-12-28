@@ -19,13 +19,15 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
   read-only after), `/data/users` (personal layers, on encrypted storage), `/data/config`,
   `/data/logs`.
 - **Entrypoint** (`peeso-entrypoint.sh`): `serve` (default), `build-base core|conceptnet|wiktionary|wikidata|world|watch|status` (`status` also lists what is unfinished or failed, with how far it got and its last error),
-  `chat`, `account …`, `memory …`, `watch drives`, `maintenance …`, `audit`, `health`, `version`; anything else goes to
+  `chat`, `account …`, `memory …`, `online log`, `alias …`, `watch drives`, `maintenance …`, `audit`, `health`, `version`; anything else goes to
   `peeso-cli`.
 - **People, places, dates and counts from Wikidata** are a switch in the compose file. `on` fetches
   them in the background at the first start (about 1.5 hours, one query every 5 s; a stopped
   fetch tries again by itself after a minute, then twice as long each time up to an hour, and goes on
   where it was); `off` leaves them out of the answers. Without the switch they are
-  used once `build-base world` has been run.
+  used once `build-base world` has been run. The API uses them after a restart.
+  Up to version 0.8.0 this build always failed after the fetch ("No such file or directory"); a later version
+  finishes it from what was fetched (`base/world_cache`), without fetching again.
 
   ```yaml
   services:

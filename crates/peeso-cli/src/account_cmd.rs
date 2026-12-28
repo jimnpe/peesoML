@@ -21,7 +21,7 @@ fn die(msg: &str) -> ! {
 
 /// The clause text and its version.
 fn clause(terms: &Path, short: bool) -> io::Result<(String, String)> {
-    let text = std::fs::read_to_string(terms.join(if short { "adults-only-short.txt" } else { "adults-only.txt" }))?;
+    let text = fs_err::read_to_string(terms.join(if short { "adults-only-short.txt" } else { "adults-only.txt" }))?;
     let v = clause_version(&text);
     Ok((text.trim().to_string(), v))
 }

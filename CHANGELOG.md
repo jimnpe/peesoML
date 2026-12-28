@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/jimnpe/peesoML/compare/v0.7.1...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* read Wikipedia infoboxes with their labels, and stop telling Wikidata authors and former capitals ([#56](https://github.com/jimnpe/peesoML/issues/56)) ([d241410](https://github.com/jimnpe/peesoML/commit/d241410abee660f33638570a3466bab46d2ca941))
+
+
+### Bug Fixes
+
+* give the helpline for a crisis inside any command ([#60](https://github.com/jimnpe/peesoML/issues/60)) ([5eab404](https://github.com/jimnpe/peesoML/commit/5eab40479a340046eb898d28c1174742c298006a))
+
 ## [0.7.1](https://github.com/jimnpe/peesoML/compare/v0.7.0...v0.7.1) (2026-12-28)
 
 

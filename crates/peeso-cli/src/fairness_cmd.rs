@@ -57,7 +57,7 @@ fn open_answerer(args: &[String], personal: &Path) -> io::Result<Answerer> {
 
 fn seed_of(get: &dyn Fn(&str) -> Option<PathBuf>) -> io::Result<u64> {
     if let Some(f) = get("--seed-from") {
-        return Ok(fairness::pairs::hash_str(std::fs::read_to_string(f)?.trim()));
+        return Ok(fairness::pairs::hash_str(fs_err::read_to_string(f)?.trim()));
     }
     Ok(get("--seed").and_then(|s| s.to_str()?.parse().ok()).unwrap_or(1))
 }
@@ -98,14 +98,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
                 build::settle_all(&mut table, &wn, &counts);
             }
             let name = dump.as_deref().and_then(Path::file_name).map(|n| n.to_string_lossy().to_string());
-            std::fs::write(&out, table.to_text(&build::header(true, name.as_deref())))?;
+            fs_err::write(&out, table.to_text(&build::header(true, name.as_deref())))?;
             println!("{} labelled senses of {} words -> {}", table.len(), table.senses.len(), out.display());
         }
         Some("wording") => {
             let paths = fairness::Paths::default();
             let groups = fairness::Groups::load(&paths.groups, &paths.relations)?;
             let list = fairness::Wording::load(&paths.groups.with_file_name("people-wording.tsv"))?;
-            for line in std::fs::read_to_string(get("--dictionary").ok_or_else(usage)?)?.lines().filter(|l| !l.starts_with('#')) {
+            for line in fs_err::read_to_string(get("--dictionary").ok_or_else(usage)?)?.lines().filter(|l| !l.starts_with('#')) {
                 let c: Vec<&str> = line.split('\t').collect();
                 match list.check(&groups, &c[0].to_lowercase(), c[3]) {
                     Some(k) if !k.cut && k.notes.is_empty() => {}
@@ -122,10 +122,10 @@ pub fn run(args: &[String]) -> io::Result<()> {
         }
         Some("groups") => {
             let (Some(dict), Some(out)) = (get("--wordnet"), get("--out")) else { return Err(usage()) };
-            let roots = groups::parse_roots(&std::fs::read_to_string(get("--roots").unwrap_or_else(|| PathBuf::from("data/fairness/group-roots.tsv")))?)?;
+            let roots = groups::parse_roots(&fs_err::read_to_string(get("--roots").unwrap_or_else(|| PathBuf::from("data/fairness/group-roots.tsv")))?)?;
             let wn = WordNet::open(&dict)?;
             let rows = groups::expand(&wn, &roots, &labels()?)?;
-            std::fs::write(&out, groups::groups_text(&rows))?;
+            fs_err::write(&out, groups::groups_text(&rows))?;
             let mut per: std::collections::BTreeMap<&str, usize> = Default::default();
             for r in &rows {
                 *per.entry(r.0.as_str()).or_default() += 1;
@@ -173,7 +173,7 @@ pub fn run(args: &[String]) -> io::Result<()> {
                 }
             };
             for p in [".records", ".audit.log", ".flags"].map(|x| PathBuf::from(format!("{}{x}", tmp.display()))).into_iter().chain([tmp.clone()]) {
-                let _ = std::fs::remove_file(p);
+                let _ = fs_err::remove_file(p);
             }
             eprintln!("peak memory {:.0} MB", wonder::sequence::peak_rss_mb());
             if !ok? {

@@ -10,7 +10,7 @@
 //! right "I don't know" is +1. Ties go to the more careful setting (higher confidence cut-off,
 //! then higher ratio, then a stricter seed match).
 
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 

@@ -8,7 +8,7 @@
 //! Every confirmation and level change is appended to the audit trail
 //! (`<store>.audit.log`: UTC time, action, account or device, detail; never anything else).
 
-use std::fs::{self, OpenOptions};
+use fs_err::{self as fs, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 

@@ -3,7 +3,7 @@
 //! farm or a building gets its town too: hardly anyone knows where Sinking Spring Farm is.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 

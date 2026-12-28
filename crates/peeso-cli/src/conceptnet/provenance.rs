@@ -5,7 +5,7 @@
 //! credit each fact's own dataset and license, and group a concept's facts by sense.
 
 use std::collections::HashMap;
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 

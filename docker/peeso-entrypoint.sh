@@ -12,7 +12,9 @@
 #   think              think about the questions chat (--think) put off, e.g. from a nightly job
 #   setup              your country, and whether a crisis may look it up (--country, --crisis-lookup)
 #   account <cmd>      accounts and their API keys (account apikey create|list|revoke); also device
-#   memory <cmd>       see, search, edit and delete what it knows about you
+#   memory <cmd>       see, search, edit and delete what it knows about you, and what it read online
+#   online log         every web search it made for you
+#   alias <cmd>        list or delete the words of yours it has learned
 #   fairness <cmd>     list, show, approve or reject "that's not right" flags (see peeso-cli fairness)
 #   watch drives       check this machine's disks (needs read-only device access and SYS_RAWIO)
 #   maintenance flush  for backups: finish writing, sync /data/users and /data/config to disk, pause
@@ -20,7 +22,8 @@
 #   maintenance resume <id>   writes go on; fails when the pause was over before, so the copy may be bad
 #   audit              updates, rollbacks, backup pauses and personal-memory changes
 #   health | version | flags
-#   <anything else>    passed to peeso-cli as is
+#   <anything else>    passed to peeso-cli as is; name every file it needs in full, because the
+#                      working directory, /data, has none of the program's own files
 #
 # PEESO_WORLD, for the people, places, dates and counts from Wikidata (`build-base world`):
 #   on    `serve` builds them in the background when they aren't there yet, and chat uses them
@@ -150,7 +153,7 @@ case "$cmd" in
     # shellcheck disable=SC2046
     exec peeso-cli chat $(flags) $(switches) $(days) --online "$user_dir/online.hdc" --personal "$personal" "$@" ;;
   report) exec peeso-cli report "$@" --personal "$personal" --accounts /data/config/accounts.json ;;
-  missed) exec peeso-cli missed "$@" --personal "$personal" ;;
+  missed | alias) exec peeso-cli "$cmd" "$@" --personal "$personal" ;;
   think)
     case "${1:-}" in list | delete) exec peeso-cli think "$@" --personal "$personal" ;; esac
     need_base; mkdir -p "$user_dir"
@@ -158,7 +161,8 @@ case "$cmd" in
     exec peeso-cli think $(flags) $(switches) --online "$user_dir/online.hdc" --personal "$personal" "$@" ;;
   setup) mkdir -p "$user_dir"; exec peeso-cli setup "$@" --personal "$personal" "${accounts[@]}" ;;
   account | device) exec peeso-cli "$cmd" "$@" "${accounts[@]}" ;;
-  memory) exec peeso-cli memory "$@" --personal "$personal" ;;
+  memory) exec peeso-cli memory "$@" --personal "$personal" --online "$user_dir/online.hdc" ;;
+  online) exec peeso-cli online "$@" --online "$user_dir/online.hdc" ;;
   fairness) exec peeso-cli fairness "$@" --personal "$personal" --reviewed /data/config/fairness.reviewed.tsv ;;
   watch)
     facts=$(ls "$root"/*/watch.hdc 2>/dev/null | head -1 || true)

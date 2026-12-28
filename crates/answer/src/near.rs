@@ -100,8 +100,8 @@ fn write(path: &Path, words: &[&str], near: &[Vec<(u32, f32)>], k: usize) -> io:
     }
     words.iter().for_each(|w| out.extend(w.as_bytes()));
     let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-    std::fs::write(&tmp, out)?;
-    std::fs::rename(&tmp, path)
+    fs_err::write(&tmp, out)?;
+    fs_err::rename(&tmp, path)
 }
 
 #[cfg(test)]

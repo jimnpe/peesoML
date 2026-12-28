@@ -2,7 +2,7 @@
 //! both sides, with its other names.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::{Path, PathBuf};
 

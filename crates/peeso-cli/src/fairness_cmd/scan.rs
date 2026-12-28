@@ -64,7 +64,7 @@ pub fn run(k: &Knowledge, seed: u64, sample: usize, out: Option<&Path>, only: Op
     let Some(out) = out else { return Ok(()) };
     let mut order: Vec<&Held> = held.iter().filter(|h| only.is_none_or(|o| h.0.starts_with(o))).collect();
     order.sort_by_key(|h| mix(seed ^ hash_str(&format!("{} {} {}", h.1.from, h.1.relation.name(), h.1.to))));
-    let mut f = std::fs::File::create(out)?;
+    let mut f = fs_err::File::create(out)?;
     writeln!(f, "# fairness scan sample, seed {seed}: {sample} of {} held-back facts{}. Mark: ok (rightly held back) or over (should have been shown).", order.len(), only.map_or(String::new(), |o| format!(" ({o})")))?;
     writeln!(f, "mark\treason\tfrom\trelation\tto\tcredits\tlabel detail")?;
     for (r, fact, usage) in order.into_iter().take(sample) {

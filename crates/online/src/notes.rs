@@ -3,7 +3,7 @@
 //! fact with the page it was read on; a new look-up replaces what an older one kept for the same
 //! item. Like the overlay it is only a bonus, and deleting the file takes it all back.
 
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::{Path, PathBuf};
 

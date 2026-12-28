@@ -5,7 +5,7 @@
 //!   online save-page <url> <file>   saves one page for the offline test set (tests only)
 //!   online word-classes             WordNet word classes for the concept rules
 
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::{Path, PathBuf};
 

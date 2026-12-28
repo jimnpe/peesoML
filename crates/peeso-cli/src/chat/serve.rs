@@ -103,7 +103,7 @@ fn old_reports(users: &Path, days: u32) -> io::Result<()> {
     if !users.exists() {
         return Ok(());
     }
-    for account in std::fs::read_dir(users)? {
+    for account in fs_err::read_dir(users)? {
         super::reporting::prune(&account?.path().join("personal.hdc"), days)?;
     }
     Ok(())

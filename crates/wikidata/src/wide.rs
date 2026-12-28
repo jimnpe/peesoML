@@ -7,7 +7,7 @@
 //! orientation or politics.
 
 use std::collections::BTreeSet;
-use std::fs;
+use fs_err as fs;
 use std::io;
 
 use crate::fetch::{Cache, Endpoint};
