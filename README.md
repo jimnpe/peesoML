@@ -794,8 +794,11 @@ Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), 
 
 Work is built in gated phases, each stopping for review. Public plans, not built yet unless noted:
 - [PLAN-brain-like-learning.md](PLAN-brain-like-learning.md): fairness check (built), forgetting, and prediction everywhere.
+- [PLAN-computer-use.md](PLAN-computer-use.md): a browser for reading, then a computer of its own (parked until the historian works).
 - [PLAN-contradictions.md](PLAN-contradictions.md): what to do when facts conflict (after Phase 5 of the conversation upgrades).
+- [PLAN-control-panel.md](PLAN-control-panel.md): a settings page that builds itself from what each part declares.
 - [PLAN-conversation.md](PLAN-conversation.md): real conversation (understand, think, want, say).
+- [PLAN-historian.md](PLAN-historian.md): when facts were true, how far each source is trusted, and finding what is missing (next to be built).
 - [PLAN-low-compute-understanding.md](PLAN-low-compute-understanding.md): understanding the user with little to no extra compute. It replaces the heavier Stage 1 options in PLAN-conversation.md.
 - [PLAN-mannerisms.md](PLAN-mannerisms.md): sarcasm, slang, idioms and other non-literal language.
 - [PLAN-package-tracking.md](PLAN-package-tracking.md): package tracking.
