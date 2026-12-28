@@ -18,11 +18,13 @@ const FOUNDING: [&str; 10] = ["founded", "established", "launched", "created", "
 /// Words that may stand inside a name ("Leonardo da Vinci").
 const INSIDE: [&str; 6] = ["de", "da", "van", "von", "of", "the"];
 
-/// One fact found: what it says, and its value as the almanac writes it ("on 1 July 2003").
+/// One fact found: what it says, its value as the almanac writes it ("on 1 July 2003"), and for
+/// a date read in a page's box, the box's label for it ("Incorporated").
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dated {
     pub prop: Prop,
     pub value: String,
+    pub label: Option<String>,
 }
 
 fn month(w: &str) -> Option<i64> {
@@ -108,7 +110,7 @@ pub fn dated(sentences: &[String], subject: &str) -> Vec<Dated> {
     let mut push = |prop: Prop, value: String| {
         let single = matches!(prop, Prop::Born | Prop::Died | Prop::BornIn | Prop::Founded);
         if !(single && out.iter().any(|d| d.prop == prop)) && !out.iter().any(|d| d.prop == prop && d.value == value) {
-            out.push(Dated { prop, value });
+            out.push(Dated { prop, value, label: None });
         }
     };
     for (n, s) in sentences.iter().take(OPENING).enumerate() {

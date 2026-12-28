@@ -5,6 +5,8 @@
     fact_check.py ask   drawn.tsv --chat "bash hc.sh" --per-group 60 > asked.tsv
     fact_check.py read  asked.tsv > read.tsv
 
+With --search-always in the chat command, replies come from the pages peeso reads.
+
 Groups: births, deaths, birthplaces, founders, and when something was built, written, painted or
 otherwise made ("began"). `draw` takes items at random within each group, three times more than
 needed; `ask` puts each to peeso and keeps the first replies per group that state the fact; `read`
@@ -131,6 +133,11 @@ def read(a):
             except ValueError:
                 time.sleep(5)
         title = item.get("sitelinks", {}).get("enwiki", {}).get("title", "")
+        # A reply read online names its page: that page is the one to check it against.
+        read_on = re.search(r"Wikipedia page on (.+?): ", r[5])
+        if read_on and read_on.group(1) != title:
+            print(f"{q}: read on {read_on.group(1)}, the item's article is {title}", file=sys.stderr)
+            title = read_on.group(1)
         box, lead = "", ""
         if title:
             api = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "parse", "page": title, "prop": "wikitext", "section": 0, "format": "json", "redirects": 1})
