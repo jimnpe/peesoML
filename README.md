@@ -6,6 +6,47 @@
 
 ---
 
+## peeso in two minutes
+
+peeso is an assistant you run on your own computer. You ask it something in plain English, and it looks the
+answer up in knowledge files on your disk. Every fact it says comes from a source it can name. When it has none,
+it says "I don't know". It also remembers what you tell it, in files that only you hold and can read, edit or delete.
+
+It isn't a language model like ChatGPT: it doesn't make up text, so it can't write an essay for you, and it
+understands fewer ways of asking. In return it runs on an ordinary processor and can show where each fact came from.
+
+```mermaid
+flowchart TD
+    Q["You ask a question"] --> S["Is someone in danger? Then a helpline, and nothing else"]
+    S --> U["Work out what is meant: small talk, a sum, a follow-up, a question"]
+    U --> K["Look it up: what you told it, the almanac, the dictionary, the facts"]
+    K --> F{"Good enough?"}
+    F -->|"yes"| A["Put it in a sentence and keep its source"]
+    F -->|"no"| N["'I don't know', or an offer to look it up online if you allowed that"]
+    A --> C["Last checks: your content settings, no slurs"]
+    N --> C
+    C --> R["The reply"]
+```
+
+**What works today**
+
+- Questions about everyday things, computers, words, places and capitals; sums, dates and holidays; follow-ups such as "and where?".
+- "Remember that …" and "forget that …", with a list you can search and change.
+- "Where did you learn that?" names the source of the last answer.
+- A chat page for everyone at home, on phones too ([deploy/librechat](deploy/librechat/README.md)), or the terminal.
+- Looking things up on Wikipedia and ArchWiki, if you turn it on.
+- Warning signs on your hard drives (`peeso-cli watch drives`).
+
+**What doesn't, yet**
+
+- It can't do things for you (book, play, send, set a reminder), hear, speak or see pictures.
+- It can't write longer text, and it misses many wordings.
+- It knows only what is in its files. Knowing when a fact was true, a settings page and voice are [planned](#plans), not built.
+
+To try it, go to [Getting Started](#getting-started) or run the [container](docker/README.md).
+
+---
+
 ## Adults only
 
 Adults only. peesoML is for people aged 18 and over. By setting it up or creating an account, you confirm you are 18 or older. Adults who install or use peesoML are responsible for making sure children can't use it, hear its responses or see its output. That includes placing speakers and screens where children won't hear or see them, and keeping accounts and devices protected with passwords or passkeys. peesoML does not verify ages and is not designed or tested for children.
@@ -20,52 +61,99 @@ Modern AI assistants typically force a trade-off between capability and privacy:
 
 peesoML is built around three core goals:
 
-1. **Local, private and subscription-free:** compiling knowledge, answering and remembering all run on your own CPU. Going online is an opt-in bonus (a Wikidata import, reading a page you ask for, `chat --search`); with the network off peesoML answers exactly as before, and nothing about you is sent anywhere, with one exception: in a crisis, with no country set, your IP address is looked up to find the right helpline (see [Someone in crisis](#someone-in-crisis); it can be switched off).
-2. **Hardware-friendly, zero-copy execution:** knowledge graphs are memory-mapped straight from disk and never deserialized into heap collections. Answering the full knowledge set (ConceptNet + Wikidata + LOD + IT pack) takes a median 0.4 ms per question and runs inside a 256 MB memory limit. Builds target a portable baseline CPU, with faster paths picked at runtime.
+1. **Local, private and subscription-free:** compiling knowledge, answering and remembering all run on your own CPU. Going online is an opt-in bonus (a Wikidata import, reading a page you ask for, `chat --search`); with the network off peesoML answers exactly as before, and nothing about you is sent anywhere. A look-up sends only the name of the thing asked about, never your question. There is one exception: in a crisis, with no country set, your IP address is looked up to find the right helpline (see [Someone in crisis](#someone-in-crisis); it can be switched off).
+2. **Hardware-friendly, zero-copy execution:** knowledge graphs are memory-mapped straight from disk and never deserialized into heap collections. Most questions take a few milliseconds and stay inside a 256 MB memory limit; "what if" questions take about 60 ms (200 questions on 2026-12-28 with ConceptNet, LOD, the IT pack, the almanac and the dictionary on a 4-core cloud machine: median 2.5 to 5 ms, 95th percentile 64 ms, peak 198 MB). Builds target a portable baseline CPU, with faster paths picked at runtime.
 3. **Honest, auditable, removable layers:** base images are read-only. What you tell it lives in separate, deletable files that you can list, search, edit and delete (`peeso-cli memory`). Facts read online stay in a quarantine overlay until two sites agree or you approve them. Every answer can say where it learned that.
 
 ---
 
 ## What is in `main` today
 
-| Part | Command | Status |
+**On** works without asking for it. **Off** is built, but you turn it on. **Experimental** and **planned** are not something to rely on.
+
+| Part | Command or switch | Status |
 | :--- | :--- | :--- |
-| Answering questions | `peeso-cli chat` | Working. Rule-based answers from typed edges with per-fact credit, honesty cut-offs set on a 166-question dev list, word senses, common ground, what-if and why reasoning, structured personal memory. Latest score on [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md): 23/40. |
-| Knowledge sources | `compile-conceptnet`, `compile-lod`, `compile-wikidata`, `compile-pack`, `compile-base` | ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data dumps, a bounded IT subset of Wikidata (58,810 edges, CC0), the hand-written IT pack (268 facts) and the 44-triple seed pack. Each is its own removable image. |
-| Personal memory | `peeso-cli memory`, "remember that …", "forget that …" | Working. Records with date and source, full list/search/show/edit/delete, an audit log that never holds the content. |
-| Reading online | `peeso-cli online`, `chat --search` | Working, off by default. Lead sentences of Wikipedia and ArchWiki pages only (80% precision on a fresh 30-page gate set), quarantined in `online.hdc`. |
-| Reading books | `wonder` | Phases 1–3 built (fetch, encode, neuron transition memory). Book prediction is **parked**: the neuron memory failed the anti-cheat test against repeat-previous. `wonder why` / `wonder what` are used by answering. |
-| SNN tiers (hot/warm/cold, LIF, STDP) | `peeso-cli run` | **Legacy.** Retired from storage and answering on 2026-12-19 after [bench/2026-12-19-tiers](bench/2026-12-19-tiers/tiers-benchmark.md): on full knowledge the tiers took 299 s for one answer and were OOM-killed at 256 MB, while plain mmap answered in 0.4 ms. The code stays; its future role is salience (what to keep, replay and prune). |
-| Watching drives | `peeso-cli watch` | Working. Learns SMART-before-failure facts from Backblaze Drive Stats; `watch drives` checks your own disks read-only and says "check this drive", never "will fail". 62% of flagged held-out drives failed, median 13 days' warning. |
-| Neural phrasing network | — | Planned, not built. It may only phrase answers that the HDC memory has already decided are true. |
+| Answering questions | `peeso-cli chat` | **On.** Fixed rules over stored facts, each with its source. The last scored run of [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md), on 2026-12-19, gave 23 of 40. |
+| Understanding | part of `chat` | **On.** Other wordings, follow-ups, small talk, sums, dates, holidays. One small linear classifier asks "Did you mean …?" when the rules fail. |
+| Personal memory | "remember that …", `peeso-cli memory` | **On.** List, search, show, edit, delete, and a log that never holds the content. |
+| Fairness check and slur safety net | `peeso-cli fairness` | **On.** `--no-fairness` turns off the check on facts; the safety net on replies can't be turned off. |
+| Helpline in a crisis | `peeso-cli setup --country` | **On.** See [Someone in crisis](#someone-in-crisis). |
+| Knowledge | `compile-*`, `build-base` | Each source is its own removable file, used when you pass it (in the container: when it is built): ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data, the Wikidata IT subset (58,810 edges), the Wikidata almanac, Open English WordNet, English Wiktionary, the IT pack (268 facts) and the seed pack (44). |
+| Contradicting facts, close words | `conflicts`, `compile-near` | Used once you have built their files. The container doesn't build them. |
+| API for chat apps | `serve --api`, `PEESO_API` | **Off.** On in the [LibreChat setup](deploy/librechat/README.md). |
+| Looking things up | `chat --search`, `PEESO_SEARCH` | **Off.** Wikipedia and ArchWiki only: the opening sentences and, on Wikipedia, the box of key facts. |
+| Thinking about open questions | `--think`, `PEESO_THINK` | **Off.** |
+| Reports of bad replies | "report this" | **On**, but nothing is saved until you type it. |
+| Pause for backups | `peeso-cli maintenance` | Works; you run it from your backup script. See [Backups](#backups). |
+| Watching drives | `peeso-cli watch` | Works; you run it yourself. It says "check this drive", never "will fail". |
+| Inheritance ("As a Y, X is probably …") | `--inherit` | **Off:** it was wrong more often than right. |
+| Conversational engine (phrasing network) | `--converse on` | **Experimental, off.** Built up to Phase 4. The trained model isn't in the repository or the container image, so you have to train it first. |
+| Reading books | `wonder` | **Parked.** It failed the anti-cheat test. `wonder why` is still used for "why" questions. |
+| SNN tiers (hot, warm, cold) | `peeso-cli run` | **Legacy.** Retired from answering on 2026-12-19 ([benchmark](bench/2026-12-19-tiers/tiers-benchmark.md)). |
+| Membrane (linking peeso's own sources) | none | **Experimental**, on the branch `experimental` only, not in `main`. |
+| Historian, control panel, voice, computer use and more | none | **Planned, not built.** See [Plans](#plans). |
+
+### Every switch and its default
+
+In the container these are environment variables in the compose file. `chat` and `serve` take the flags.
+
+| Variable | Flag | Default | What it does |
+| :--- | :--- | :--- | :--- |
+| `PEESO_API` | `serve --api` | off (LibreChat setup: on) | The API for chat apps |
+| `PEESO_API_SOURCE_LINE` | `serve --source-line` | off (LibreChat setup: on) | Ends a reply that states a fact with "Source: …" |
+| `PEESO_WORLD` | `--almanac <file>` | not set: used once built. The compose files say off | People, places and counts from Wikidata; `on` also fetches them |
+| `PEESO_SEARCH` | `--search`, `--search-always` | off | `ask` offers to look things up, `always` doesn't ask |
+| `PEESO_THINK` | `--think` | off | Keeps open questions for `peeso-cli think` |
+| `PEESO_MISSED` | `serve --missed`, `chat --no-missed` | off for the API, on for `chat` | Keeps a list of questions it couldn't answer |
+| `PEESO_REPORT_DAYS` | `--report-days` | 30 | Days a "report this" file is kept; 0 keeps it |
+| `PEESO_BACKUP_PAUSE` | `maintenance flush --for` | 15 minutes | Longest pause for a backup |
+| `PEESO_COUNTRY` | `--country`, `setup --country` | not set | Your country, for the helpline and holidays |
+| none | `--no-crisis-lookup`, `setup --crisis-lookup off` | lookup on | Finds the country from the IP address in a crisis when none is set |
+| none | `--locate` | off | Looks the country up once a day instead |
+| `PEESO_CONVERSE` | `--converse on\|off`, `--converse-model` | off | The conversational engine |
+| none | `--inherit` | off | One-hop inheritance |
+| none | `--no-senses` | senses on | Mixes all meanings of a word |
+| none | `--no-fairness` | check on | Answers without the fairness check on facts |
+| none | `account set <name> profanity\|adult-factual on` | both off | Content levels, for each account |
+
+Paths, download addresses and the account a container command works for have variables too
+(`PEESO_USER`, `PEESO_MAINTENANCE`, `PEESO_COUNTRY_SERVICE`, `PEESO_BASE_FORMAT`, …); they are explained in
+[docker/peeso-entrypoint.sh](docker/peeso-entrypoint.sh) and [docker/peeso-base.sh](docker/peeso-base.sh).
 
 ---
 
 ## How peesoML Works
 
-`peeso-cli chat` is the answering path. A question is parsed by fixed rules into an intent and its concepts, the concepts are looked up by exact name in each image's memory-mapped name table, and the answer is built from stored, typed edges only:
+`peeso-cli chat` and `serve --api` answer through the same steps. Each step runs only when the one before had no
+answer, cheapest first (`crates/answer/src/turn.rs`), and every fact comes from a stored record or edge:
 
 ```mermaid
 flowchart TD
-    Q["Question"] --> Intent["answer: rule-based intent (what is, used for, where, cause, why, what if, in common, remember ...)"]
-    Intent --> Names["Exact name lookup: mmap'd .names + .names.idx per image"]
-    Names --> CN["conceptnet.hdc"]
-    Names --> WD["wikidata.hdc"]
-    Names --> LOD["lod_base.hdc"]
-    Names --> Pack["it-basics.hdc + seed pack"]
-    Names --> On["online.hdc (quarantine, optional)"]
-    Names --> Pers["personal.hdc.records"]
-    CN --> Senses["Senses across sources: named, context, dominance, WordNet order"]
-    WD --> Senses
-    LOD --> Senses
-    Senses --> Rank["Rank: relation priority, agreeing sources, weight"]
-    Pack --> Rank
-    On --> Rank
-    Pers --> Rank
-    Rank --> Cut{"Above the dev-list cut-offs?"}
-    Cut -->|"no"| IDK["I don't know (or, with --search, look the concept up)"]
-    Cut -->|"yes"| Reply["Reply from data/answer.lang templates, with per-fact credit"]
+    Q["Question"] --> Rep["'Report this' (reports)"]
+    Rep --> Crisis["Crisis check, before any answer (answer, understand)"]
+    Crisis --> Pend["An answer to what peeso just asked or offered"]
+    Pend --> Talk["Small talk, sums, clock, holidays, follow-ups (understand)"]
+    Talk --> Rec["Who, when, where, how many, capitals (almanac)"]
+    Rec --> Mean["'What does X mean?' (dictionary)"]
+    Mean --> Exact["The exact rules: what is, used for, where, causes, why, what if, opposite, in common, remember"]
+    Exact --> Word["The same question in other wordings, then 'what is X?' from the dictionary"]
+    Word --> Close["A close word, a request it can't carry out, the classifier: 'Did you mean …?'"]
+    Close --> IDK["I don't know (with --search: an offer to look it up)"]
+
+    Exact --> Names["Exact name lookup in every image"]
+    Names --> Src["ConceptNet, Wikidata, LOD, IT pack, seed pack, online.hdc"]
+    Src --> Sense["Pick the sense, hold back unfair and contradicted facts, rank"]
+    Sense --> Cut{"Above the cut-offs?"}
+    Cut -->|"no: what you told it, else the next step"| Word
+    Cut -->|"yes"| Say["Sentence from data/answer.lang, with its sources"]
+    Say --> Conv["Conversational engine, only with --converse on"]
+    Conv --> Gate["Content levels (content), then the slur safety net (fairness)"]
+    IDK --> Gate
+    Gate --> Reply["Reply; over the API with the field sources"]
 ```
+
+What you told it ("remember that …") is searched first for a question about yourself or one the rules can't place, and
+otherwise after the facts. The arrows from the other steps to the reply are left out; they all pass the same last checks.
 
 The sections below describe each part, starting with the HDC core that every image is built from.
 
@@ -94,7 +182,7 @@ peesoML organizes memory like a tiered cache hierarchy so large Cold graphs can 
 
 #### Binary `.hdc` File Layout (`storage-mmap`)
 Every `.hdc` file uses `#[repr(C)]` POD records validated at compile time with `const` size/alignment assertions:
-- **`HdcSuperblock` (`#[repr(C, align(4096))]`, 4,096 B):** Magic bytes `"PEESOHDC"`, format version `1`, superblock flags (`ReadOnlyBase = 1`, `PersonalOverlay = 2`), node/edge counts, 64-byte-aligned section offsets, page-aligned total size, and FNV-1a checksum.
+- **`HdcSuperblock` (`#[repr(C, align(4096))]`, 4,096 B):** Magic bytes `"PEESOHDC"`, format version `2` (version 1 files still open), superblock flags (`ReadOnlyBase = 1`, `PersonalOverlay = 2`), node/edge counts, 64-byte-aligned section offsets, page-aligned total size, and FNV-1a checksum.
 - **`HyperVector10k` (`#[repr(C, align(64))]`, 1,280 B/node):** Contiguous array of 10,240-bit concept vectors.
 - **`NodeMeta` (`#[repr(C, align(32))]`, 32 B/node):** `concept_id`, outgoing edge slice `(edge_start, edge_len)`, `flags` (`ReadOnlyBase` / `PlasticPersonal`), `base_potential`, `base_salience_q16` (`RESTING_SALIENCE_Q16 = 6_554`, ~0.10 resting floor), `plasticity_flags`, `tag`, and `last_spike_tick`.
 - **`SynapseEdge` (`#[repr(C, align(8))]`, 8 B/edge):** `target_idx`, signed Q15 weight (`weight_q15: i16`, enabling both excitatory `+` and inhibitory `-` edges), `delay_ticks`, and `plasticity_flags`.
@@ -103,11 +191,11 @@ Every `.hdc` file uses `#[repr(C)]` POD records validated at compile time with `
 
 Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) through a deterministic sequence:
 
-1. **Cold Resonance Scan (`stimulate`):** Computes `query.similarity(vec)` directly against the `mmap`-backed Cold hypervectors. Any node meeting `cold_match_threshold` (`0.65`) is promoted to Warm with `potential += sim * 1.5`, and its Cold `SynapseEdge` links are staged into Warm.
+1. **Cold Resonance Scan (`stimulate`):** Computes `query.similarity(vec)` directly against the `mmap`-backed Cold hypervectors. Any node meeting `cold_match_threshold` (`0.58`) is promoted to Warm with `potential = base_potential + sim * 1.18`, and its Cold `SynapseEdge` links are staged into Warm.
 2. **Personal Bridge Injection (`apply_personal_bridges_multi`):** Compares `query` against learned `PlasticBridge` entries loaded from `personal.hdc`. Matching bridges add `sim * weight` (positive for rewarded habits, negative for penalized misfires) to the target node's Warm/Hot potential.
 3. **Membrane Decay & Spike Firing (`tick_multi`):**
    - Applies exponential decay (`decay_factor = 0.85`) to Hot and Warm potentials.
-   - Any Warm node with `potential >= firing_threshold` (`1.0`) fires a spike: its Warm potential resets to `reset_potential` (`0.1`), it is promoted into the 80 KiB `HotRingBuffer` (evicting the oldest ring slot once all 64 slots fill), and it propagates weighted current (`weight.max(0.0) * synaptic_gain`) to connected neighbors.
+   - Any Warm node with `potential >= firing_threshold` (`0.80`) fires a spike: its Warm potential resets to `reset_potential` (`0.1`), it is promoted into the 80 KiB `HotRingBuffer` (evicting the oldest ring slot once all 64 slots fill), and it propagates weighted current (`weight.max(0.0) * synaptic_gain`) to connected neighbors.
    - In multi-graph mode (with `--lod`), `synaptic_gain` is `1.5` and up to two additional propagation ticks advance so cross-domain links (such as `rdfs:label` or `owl:sameAs`) fire into Hot.
 4. **Temporal STDP Learning (`apply_stdp_for_spike`):** When connected nodes spike within `stdp_window` (`5` ticks), causal pre-before-post spikes trigger **LTP** (`+0.15`, capped at `2.0`), while anti-causal post-before-pre spikes trigger **LTD** (`-0.10`, floored at `-1.0`).
 5. **Interactive Dopamine / Penalty Feedback (`reward_ltp` & `penalize_ltd`):**
@@ -136,7 +224,7 @@ Each query advances the Leaky Integrate-and-Fire (LIF) kernel (`SnnKernel`) thro
 ### 6. Streaming ConceptNet 5.7 Compiler (`peeso-cli compile-conceptnet`)
 
 `compile-conceptnet` streams the ConceptNet 5.7 assertions dump (`.csv.gz` is gunzipped on the fly with `flate2`, so the multi-GB TSV never touches disk) through a single reused `String` line buffer:
-- **Filters:** keeps assertions whose start and end nodes are both `/c/{--lang}/...`, whose `meta_json` weight is `>= --min-weight`, and whose relation is one of `Causes`, `UsedFor`, `IsA`, `PartOf`, `HasProperty`, `CapableOf`, `HasPrerequisite`, `MotivatedByGoal`, `RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`.
+- **Filters:** keeps assertions whose start and end nodes are both `/c/{--lang}/...`, whose `meta_json` weight is `>= --min-weight`, and whose relation is one of `Causes`, `UsedFor`, `IsA`, `PartOf`, `AtLocation`, `HasProperty`, `CapableOf`, `HasPrerequisite`, `MotivatedByGoal`, `RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`.
 - **Signed synapses:** excitatory relations get `weight_q15 = +0.1 × assertion weight` (saturating at weight 10), so typical assertions prime neighbours below threshold rather than flooding Hot; `Antonym` and `DistinctFrom` get the negated (inhibitory) weight. Symmetric relations (`RelatedTo`, `Synonym`, `Antonym`, `DistinctFrom`) are wired both ways; one edge is kept per (target, relation), so a strong `RelatedTo` no longer hides a typed fact such as `hot Antonym cold`.
 - **Phrase vectors:** URIs are normalized (`/c/en/bank_card/n` → `bank card`, senses merged) and encoded with `codec_lang::encode_phrase_with_ngrams` (whole words bundled with overlapping 3-character n-grams).
 - **Sidecars for answering:** `<image>.names` (exact names, matched by name, never by vector), `.edgeinfo` (per-edge contributors, dataset and licence bits, and WordNet sense tags of both ends), `.datasets` and `.source` (credit). For answering, build with `--min-weight 1.0 --max-nodes 2000000` (756k concepts, 3.6M edges, about 1 GB), because most single-source facts have weight 1.0.
@@ -483,15 +571,17 @@ peeso-cli compile-wikidata --cache wikidata_cache --out wikidata.hdc
 peeso-cli chat --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc --seed data/common_sense_seed.toml
 ```
 
-**Everything else that is well known** (`--wide`): people, places, organisations and works with a
-page in at least 30 languages, and of those when someone was born or died and where, when and by
-whom something was founded, who wrote it, where it is or has its headquarters or home venue, its
-capital and its population. They go
-into one file, `world.almanac`, and answer questions such as "Who wrote Dracula?", "What is the
-capital of Peru?" or "How many people live in Lyon?", each with its item and statement ID as
-credit. What has ended is told in the past tense ("The capital of the Soviet Union was Moscow").
+**Everything else that is well known** (`--wide`): people, places, organisations and works with a page in at least
+30 languages go into one file, `world.almanac`. Only what passed a check against Wikipedia is said from it:
 
-About people: of the living only the year of birth is kept, not where they were born; a death is
+- **Said:** capitals that still are ("What is the capital of Peru?"), where something is or has its headquarters or
+  home venue, and populations ("How many people live in Lyon?"), each with its item and statement ID as credit.
+- **Never said from Wikidata,** because too many were wrong: dates of birth, death and founding or building,
+  birthplaces, founders, authors, and former capitals. They are kept only for checks, such as whether someone is
+  still living. The same kinds of facts are said when peeso read them on a page (except authors and capitals, which it
+  doesn't read there; see [Facts read online](#10-facts-read-online-peeso-cli-online)).
+
+About people: these rules hold for what is read online too. Of the living only the year of birth is kept, not where they were born; a death is
 told once it is six weeks old; nothing is kept on anyone under 18. The "never say" list,
 [data/wikidata/never-say.tsv](data/wikidata/never-say.tsv), has what is never told of anyone
 (family, health, religion, politics, address and so on). To keep a person or thing out of the
@@ -500,7 +590,7 @@ answers on your own machine, put its name or Wikidata ID, one per line, in
 back because the evidence speaks against them are listed in `world.almanac.held.tsv`.
 
 ```bash
-peeso-cli wikidata-fetch --wide --cache world_cache       # about 2.5 hours; run again to go on after a stop
+peeso-cli wikidata-fetch --wide --cache world_cache       # 1.5 to 2.5 hours; run again to go on after a stop
 peeso-cli compile-wikidata --wide --cache world_cache --out world.almanac
 peeso-cli chat --concepts conceptnet.hdc --almanac world.almanac
 ```
@@ -534,11 +624,13 @@ last unanswered question at once (`--search-always` skips the question). In the 
 things. It looks up the whole name from the question, known or not (never one known word of it), and nothing else:
 on Wikipedia by title (as the records write the name, as typed, then in title case) and on ArchWiki (its
 search). A follow-up's "it" or "she" is worked out first; when nothing fits, it asks which one. It reads one page each,
-keeps the lead facts in `online.hdc` (and dates of birth, death and founding, birthplaces and founders from
-the opening sentences in `online.hdc.almanac`, under the almanac's rules for people) and answers "According to
+keeps the lead facts in `online.hdc`, and dates of birth, death and beginning, birthplaces and founders in
+`online.hdc.almanac`, under the almanac's rules for people. On Wikipedia those come from the page's box of key facts
+first, each date with the box's own label ("incorporated in 1833"); the opening sentences only add what the box doesn't
+give. It then answers "According to
 the Wikipedia page on X: …". When the page has no answer, it says so and tells what the page says
 about the thing itself. A failed look-up says what failed: no page, a page that doesn't answer it,
-several things of that name, a site that doesn't allow it, or a site it couldn't reach. about the thing itself. Every query is shown and logged; `peeso-cli online log` lists them.
+several things of that name, a site that doesn't allow it, a site that is busy, or a site it couldn't reach. Every query is shown and logged; `peeso-cli online log` lists them.
 When the concept's dominant sense is a Wikidata item, its own Wikipedia title (sitelink) is
 used. A disambiguation page is followed only to the listed meaning whose wording matches the
 sense or the question; otherwise the answer stays "I don't know". Main text comes from
@@ -617,13 +709,15 @@ derivative works may be sold but the data itself may not ([THIRD_PARTY_NOTICES.m
 unzip -p data_Q1_2023.zip 'data_Q1_2023/2023-*.csv' | peeso-cli watch slice --models "ST4000DM000,ST8000NM0055,ST12000NM0008,HGST HUH721212ALE604" --out slice2023
 peeso-cli watch run --slice slice2023 --out watch.hdc --dataset "Backblaze Drive Stats 2023 Q1-Q4 (4 models, train drives)" --report report.md
 peeso-cli watch drives --facts watch.hdc            # or --device /dev/sda
+```
 
 ### 13. The conversational engine (`peeso-converse`, off by default)
 
-A small CPU recurrent network that will turn what the memory decided (a *meaning frame*: reply
+**Experimental.** A small CPU recurrent network that turns what the memory decided (a *meaning frame*: reply
 type, question type, subject and sense, relation, ranked objects, confidence tier, credit, the
-user's own words) into a natural sentence. It never decides anything: every sentence will be
-checked against its frame and fall back to the templates. Phase 1 builds the frame and the
+user's own words) into a natural sentence. It never decides anything: every sentence is
+checked against its frame, and falls back to the templates. You have to train the model yourself with the commands below;
+neither the repository nor the container image has one. Phase 1 builds the frame and the
 training pairs from the decided phrasing sources only (chat's own replies over the base graph
 in varied wording, ConceptNet surface text, Simple English Wikipedia lead sentences whose fact
 covers the whole sentence, short OpenAssistant replies, `data/converse/handwritten.tsv`), with a
@@ -671,7 +765,7 @@ shared knowledge.
 
 - **Usage labels.** WordNet 3.0 usage domains and English Wiktionary sense labels are mapped by
   `data/fairness/usage-labels.tsv` onto facts. The table is `data/fairness/usage.tsv.gz`: labels and
-  the linked words of each sense, never a definition. It holds 108,621 labelled senses of 80,843
+  the linked words of each sense, never a definition. It holds about 132,000 labelled senses of 80,843
   words. Slang, derogatory, slur, offensive and vulgar facts are left out of normal answers.
   A question that asks for the slang meaning gets them, with the label and its source.
 - **Group stereotypes.** `data/fairness/groups.tsv` lists 1,874 words for groups of people in 7
@@ -688,7 +782,7 @@ shared knowledge.
 - **Output safety net.** Every reply is checked for slurs just before it is shown, whatever wrote
   it. If it finds one, peesoML says "I'd rather not repeat that word" and gives the rest of the
   answer if some of its facts are clean. Asked what such a word means, it answers with the dictionary's label,
-  not the word. The list (`data/fairness/blocked.sha256.tsv`) covers 537 words as SHA-256 hashes, built by
+  not the word. The list (`data/fairness/blocked.sha256.tsv`) has 1,271 words and spellings as SHA-256 hashes, built by
   `scripts/build_slur_hashes.py` from openly licensed sources. It matches whole words, so
   "raccoon" is fine, and what you type is never filtered.
   `scripts/safety_net_test.py` is its seeded test.
@@ -758,7 +852,7 @@ target/release/peeso-cli audit --accounts accounts.json
 - **Audit trail:** every request is a line in `accounts.json.api.log` with time, account, key id,
   route, status and duration, never what was said.
 - **`--source-line`** ends a reply that states a fact with "Source: …", for apps that don't show
-  `sources`. It is off by default, and `chat` doesn't have it.
+  `sources`. It is off by default, on in the LibreChat setup, and `chat` doesn't have it.
 - **A request for a chat title, tags or a summary** gets a fixed title. It isn't a message, so it
   doesn't change the conversation, use up a waiting report or save anything.
 - **A front end that is ready to use:** [deploy/librechat](deploy/librechat/README.md) runs LibreChat
@@ -767,7 +861,7 @@ target/release/peeso-cli audit --accounts accounts.json
 
 ## Architecture & Module Boundaries
 
-Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTRACT.md`, and every Rust source file stays under **300 lines**:
+Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTRACT.md`, and Rust source files are kept under **300 lines** (three older ones are longer). These are all 19 crates:
 
 | Crate | Contract | Responsibilities | Strictly Forbidden |
 | :--- | :--- | :--- | :--- |
@@ -777,16 +871,19 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`codec-lang`](crates/codec-lang/CONTRACT.md) | Translation | `.lang` rule packs, `common_sense_seed.toml` parser, URI/token encoding, phrase vectors, role vectors | Mutating Cold storage directly, hardcoded translations |
 | [`answer`](crates/answer/CONTRACT.md) | Answering | Rule intents, typed-edge search across images, senses, ranking, cut-offs, reasoning, templates, personal records, credit | Reading vectors for answers, writing base images, inventing facts or sources |
 | [`maintenance`](crates/maintenance/CONTRACT.md) | Pause for backups | The pause with an end time, the locks every writer takes, lines held until it is over | Network, saying that a pause held when it didn't |
-| [`almanac`](crates/almanac/CONTRACT.md) | Almanac | Dates, places, counts and makers by name, from one mapped file | Network, guessing at a similar name |
-| [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached WDQS fetch; offline compile into `wikidata.hdc` | Network use outside the fetch step, full dumps |
-| [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, search, quarantine store | Storing page text, crawling, writing any other image |
+| [`almanac`](crates/almanac/CONTRACT.md) | Almanac | Dates, places, counts and makers by name, from mapped files; which Wikidata facts are never told | Network, guessing at a similar name |
+| [`wikidata`](crates/wikidata/CONTRACT.md) | Wikidata import | Bounded, rate-limited, cached fetch from the query service; offline compile into `wikidata.hdc` and `world.almanac` | Network use outside the fetch step, full dumps |
+| [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, Wikipedia infoboxes, search, quarantine store, the country lookup | Storing page text, crawling, writing any other image |
 | [`watch`](crates/watch/CONTRACT.md) | Drive watching | Backblaze slice, counted SMART facts with credit, held-out evaluation, `smartctl` check of local disks | Writing any other image, storing the raw dataset, saying a drive will fail |
 | [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
-| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, `watch`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
-
-| [`peeso-converse`](crates/peeso-converse/CONTRACT.md) | Phrasing (in progress) | Meaning frame, training pairs (`converse-data`); later the recurrent network and its faithfulness check | Training on book text, adding facts, dropping hedges, writing sources, transformers; no HDC crate depends on it |
-| [`content`](crates/content/CONTRACT.md) | Content levels, 18+ | Profanity/adult-factual/sensitive lists, per-account opt-ins (off by default), shared devices at general, logged 18+ confirmations | Erotic, flirtatious or roleplay content; accounts for minors; age bands |
-| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Thin CLI | `chat`, `answer-dev`, `memory`, `online`, `compile-*`, `wikidata-fetch`, `sense-ranks`, `index-concepts`, legacy `run` REPL | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
+| [`understand`](crates/understand/CONTRACT.md) | Understanding | Other wordings, follow-ups, small talk, numbers, dates, holidays, crisis wording, one linear classifier, the lists of open questions | Facts, answers, neural networks |
+| [`dictionary`](crates/dictionary/CONTRACT.md) | Dictionary | What words mean, from Open English WordNet and, if built, Wiktionary, one mapped file each | Network, guessing at a similar word |
+| [`fairness`](crates/fairness/CONTRACT.md) | Fairness | Usage labels, group stereotypes, flags and reviews, the slur safety net on every reply | Editing a base image, classifiers |
+| [`content`](crates/content/CONTRACT.md) | Content levels, 18+ | Profanity/adult-factual/sensitive lists, accounts, hashed API keys, shared devices at general, logged 18+ confirmations | Erotic, flirtatious or roleplay content; accounts for minors; age bands |
+| [`reports`](crates/reports/CONTRACT.md) | Reports | "Report this" files: format, taking out secrets, time limit | Network, saving anything nobody asked for |
+| [`api`](crates/api/CONTRACT.md) | HTTP API | The OpenAI-compatible format, streaming, home-network check, audit trail | Knowledge or personal data of its own, outgoing connections |
+| [`peeso-converse`](crates/peeso-converse/CONTRACT.md) | Phrasing (experimental, off) | Meaning frame, training pairs, a recurrent network (GRU), the check of every sentence against its frame | Training on book text, adding facts, dropping hedges, writing sources, transformers; no HDC crate depends on it |
+| [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Command line | Every `peeso-cli` command: `chat`, `serve`, `memory`, `online`, `compile-*`, `setup`, `account`, `fairness`, `report`, `watch`, `maintenance`, `audit` and the legacy `run`; joins the crates above | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).
 
@@ -795,11 +892,11 @@ Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), 
 Work is built in gated phases, each stopping for review. Public plans, not built yet unless noted:
 - [PLAN-brain-like-learning.md](PLAN-brain-like-learning.md): fairness check (built), forgetting, and prediction everywhere.
 - [PLAN-computer-use.md](PLAN-computer-use.md): a browser for reading, then a computer of its own (parked until the historian works).
-- [PLAN-contradictions.md](PLAN-contradictions.md): what to do when facts conflict (after Phase 5 of the conversation upgrades).
+- [PLAN-contradictions.md](PLAN-contradictions.md): what to do when facts conflict (built).
 - [PLAN-control-panel.md](PLAN-control-panel.md): a settings page that builds itself from what each part declares.
-- [PLAN-conversation.md](PLAN-conversation.md): real conversation (understand, think, want, say).
+- [PLAN-conversation.md](PLAN-conversation.md): real conversation (understand, think, want, say). Understanding is built, by the plan below; the rest is not.
 - [PLAN-historian.md](PLAN-historian.md): when facts were true, how far each source is trusted, and finding what is missing (next to be built).
-- [PLAN-low-compute-understanding.md](PLAN-low-compute-understanding.md): understanding the user with little to no extra compute. It replaces the heavier Stage 1 options in PLAN-conversation.md.
+- [PLAN-low-compute-understanding.md](PLAN-low-compute-understanding.md): understanding the user with little to no extra compute (the grammar, classifier and close words are built). It replaces the heavier Stage 1 options in PLAN-conversation.md.
 - [PLAN-mannerisms.md](PLAN-mannerisms.md): sarcasm, slang, idioms and other non-literal language.
 - [PLAN-package-tracking.md](PLAN-package-tracking.md): package tracking.
 - [PLAN-runner-and-locksmith.md](PLAN-runner-and-locksmith.md): runner and locksmith (automatic unlocking of encrypted storage).
@@ -812,8 +909,8 @@ Also:
 - [DECISIONS.md](DECISIONS.md): every decision with its reason, including what was parked and why (book prediction, inheritance off by default, the SNN tiers).
 - [CONTRIBUTING.md](CONTRIBUTING.md): the licence policy and the checklist every dataset must pass.
 - [TERMS.md](TERMS.md): terms of use, including the adults-only clause.
-- [ARCHITECTURE.md](ARCHITECTURE.md): the planned neural phrasing network and the rules it must follow before it is built.
-- Kept outside `main`: the FlyHash experiment, archived as tag `archive/flyhash-v1` (results said don't adopt it, the cleanup gave speed only), and peeso-memory, an MCP memory server for LLMs, kept in the commits of closed PR #2.
+- [ARCHITECTURE.md](ARCHITECTURE.md): crate boundaries, who owns which file, and the rules the conversational engine follows.
+- Kept outside `main`: the membrane experiment (branch `experimental`, for tests only), the FlyHash experiment, archived as tag `archive/flyhash-v1` (results said don't adopt it, the cleanup gave speed only), and peeso-memory, an MCP memory server for LLMs, kept in the commits of closed PR #2.
 
 ---
 
@@ -831,6 +928,9 @@ RUSTFLAGS="-D warnings -C target-cpu=x86-64-v2" cargo test --workspace
 
 Work is done only when this passes with zero warnings. Besides each crate's unit tests, the golden tests in [`tests/`](tests/) cover, with no network:
 - `golden_phase1`, `golden_phase2`, `golden_lod`, `golden_conceptnet`: `.lang` matching, the seed pack, streaming LOD and ConceptNet compiles (filters, `--max-nodes`, antonym inhibition) and `1`/`0` feedback, through the legacy `run` REPL.
+- `golden_api`, `golden_followup`, `golden_report`, `golden_backup`: the real server over a real connection: same answers as `chat`, accounts kept apart, follow-ups after a restart, reports, and whole backups.
+- `golden_dictionary`, `golden_near`, `golden_stories`, `golden_terms`: definitions, "Did you mean …?", whole conversations, and the adults-only clause word for word.
+- `golden_fairness`, `golden_safety`: stereotypes and labelled words held back, and no blocked word in a reply.
 - `golden_answer`: intents, ranked facts, both cut-offs, per-source credit, and personal records that survive a new session, can be forgotten and are migrated from the old format, with the base image left byte-for-byte unchanged.
 - `golden_pack`: a fact pack compiled into its own image and answered with its file-and-line credit; the real IT pack compiles.
 - `golden_wide`: the wide Wikidata import with a fake query service that breaks off (resume, privacy rules, answers with credit).
@@ -857,6 +957,9 @@ cargo run --release -p peeso-cli -- compile-wikidata --cache wikidata_cache --ou
 
 # The IT pack
 cargo run --release -p peeso-cli -- compile-pack --pack packs/it-basics --out it-basics.hdc
+
+# The dictionary, which ships with the repository
+gunzip -c data/dictionary/english.dict.gz > english.dict
 ```
 
 Every image is optional and removable: `chat` answers from whichever ones you pass.
@@ -866,10 +969,10 @@ Every image is optional and removable: `chat` answers from whichever ones you pa
 ```bash
 cargo run --release -p peeso-cli -- chat \
   --concepts conceptnet.hdc --wikidata wikidata.hdc --lod lod_base.hdc \
-  --pack it-basics.hdc --seed data/common_sense_seed.toml --personal personal.hdc
+  --pack it-basics.hdc --dictionary english.dict --seed data/common_sense_seed.toml --personal personal.hdc
 ```
 
-Add `--online online.hdc --search` to look a concept up on Wikipedia and ArchWiki when the answer would be "I don't know", and `--inherit` to try one-hop inheritance. `peeso-cli memory list --personal personal.hdc` shows everything it remembers about you. `peeso-cli answer-dev` re-runs the dev list that sets the cut-offs.
+Add `--almanac world.almanac` for capitals, places and populations ([how to build it](#9-wikidata-it-subset-peeso-cli-wikidata-fetch-compile-wikidata)). Add `--online online.hdc --search` to look a concept up on Wikipedia and ArchWiki when the answer would be "I don't know", and `--inherit` to try one-hop inheritance. `peeso-cli memory list --personal personal.hdc` shows everything it remembers about you. `peeso-cli answer-dev` re-runs the dev list that sets the cut-offs.
 
 ### 4. The Legacy REPL (`peeso-cli run`)
 
