@@ -7,8 +7,8 @@
 
 With --search-always in the chat command, replies come from the pages peeso reads.
 
-Groups: births, deaths, birthplaces, founders, and when something was built, written, painted or
-otherwise made ("began"). `draw` takes items at random within each group, three times more than
+Groups: births, deaths, birthplaces, founders, when something was built, written, painted or
+otherwise made ("began"), authors, capitals, where places are, and how many people live there. `draw` takes items at random within each group, three times more than
 needed; `ask` puts each to peeso and keeps the first replies per group that state the fact; `read`
 fetches the item through Wikidata's single-item address (allowed by its robots.txt), takes its
 English Wikipedia page, and copies the infobox lines and lead sentences that bear on the fact, for
@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 
 AGENT = "peesoML-fact-check/0.1 (https://github.com/jimnpe/peesoML)"
-PROPS = {"born": "births", "died": "deaths", "born_in": "birthplaces", "founder": "founders", "founded": "began"}
+PROPS = {"born": "births", "died": "deaths", "born_in": "birthplaces", "founder": "founders", "founded": "began", "author": "authors", "capital": "capitals", "in": "places", "people": "populations"}
 BEGAN = {"built": "built", "made": "made", "painted": "painted", "written": "written", "composed": "composed", "created": "created", "attributed": "written"}
 FIELDS = {
     "births": r"birth[_ ]?date|born",
@@ -33,6 +33,10 @@ FIELDS = {
     "birthplaces": r"birth[_ ]?place|born|place[_ ]of[_ ]birth",
     "founders": r"founders?|founded[_ ]?by|key[_ ]people|creators?|established[_ ]by",
     "began": r"built|completed|opened|construction|start|year|date|released|pub[_ ]?date|published|written|composed|premiere|created|first|launched|introduced|inception|release",
+    "authors": r"author|writer|written[_ ]?by|creator|artist|composer|lyricist|playwright",
+    "capitals": r"capital|seat",
+    "places": r"location|country|state|region|province|subdivision|county|district|city|parent|located|headquarters",
+    "populations": r"population|pop|census",
 }
 LEAD = {
     "births": r"\bborn\b|\(\s*\d|\bb\. ",
@@ -40,6 +44,10 @@ LEAD = {
     "birthplaces": r"\bborn\b|\bnative\b",
     "founders": r"found|establish|creat|start|form",
     "began": r"built|construct|complet|written|wrote|paint|compos|creat|releas|publish|made|design|open",
+    "authors": r"written|wrote|author|by\b|novel|play|poem|book",
+    "capitals": r"capital|seat",
+    "places": r"located|\bin\b|situated|part of",
+    "populations": r"population|inhabitants|people|residents|census",
 }
 
 
@@ -50,6 +58,10 @@ def question(group, name, sort):
         "birthplaces": f"Where was {name} born?",
         "founders": f"Who founded {name}?",
         "began": f"When was {name} {BEGAN.get(sort, 'created')}?",
+        "authors": f"Who wrote {name}?",
+        "capitals": f"What is the capital of {name}?",
+        "places": f"Where is {name}?",
+        "populations": f"How many people live in {name}?",
     }[group]
 
 
@@ -99,7 +111,8 @@ def ask(a):
     print("group\titem\tname\tkind\tstored\treply")
     for r in rows:
         reply = said.get(question(r[0], r[2], r[4]), "")
-        stated = reply and not reply.startswith(("I don't know", "More than one", "I can't")) and "?" not in reply
+        # A search that found nothing says so ("I found a page on X, but…", "I didn't find the answer…").
+        stated = reply and not reply.startswith(("I don't know", "More than one", "I can't", "I found", "I looked", "I couldn't", "I didn't")) and "?" not in reply
         if stated and kept.get(r[0], 0) < a.per_group:
             kept[r[0]] = kept.get(r[0], 0) + 1
             print("\t".join([r[0], r[1], r[2], r[3], r[5], reply]))

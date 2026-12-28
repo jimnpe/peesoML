@@ -11,10 +11,10 @@ use crate::markup::{element_end, lines};
 use crate::patterns::tokens;
 
 /// Labels whose dates say when a thing began, in lower case.
-const BEGAN: [&str; 26] = [
+const BEGAN: [&str; 28] = [
     "founded", "established", "formed", "incorporated", "settled", "chartered", "built", "construction started", "completed", "opened",
     "inaugurated", "created", "launched", "introduced", "inception", "commissioned", "written", "composed", "year", "released",
-    "published", "first published", "premiere", "first flight", "consecrated", "dedicated",
+    "published", "first published", "premiere", "first flight", "consecrated", "dedicated", "formation", "date released",
 ];
 const FOUNDERS: [&str; 3] = ["founder", "founders", "founded by"];
 /// Most founders a box may list here: a longer list is likely not all of them.
@@ -82,9 +82,16 @@ fn date_noted(line: &str) -> Option<(String, bool)> {
     Some((said, left_out))
 }
 
-/// The names in a founders' cell: one a line, or "A, B and C" on one line.
+/// The names in a founders' cell: one a line, or "A, B and C" on one line when each part is a
+/// whole name; else the line as it is ("Welf I, Duke of Bavaria", "Wilhelm and Paul Mauser").
 fn names(lines: &[String]) -> Vec<String> {
-    let parts = lines.iter().flat_map(|l| l.split(", ").flat_map(|p| p.split(" and ")).map(str::to_string).collect::<Vec<_>>());
+    let split = |l: &String| {
+        let parts: Vec<String> = l.split(", ").flat_map(|p| p.split(" and ")).map(str::to_string).collect();
+        // "Duke of Dax" after a comma is a title, not another founder.
+        let whole = parts.iter().all(|p| p.split(' ').count() >= 2 && !p.contains(" of "));
+        if whole { parts } else { vec![l.clone()] }
+    };
+    let parts = lines.iter().flat_map(split);
     let clean = |p: String| p.split(" (").next().unwrap_or("").trim().to_string();
     let all: Vec<String> = parts.map(clean).filter(|p| p.chars().next().is_some_and(char::is_uppercase) && !p.chars().any(|c| c.is_ascii_digit()) && p.split(' ').count() <= 5).collect();
     if all.len() > MOST_FOUNDERS { Vec::new() } else { all }
@@ -172,5 +179,8 @@ mod tests {
         assert_eq!(said(&[("Born", "14 March 1879 in Daxton")]), [(Prop::Born, "on 14 March 1879".into(), None)]);
         assert!(said(&[("Born", "c. 1450<br/>Daxton")]).is_empty());
         assert!(facts("<p>No box at all.</p>").is_empty());
+        // One founder with a title, two with one family name: each line said as it is.
+        assert_eq!(said(&[("Founder", "<a>Welf I, Duke of Dax</a>")]), [(Prop::Founder, "Welf I, Duke of Dax".into(), None)]);
+        assert_eq!(said(&[("Founders", "Ada and Bo Wug")]), [(Prop::Founder, "Ada and Bo Wug".into(), None)]);
     }
 }
