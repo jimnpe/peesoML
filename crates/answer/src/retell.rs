@@ -28,7 +28,7 @@ impl Answerer {
                         self.history.push(Question::new(Kind::What, &subject, ""));
                     }
                 }
-                Intent::Forget(_) | Intent::Wrong(_) | Intent::Slang(_) | Intent::Credit => self.record = None,
+                Intent::Forget(_) | Intent::Wrong(_) | Intent::Slang(_) | Intent::Credit | Intent::Sources => self.record = None,
                 _ => last = Some(self.turn(&self.tidy(line))?),
             }
         }

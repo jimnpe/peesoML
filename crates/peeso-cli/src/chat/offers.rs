@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use answer::research::Target;
-use answer::{Answerer, Intent, Reply, Tier, question_of};
+use answer::{Answerer, Due, Intent, Reply, Tier, question_of};
 use maintenance::Kind;
 use understand::calendar::{Date, Moment};
 use understand::missed::Log;
@@ -50,8 +50,8 @@ pub struct Offers {
     late: Option<(String, String)>,
     /// Where the last reply comes from, by name.
     pub sources: Vec<String>,
-    /// The last reply states a fact from those sources, and doesn't name them itself.
-    pub uncredited: bool,
+    /// How much the last reply needs them named beside it.
+    pub due: Due,
 }
 
 fn today() -> String {
@@ -72,7 +72,7 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, looked: Default::default(), open: None, unclear: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), uncredited: false }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, looked: Default::default(), open: None, unclear: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), due: Due::No }
     }
 
     /// Says nothing about a search on the screen, for a server whose output is a log.
@@ -86,7 +86,7 @@ impl Offers {
     /// The reply to `line`, with what is offered or promised when there is no answer.
     pub fn turn(&mut self, a: &mut Answerer, line: &str, gate: &mut super::converse::Gate) -> io::Result<String> {
         self.sources.clear();
-        self.uncredited = false;
+        self.due = Due::No;
         // It comes before anything offered, asked or looked up, and none of that goes on until it
         // is over.
         let crisis = a.crisis_in(line).is_some();
@@ -129,9 +129,10 @@ impl Offers {
         }
         self.unclear = None;
         let reply = a.answer(line)?;
-        if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_)) {
+        if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_) | Intent::Sources) {
             self.sources = a.sources();
-            self.uncredited = a.is_sourced() && matches!(reply.tier, Tier::Plain | Tier::Inherited) && reply.intent != Intent::Credit;
+            let states = matches!(reply.tier, Tier::Plain | Tier::Inherited) && reply.intent != Intent::Credit;
+            self.due = if states { a.due() } else { Due::No };
         }
         // A line that asked nothing is no missed question.
         let asked = reply.intent != Intent::Unclear(String::new());

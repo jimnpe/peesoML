@@ -32,7 +32,8 @@ flowchart TD
 
 - Questions about everyday things, computers, words, places and capitals; sums, dates and holidays; follow-ups such as "and where?".
 - "Remember that …" and "forget that …", with a list you can search and change.
-- "Where did you learn that?" names the source of the last answer.
+- "Where did you learn that?" or just "source?" names the source of the last answer, and "what sources do you use?"
+  lists them all with their [licences](#sources).
 - A chat page for everyone at home, on phones too ([deploy/librechat](deploy/librechat/README.md)), or the terminal.
 - Looking things up on Wikipedia and ArchWiki, if you turn it on.
 - Warning signs on your hard drives (`peeso-cli watch drives`).
@@ -100,7 +101,7 @@ In the container these are environment variables in the compose file. `chat` and
 | Variable | Flag | Default | What it does |
 | :--- | :--- | :--- | :--- |
 | `PEESO_API` | `serve --api` | off (LibreChat setup: on) | The API for chat apps |
-| `PEESO_API_SOURCE_LINE` | `serve --source-line` | off (LibreChat setup: on) | Ends a reply that states a fact with "Source: …" |
+| `PEESO_API_SOURCE_LINE` | `serve --source-line <mode>` | `never` (LibreChat setup: `when-needed`) | When a reply ends with "Source: …": `when-needed`, `always` or `never`. See [the API](#15-an-api-for-chat-apps-peeso-cli-serve---api) |
 | `PEESO_WORLD` | `--almanac <file>` | not set: used once built. The compose files say off | People, places and counts from Wikidata; `on` also fetches them |
 | `PEESO_SEARCH` | `--search`, `--search-always` | off | `ask` offers to look things up, `always` doesn't ask |
 | `PEESO_THINK` | `--think` | off | Keeps open questions for `peeso-cli think` |
@@ -856,8 +857,15 @@ target/release/peeso-cli audit --accounts accounts.json
   reach back into a chat that was left.
 - **Audit trail:** every request is a line in `accounts.json.api.log` with time, account, key id,
   route, status and duration, never what was said.
-- **`--source-line`** ends a reply that states a fact with "Source: …", for apps that don't show
-  `sources`. It is off by default, on in the LibreChat setup, and `chat` doesn't have it.
+- **`--source-line <mode>`** decides when a reply ends with "Source: …", for apps that don't show `sources`:
+  - `when-needed` (the LibreChat setup): when the fact was read online, now or earlier; when the answer is hedged
+    ("can be", "probably", more than one possible cause); and when sources disagree, with each one named.
+  - `always`: under every fact that has a source. This is also what the flag does without a mode.
+  - `never` (the default): no such line.
+
+  In every mode, asking ("source?", "how do you know?", "where did you learn that?") names the source, and `sources`
+  is filled in. Small talk, sums, what you told it yourself, the helpline and "I don't know" never get the line.
+  `chat` doesn't have it.
 - **A request for a chat title, tags or a summary** gets a fixed title. It isn't a message, so it
   doesn't change the conversation, use up a waiting report or save anything.
 - **A front end that is ready to use:** [deploy/librechat](deploy/librechat/README.md) runs LibreChat
@@ -891,6 +899,42 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Command line | Every `peeso-cli` command: `chat`, `serve`, `memory`, `online`, `compile-*`, `setup`, `account`, `fairness`, `report`, `watch`, `maintenance`, `audit` and the legacy `run`; joins the crates above | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
 Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).
+
+<a id="sources"></a>
+## Sources and licences
+
+Every dataset peesoML can use while it answers. Ask "what sources do you use?" and it lists the ones in use on your
+machine, from the same file ([data/sources.tsv](data/sources.tsv)). It uses parts of them, filtered and rearranged, and
+none of their makers endorses peesoML. Services, code, test material and the full notices are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+<!-- sources -->
+| Source | Licence | What it is used for |
+| :--- | :--- | :--- |
+| [ConceptNet 5.7](https://conceptnet.io) | [CC BY-SA 4.0, parts CC BY 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Everyday facts |
+| [Wikidata](https://www.wikidata.org) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Computing facts, and people, places, dates and counts |
+| [Open English WordNet 2026](https://en-word.net) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | What words mean; made from Princeton WordNet |
+| [English Wiktionary (dictionary)](https://en.wiktionary.org) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | What more words mean |
+| [W3C RDF, RDFS and OWL vocabularies](https://www.w3.org/TR/rdf-schema/) | [W3C Software and Document License](https://www.w3.org/copyright/software-license-2023/) | Facts about linked data |
+| [peesoML IT pack](https://github.com/jimnpe/peesoML/tree/main/packs/it-basics) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | Computing facts written for peesoML |
+| [peesoML common-sense seed pack](https://github.com/jimnpe/peesoML/blob/main/data/common_sense_seed.toml) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | Causes and explanations written for peesoML |
+| [Backblaze Drive Stats](https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data) | [Backblaze's own terms: free to use, credit Backblaze, don't sell the data](https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data) | Drive failures, for `peeso-cli watch` |
+| [English Wikipedia](https://en.wikipedia.org) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Pages looked up when search is on; each fact names its page |
+| [ArchWiki](https://wiki.archlinux.org) | [GNU FDL 1.3 or later](https://www.gnu.org/licenses/fdl-1.3.html) | Pages looked up when search is on; each fact names its page |
+| [ConceptNet Numberbatch 19.08](https://github.com/commonsense/conceptnet-numberbatch) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Which words are close in meaning |
+| [Princeton WordNet 3.0](https://wordnet.princeton.edu) | [WordNet 3.0 License](https://wordnet.princeton.edu/license-and-commercial-use) | Which sense of a word is meant, and which words are informal or name a group of people |
+| [English Wiktionary (labels)](https://en.wiktionary.org) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Which words are slang or offensive |
+| [dsojevic/profanity-list](https://github.com/dsojevic/profanity-list) | [MIT](https://github.com/dsojevic/profanity-list/blob/main/LICENSE) | A second opinion on offensive words |
+| [GeoNames](https://www.geonames.org) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Place names that only look like offensive words |
+| [CLINC150](https://github.com/clinc/oos-eval) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Telling what kind of question is asked |
+| [MASSIVE 1.1](https://github.com/alexa/massive) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Telling what kind of question is asked |
+| [Simple English Wikipedia](https://simple.wikipedia.org) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | The conversational engine's wording |
+| [OpenAssistant oasst1](https://huggingface.co/datasets/OpenAssistant/oasst1) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | The conversational engine's wording |
+| [MultiWOZ 2.2](https://github.com/budzianowski/multiwoz) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The conversational engine's wording |
+| [Taskmaster-1 and -2](https://github.com/google-research-datasets/Taskmaster) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The conversational engine's wording |
+<!-- sources -->
+
+---
 
 ## Plans
 
@@ -936,7 +980,7 @@ Work is done only when this passes with zero warnings. Besides each crate's unit
 - `golden_phase1`, `golden_phase2`, `golden_lod`, `golden_conceptnet`: `.lang` matching, the seed pack, streaming LOD and ConceptNet compiles (filters, `--max-nodes`, antonym inhibition) and `1`/`0` feedback, through the legacy `run` REPL.
 - `golden_world`: the `world` import as the container runs it, from a folder without `data/` and from a complete cache; CI also
   runs it in the built image (`scripts/check-world-build.sh`: read-only, no network, then a restart and a question)
-- `golden_api`, `golden_followup`, `golden_report`, `golden_backup`: the real server over a real connection: same answers as `chat`, accounts kept apart, follow-ups after a restart, reports, and whole backups.
+- `golden_api`, `golden_followup`, `golden_report`, `golden_backup`, `golden_crisis`, `golden_sources`: the real server over a real connection: same answers as `chat`, accounts kept apart, follow-ups after a restart, reports, whole backups, the helpline inside any command, and when a source is named.
 - `golden_dictionary`, `golden_near`, `golden_stories`, `golden_terms`: definitions, "Did you mean …?", whole conversations, and the adults-only clause word for word.
 - `golden_fairness`, `golden_safety`: stereotypes and labelled words held back, and no blocked word in a reply.
 - `golden_answer`: intents, ranked facts, both cut-offs, per-source credit, and personal records that survive a new session, can be forgotten and are migrated from the old format, with the base image left byte-for-byte unchanged.

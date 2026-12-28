@@ -14,6 +14,7 @@ use understand::report::{self, Command};
 use understand::talk::yes_no;
 use understand::text::normalise;
 
+use super::cite::Cite;
 use super::opts::Opts;
 
 /// Replies whose making is remembered, until the process ends or the account is closed.
@@ -51,12 +52,12 @@ pub fn prune(personal: &Path, days: u32) -> io::Result<()> {
     Ok(())
 }
 
-fn settings(o: &Opts, cite: bool) -> Vec<String> {
+fn settings(o: &Opts, cite: Cite) -> Vec<String> {
     let on = |b: bool| if b { "on" } else { "off" };
     vec![
         format!("search {:?}", o.search).to_lowercase(),
         format!("think {}", on(o.think)),
-        format!("source line {}", on(cite)),
+        format!("source line {}", cite.name()),
         format!("conversational engine {}", on(o.conv.on)),
         format!("fairness check {}", on(o.fairness.is_some())),
         format!("word senses {}", on(o.senses)),
@@ -100,7 +101,7 @@ pub fn apart(a: &Answerer, chat: &[Message]) -> Vec<Message> {
 }
 
 impl Reporting {
-    pub fn new(o: &Opts, cite: bool, account: &str) -> Self {
+    pub fn new(o: &Opts, cite: Cite, account: &str) -> Self {
         Self { store: Store::new(folder(&o.personal)), audit: o.personal.clone(), account: account.to_string(), settings: settings(o, cite), days: o.report_days, traces: VecDeque::new(), mark: RandomState::new() }
     }
 

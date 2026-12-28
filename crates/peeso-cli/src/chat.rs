@@ -1,6 +1,7 @@
 //! `peeso-cli chat` (the answering REPL), `peeso-cli answer-dev` (cut-off sweep) and
 //! `peeso-cli memory` (see, search, edit and delete personal records).
 
+mod cite;
 mod converse;
 mod devlist;
 mod memory;
@@ -31,7 +32,7 @@ use reports::Message;
 pub const USAGE: &str = "  peeso-cli chat ... [--search | --search-always] [--think] [--no-missed] [--country <code>] [--locate] [--no-crisis-lookup]   ask before looking things up, or always look them up; think about open questions later; keep no missed-questions log
   peeso-cli missed list [open|labelled|ignored] | label <id> <type> [key words] | ignore <id> | delete <id> | export  [--personal personal.hdc]
   peeso-cli alias list | delete <word>  [--personal personal.hdc]
-  peeso-cli serve --api [--users users] [--listen 0.0.0.0:8717] [--source-line] [--missed] [--accounts accounts.json] [chat's source options]   an OpenAI-compatible API for the home network; each account's memory is <users>/<account>/personal.hdc, and --source-line ends a reply that states a fact with its source; --missed also keeps the questions it can't answer
+  peeso-cli serve --api [--users users] [--listen 0.0.0.0:8717] [--source-line when-needed|always|never] [--missed] [--accounts accounts.json] [chat's source options]   an OpenAI-compatible API for the home network; each account's memory is <users>/<account>/personal.hdc, and --source-line ends a reply that states a fact with its source; --missed also keeps the questions it can't answer
   peeso-cli report list | show <id> | delete <id>  [--personal personal.hdc] [--accounts accounts.json]   what `report this` saved; chat and serve keep it for --report-days <n> (30)
   peeso-cli think [chat's source options] | think list | think delete <id>  [--personal personal.hdc]";
 
@@ -59,6 +60,7 @@ fn open(o: &Opts) -> io::Result<(Answerer, PathBuf)> {
     let mut a = Answerer::open_sources(&o.sources, &o.templates, &o.personal, o.cfg)?;
     (a.knowledge.senses, a.knowledge.min_shared, a.knowledge.inherit) = (o.senses, o.min_shared, o.inherit);
     a.knowledge.fairness = o.fairness.as_ref().map(|p| fairness::Check::open_with(p, &o.personal, o.usage.clone().map_or_else(|| p.usage_table(), Ok)?)).transpose()?;
+    a.knowledge.also = [(o.search != Search::Off).then_some("online"), o.conv.on.then_some("converse")].into_iter().flatten().collect();
     a.place = answer::crisis::here(o.country.as_deref());
     a.country = o.country.clone();
     if let Some(c) = o.country.as_ref().filter(|_| a.place.line.is_none()) {
@@ -96,7 +98,7 @@ fn shown(a: &mut Answerer, offers: &mut Offers, gate: &mut converse::Gate, line:
     if !gate.allowed(&text) {
         text = converse::WITHHELD.to_string();
         offers.sources.clear();
-        offers.uncredited = false;
+        offers.due = answer::Due::No;
     }
     Ok(a.net.guard(text))
 }
@@ -119,7 +121,7 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     let mut offers = Offers::new(&o.personal, overlay, o.search, o.missed, o.think);
     let mut logged = HashSet::new();
     reporting::prune(&o.personal, o.report_days)?;
-    let mut reports = Reporting::new(&o, false, "");
+    let mut reports = Reporting::new(&o, cite::Cite::Never, "");
     // This session, for "report this". It is never written down unless that is said.
     let mut said: Vec<Message> = Vec::new();
     let mut gate = converse::Gate::open(&o.conv, o.personal.with_file_name("converse-rejections.log"))?;

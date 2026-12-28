@@ -47,6 +47,10 @@ name = "golden_crisis"
 path = "../../tests/golden_crisis.rs"
 
 [[test]]
+name = "golden_sources"
+path = "../../tests/golden_sources.rs"
+
+[[test]]
 name = "golden_api"
 path = "../../tests/golden_api.rs"
 

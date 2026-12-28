@@ -96,13 +96,8 @@ impl Answerer {
         }
     }
 
-    /// Whether the last answer rests on a source, not on what the user told or on no fact at all.
-    pub fn is_sourced(&self) -> bool {
-        matches!(self.last, Credit::Sources(_))
-    }
-
     pub(crate) fn turn(&mut self, line: &str) -> io::Result<Reply> {
-        (self.read, self.told_for) = (None, None);
+        (self.read, self.told_for, self.doubt) = (None, None, crate::Due::No);
         let recent = self.topics.iter().flatten().cloned().collect();
         let mut reply = self.steps(line)?;
         if let Intent::IsProperty(x, y) = &reply.intent {
@@ -127,7 +122,7 @@ impl Answerer {
         let exact = classify(line);
         let last_record = self.record.take();
         // Commands about memory, credit and flags are never small talk or follow-ups.
-        let command = matches!(exact, Intent::Remember(_) | Intent::Forget(_) | Intent::Credit | Intent::Wrong(_) | Intent::Slang(_));
+        let command = matches!(exact, Intent::Remember(_) | Intent::Forget(_) | Intent::Credit | Intent::Sources | Intent::Wrong(_) | Intent::Slang(_));
         let mut line = line.to_string();
         let offer = self.pending.take();
         match offer.clone() {
@@ -177,7 +172,7 @@ impl Answerer {
         let mut polite = None;
         if let Some((text, act)) = core(&line) {
             (line, polite) = (text, act);
-            if matches!(classify(&line), Intent::Remember(_) | Intent::Forget(_) | Intent::Credit) {
+            if matches!(classify(&line), Intent::Remember(_) | Intent::Forget(_) | Intent::Credit | Intent::Sources) {
                 return self.answer_unchecked(&line);
             }
         }

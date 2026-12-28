@@ -81,7 +81,7 @@ impl Answerer {
     /// Notes what a question was about, once it has its reply. `line`: the question in full.
     /// `told`: the names a record answered it for, and what it asked the record.
     pub(crate) fn note_topic(&mut self, line: &str, reply: &Reply, told: Option<(Vec<String>, Asked)>) {
-        if matches!(reply.intent, Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Cannot | Intent::Crisis | Intent::Greeting | Intent::Frustration | Intent::Credit | Intent::Remember(_) | Intent::Forget(_)) {
+        if matches!(reply.intent, Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Cannot | Intent::Crisis | Intent::Greeting | Intent::Frustration | Intent::Credit | Intent::Sources | Intent::Remember(_) | Intent::Forget(_)) {
             return;
         }
         let own = |x: &str| words(x).iter().any(|w| ["my", "our", "your", "i", "you"].contains(&w.as_str()));

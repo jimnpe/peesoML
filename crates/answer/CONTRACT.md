@@ -72,6 +72,10 @@ what the user tells it as structured records the user can list, search, edit and
   question about peesoML is asked back.
 - Both sides of a contradiction (`conflict`): said when the other side's evidence is as good or better. A
   fact ruled out by its negative is quarantined. Negative facts are evidence only, never an answer.
+- `Answerer::due`: how much the last answer needs its sources named (`Due`): not at all, a plain fact, needed (read
+  online, or said with a doubt), or each one (they disagree; then both sides are credited). Whoever shows the reply
+  decides what to do with it. "Source?" names the last answer's source, and "what sources do you use?" lists every
+  dataset in use with its licence and links, from `data/sources.tsv`; the README's list must be the same (tested).
 - A crisis message (`crisis`, found by `understand::crisis`) is answered before every other step, with
   a number from `data/crisis/lines.tsv` for the known country only. Nothing of that conversation is kept.
   Whoever handles a line before `Answerer::answer` does (a report command, an offer to look something up) asks

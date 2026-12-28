@@ -73,6 +73,8 @@ pub struct Knowledge {
     pub dictionaries: Vec<dictionary::Dictionary>,
     /// Who, when, where and how many, for things with a name (see `records`).
     pub almanacs: Vec<almanac::Almanac>,
+    /// Parts outside this crate that are on and use data of their own ("online", "converse").
+    pub also: Vec<&'static str>,
     /// How many of them are built in; the rest were read online (`<overlay>.almanac`).
     built_in: usize,
 }
@@ -134,6 +136,7 @@ impl Knowledge {
             dictionaries: crate::define::open(&s.dictionaries)?,
             almanacs: s.almanacs.iter().chain(&online_notes(&s.online)).map(|p| almanac::Almanac::open(p)).collect::<io::Result<_>>()?,
             built_in: s.almanacs.len(),
+            also: Vec::new(),
             near: s.conceptnet.first().map(|p| Near::beside(p)),
         })
     }

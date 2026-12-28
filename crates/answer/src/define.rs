@@ -99,7 +99,10 @@ impl Answerer {
         };
         let before = (self.last.clone(), self.last_facts.clone(), self.defined.clone());
         match self.define_as(x, line, true, &known) {
-            Some(d) if fits(&d) => d,
+            Some(d) if fits(&d) => {
+                self.doubt = crate::Due::No;
+                d
+            }
             _ => {
                 (self.last, self.last_facts, self.defined) = before;
                 r

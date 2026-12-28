@@ -13,6 +13,7 @@ mod asked;
 mod asks;
 pub mod capital;
 mod chatty;
+mod credits;
 pub mod conflict;
 pub mod crisis;
 mod define;
@@ -57,6 +58,7 @@ mod whether;
 use std::io;
 use std::path::Path;
 
+pub use credits::{Due, short};
 pub use fact::Fact;
 pub use graph::Graph;
 pub use hedge::{STRONG, hedged, strong};
@@ -133,6 +135,8 @@ pub struct Answerer {
     last: Credit,
     /// Content words of the last few replies' facts: the recent topics that pick word senses.
     topics: std::collections::VecDeque<Vec<String>>,
+    /// Whether the last reply was said with a doubt, or its sources disagree (see `credits`).
+    doubt: Due,
     /// The facts the last reply stated (what `wrong` flags).
     last_facts: Vec<Fact>,
     /// Words no reply repeats (see `safe`). Always on.
@@ -175,7 +179,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
@@ -227,9 +231,10 @@ impl Answerer {
             Some(h) => render::with_online_credit(h, &facts),
             None => render::compose(&self.templates, &intent, &facts, crate::hedged(&facts, &self.cfg)),
         };
+        self.doubt = if tier == Tier::Inherited || hedge::unsure(&intent, &facts, &self.cfg) { Due::Needed } else { Due::No };
         // Not to be rephrased, so that what the sources disagree on stays in.
         match self.knowledge.conflicts.note(&self.templates, &intent, &facts, &text) {
-            Some(text) => Reply { text, facts, intent: Intent::Worked, tier },
+            Some((text, other)) => self.disagreed(&other, Reply { text, facts, intent: Intent::Worked, tier }),
             None => Reply { text, facts, intent, tier },
         }
     }
@@ -274,6 +279,7 @@ impl Answerer {
             }
             Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Cannot | Intent::Worked | Intent::Crisis => self.dont_know(intent),
             Intent::Credit => self.credit(intent),
+            Intent::Sources => self.sources_asked(line),
             // Anything else: what the user told me first, then the seed pack.
             Intent::Unknown(_) => match self.recall(line, intent.clone()) {
                 Some(r) => r,

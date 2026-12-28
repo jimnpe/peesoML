@@ -7,13 +7,14 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use answer::Answerer;
+use answer::{Answerer, Due};
 use answer::crisis::Place;
 use api::{Answer, Asked};
 use reports::Message;
 use content::Allowance;
 use understand::store::beside;
 
+use super::cite::Cite;
 use super::converse::Gate;
 use super::offers::Offers;
 use super::opts::Opts;
@@ -32,23 +33,6 @@ const FILES: [&str; 6] = ["", ".records", ".flags", ".aliases", ".never-say", ".
 
 type Stamp = Vec<Option<(SystemTime, u64)>>;
 
-/// "ConceptNet 5.7 (Verbosity; CC BY 4.0)" → "ConceptNet 5.7": a credit without its details, which
-/// the field `sources` has in full.
-fn short(credit: &str) -> &str {
-    credit.split(" (").next().unwrap_or(credit).trim()
-}
-
-/// The line that names where a fact comes from, unless the text says so already.
-fn source_line(text: &str, sources: &[String]) -> Option<String> {
-    let mut names: Vec<&str> = sources.iter().map(|s| short(s)).filter(|s| !s.is_empty()).collect();
-    let mut seen = HashSet::new();
-    names.retain(|n| seen.insert(*n));
-    if names.is_empty() || names.iter().any(|n| text.contains(n)) {
-        return None;
-    }
-    Some(format!("{}: {}", if names.len() == 1 { "Source" } else { "Sources" }, names.join(", ")))
-}
-
 fn text_of_pause(a: &Answerer, text: &str) -> bool {
     ["paused", "paused_search"].iter().any(|t| text.contains(&a.templates.say(t, &[])))
 }
@@ -62,8 +46,8 @@ pub struct Person {
     lookup: Lookup,
     reports: Reporting,
     allow: Allowance,
-    /// Whether a fact's reply ends in its source (`serve --source-line`).
-    cite: bool,
+    /// When a reply ends in its sources (`serve --source-line`).
+    cite: Cite,
     /// Where they are, as far as known when a conversation starts.
     place: Place,
     files: Stamp,
@@ -85,7 +69,7 @@ fn offers(o: &Opts, overlay: &Path) -> Offers {
 }
 
 impl Person {
-    pub fn open(base: &Opts, users: &Path, account: &str, allow: Allowance, cite: bool) -> io::Result<Self> {
+    pub fn open(base: &Opts, users: &Path, account: &str, allow: Allowance, cite: Cite) -> io::Result<Self> {
         let dir = users.join(account);
         fs::create_dir_all(&dir)?;
         let mut o = base.clone().for_person(&dir.join("personal.hdc"));
@@ -142,7 +126,7 @@ impl Person {
         parts.extend(self.found().flatten());
         if let Some(text) = self.reports.turn(&mut self.a, &chat, &asked.line)? {
             self.offers.sources.clear();
-            self.offers.uncredited = false;
+            self.offers.due = Due::No;
             parts.push(self.a.net.guard(text));
         } else {
             let (forgets, start) = (Reporting::forgets(&self.a, &asked.line), Instant::now());
@@ -151,9 +135,8 @@ impl Person {
             took = Some(start.elapsed().as_millis());
             parts.extend(self.reports.still_held(&self.a, &forgets)?);
         }
-        if self.cite && self.offers.uncredited {
-            parts.extend(source_line(&parts[parts.len() - 1], &self.offers.sources).map(|l| self.a.net.guard(l)));
-        }
+        let cited = parts.last().and_then(|text| self.cite.line(self.offers.due, text, &self.offers.sources));
+        parts.extend(cited.map(|l| self.a.net.guard(l)));
         log_merges(&self.a, &mut self.merges, &self.o.personal.with_file_name("sense-merges.log"))?;
         self.offers.settle()?;
         self.files = stamp(&self.o);
@@ -181,19 +164,5 @@ impl Person {
     pub fn found(&mut self) -> Option<Option<String>> {
         let code = self.lookup.found(Duration::ZERO)?;
         Some(self.a.located(code.as_deref()).map(|t| self.a.net.guard(t)))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_source_is_named_shortly_and_once() {
-        let of = |text: &str, s: &[&str]| source_line(text, &s.iter().map(ToString::to_string).collect::<Vec<_>>());
-        assert_eq!(of("x", &["Wikidata (CC0 1.0): Q90 P131", "Wikidata (CC0 1.0): Q90 P17"]).as_deref(), Some("Source: Wikidata"));
-        assert_eq!(of("x", &["ConceptNet 5.7 (Verbosity; CC BY 4.0)", "a pack v1 (AGPL-3.0 (part of it)) [line 2]"]).as_deref(), Some("Sources: ConceptNet 5.7, a pack v1"));
-        assert_eq!(of("Wikidata says x", &["Wikidata (CC0 1.0)"]), None);
-        assert_eq!(of("x", &[]), None);
     }
 }

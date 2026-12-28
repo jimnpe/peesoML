@@ -194,6 +194,11 @@ impl Graph {
         }
     }
 
+    /// Whether WordNet's order of senses lies beside the image.
+    pub fn has_ranks(&self) -> bool {
+        !self.ranks.is_empty()
+    }
+
     /// WordNet's sense number for sense bit `bit` of concept `id`, if `<image>.senseranks` has it.
     pub fn sense_rank(&self, id: u64, bit: usize) -> Option<u32> {
         self.ranks.rank(&self.names.name(id)?, self.sense_names().get(bit)?)

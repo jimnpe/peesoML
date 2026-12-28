@@ -59,7 +59,7 @@ be entered again), paste the key and tap **Submit**.
 A key opens one person's memory. Two people with the same key would share it, so there is no key
 for the whole house.
 
-**Check it:** ask "what is a firewall used for?". The answer ends with a line "Source: …".
+**Check it:** ask "what is a firewall used for?", then "source?". The second reply names the source of the first.
 
 ## Sign-ups are closed
 
@@ -95,8 +95,11 @@ port in your router. Away from home, use a VPN into your network.
 - LibreChat logs an error about its scheduler at each start. Scheduled chats are off, so it means
   nothing here.
 
-`PEESO_API_SOURCE_LINE` in `compose.yaml` turns the "Source: …" line on or off. Small talk, what
-you told peeso yourself, crisis replies and "I don't know" never get one.
+`PEESO_API_SOURCE_LINE` in `compose.yaml` says when a reply ends with "Source: …". `when-needed` shows it when
+the fact was read online, when the answer is unsure, and when sources disagree; `always` shows it under every
+fact (this was `on`); `never` leaves it out (this was `off`). Small talk, what you told peeso yourself, crisis
+replies and "I don't know" never get one. Asking "source?" always works, and "what sources do you use?" lists
+every dataset with its licence.
 
 ## Move your `chat` memory into your new account
 

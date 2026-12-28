@@ -5,7 +5,7 @@
 #[path = "records_sense.rs"]
 mod sense;
 
-use almanac::{Item, Prop, key};
+use almanac::{Item, Prop, Sort, key};
 use storage_mmap::Relation;
 use understand::question::{Kind, Question};
 use understand::records::{self, Asked};
@@ -15,7 +15,7 @@ use crate::fact::Fact;
 use sense::{is_other, meant_first};
 use crate::templates::capitalise;
 use crate::turn::Pending;
-use crate::{Answerer, Credit, Intent, Reply, Tier};
+use crate::{Answerer, Credit, Due, Intent, Reply, Tier};
 
 /// An item is meant only when it is at least this share as well known as the best known one of
 /// that name ("who wrote the book" is not about a little-known novel called "Book").
@@ -147,6 +147,9 @@ impl Answerer {
         let text = items.iter().map(|i| self.told_of(i, asked, line, the(i), None)).collect::<Vec<_>>().join(" ");
         let facts: Vec<Fact> = items.iter().flat_map(|i| i.of(prop(asked)).into_iter().map(|f| fact(i, f, credit, &text)).collect::<Vec<_>>()).collect();
         self.last = Credit::Sources(facts.iter().flat_map(|f| f.credits.clone()).collect());
+        // "Is traditionally credited with".
+        let by_tradition = items.iter().any(|i| i.of(prop(asked)).iter().any(|f| f.sort == Sort::Attributed) || asked == Asked::Author && i.sort == Sort::Attributed);
+        self.doubt = if by_tradition { Due::Needed } else { Due::No };
         self.last_facts = facts.clone();
         self.history.push(Question::new(Kind::What, &items[0].name, ""));
         self.record = Some(asked);

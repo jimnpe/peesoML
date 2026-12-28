@@ -56,7 +56,8 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
   docker exec -it peeso peeso-entrypoint.sh account apikey create alex   # shown once
   docker exec -it -e PEESO_USER=alex peeso peeso-entrypoint.sh memory list
   ```
-  `PEESO_API_SOURCE_LINE: "on"` ends a reply that states a fact with "Source: …".
+  `PEESO_API_SOURCE_LINE` says when a reply ends with "Source: …": `when-needed` (the fact was read online, the answer
+  is unsure, or sources disagree), `always` or `never`, the default. `on` and `off` still work, as `always` and `never`.
   [`deploy/librechat`](../deploy/librechat/README.md) is a complete setup with a chat page.
 - **Backups:** `docker exec peeso peeso-entrypoint.sh maintenance flush` prints an id and pauses writes to `users` and
   `config`; `… maintenance resume <id>` ends the pause, and fails if it was over before (15 minutes, or
