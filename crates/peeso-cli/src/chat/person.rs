@@ -131,7 +131,8 @@ impl Person {
             self.offers = offers(&self.o, &self.overlay);
             self.last = None;
             self.said = before;
-            if chat.is_empty() {
+            // Nothing comes before the helpline: what it thought about waits for another chat.
+            if chat.is_empty() && self.a.crisis_in(&asked.line).is_none() {
                 parts = self.offers.report(&mut self.a)?.into_iter().map(|l| self.a.net.guard(l)).collect();
             }
             if let Some(question) = earlier.last() {
@@ -159,7 +160,7 @@ impl Person {
         self.said.push(line);
         let more = self.a.place.wants_lookup();
         let text = parts.join("\n\n");
-        if reporting::in_crisis(&self.a, &asked.line) {
+        if self.a.crisis_in(&asked.line).is_some() {
             self.reports.drop_traces();
         } else if let Some(ms) = took {
             let trace = self.a.take_trace();

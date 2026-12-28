@@ -1,7 +1,7 @@
 //! Messages from someone who may be thinking of suicide or self-harm, or who worries about
-//! someone who is. Fixed phrases, checked before anything else a line could mean. When a line
-//! can be read either way it counts: a helpline shown once too often does less harm than one
-//! not shown.
+//! someone who is. Fixed phrases, checked before anything else a line could mean, also inside a
+//! command ("forget that I want to die"). When a line can be read either way it counts: a
+//! helpline shown once too often does less harm than one not shown.
 
 use crate::text::words;
 
@@ -105,10 +105,6 @@ pub fn read(line: &str) -> Option<Who> {
     let w = clean(line);
     let has = |p: &str| after(&w, p).is_some();
     let any = |list: &[&str]| list.iter().any(|p| has(p));
-    // Being asked to forget something said earlier is a command about memory.
-    if w.first().is_some_and(|f| f == "forget") {
-        return None;
-    }
     let i = any(&["i", "me", "my", "myself"]);
     let named = any(&["suicide", "suicidal", "self harm", "self harming", "self harmed", "selfharm"]);
     if any(&PEOPLE) && (any(&THEIRS) || named) {

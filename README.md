@@ -129,9 +129,9 @@ answer, cheapest first (`crates/answer/src/turn.rs`), and every fact comes from 
 
 ```mermaid
 flowchart TD
-    Q["Question"] --> Rep["'Report this' (reports)"]
-    Rep --> Crisis["Crisis check, before any answer (answer, understand)"]
-    Crisis --> Pend["An answer to what peeso just asked or offered"]
+    Q["Question"] --> Crisis["Crisis check, before any command or answer (answer, understand)"]
+    Crisis --> Rep["'Report this' (reports)"]
+    Rep --> Pend["An answer to what peeso just asked or offered"]
     Pend --> Talk["Small talk, sums, clock, holidays, follow-ups (understand)"]
     Talk --> Rec["Who, when, where, how many, capitals (almanac)"]
     Rec --> Mean["'What does X mean?' (dictionary)"]
@@ -481,7 +481,9 @@ peeso-cli compile-near --numberbatch numberbatch-en-19.08.txt.gz --concepts conc
 
 <a id="someone-in-crisis"></a>**Someone in crisis.** peesoML is no substitute for a person. If a message says that someone wants to
 die or hurt themselves, it gives the helpline for the country you are in, drops that conversation from
-its memory and answers nothing else until you say "start over". It recognises plain words, not hints.
+its memory and answers nothing else until you say "start over". This comes before everything else, also
+inside a command: "report this, …", "remember that …", "forget that …" or "yes, …" with such words in it
+gets the helpline, and nothing of that message is saved. It recognises plain words, not hints.
 The numbers for the US, Canada, the UK, Ireland, Australia, New Zealand, India and South Africa are
 built in, each with its source and the day it was last checked (`data/crisis/lines.tsv`); elsewhere it
 points to the emergency services and befrienders.org.
@@ -525,7 +527,8 @@ read, the facts used and passed over, and how long it took. It is one Markdown f
   0 keeps them).
 - Passwords, keys and card numbers are replaced by a placeholder. **This goes by fixed rules and can miss
   some**, so read a report before you give it to anyone.
-- If the chat touched on a crisis, the messages stay out unless you say yes to having them in.
+- If the chat touched on a crisis, the messages stay out unless you say yes to having them in. A note that
+  shows a crisis itself gets the helpline instead, and no report is made.
 - Nobody else can read your reports through peesoML, an admin neither. They are not encrypted: whoever can
   read the machine's disk can read them.
 - "Show my reports" and "delete report 7f3a" work in the chat. `peeso-cli report list | show <id> | delete <id>`

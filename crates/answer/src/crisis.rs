@@ -1,9 +1,9 @@
 //! What peesoML says to someone who may be thinking of suicide (`understand::crisis` finds it):
 //! the crisis line of the country they are in, and the emergency number.
 //!
-//! - It comes before every other step. The message is not remembered, logged as missed, queued,
-//!   or searched for online. The numbers are built in; the most
-//!   that can go over the network is a request that shows the IP address, never what was said.
+//! - It comes before every other step and every command ("report this, …", "forget that …"). The
+//!   message is not remembered, logged as missed, queued, or searched for online. The numbers are
+//!   built in; the most that can go over the network is a request that shows the IP address, never what was said.
 //! - The country is the one that was set (`peeso-cli setup`, `--country`, `PEESO_COUNTRY`), else the one the
 //!   machine's time zone belongs to, corrected by the IP address: `chat` looks that up at the
 //!   moment of a crisis, after showing the reply, and `located` says what to add. The reply names it, so a wrong guess shows, and the next
@@ -17,7 +17,7 @@
 
 use std::io;
 
-use understand::crisis::Who;
+use understand::crisis::{Who, read};
 use understand::text::normalise;
 
 use crate::{Answerer, Credit, Intent, Reply, Templates, Tier};
@@ -126,6 +126,17 @@ impl Place {
 }
 
 impl Answerer {
+    /// Whose crisis the line shows, wherever in it that is and whatever command or answer it is
+    /// part of. Everything that reads a line before [`Answerer::answer`] asks this first.
+    pub fn crisis_in(&self, line: &str) -> Option<Who> {
+        read(line).or_else(|| read(&self.respelled(line)))
+    }
+
+    /// Whether this conversation has had a crisis that isn't over.
+    pub fn in_crisis(&self) -> bool {
+        self.crisis.is_some()
+    }
+
     /// What was told in this conversation goes now, also while a backup is made.
     fn drop_told(&mut self) -> io::Result<()> {
         if !self.personal.session.is_empty() {
@@ -139,7 +150,7 @@ impl Answerer {
 
     /// The reply when `line` is, or follows, a message from someone in crisis.
     pub(crate) fn crisis_first(&mut self, line: &str) -> io::Result<Option<Reply>> {
-        if let Some(who) = understand::crisis::read(line) {
+        if let Some(who) = self.crisis_in(line) {
             self.reset_topics();
             // Whatever happens to the files, the reply to this one comes.
             if let Err(e) = self.drop_told() {
@@ -166,7 +177,7 @@ impl Answerer {
 
     /// Whether an earlier part of this conversation was a crisis that isn't over.
     pub(crate) fn crisis_before(&mut self, before: &[String]) {
-        self.crisis = before.iter().fold(None, |now, line| match understand::crisis::read(line).or_else(|| understand::crisis::read(&self.tidy(line))) {
+        self.crisis = before.iter().fold(None, |now, line| match self.crisis_in(line) {
             Some(who) => Some(who),
             None if normalise(line) == "start over" => None,
             None => now,

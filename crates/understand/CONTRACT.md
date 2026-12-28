@@ -18,8 +18,8 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 - `research::asks_research`: whether a line only asks to look up what was left unanswered ("can
   you find out?", "look it up", "research it"). `research::named`: the whole name a line asks
   about outright ("who is X?", "tell me about X"). `research::title_case`.
-- `crisis::read`: whether someone (the user, or someone they write about) may be in danger. Errs
-  towards yes. It only recognises; `answer` has the numbers.
+- `crisis::read`: whether someone (the user, or someone they write about) may be in danger, also
+  inside a command ("forget that …"). Errs towards yes. It only recognises; `answer` has the numbers.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.
   `talk::yes_no`: whether a line accepts or turns down an offer.
   Reactions (`react`) are part of it: agreement, uncertainty, no, done, disagreement, laughter.
