@@ -1,6 +1,6 @@
 # PLAN: computer use
 
-Status: parked. Nothing here is started until the historian works and screenshot reading (PLAN-vision.md) has passed its gates. The code name is **hands**.
+Status: parked. The reading browser (part 1) can start once the historian works. The rest also waits for screenshot reading, which has its own plan, to pass its gates. The code name is **hands**.
 
 ## The goal
 
@@ -49,7 +49,7 @@ It shows what it is about to do and waits. No answer means no.
 
 - A password goes from the password manager into the field. It is never written to a log, a report, a screenshot, a fact or the historian.
 - Screens are looked at and forgotten. Keeping one needs the owner's yes, with passwords and codes blacked out.
-- The sanitization rules (PLAN-plugin-sanitization) must be in force before any of this sees a private account.
+- The rules for cleaning private data out of what plugins see must be written and in force before any of this sees a private account.
 
 ## Always there
 
