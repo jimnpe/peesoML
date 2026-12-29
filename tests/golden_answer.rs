@@ -71,7 +71,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let mut a = Answerer::open_sources(&sources, &templates, &personal, cfg).unwrap();
     let mut ask = |q: &str| a.answer(q).unwrap().text;
     assert_eq!(ask("hi"), "Hi! What would you like to know?");
-    assert_eq!(ask("what is a cat?"), "Cat is a pet and an animal.", "animal is within half of pet; toy is below the cut-off");
+    assert_eq!(ask("what is a cat?"), "A cat is a pet and an animal.", "animal is within half of pet; toy is below the cut-off");
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
     assert_eq!(ask("what's the opposite of hot?"), "The opposite of hot is cold.");
     assert_eq!(ask("is fire hot?"), "Yes, fire can be hot.", "one source and no dev cut-off: \"can be\"");

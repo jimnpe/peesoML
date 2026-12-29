@@ -19,10 +19,17 @@ pub fn credits(facts: &[Fact]) -> Vec<String> {
     out
 }
 
-/// A fact read online is never used without saying where it was read.
+/// A fact read online is never used without saying where it was read, in short; "where did you
+/// learn that?" has the details.
 pub fn with_online_credit(text: String, facts: &[Fact]) -> String {
-    let online: Vec<&str> = facts.iter().flat_map(|f| &f.credits).filter(|c| c.starts_with(ONLINE_CREDIT)).map(String::as_str).collect();
-    if online.is_empty() { text } else { format!("{text} [{}]", online.join("; ")) }
+    let mut online: Vec<String> = Vec::new();
+    for c in facts.iter().flat_map(|f| &f.credits).filter(|c| c.starts_with(ONLINE_CREDIT)) {
+        let c = crate::short(c, false);
+        if !online.contains(&c) {
+            online.push(c);
+        }
+    }
+    if online.is_empty() { text } else { format!("{text} ({})", online.join("; ")) }
 }
 
 /// The whole reply for the chosen facts, whatever the question type.

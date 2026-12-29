@@ -34,8 +34,9 @@ Reads single web pages on request, keeps facts only, and quarantines them in a r
   gave nothing (no page, unclear, blocked, no facts, unreached).
 - `dated::dated`: the date, place and founder rules over the opening sentences.
 - `infobox::facts` (with `markup`, a small reader of Wikipedia's markup): a Wikipedia page's box of key
-  facts: born, died, birthplace, founders, and dates of beginning with the box's label ("Incorporated"),
-  which the answer says. The box comes first; the opening sentences add only what it doesn't give.
+  facts: born, died, birthplace, founders, dates of beginning with the box's label ("Incorporated"),
+  which the answer says, and of a place the newest count of people with its year (`population`; a count
+  without a year, or of a wider area, isn't read). The box comes first; the opening sentences add only what it doesn't give.
 
 - `country::look_up` (in a crisis with no country set, and `chat --locate`): the country code of this machine's public IP address from
   api.country.is. Nothing is added to the request and the address in the answer is dropped.

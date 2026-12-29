@@ -1,6 +1,8 @@
 //! What a turn gives back.
 
-use crate::{Fact, Intent};
+use storage_mmap::Relation;
+
+use crate::{Answerer, Fact, Intent, RECENT_REPLIES, render, sense_pool};
 
 /// Where the last answer came from, for "where did you learn that?".
 #[derive(Clone, Debug, PartialEq)]
@@ -40,7 +42,7 @@ pub struct Reply {
 /// "What is X?" says what X is before what it can do: the facts [`crate::select`] shows, after
 /// the kinds it has, when the best of them is something else.
 pub(crate) fn kind_first(ranked: &[crate::Fact], cfg: &crate::Config) -> (Vec<crate::Fact>, Tier) {
-    let is_a = |f: &crate::Fact| f.relation == storage_mmap::Relation::IsA && !f.incoming;
+    let is_a = |f: &crate::Fact| says_what(f) && f.text.is_none();
     let (first, tier) = crate::select(ranked, cfg);
     let (mut shown, kind) = crate::select(&ranked.iter().filter(|f| is_a(f)).cloned().collect::<Vec<_>>(), cfg);
     if first.first().is_none_or(is_a) || kind == Tier::DontKnow {
@@ -48,4 +50,38 @@ pub(crate) fn kind_first(ranked: &[crate::Fact], cfg: &crate::Config) -> (Vec<cr
     }
     shown.extend(first.into_iter().take(1));
     (shown, kind)
+}
+
+/// Whether a fact says what its thing is: a kind of something, or a pack's own words on it.
+pub(crate) fn says_what(f: &Fact) -> bool {
+    f.text.is_some() || f.relation == Relation::IsA && !f.incoming
+}
+
+impl Answerer {
+    pub(crate) fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
+        Reply { text: self.templates.say(name, vars), facts: Vec::new(), intent, tier: Tier::Plain }
+    }
+
+    pub(crate) fn dont_know(&mut self, intent: Intent) -> Reply {
+        (self.last, self.last_facts) = (Credit::NoFacts, Vec::new());
+        Reply { text: crate::hedge::dont_know(&self.templates, &intent), facts: Vec::new(), intent, tier: Tier::DontKnow }
+    }
+
+    /// Keeps the words of the facts told as a recent topic.
+    pub(crate) fn heard_of(&mut self, facts: &[Fact]) {
+        self.topics.push_back(facts.iter().flat_map(|f| sense_pool::content_words(&format!("{} {}", f.from, f.to))).collect());
+        if self.topics.len() > RECENT_REPLIES {
+            self.topics.pop_front();
+        }
+    }
+
+    /// "What is X?" when nothing says what X is: that it isn't known, and what is known besides.
+    pub(crate) fn only_known(&mut self, intent: Intent, facts: Vec<Fact>) -> Reply {
+        self.heard_of(&facts);
+        self.last = Credit::Sources(render::credits(&facts));
+        self.last_facts = facts.clone();
+        let fact = render::compose(&self.templates, &intent, &facts, crate::hedged(&facts, &self.cfg));
+        let text = self.templates.say("only_known", &[("x", render::subject(&intent)), ("fact", &fact)]);
+        Reply { text, facts, intent, tier: Tier::DontKnow }
+    }
 }

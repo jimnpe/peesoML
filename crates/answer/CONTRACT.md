@@ -40,6 +40,10 @@ what the user tells it as structured records the user can list, search, edit and
 - Follow-ups by name (`lean`): "she", "its", "there", "and where?" get the name of what the last questions were
   about, told apart by the almanac (a person or not). Two that fit are asked back. A conversation taken up again
   (`new_conversation`, `retell`) reads its last 5 questions once more and stores nothing.
+- What was asked of a record is kept for the next line (`again`), whichever source answered: "what about
+  Zorbia?" asks it again in full, also after small talk, a question without an answer and a look-up in between.
+  Words for a time ("now", "last year", "in 2010") ask for the same fact then. A count of another year isn't told
+  as the answer: the reply says what year the newest one is from, and `wants_newer` lets the caller offer a look-up.
 - How the last reply came about (`take_trace`, `explain`), for a report: read as, taken for, facts used and
   passed over with the reason. No personal memory is listed.
 - Reactions, casual spelling and lines that ask nothing (`chatty`): short replies that take turns. A short line
@@ -51,7 +55,8 @@ what the user tells it as structured records the user can list, search, edit and
 - Capitals (`capital`) in one wording from any source; "no" to "is X the capital of Y?" only from a record.
 - Holidays (`own`), for the user's country (`Answerer::country`); another country is named in the reply.
 - Who, when, where and how many, by name (`records`): the best known item of that name that has the fact,
-  two when they are about as well known, after anything the user said about it. For "where", a people, a
+  two when they are about as well known (`choice`: a close spelling of one picks it, and a short reply that fits
+  neither is asked once more), after anything the user said about it. For "where", a people, a
   landmark or a region comes before a club, a company or a small town of that name (`records_sense`).
 - What a word means (`define`): quoted from the first dictionary that has it, for "what does X mean?", and for
   "what is X?" when only ConceptNet has facts or nothing does. Packs, Wikidata and pages read online come first.
@@ -61,9 +66,14 @@ what the user tells it as structured records the user can list, search, edit and
 - What to look up for a question left unanswered (`research::Answerer::target`): the whole name from the question
   as typed, known or not, never one known word of it; for "the singer of X", X; the question in full with "it" worked
   out first, or "it" when nothing fits (asked about, never searched); never a verb or a leftover word; nothing for
-  the user's own things; never where a living person was born.
+  the user's own things; never where a living person was born. A sum or a long question around a name
+  (`only_name`) leaves only the name, and `Target::Which` when no name can be told apart: then nothing is sent.
 - "What is X?" says what X is (IsA, with "a" or "an" before a kind of thing) before what it can do; a name written
   in mixed capitals in the records ("YouTube") is written so.
+- When nothing says what a thing is, a fact about something else isn't given as the answer: "I don't know what X is.
+  All I have is this: …", with tier `DontKnow` and the facts, so a look-up can be offered.
+- The user's own "a", "an" or "the" comes back in the answer (`article`); names get the capitals their record, page
+  or dictionary writes (`written`). ConceptNet writes everything small, so a name only it knows stays so.
 - "Did you mean …?" (`guess`, `similar`): a question the classifier recognised, or the same question about
   a word close in meaning. It is asked only when the plain question has an answer from facts and keeps
   every word that says what was asked, and never about a word some source calls the opposite. Another word is

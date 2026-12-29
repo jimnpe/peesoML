@@ -58,9 +58,15 @@ impl Answerer {
         if matches!(reply.intent, Intent::Credit | Intent::Sources) {
             return Ok(reply);
         }
-        reply.text = self.as_written(&reply);
-        reply.text = self.names_written(typed, &reply.text);
+        self.finish(typed, &mut reply);
         Ok(reply)
+    }
+
+    /// The wording of a reply: the article the thing was asked about with, and names as names.
+    pub(crate) fn finish(&self, typed: &str, reply: &mut Reply) {
+        reply.text = crate::article::with_article(&reply.text, typed, render::subject(&reply.intent));
+        reply.text = self.as_written(reply);
+        reply.text = self.names_written(typed, reply);
     }
 
     fn without_the_word(&mut self, mut reply: Reply) -> Reply {

@@ -9,8 +9,10 @@ use almanac::{Item, Prop, Sort, key};
 use storage_mmap::Relation;
 use understand::question::{Kind, Question};
 use understand::records::{self, Asked};
-use understand::text::{normalise, words};
+use understand::text::normalise;
 
+use crate::again::Subject;
+use crate::choice::Choice;
 use crate::fact::Fact;
 use sense::{is_other, meant_first};
 use crate::templates::capitalise;
@@ -25,7 +27,6 @@ const ALSO: f32 = 0.5;
 /// Really called that and this close to one that only has it as another name: that one is meant.
 const CLOSE: f32 = 0.75;
 const POINTERS: [&str; 10] = ["it", "he", "she", "they", "him", "her", "them", "that", "this", "there"];
-const SAME_FOR: [&str; 5] = ["what about ", "how about ", "and what about ", "and how about ", "and "];
 pub(crate) fn prop(asked: Asked) -> Prop {
     match asked {
         Asked::Born => Prop::Born,
@@ -47,12 +48,6 @@ pub(crate) fn prop(asked: Asked) -> Prop {
 const SHORT: [&str; 4] = ["uk", "us", "eu", "un"];
 /// "Where are lakes located?" is not about a state called Lakes, less known than this.
 const KNOWN_WORD: u32 = 100;
-
-/// "What about Zorbia?"
-pub(crate) fn again(line: &str) -> bool {
-    let t = normalise(line);
-    SAME_FOR.iter().any(|s| t.strip_prefix(s).is_some_and(|x| !x.is_empty()))
-}
 
 /// Whether the line has the name's first word with a capital ("Where is Mali?").
 fn as_a_name(line: &str, name: &str) -> bool {
@@ -83,17 +78,13 @@ pub(crate) fn is_area(f: &almanac::Fact) -> bool {
 }
 
 impl Answerer {
-    /// The answer from a record, when `line` asks for one. `last`: what the turn before asked a
-    /// record for. `plain_where`: also take "where is wug", which may be about a common thing.
-    pub(crate) fn recorded(&mut self, line: &str, last: Option<Asked>, plain_where: bool) -> Option<Reply> {
+    /// The answer from a record, when `line` asks for one. `plain_where`: also take "where is
+    /// wug", which may be about a common thing.
+    pub(crate) fn recorded(&mut self, line: &str, plain_where: bool) -> Option<Reply> {
         if self.knowledge.almanacs.is_empty() {
             return None;
         }
-        let same = |asked| {
-            let t = normalise(line);
-            SAME_FOR.iter().find_map(|s| t.strip_prefix(s)).filter(|x| records::read(x).is_none()).map(|x| (asked, x.to_string()))
-        };
-        let (asked, mut name) = records::read(line).or_else(|| same(last?))?;
+        let (asked, mut name) = records::read(line)?;
         if asked == Asked::In && !plain_where && normalise(line).contains("where ") && !as_a_name(line, &name) {
             return None;
         }
@@ -104,7 +95,13 @@ impl Answerer {
         if self.net.find(&name).is_some() || self.personal.best(line).is_some_and(|(_, score)| score >= self.cfg.recall) {
             return None;
         }
-        let (items, credit) = self.knowledge.almanacs.iter().find_map(|a| Some((self.meant(self.sayable(self.senses(a, &name, asked, line)), prop(asked)), &a.credit)).filter(|f| !f.0.is_empty()))?;
+        let mut found = self.knowledge.almanacs.iter().map(|a| (self.meant(self.sayable(self.senses(a, &name, asked, line)), prop(asked)), &a.credit)).filter(|f| !f.0.is_empty());
+        let mut first = found.next()?;
+        if asked == Asked::People && first.0.len() == 1 {
+            // A page read since may have a newer count.
+            first = found.filter(|f| f.0.len() == 1).fold(first, |a, b| if counted(&b.0[0]) > counted(&a.0[0]) { b } else { a });
+        }
+        let (items, credit) = first;
         if asked == Asked::In && (!answers_area(line, &items[0]) || name.len() == 2 && !SHORT.contains(&name.as_str()) || self.is_a_word(line, &name, &items[0])) {
             return None;
         }
@@ -121,27 +118,14 @@ impl Answerer {
         if let [a, b] = &items[..] {
             let x = format!("{} or {}", self.label(a, asked, b), self.label(b, asked, a));
             let text = self.templates.say("record_which", &[("x", &x)]);
-            self.pending = Some(Pending::Choose(asked, line.to_string(), items.clone(), credit));
+            self.pending = Some(Pending::Choose(Box::new(Choice { asked, question: line.to_string(), items: items.clone(), credit, asked_twice: false })));
             (self.last, self.last_facts) = (Credit::NoFacts, Vec::new());
             return Some(Reply { text, facts: Vec::new(), intent: Intent::Unclear(name), tier: Tier::Asked });
         }
         Some(self.tell_items(items, asked, line, &name, &credit))
     }
 
-    /// The answer about the one the user picked: "the country", "the one born in 1960", "the
-    /// second". Nothing when the line picks none of them.
-    pub(crate) fn chosen(&mut self, asked: Asked, question: &str, items: Vec<Item>, credit: &str, line: &str) -> Option<Reply> {
-        let w = words(line);
-        let at = |n: &str, i: usize| w.iter().any(|x| x == n).then_some(i);
-        let labels: Vec<Vec<String>> = items.iter().enumerate().map(|(n, i)| words(&self.label(i, asked, &items[1 - n]))).collect();
-        let fits: Vec<usize> = (0..items.len()).filter(|&n| w.iter().any(|x| x.len() > 2 && labels[n].contains(x) && !labels[1 - n].contains(x))).collect();
-        let pick = at("first", 0).or_else(|| at("second", 1)).or_else(|| at("last", 1)).or_else(|| (fits.len() == 1).then(|| fits[0]))?;
-        let item = items.into_iter().nth(pick)?;
-        let name = item.name.clone();
-        Some(self.tell_items(vec![item], asked, question, &name, credit))
-    }
-
-    fn tell_items(&mut self, items: Vec<Item>, asked: Asked, line: &str, name: &str, credit: &str) -> Reply {
+    pub(crate) fn tell_items(&mut self, items: Vec<Item>, asked: Asked, line: &str, name: &str, credit: &str) -> Reply {
         // "The Eiffel Tower", when that is how it was asked for.
         let the = |i: &Item| normalise(line).contains(&format!("the {}", name.trim_start_matches("the "))) && key(name) == key(&i.name);
         let text = items.iter().map(|i| self.told_of(i, asked, line, the(i), None)).collect::<Vec<_>>().join(" ");
@@ -152,7 +136,7 @@ impl Answerer {
         self.doubt = if by_tradition { Due::Needed } else { Due::No };
         self.last_facts = facts.clone();
         self.history.push(Question::new(Kind::What, &items[0].name, ""));
-        self.record = Some(asked);
+        self.record = Some(Subject::of(asked));
         self.told_for = Some((items.iter().map(|i| i.name.clone()).collect(), asked));
         Reply { text, facts, intent: Intent::Worked, tier: Tier::Plain }
     }
@@ -246,6 +230,11 @@ fn spelled_alike(a: &str, b: &str) -> bool {
         row = next;
     }
     row[b.len()] * 4 <= a.len().max(b.len())
+}
+
+/// The year of an item's count of people.
+fn counted(i: &Item) -> i64 {
+    i.of(Prop::People).first().and_then(|f| f.value.split_once(';')?.1.parse().ok()).unwrap_or(0)
 }
 
 fn fact(item: &Item, f: &almanac::Fact, credit: &str, text: &str) -> Fact {

@@ -9,14 +9,17 @@ use std::path::{Path, PathBuf};
 use answer::research::Target;
 use answer::{Answerer, Due, Intent, Reply, Tier, question_of};
 use maintenance::Kind;
-use understand::calendar::{Date, Moment};
+use understand::calendar::Moment;
 use understand::missed::Log;
 use understand::research::asks_research;
 use understand::Act;
 use understand::store::clean;
 use understand::talk::{self, yes_no};
 use understand::text::normalise;
-use understand::thoughts::{Queue, Status};
+use understand::thoughts::Queue;
+
+#[path = "promises.rs"]
+mod promises;
 
 use super::web::{Lookup, Outcome, Web};
 
@@ -43,6 +46,8 @@ pub struct Offers {
     open: Option<(String, Lookup)>,
     /// The pointer of the last question, when what it stands for was never worked out.
     unclear: Option<String>,
+    /// The question whose name it asked for ("who or what do you mean?"), for the next message.
+    nameless: Option<String>,
     /// What this session put in the log and the queue, so it can be taken back.
     noted: Vec<String>,
     queued: Vec<String>,
@@ -72,7 +77,7 @@ fn guess(reply: &Reply) -> String {
 
 impl Offers {
     pub fn new(personal: &Path, overlay: PathBuf, search: Search, missed: bool, think: bool) -> Self {
-        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, looked: Default::default(), open: None, unclear: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), due: Due::No }
+        Self { personal: personal.to_path_buf(), search, web: (search != Search::Off).then(|| Web::new(overlay)), missed, think, offered: None, looked: Default::default(), open: None, unclear: None, nameless: None, noted: Vec::new(), queued: Vec::new(), late: None, sources: Vec::new(), due: Due::No }
     }
 
     /// Says nothing about a search on the screen, for a server whose output is a log.
@@ -128,10 +133,16 @@ impl Offers {
             };
         }
         self.unclear = None;
+        if let Some(question) = self.nameless.take()
+            && let Some((name, typed)) = a.bare_name(&tidy)
+            && !maintenance::paused()
+        {
+            return self.look_up(a, &question, &Lookup { name, typed, question: question.clone(), newer: false });
+        }
         let reply = a.answer(line)?;
         if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_) | Intent::Sources) {
             self.sources = a.sources();
-            let states = matches!(reply.tier, Tier::Plain | Tier::Inherited) && reply.intent != Intent::Credit;
+            let states = (matches!(reply.tier, Tier::Plain | Tier::Inherited) || !reply.facts.is_empty()) && reply.intent != Intent::Credit;
             self.due = if states { a.due() } else { Due::No };
         }
         // A line that asked nothing is no missed question.
@@ -154,7 +165,11 @@ impl Offers {
             return Ok(a.templates.say("birthplace_private", &[]));
         }
         let look = match target {
-            Target::Name { name, typed, question } => Lookup { name, typed, question },
+            Target::Name { name, typed, question } => Lookup { name, typed, question, newer: a.wants_newer(&reply) },
+            Target::Which if self.search != Search::Off => {
+                self.nameless = Some(question);
+                return Ok(format!("{} {}", reply.text, a.templates.say("research_name", &[])));
+            }
             // "When was it founded?" with nothing said before: which one, before any search.
             Target::Unclear(word) if self.search != Search::Off => {
                 let text = format!("{} {}", reply.text, a.templates.say("research_which", &[("x", &word)]));
@@ -166,7 +181,7 @@ impl Offers {
         let shown = a.shown_name(&look.name, &look.typed);
         // Looked up once already this session, with nothing that answers it: no second offer.
         if self.looked.contains(&look.name) {
-            return Ok(a.templates.say("search_none", &[("x", &shown)]));
+            return Ok(if look.newer { reply.text } else { a.templates.say("search_none", &[("x", &shown)]) });
         }
         let shown = if a.net.find(&shown).is_some() { a.templates.say("the_term", &[]) } else { shown };
         self.open = Some((question.clone(), look.clone()));
@@ -175,7 +190,7 @@ impl Offers {
             Search::Ask => {
                 // "Not that I know of …" says more than that it doesn't know.
                 let bare = reply.text == a.templates.say("unknown", &[]);
-                let text = if bare { a.templates.say("offer_search", &[("x", &shown)]) } else { format!("{} {}", reply.text, a.templates.say("offer_search_too", &[("x", &shown)])) };
+                let text = if look.newer { format!("{} {}", reply.text, a.templates.say("offer_newer", &[])) } else if bare { a.templates.say("offer_search", &[("x", &shown)]) } else { format!("{} {}", reply.text, a.templates.say("offer_search_too", &[("x", &shown)])) };
                 self.offered = Some((question, look));
                 Ok(text)
             }
@@ -214,7 +229,7 @@ impl Offers {
     /// After a message from someone in crisis, nothing of the conversation is kept: what this
     /// session logged and queued goes (the answerer drops what it was told).
     fn drop_session(&mut self) -> io::Result<()> {
-        (self.offered, self.open, self.unclear, self.late) = (None, None, None, None);
+        (self.offered, self.open, self.unclear, self.nameless, self.late) = (None, None, None, None, None);
         if self.noted.is_empty() && self.queued.is_empty() {
             return Ok(());
         }
@@ -248,48 +263,5 @@ impl Offers {
                 self.promise(a, question, text, true)
             }
         }
-    }
-
-    /// Adds "I'll think about that tonight." once the question is queued.
-    fn promise(&mut self, a: &Answerer, question: &str, text: String, search: bool) -> io::Result<String> {
-        if !self.think || maintenance::paused() {
-            return Ok(text);
-        }
-        let mut queue = Queue::open(&self.personal)?;
-        let new = queue.find(question).is_none();
-        if queue.add(question, search, &today())? {
-            if new {
-                self.queued.push(question.to_string());
-            }
-            return Ok(format!("{text} {}", a.templates.say("think", &[])));
-        }
-        Ok(text)
-    }
-
-    /// What came of the questions queued in earlier sessions; each is reported once and leaves
-    /// the queue. A question nobody has thought about yet is thought about now.
-    pub fn report(&mut self, a: &mut Answerer) -> io::Result<Vec<String>> {
-        // They wait until a backup is made.
-        if !self.think || maintenance::paused() {
-            return Ok(Vec::new());
-        }
-        super::web::think(a, &self.personal, self.web.as_mut())?;
-        let _leave = maintenance::writing()?;
-        let mut queue = Queue::open(&self.personal)?;
-        let mut out = Vec::new();
-        let mut none = Vec::new();
-        for t in queue.items.clone() {
-            if t.status == Status::Found {
-                let day = Date::parse(&t.date).map_or(t.date.clone(), Date::long);
-                out.push(a.templates.say("thought_found", &[("q", &t.question), ("date", &day), ("answer", &t.answer)]));
-            } else {
-                none.push(format!("\"{}\"", t.question));
-            }
-            queue.delete(t.id)?;
-        }
-        if !none.is_empty() {
-            out.push(a.templates.say("thought_none", &[("list", &answer::templates::join(&none))]));
-        }
-        Ok(out)
     }
 }

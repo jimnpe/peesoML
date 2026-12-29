@@ -85,7 +85,7 @@ pub fn opening(text: &str, n: usize) -> Vec<String> {
     sentences(&body).into_iter().filter(|s| !hatnote(s) && s.split_whitespace().count() >= 4).take(n).collect()
 }
 
-/// A lead fact before it gets its subject: relation, object phrase (lower case), rule.
+/// A lead fact before it gets its subject: relation, object phrase as the page writes it, rule.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LeadFact {
     pub relation: Relation,
@@ -111,15 +111,15 @@ fn object(t: &[String], start: usize) -> Option<String> {
             // "a band formed in Claremont", "a service owned by Meta": what it is ends there.
             "developed" | "formed" | "founded" | "owned" | "based" | "located" | "headquartered" | "created" | "established" | "operated" | "known" | "launched" | "made" | "published" | "produced"
                 if t.get(i + 1).is_some_and(|n| ["by", "in", "on", "at", "as", "from"].contains(&n.to_lowercase().as_str())) => break,
-            _ if low.chars().next().is_some_and(char::is_alphanumeric) => words.push(low),
+            _ if low.chars().next().is_some_and(char::is_alphanumeric) => words.push(tok.clone()),
             _ => {}
         }
     }
-    if words.first().is_some_and(|w| matches!(w.as_str(), "a" | "an" | "the")) {
+    if words.first().is_some_and(|w| matches!(w.to_lowercase().as_str(), "a" | "an" | "the")) {
         words.remove(0);
     }
     // A phrase cut before "in which", "by whom"… keeps no dangling preposition or conjunction.
-    while words.last().is_some_and(|w| TRAILING.contains(&w.as_str())) {
+    while words.last().is_some_and(|w| TRAILING.contains(&w.to_lowercase().as_str())) {
         words.pop();
     }
     (!words.is_empty()).then(|| words.join(" "))
@@ -163,7 +163,7 @@ mod tests {
         assert_eq!(clean_title("Trojan horse (computing) - Wikipedia").as_deref(), Some("trojan horse"));
         assert_eq!(clean_title("systemd/Journal").as_deref(), Some("systemd journal"));
         let f = lead_facts("Btrfs (B-tree FS) is a modern copy-on-write file system for Linux, aimed at fault tolerance.");
-        assert_eq!(f, [LeadFact { relation: Relation::IsA, object: "modern copy-on-write file system for linux".into(), rule: "lead: is a/an" }]);
+        assert_eq!(f, [LeadFact { relation: Relation::IsA, object: "modern copy-on-write file system for Linux".into(), rule: "lead: is a/an" }]);
         let f = lead_facts("Systemd is a suite of basic building blocks developed by many people.");
         assert_eq!(f[0].object, "suite of basic building blocks");
         let f = lead_facts("It is used to manage network connections that change.");

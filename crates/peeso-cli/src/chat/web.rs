@@ -25,6 +25,8 @@ pub struct Lookup {
     pub name: String,
     pub typed: String,
     pub question: String,
+    /// A newer count is wanted than the one already told.
+    pub newer: bool,
 }
 
 /// What came of a look-up.
@@ -129,12 +131,14 @@ impl Web {
             let used = found.iter().filter_map(|f| f.result.as_ref().map(|r| (f.provider, r))).filter(|(_, p)| r.facts.iter().any(|fact| fact.credits.iter().any(|c| c.contains(&p.url))));
             used.map(|(provider, p)| format!("the {provider} page on {}", page_name(&p.title))).collect()
         };
-        let again = a.answer(&look.question)?;
-        // "When was it founded?" next is about what was looked up.
-        a.looked_up(&look.name);
+        let again = a.answer_looked_up(&look.question, &look.name)?;
         let used = pages(&again);
         if !used.is_empty() {
             return Ok(Outcome::Found(with_name(&format!("According to {}: {}", used.join(" and "), again.text), &look.name, &shown_name)));
+        }
+        if look.newer {
+            let all: Vec<String> = found.iter().filter_map(|f| f.result.as_ref().map(|r| format!("the {} page on {}", f.provider, page_name(&r.title)))).collect();
+            return Ok(Outcome::Found(a.templates.say("search_no_newer", &[("pages", &all.join(" and "))])));
         }
         let about = a.read_online_only(&format!("what is {}?", look.name))?;
         let used = pages(&about);
@@ -182,7 +186,7 @@ pub fn think(a: &mut Answerer, personal: &Path, mut web: Option<&mut Web>) -> io
         let reply = a.answer(&t.question)?;
         let found = match (&mut web, reply.tier) {
             (Some(w), Tier::DontKnow) if t.search => match a.target(&t.question, &reply) {
-                Target::Name { name, typed, question } => match w.answer(a, &Lookup { name, typed, question })? {
+                Target::Name { name, typed, question } => match w.answer(a, &Lookup { name, typed, question, newer: false })? {
                     Outcome::Found(text) => Some(text),
                     Outcome::Missed(..) => None,
                 },
