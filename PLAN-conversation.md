@@ -62,19 +62,19 @@ Each turn, peesoML picks one main goal and at most one extra:
 - **Realisation:** GF builds the sentences, with agreement, articles, verb forms and noun phrases handled by the grammar, so errors like wrong articles or bare verbs can't happen.
 - **The faithfulness check still runs** on every sentence. The conversational engine may optionally rephrase for variety, under the same check.
 
-### The feel of a thing
+### Meta phrases: the feel of a thing
 
-Someone asked about YouTube doesn't say "YouTube can entertain". They know that it does, and it shapes how they talk about it: "It's a video site. People watch all kinds of things on it." ConceptNet's links are that kind of knowledge: what a thing calls to mind, not something to read out.
+Someone asked about YouTube doesn't say "YouTube can entertain". They know that it does, and it shapes how they talk about it: "It's a video site. People watch all kinds of things on it." ConceptNet's links are that kind of knowledge: what a thing calls to mind, not something to read out. We call them **meta phrases**.
 
 - **What it is comes from a real definition:** the user's own memory and the fact packs, then a Wikidata or Wikipedia description, then the dictionary. A ConceptNet link is never the definition. If nothing says what it is, peeso says so and offers to look it up.
-- **The links around a thing are its feel:** what people do with it, where it is found, what goes with it. Together they choose:
+- **The meta phrases around a thing are its feel:** what people do with it, where it is found, what goes with it. Together they choose:
   - **the angle:** which of its true facts are worth saying (for YouTube the watching, not the server software);
   - **the verbs:** you watch videos, play a guitar, run a server;
   - **what comes next:** which fact joins on, and which question is worth asking.
 - **It may colour the wording, never add a claim.** Anything said as a fact has a source of its own. A link can be said only in a full sentence about what people do ("People use it to watch videos"), when several contributors gave it or a second source agrees. One person's link ("CAD is a villain") only counts as a hint, and is never said.
 - **Asides** ("it's easy to lose an afternoon there") come only from a small list written and checked by hand, and only sound like a common saying, never like a fact or peeso's own experience.
 - **What people feel about people and groups is left out.** Links about them carry prejudice, so they shape nothing.
-- "Why did you say it like that?" shows the links that shaped it.
+- "Why did you say it like that?" shows the meta phrases that shaped it.
 
 *Example.* Definition: a video sharing website. Feel: watching, music, fun, wasting time. Said: "YouTube is a video sharing website. People use it to watch videos and listen to music."
 
@@ -92,7 +92,7 @@ Someone asked about YouTube doesn't say "YouTube can entertain". They know that 
 
 1. Understand, plus follow-up memory and the missed-questions log.
 2. Think: working memory and stepwise queries.
-3. Say: content plan, vocabulary choice, the feel of a thing, and GF realisation (main goals only).
+3. Say: content plan, vocabulary choice, meta phrases, and GF realisation (main goals only).
 4. Want: extra goals, the chattiness dial, true stories and report-backs.
 
 Each stage reports against the current chat, on held-out sets, and stops for review.
