@@ -20,6 +20,10 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
   about outright ("who is X?", "tell me about X"). `research::title_case`.
 - `crisis::read`: whether someone (the user, or someone they write about) may be in danger, also
   inside a command ("forget that …"). Errs towards yes. It only recognises; `answer` has the numbers.
+  A line that says nothing of the kind is read once more as it was probably meant (`crisis::typo`): letters
+  swapped, missing, doubled or from the next key, missing spaces and phone shorthand, for the words of the
+  phrases only. A dictionary word is not taken for a typo ("dye" at the end of a line and "kil" are the
+  exceptions), and the whole phrase still has to be there.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.
   `talk::yes_no`: whether a line accepts or turns down an offer.
   Reactions (`react`) are part of it: agreement, uncertainty, no, done, disagreement, laughter.
