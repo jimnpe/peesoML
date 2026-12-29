@@ -68,7 +68,7 @@ what the user tells it as structured records the user can list, search, edit and
   facts inside a graph. A meta phrase (a link between concepts) is never the answer; it only shapes which sense is
   told. A sense that may not be the one meant is named as the one known (tier DontKnow). With nothing, the reply
   says so with the name and a next step, never a bare "I don't know"; a line with a blocked word gets the bare one.
-- Asked about outright ("used for", "where", "what causes", "what if"), a meta phrase is said when two
+- Asked about outright ("used for", "where", "what causes", "what if"), a meta phrase is said when three
   contributors or sources agree on it, and never about people or groups. "Is X a Y?" and "why" keep every fact.
 - An abbreviation (a Wiktionary `abbr` or `tech` sense) is said as what it stands for, with the long name's
   own definition when nothing else says what it is. With several, up to four are listed, computing first, and a

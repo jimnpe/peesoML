@@ -449,7 +449,7 @@ answers.
 **What a source is for.** Each source says what its facts are good for (`data/sources.tsv`, or a pack's
 `# roles:` line): what a word or thing is, a description, a detail, or a **meta phrase**, a link between concepts
 ("used for", "found at", "goes with"), which is most of ConceptNet. A meta phrase is never the answer to "what
-is X?". Asked about outright ("what is a hammer used for?", "where", "what causes"), one is said only when two
+is X?". Asked about outright ("what is a hammer used for?", "where", "what causes"), one is said only when three
 contributors or sources agree on it, and never about people or groups. "Is X a Y?" and "why" use every fact.
 
 **What words mean.** "What does ennui mean?" and "what is a violin?" are answered with a definition from

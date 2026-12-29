@@ -17,7 +17,7 @@ use crate::sense_pool::content_words;
 use crate::{Answerer, Reply, Tier};
 
 /// How many must have given a meta phrase for it to be said.
-const LINKED_BY: u32 = 2;
+const LINKED_BY: u32 = 3;
 /// Words no name starts with, after "what is".
 const NOT_NAMES: [&str; 22] = ["in", "on", "at", "under", "over", "behind", "beside", "inside", "outside", "near", "with", "without", "for", "from", "to", "of", "wrong", "happening", "going", "there", "up", "new"];
 /// How "what is X?" and "who is X?" start, as `normalise` leaves them.
