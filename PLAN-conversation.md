@@ -64,9 +64,9 @@ Each turn, peesoML picks one main goal and at most one extra:
 
 ### Meta phrases: the feel of a thing
 
-Someone asked about YouTube doesn't say "YouTube can entertain". They know that it does, and it shapes how they talk about it: "It's a video site. People watch all kinds of things on it." ConceptNet's links are that kind of knowledge: what a thing calls to mind, not something to read out. We call them **meta phrases**.
+Someone asked about YouTube doesn't say "YouTube can entertain". They know that it does, and it shapes how they talk about it: "It's a video site. People watch all kinds of things on it." Links between concepts are that kind of knowledge: what a thing calls to mind, not something to read out. We call them **meta phrases**. Today they come from ConceptNet; other sources can join it (see "What a source is for").
 
-- **What it is comes from a real definition:** the user's own memory and the fact packs, then a Wikidata or Wikipedia description, then the dictionary. A ConceptNet link is never the definition. If nothing says what it is, peeso says so and offers to look it up.
+- **What it is comes from a real definition:** the user's own memory and the fact packs, then a description, then the dictionary. A meta phrase is never the definition. If nothing says what it is, peeso says so and offers to look it up.
 - **The meta phrases around a thing are its feel:** what people do with it, where it is found, what goes with it. Together they choose:
   - **the angle:** which of its true facts are worth saying (for YouTube the watching, not the server software);
   - **the verbs:** you watch videos, play a guitar, run a server;
@@ -78,7 +78,29 @@ Someone asked about YouTube doesn't say "YouTube can entertain". They know that 
 
 *Example.* Definition: a video sharing website. Feel: watching, music, fun, wasting time. Said: "YouTube is a video sharing website. People use it to watch videos and listen to music."
 
-*Gate:* 100 fresh things, scored once. Every statement has a source, and no claim comes from a link alone. In a blind comparison, people judge which answer sounds more like a person, and whether each one is true.
+### What a source is for
+
+Each source says what its facts are good for. The engine goes by that role and never by a source's name, so a new source fits in without changing the engine.
+
+| Role | What it gives | Today | Used for |
+| :--- | :--- | :--- | :--- |
+| **Definition** | what a word or thing is, strictly | Open English WordNet, Wiktionary, the IT pack | "What is X?" |
+| **Description** | what one particular thing is, in a line | the start of a Wikipedia page; Wikidata, if its descriptions are brought in | "Who or what is X?" for names |
+| **Detail** | facts that flesh out a thing: dates, places, counts, who and where | Wikidata, the fact boxes of Wikipedia, the packs | direct questions, and filling out an answer |
+| **Meta phrase** | how concepts hang together: used for, found at, goes with | ConceptNet | wording and angle; "what is it used for?" in a full sentence |
+| **Told** | what a person said about their own life | personal memory | that person only, and first |
+
+- **A role belongs to a kind of fact in a source, not to the whole source.** ConceptNet carries some dictionary definitions from WordNet: those are definitions, its links are meta phrases.
+- **A role is not trust.** The role says what a fact may be used for. How often it is right is in the historian's table (PLAN-historian.md). Both must allow a fact before it is said.
+- **Each source declares its roles** in the same list as its licence and credit (`data/sources.tsv`). A source or a kind of fact without a role isn't used in answers, and the build says so.
+- **Adding a source** then takes: its licence checked, its roles declared, its kinds of facts matched to ours, and the gate for each role. A new source of meta phrases joins the ones there are: links that agree count for more, and copies of each other count once.
+- "Why did you say that?" can name the role: "that's what it is" or "that's what people link it with".
+
+*Gate:* a made-up second source of meta phrases is added in a test without changing the engine. It shapes the wording, is never given as a definition, is credited, and leaves nothing behind when removed.
+
+### Measuring both
+
+100 fresh things, scored once. Every statement has a source, and no claim comes from a link alone. In a blind comparison, people judge which answer sounds more like a person, and whether each one is true.
 
 ## Measuring it (without rewarding chattiness)
 
