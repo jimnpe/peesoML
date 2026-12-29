@@ -8,6 +8,7 @@ mod memory;
 mod memory_online;
 mod offers;
 mod opts;
+mod pages;
 mod person;
 mod place;
 mod report_cmd;
@@ -167,6 +168,7 @@ fn run_chat(args: &[String]) -> io::Result<()> {
         // The engine phrases replies that state facts; search acts only on "I don't know".
         let (forgets, start) = (Reporting::forgets(&a, q), Instant::now());
         let text = if let Some(text) = reports.turn(&mut a, &said, q)? {
+            offers.moved_on();
             a.net.guard(text)
         } else {
             a.take_trace();

@@ -10,6 +10,7 @@ use understand::research::{SMALL, named, title_case};
 use understand::spans;
 use understand::text::{normalise, words};
 
+use crate::only_name::{bare, nameable};
 use crate::turn::{NO_CONCEPT, question_of};
 use crate::{Answerer, Reply};
 
@@ -28,6 +29,8 @@ pub enum Target {
     Name { name: String, typed: String, question: String },
     /// "It" stands for nothing said before: which one is meant has to be asked.
     Unclear(String),
+    /// No name can be told apart in the question: who or what is meant has to be asked.
+    Which,
     /// Nothing to look up: the line asks nothing, or about the user's own things.
     Nothing,
     /// Asks what is never told: where a living person was born.
@@ -133,9 +136,10 @@ impl Answerer {
                 (None, _) => {}
             }
             if !NO_CONCEPT.contains(&x.as_str()) {
-                let x = self.owner(&x);
+                let known = |x: &str| !self.is_unknown(x);
+                let x = bare(&self.owner(&bare(&x, &known)), &known);
                 if self.can_look_up(&x) {
-                    return self.name(typed, &x, &full);
+                    return if known(&x) || nameable(&x) { self.name(typed, &x, &full) } else { Target::Which };
                 }
             }
         }
@@ -148,6 +152,15 @@ impl Answerer {
         let known = |s: &String| !s.split(' ').any(spans::hazy) && self.can_look_up(s) && (self.knowledge.names(s, true) || self.knowledge.dictionaries.iter().any(|d| !d.exact(s).is_empty()));
         let best = spans::spans(&full).into_iter().filter(known).max_by_key(|s| (s.split(' ').count(), s.len()));
         best.map_or(Target::Nothing, |x| self.name(typed, &x, &full))
+    }
+
+    /// The name a short line gives, when it was asked for: in small letters, and as typed.
+    pub fn bare_name(&self, line: &str) -> Option<(String, String)> {
+        let typed = line.trim().trim_end_matches(['.', '!', '?']);
+        let low = normalise(typed);
+        let low = ["i mean ", "i meant ", "it is ", "about "].iter().find_map(|p| low.strip_prefix(p)).unwrap_or(&low).to_string();
+        let asks = crate::only_name::sentence(&as_typed(typed, &low)) || crate::told::is_question(typed) || understand::talk::read(typed).is_some() || understand::talk::yes_no(typed).is_some();
+        (!asks && !self.subject_is_own(&low) && nameable(&low) && self.can_look_up(&low) && self.net.find(&low).is_none()).then(|| (low.clone(), as_typed(typed, &low)))
     }
 
     fn name(&self, typed: &str, x: &str, full: &str) -> Target {

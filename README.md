@@ -516,7 +516,9 @@ and change the queue.
 
 **Follow-ups.** "When was she born?", "and where?", "what's its population?" and "what about Oslo?" lean on
 the last five questions. A chat app sends the whole chat with each message, so this also works in an older
-chat and after a restart, and peesoML stores none of it. When two things fit, it asks which one you mean.
+chat and after a restart, and peesoML stores none of it. When two things fit, it asks which one you mean; a
+typo in your answer is fine. After a number of people, "what about now?" or "and in 2010?" asks for the same count
+at that time. If peesoML has none, it says what year its newest one is from and offers to look for a newer one.
 What you made it forget doesn't come back from an old chat.
 
 **Report this.** When a reply is bad, type "report this", or with a note "report this: it got the date
@@ -627,12 +629,15 @@ names what it would look up, "I don't know the answer to this. Would you like me
 and searches only on a yes, or on "can you find out?", "look it up" or "research it", which look up the
 last unanswered question at once (`--search-always` skips the question). In the container this is `PEESO_SEARCH=off|ask|always`, and
 `PEESO_THINK=on|off` is `--think`; both are off unless you turn them on. It is not offered for a question about your own
-things. It looks up the whole name from the question, known or not (never one known word of it), and nothing else:
+things. It looks up the whole name from the question, known or not (never one known word of it), and nothing else: from
+"what is Tate McRae's age multiplied by 50?" only "Tate McRae", and when it can't tell which name is meant, it asks and sends nothing. The name you then give is offered like any other and
+sent only on your yes (with `always`, at once). A command, a sentence or anything it can answer comes first, and the
+question is dropped. It searches
 on Wikipedia by title (as the records write the name, as typed, then in title case) and on ArchWiki (its
 search). A follow-up's "it" or "she" is worked out first; when nothing fits, it asks which one. It reads one page each,
 keeps the lead facts in `online.hdc`, and dates of birth, death and beginning, birthplaces and founders in
 `online.hdc.almanac`, under the almanac's rules for people. On Wikipedia those come from the page's box of key facts
-first, each date with the box's own label ("incorporated in 1833"); the opening sentences only add what the box doesn't
+first, each date with the box's own label ("incorporated in 1833"), and so does a place's newest count of people; the opening sentences only add what the box doesn't
 give. It then answers "According to
 the Wikipedia page on X: …". When the page has no answer, it says so and tells what the page says
 about the thing itself. A failed look-up says what failed: no page, a page that doesn't answer it,

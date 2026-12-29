@@ -127,6 +127,7 @@ impl Person {
         if let Some(text) = self.reports.turn(&mut self.a, &chat, &asked.line)? {
             self.offers.sources.clear();
             self.offers.due = Due::No;
+            self.offers.moved_on();
             parts.push(self.a.net.guard(text));
         } else {
             let (forgets, start) = (Reporting::forgets(&self.a, &asked.line), Instant::now());

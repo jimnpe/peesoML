@@ -106,13 +106,21 @@ fn lead_into(r: &mut PageResult, text: &str, fetched: &str, subject: Option<&str
     r.sentences = all.len();
     for f in all.iter().flat_map(|s| lead_facts(s)) {
         r.rule_hits += 1;
-        if f.object != subject {
-            let rec = record(r, fetched, subject.clone(), f.relation, f.object.clone());
+        if f.object.to_lowercase() != subject {
+            let rec = record(r, fetched, written(&r.title, &subject), f.relation, f.object.clone());
             if !r.facts.iter().any(|(o, ..)| o.key() == rec.key()) {
                 r.facts.push((rec, f.rule, subject.clone(), f.object));
             }
         }
     }
+}
+
+/// The subject as the page's title writes it ("YouTube"), when that is its title.
+fn written(title: &str, subject: &str) -> String {
+    let t = [" - Wikipedia", " - ArchWiki"].iter().find_map(|s| title.strip_suffix(s)).unwrap_or(title).trim();
+    // One capital at the start is the title's own ("Computer worm").
+    let own = t.to_lowercase() == subject && t.chars().skip(1).any(char::is_uppercase);
+    if own { t.to_string() } else { subject.to_string() }
 }
 
 /// Lead-sentence reading alone (no matcher needed): what search uses.

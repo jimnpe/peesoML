@@ -9,6 +9,7 @@ use almanac::Prop;
 use crate::dated::{Dated, date_at};
 use crate::markup::{element_end, lines};
 use crate::patterns::tokens;
+use crate::population::population;
 
 /// Labels whose dates say when a thing began, in lower case.
 const BEGAN: [&str; 28] = [
@@ -20,11 +21,15 @@ const FOUNDERS: [&str; 3] = ["founder", "founders", "founded by"];
 /// Most founders a box may list here: a longer list is likely not all of them.
 const MOST_FOUNDERS: usize = 8;
 
+/// The page's first infobox.
+fn table(html: &str) -> Option<&str> {
+    let start = html.find("class=\"infobox").and_then(|c| html[..c].rfind("<table"))?;
+    Some(&html[start..element_end(html, start)?])
+}
+
 /// The (label, lines) rows of the page's first infobox.
 pub fn rows(html: &str) -> Vec<(String, Vec<String>)> {
-    let Some(start) = html.find("class=\"infobox").and_then(|c| html[..c].rfind("<table")) else { return Vec::new() };
-    let Some(end) = element_end(html, start) else { return Vec::new() };
-    let table = &html[start..end];
+    let Some(table) = table(html) else { return Vec::new() };
     let mut out = Vec::new();
     let mut at = 0;
     while let Some(i) = table[at..].find("class=\"infobox-label") {
@@ -97,7 +102,7 @@ fn names(lines: &[String]) -> Vec<String> {
     if all.len() > MOST_FOUNDERS { Vec::new() } else { all }
 }
 
-/// The facts the box gives. A date of beginning carries its label; born, died and the
+/// The facts the box gives: how many live there, dates, founders. A date of beginning carries its label; born, died and the
 /// birthplace (the line after the date of birth) are read from the rows of those names.
 pub fn facts(html: &str) -> Vec<Dated> {
     let mut out: Vec<Dated> = Vec::new();
@@ -107,6 +112,9 @@ pub fn facts(html: &str) -> Vec<Dated> {
             out.push(Dated { prop, value, label: label.map(str::to_string) });
         }
     };
+    if let Some((n, y)) = table(html).and_then(population) {
+        push(Prop::People, format!("{n};{y}"), None);
+    }
     for (label, cell) in rows(html) {
         let low = label.to_lowercase();
         match low.as_str() {

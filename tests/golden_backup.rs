@@ -258,8 +258,9 @@ fn a_backup_that_dies_midway_leaves_nothing_paused() {
     let (h, keys) = Home::new("dies", &["ann"]);
     let (s, k) = (h.serve(), &keys[0]);
     Talk::default().text(&s, k, "remember that my bike is green");
-    let id = flush(&h, "6s");
+    // Before the command: the pause starts inside it, not when it has returned.
     let start = Instant::now();
+    let id = flush(&h, "6s");
     // The backup is killed in the middle of its copy, and so is peeso.
     let mut cp = Command::new("sh").args(["-c", &format!("cp {} {}; sleep 600", h.path("users/ann/personal.hdc.records"), h.path("half"))]).stdout(Stdio::null()).spawn().unwrap();
     thread::sleep(Duration::from_millis(300));

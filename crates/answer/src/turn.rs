@@ -22,13 +22,12 @@
 use std::io;
 
 use understand::question::{self, Kind, Question};
-use understand::records;
 use understand::text::normalise;
 use understand::{History, Resolved, talk};
 
 use crate::asks::{core, filled};
+use crate::choice::Choice;
 use crate::parse::{parse, second_person};
-use crate::records::again;
 use crate::told::{is_question, statements};
 use crate::{Answerer, Credit, Intent, Personal, Reply, Tier, classify, guess};
 
@@ -47,9 +46,8 @@ pub enum Pending {
     Meant(String),
     /// "Did you mean …?" with another word: what was said, what was meant, the plain question.
     Instead(String, String, String),
-    /// "Do you mean Ada Blick (born 1901) or Ada Blick (born 1960)?": what was asked, the
-    /// question, the items, and their records' credit.
-    Choose(records::Asked, String, Vec<almanac::Item>, String),
+    /// "Do you mean Ada Blick (born 1901) or Ada Blick (born 1960)?"
+    Choose(Box<Choice>),
 }
 
 pub(crate) use crate::asked::NO_CONCEPT;
@@ -80,7 +78,7 @@ impl Answerer {
         self.reset_topics();
         self.chatted = 0;
         self.last = Credit::Nothing;
-        self.record = None;
+        (self.record, self.aside) = (None, None);
         self.personal.session.clear();
         self.aliases.keep_session();
         self.crisis_before(before);
@@ -99,7 +97,9 @@ impl Answerer {
     pub(crate) fn turn(&mut self, line: &str) -> io::Result<Reply> {
         (self.read, self.told_for, self.doubt) = (None, None, crate::Due::No);
         let recent = self.topics.iter().flatten().cloned().collect();
+        let before = self.record.clone();
         let mut reply = self.steps(line)?;
+        self.keep_subject(before, &reply);
         if let Intent::IsProperty(x, y) = &reply.intent {
             reply.text = self.said_whether(line, x, y, reply.text);
         }
@@ -154,8 +154,8 @@ impl Answerer {
                     line = q;
                 }
             }
-            Some(Pending::Choose(asked, question, items, credit)) if !command => {
-                if let Some(r) = self.chosen(asked, &question, items, &credit, &line) {
+            Some(Pending::Choose(choice)) if !command => {
+                if let Some(r) = self.chosen(*choice, &line) {
                     return Ok(r);
                 }
             }
@@ -179,9 +179,17 @@ impl Answerer {
         if let Some(r) = self.own_answer(&line) {
             return Ok(r);
         }
+        if let Some(r) = self.at_time(&line, last_record.as_ref()) {
+            return Ok(r);
+        }
         match self.lean(&line) {
             Some(Ok(full)) => line = full,
             Some(Err(ask)) => return Ok(ask),
+            None => {}
+        }
+        match self.asked_again(&line, last_record.as_ref()) {
+            Some(Ok(full)) => line = full,
+            Some(Err(told)) => return Ok(told),
             None => {}
         }
         if let Some(r) = self.two_parts(&line)? {
@@ -193,15 +201,11 @@ impl Answerer {
         }
         let recorded = last_record.is_some();
         let whether = self.capital_whether(&line);
-        if let Some(r) = whether.or_else(|| self.recorded(&line, last_record, false)).or_else(|| self.capital(&line)) {
+        if let Some(r) = whether.or_else(|| self.recorded(&line, false)).or_else(|| self.capital(&line)) {
             return Ok(r);
         }
         if let Some(r) = self.lacking(&line, recorded) {
             return Ok(r);
-        }
-        // "What about Zorbia?" repeats what the record was asked, or nothing.
-        if recorded && records::read(&line).is_none() && again(&line) {
-            return Ok(self.dont_know(Intent::Unknown(normalise(&line))));
         }
         match self.history.resolve(&line) {
             // "Why?" after "I don't know" asks about that, not about the claim.
@@ -233,8 +237,12 @@ impl Answerer {
         }
         let empty = question_of(&classify(&line)).is_some_and(|q| NO_CONCEPT.contains(&q.x.as_str()));
         let mut first = if empty { None } else { Some(self.answer_unchecked(&line)?) };
-        if let Some(r) = first.take_if(|r| r.tier != Tier::DontKnow) {
-            return Ok(self.better_defined(r, &line));
+        if let Some(r) = first.take_if(|r| r.tier != Tier::DontKnow || !r.facts.is_empty()) {
+            let r = self.better_defined(r, &line);
+            if r.tier != Tier::DontKnow {
+                return Ok(r);
+            }
+            first = Some(r);
         }
         if let Some(q) = question::read(&line).filter(|q| !NO_CONCEPT.contains(&q.x.as_str())) {
             let plain = q.plain();
@@ -243,15 +251,19 @@ impl Answerer {
                 if r.tier != Tier::DontKnow {
                     return Ok(self.better_defined(r, &line));
                 }
-                first = Some(r);
+                // What is known besides stays said.
+                first = first.filter(|f| !f.facts.is_empty() && r.facts.is_empty()).or(Some(r));
             }
         }
-        if let Some(r) = self.recorded(&line, None, true) {
+        if let Some(r) = self.recorded(&line, true) {
             return Ok(r);
         }
         let what = first.as_ref().and_then(|r| question_of(&r.intent)).filter(|q| q.kind == Kind::What);
         if let Some(r) = what.filter(|q| !self.also_a_name(&q.x, &line)).and_then(|q| self.define(&q.x, &line, true)) {
             return Ok(r);
+        }
+        if let Some(r) = first.take_if(|r| !r.facts.is_empty()) {
+            return Ok(self.only_known(r.intent, r.facts));
         }
         // Nothing is guessed about a line with a blocked word: the safety net answers it.
         if self.net.find(&line).is_some() {

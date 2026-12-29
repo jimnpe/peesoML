@@ -104,7 +104,7 @@ fn searches_by_concept_reads_leads_and_logs() {
     let found = search(&providers, &mut web, &Trafilatura::new(), &Query::new("dhcp"), "2026-12-19", &log).unwrap();
 
     let facts: Vec<String> = found.iter().filter_map(|f| f.result.as_ref()).flat_map(|r| &r.facts).map(|(rec, ..)| format!("{} {} {}", rec.from, rec.relation.name(), rec.to)).collect();
-    assert_eq!(facts, ["dhcp IsA network management protocol used on ip networks", "dhcp IsA program"]);
+    assert_eq!(facts, ["dhcp IsA network management protocol used on IP networks", "dhcp IsA program"]);
     // Only the concept is sent; the translation is never fetched.
     assert!(web.asked.iter().all(|u| !u.contains("Magyar")), "{:?}", web.asked);
     assert!(web.asked.iter().any(|u| u.ends_with("search=dhcp")));
@@ -132,13 +132,13 @@ fn whole_names_in_their_capitals_and_honest_misses() {
     let r = found[0].result.as_ref().expect("the person's page is read");
     let dated: Vec<String> = r.dated.iter().map(|d| format!("{} {}", d.prop.name(), d.value)).collect();
     assert_eq!(dated, ["born on 1 July 1960", "born_in Dax City"]);
-    assert_eq!(r.facts[0].0.to, "zorbian singer-songwriter and dancer");
+    assert_eq!(r.facts[0].0.to, "Zorbian singer-songwriter and dancer");
     assert!(web.asked.iter().all(|u| !u.ends_with("/Blick") && !u.ends_with("/Ada")), "{:?}", web.asked);
     // "The" names: tried with and without it; founders and the year read from the opening.
     let q = Query { typed: "the wug goats".into(), ..Query::new("the wug goats") };
     let found = search(&providers, &mut web, &Trafilatura::new(), &q, "2026-12-25", &log).unwrap();
     let r = found[0].result.as_ref().expect("the band's page is read");
-    assert_eq!(r.facts[0].0.to, "zorbian folk band");
+    assert_eq!(r.facts[0].0.to, "Zorbian folk band");
     let dated: Vec<String> = r.dated.iter().map(|d| format!("{} {}", d.prop.name(), d.value)).collect();
     assert_eq!(dated, ["founded in 1991", "founder Ada Blick", "founder Bo Dax"]);
     // A box's dates come with their labels, and say what it was; the opening adds nothing of that kind.
@@ -157,7 +157,7 @@ fn whole_names_in_their_capitals_and_honest_misses() {
     let sources = answer::Sources { almanacs: vec![online::notes::path(&overlay)], ..answer::Sources::default() };
     let mut a = answer::Answerer::open_sources(&sources, std::path::Path::new("../../data/answer.lang"), &root.join("personal.hdc"), answer::Config::default()).unwrap();
     for (q, want) in [
-        ("When was Daxton founded?", "Daxton: founded in 1824; incorporated in 1833 (village) and in 1851 (city)."),
+        ("When was Daxton founded?", "Daxton was founded in 1824, and incorporated in 1833 (village) and in 1851 (city)."),
         ("Who founded Daxton?", "Daxton was co-founded by Ada Blick and Bo Dax."),
         ("When was Bo Wug born?", "Bo Wug was born on 3 May 1931."),
         ("Where was Bo Wug born?", "Bo Wug was born in Wugville, Zorbia."),

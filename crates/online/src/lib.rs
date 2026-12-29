@@ -15,6 +15,7 @@ pub mod lead;
 pub mod markup;
 pub mod notes;
 pub mod patterns;
+pub mod population;
 pub mod read;
 pub mod robots;
 pub mod search;

@@ -6,9 +6,12 @@
 use std::io;
 
 use understand::question::{Kind, Question};
+use understand::research::asks_research;
+use understand::talk::yes_no;
 use understand::TURNS;
 
 use crate::parse::parse;
+use crate::turn::Pending;
 use crate::{Answerer, Credit, Intent, classify};
 
 impl Answerer {
@@ -17,8 +20,9 @@ impl Answerer {
     pub(crate) fn retell(&mut self, before: &[String], replied: &str) -> io::Result<()> {
         let mut last = None;
         for line in &before[before.len().saturating_sub(TURNS)..] {
-            // An offer is answered only by the very next line, which carried it out then.
-            self.pending = None;
+            // What was offered then is done: "yes" stores nothing again. A name asked for is read.
+            let open = self.pending.is_some();
+            self.pending.take_if(|p| !matches!(p, Pending::Which(_) | Pending::Named(..) | Pending::Meant(_) | Pending::Choose(..)));
             last = None;
             match classify(line) {
                 Intent::Remember(s) => {
@@ -28,7 +32,13 @@ impl Answerer {
                         self.history.push(Question::new(Kind::What, &subject, ""));
                     }
                 }
-                Intent::Forget(_) | Intent::Wrong(_) | Intent::Slang(_) | Intent::Credit | Intent::Sources => self.record = None,
+                Intent::Forget(_) => self.record = None,
+                Intent::Wrong(_) | Intent::Slang(_) | Intent::Credit | Intent::Sources => {}
+                // "Yes" to nothing this has asked: an offer to look the question up.
+                _ if !open && (yes_no(line) == Some(true) || asks_research(line)) => {
+                    self.resumed();
+                    last = Some(self.turn(&self.tidy(line))?);
+                }
                 _ => last = Some(self.turn(&self.tidy(line))?),
             }
         }

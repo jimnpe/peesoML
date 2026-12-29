@@ -96,7 +96,7 @@ impl Answerer {
             }
         };
         let named = matches!(asked, Some(Asked::Capital | Asked::CapitalOf | Asked::Founder | Asked::Author | Asked::Started | Asked::Wrote));
-        let answer = if named { reply.facts.iter().map(|f| self.thing(&f.to)).collect() } else { Vec::new() };
+        let answer = if named { reply.facts.iter().map(|f| self.thing(f.answer())).collect() } else { Vec::new() };
         let about: Vec<Thing> = names.iter().map(|n| self.thing(n)).collect();
         let w = words(line);
         // "Did he ever win one?" stays with whoever that was.
@@ -122,7 +122,7 @@ impl Answerer {
     }
 
     /// What was just looked up online is what "it" or "she" stands for next.
-    pub fn looked_up(&mut self, name: &str) {
+    pub(crate) fn looked_up(&mut self, name: &str) {
         let about = vec![self.thing(name)];
         self.history.push(understand::question::Question::new(Kind::What, name, ""));
         self.said.push_front(Said { about, answer: Vec::new(), asked: None, words: words(name), someone: false });

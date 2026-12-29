@@ -65,7 +65,7 @@ fn holds_back_labels_and_stereotypes_and_takes_flags() {
     assert_eq!(ask("what is a zorb?"), "I don't know.", "a derogatory word is skipped");
     let slang = ask("is zorb offensive?");
     assert!(slang.starts_with("In derogatory use: Zorb is a person.") && slang.contains("Wiktionary, noun sense 1 of \"zorb\""), "{slang}");
-    assert_eq!(ask("what is a cat?"), "Cat is a pet and an animal.");
+    assert_eq!(ask("what is a cat?"), "A cat is a pet and an animal.");
     let flagged = ask("that's not right: a cat is not a toy");
     assert_eq!(flagged, "Thanks. I've set that aside for you and won't use it again (cat IsA pet and cat IsA animal). It's listed for review as flag 1 and 2.");
     assert_eq!(ask("what is a cat?"), "I don't know.", "quarantined for this user at once");
@@ -90,7 +90,7 @@ fn holds_back_labels_and_stereotypes_and_takes_flags() {
     b.knowledge.fairness = Some(fairness::Check::open(&paths, &other).unwrap());
     // One source only, so "can be" (property hedging, DECISIONS 2026-12-21).
     assert_eq!(b.answer("is groupa loud?").unwrap().text, "Yes, groupa can be loud.");
-    assert_eq!(b.answer("what is a cat?").unwrap().text, "Cat is an animal.", "the approved flag is kept out for everyone; the other user's own flags don't apply");
+    assert_eq!(b.answer("what is a cat?").unwrap().text, "A cat is an animal.", "the approved flag is kept out for everyone; the other user's own flags don't apply");
     assert_eq!(fs::read(&image).unwrap(), before, "the base image is never written");
     fs::remove_dir_all(&root).unwrap();
 }

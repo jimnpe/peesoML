@@ -3,7 +3,7 @@
 
 use understand::text::normalise;
 
-use crate::Answerer;
+use crate::{Answerer, Reply};
 
 /// Whether `c` ends a word.
 fn edge(c: Option<char>) -> bool {
@@ -32,9 +32,15 @@ fn written_as(text: &str, name: &str) -> String {
 }
 
 impl Answerer {
-    /// The reply with the names written as names. `typed`: the question as typed.
-    pub(crate) fn names_written(&self, typed: &str, text: &str) -> String {
-        let mut text = text.to_string();
+    /// The reply with the names written as names: as the page a fact was read on writes them, as
+    /// typed, and as the records and dictionaries do. `typed`: the question as typed.
+    pub(crate) fn names_written(&self, typed: &str, reply: &Reply) -> String {
+        let mut text = reply.text.clone();
+        for (id, name) in reply.facts.iter().flat_map(|f| [(f.ids.0, &f.from), (f.ids.1, &f.to)]) {
+            if let Some(label) = self.knowledge.online.iter().chain(&self.knowledge.graphs).find_map(|g| g.label(id)).filter(|l| l.to_lowercase() == name.to_lowercase()) {
+                text = written_as(&text, label);
+            }
+        }
         for name in crate::research::capitalised(typed) {
             text = written_as(&text, &name);
         }
@@ -43,7 +49,18 @@ impl Answerer {
 
     /// Whether a dictionary has `phrase` as an ordinary word, in small letters.
     fn is_common(&self, phrase: &str) -> bool {
-        self.knowledge.dictionaries.iter().any(|d| d.exact(phrase).iter().any(|s| s.pos != "name" && s.word.chars().all(|c| !c.is_uppercase())))
+        self.knowledge.dictionaries.iter().any(|d| d.senses(phrase).iter().any(|s| s.pos != "name" && s.word.chars().all(|c| !c.is_uppercase())))
+    }
+
+    /// How the dictionaries write a word that they only have with a capital ("Canadian").
+    fn always_capital(&self, phrase: &str) -> Option<String> {
+        // "us" is not "US", nor `ps` "PS".
+        if phrase.chars().count() < 4 {
+            return None;
+        }
+        let senses: Vec<_> = self.knowledge.dictionaries.iter().flat_map(|d| d.exact(phrase)).collect();
+        let first = senses.first()?.word.clone();
+        senses.iter().all(|s| s.word == first && s.word.chars().any(char::is_uppercase)).then_some(first)
     }
 
     /// Names the records know, written in small letters by a source ("rome is in italy"), in
@@ -60,7 +77,8 @@ impl Answerer {
                 if phrase.is_empty() || joined || phrase.contains("://") || phrase.chars().any(|c| c.is_uppercase() || !(c.is_alphabetic() || c == ' ')) || self.is_common(&phrase) {
                     continue;
                 }
-                if let Some(name) = self.known_name(&phrase).filter(|k| k.chars().any(char::is_uppercase) && k.to_lowercase() == phrase) {
+                let known = self.known_name(&phrase).filter(|k| k.chars().any(char::is_uppercase) && k.to_lowercase() == phrase);
+                if let Some(name) = known.or_else(|| self.always_capital(&phrase)) {
                     out = written_as(&out, &name);
                 }
             }

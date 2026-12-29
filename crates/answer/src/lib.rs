@@ -9,10 +9,13 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+mod again;
+mod article;
 mod asked;
 mod asks;
 pub mod capital;
 mod chatty;
+mod choice;
 mod credits;
 pub mod conflict;
 pub mod crisis;
@@ -31,6 +34,7 @@ pub mod knowledge;
 pub mod lod;
 pub mod names;
 pub mod near;
+mod only_name;
 pub mod parse;
 pub mod personal;
 pub mod reason;
@@ -145,8 +149,10 @@ pub struct Answerer {
     history: understand::History,
     /// The word last defined and the senses of it already said, for "what else does it mean?".
     defined: (String, Vec<String>),
-    /// What the turn before asked a record for, for "what about X?".
-    record: Option<understand::records::Asked>,
+    /// What was asked of the last thing, for "what about X?", and what was before a question that
+    /// was looked up (true) in between (see `again`).
+    record: Option<again::Subject>,
+    aside: Option<(again::Subject, bool)>,
     /// What the last questions were about, newest first, for "she", "its" and "and where?".
     said: std::collections::VecDeque<lean::Said>,
     /// The question of this turn in full, and what a record answered it for.
@@ -179,16 +185,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
-    }
-
-    fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
-        Reply { text: self.templates.say(name, vars), facts: Vec::new(), intent, tier: Tier::Plain }
-    }
-
-    fn dont_know(&mut self, intent: Intent) -> Reply {
-        (self.last, self.last_facts) = (Credit::NoFacts, Vec::new());
-        Reply { text: hedge::dont_know(&self.templates, &intent), facts: Vec::new(), intent, tier: Tier::DontKnow }
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     /// Every candidate for a question, ranked (no cut-off yet).
@@ -208,6 +205,9 @@ impl Answerer {
         if let Some(clean) = self.knowledge.conflicts.undisputed(&ranked, &facts) {
             (facts, tier) = choose(&intent, &clean, &self.cfg);
         }
+        if tier == Tier::Plain && matches!(intent, Intent::WhatIs(_)) && !facts.iter().any(reply::says_what) {
+            return self.only_known(intent, facts);
+        }
         let mut hedged = None;
         if tier == Tier::DontKnow
             && self.knowledge.inherit
@@ -220,11 +220,7 @@ impl Answerer {
         if tier == Tier::DontKnow {
             return self.stereotype_reply(&intent).or_else(|| self.contradicted_reply(&intent)).unwrap_or_else(|| self.dont_know(intent));
         }
-        let words = facts.iter().flat_map(|f| sense_pool::content_words(&format!("{} {}", f.from, f.to))).collect();
-        self.topics.push_back(words);
-        if self.topics.len() > RECENT_REPLIES {
-            self.topics.pop_front();
-        }
+        self.heard_of(&facts);
         self.last = Credit::Sources(render::credits(&facts));
         self.last_facts = facts.clone();
         let text = match hedged {

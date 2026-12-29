@@ -59,7 +59,12 @@ impl Answerer {
         let reply = self.answer_unchecked(line);
         let k = &mut self.knowledge;
         (k.graphs, k.packs, k.lods, k.seed) = kept;
-        let reply = reply?;
+        let mut reply = reply?;
+        if reply.tier == Tier::DontKnow && !reply.facts.is_empty() {
+            // Said as just what the page says.
+            reply.text = crate::render::compose(&self.templates, &reply.intent, &reply.facts, crate::hedged(&reply.facts, &self.cfg));
+        }
+        self.finish(line, &mut reply);
         // A page may have a word that isn't repeated here.
         Ok(if self.net.find(&reply.text).is_some() { self.dont_know(reply.intent) } else { reply })
     }

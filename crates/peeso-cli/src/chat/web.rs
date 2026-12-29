@@ -11,7 +11,7 @@ use answer::research::Target;
 use answer::{Answerer, Tier};
 use online::disambig::words;
 use online::extract::{Legible, Trafilatura, WithFallback};
-use online::fetch::HttpFetcher;
+use online::fetch::Fetcher;
 use online::notes;
 use online::read::PageResult;
 use online::search::{ArchWiki, Found, Miss, Provider, Query, Wikipedia, log_path, search};
@@ -25,6 +25,8 @@ pub struct Lookup {
     pub name: String,
     pub typed: String,
     pub question: String,
+    /// A newer count is wanted than the one already told.
+    pub newer: bool,
 }
 
 /// What came of a look-up.
@@ -37,7 +39,7 @@ pub enum Outcome {
 pub struct Web {
     overlay: PathBuf,
     providers: Vec<Box<dyn Provider>>,
-    fetcher: HttpFetcher,
+    fetcher: Box<dyn Fetcher + Send>,
     ex: WithFallback<Trafilatura, Legible>,
     /// Doesn't say on the screen what is looked up.
     pub quiet: bool,
@@ -92,7 +94,7 @@ pub fn with_name(text: &str, name: &str, shown: &str) -> String {
 impl Web {
     pub fn new(overlay: PathBuf) -> Self {
         let providers: Vec<Box<dyn Provider>> = vec![Box::new(Wikipedia), Box::new(ArchWiki)];
-        Self { overlay, providers, fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible), quiet: false }
+        Self { overlay, providers, fetcher: super::pages::fetcher(), ex: WithFallback::new(Trafilatura::new(), Legible), quiet: false }
     }
 
     /// Looks up the name a question that ended in "I don't know" asks about, and answers it
@@ -113,7 +115,7 @@ impl Web {
         if let Some(t) = q.wikipedia_title.as_ref().filter(|_| !self.quiet) {
             println!("(Wikipedia title from Wikidata: {})", shown(t));
         }
-        let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;
+        let found = search(&self.providers, self.fetcher.as_mut(), &self.ex, &q, &today(), &log_path(&self.overlay))?;
         let read: Vec<&Found> = found.iter().filter(|f| f.result.is_some()).collect();
         if read.is_empty() {
             let worst = found.iter().map(|f| f.miss).max().unwrap_or_default();
@@ -129,12 +131,14 @@ impl Web {
             let used = found.iter().filter_map(|f| f.result.as_ref().map(|r| (f.provider, r))).filter(|(_, p)| r.facts.iter().any(|fact| fact.credits.iter().any(|c| c.contains(&p.url))));
             used.map(|(provider, p)| format!("the {provider} page on {}", page_name(&p.title))).collect()
         };
-        let again = a.answer(&look.question)?;
-        // "When was it founded?" next is about what was looked up.
-        a.looked_up(&look.name);
+        let again = a.answer_looked_up(&look.question, &look.name)?;
         let used = pages(&again);
         if !used.is_empty() {
             return Ok(Outcome::Found(with_name(&format!("According to {}: {}", used.join(" and "), again.text), &look.name, &shown_name)));
+        }
+        if look.newer {
+            let all: Vec<String> = found.iter().filter_map(|f| f.result.as_ref().map(|r| format!("the {} page on {}", f.provider, page_name(&r.title)))).collect();
+            return Ok(Outcome::Found(a.templates.say("search_no_newer", &[("pages", &all.join(" and "))])));
         }
         let about = a.read_online_only(&format!("what is {}?", look.name))?;
         let used = pages(&about);
@@ -182,7 +186,7 @@ pub fn think(a: &mut Answerer, personal: &Path, mut web: Option<&mut Web>) -> io
         let reply = a.answer(&t.question)?;
         let found = match (&mut web, reply.tier) {
             (Some(w), Tier::DontKnow) if t.search => match a.target(&t.question, &reply) {
-                Target::Name { name, typed, question } => match w.answer(a, &Lookup { name, typed, question })? {
+                Target::Name { name, typed, question } => match w.answer(a, &Lookup { name, typed, question, newer: false })? {
                     Outcome::Found(text) => Some(text),
                     Outcome::Missed(..) => None,
                 },

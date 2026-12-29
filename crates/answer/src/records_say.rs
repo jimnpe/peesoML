@@ -26,7 +26,7 @@ const FOUNDING: [&str; 5] = ["established", "created", "formed", "started", "fou
 const NO_THE: [&str; 12] = ["city", "town", "village", "municipality", "country", "territory", "state", "county", "seat", "capital", "settlement", "province"];
 
 /// "2103778" → "2,103,778".
-fn grouped(n: &str) -> String {
+pub(crate) fn grouped(n: &str) -> String {
     let mut out = String::new();
     for (i, c) in n.chars().enumerate() {
         if i > 0 && (n.len() - i).is_multiple_of(3) {
@@ -35,6 +35,27 @@ fn grouped(n: &str) -> String {
         out.push(c);
     }
     out
+}
+
+/// A label that is about a part of the thing: "Construction started".
+fn part_of(label: &str) -> Option<(&'static str, &'static str)> {
+    match label {
+        "construction started" => Some(("construction", "started")),
+        "first flight" => Some(("first flight", "was")),
+        "premiere" => Some(("premiere", "was")),
+        _ => None,
+    }
+}
+
+/// A label of a box as what was done: "date released" → "released".
+fn participle(label: &str) -> &str {
+    match label {
+        "date released" => "released",
+        "formation" => "formed",
+        "inception" => "begun",
+        "year" => "made",
+        l => l,
+    }
 }
 
 fn named<'a>(facts: impl Iterator<Item = &'a Fact>) -> String {
@@ -137,26 +158,34 @@ impl Answerer {
         format!("{} ({})", name_of(item, false), born.or_else(area).unwrap_or_else(what))
     }
 
-    /// Dates from a page's box, each said with the box's label: "Daxton was incorporated in
-    /// 1851.", "Daxton: founded in 1824; incorporated in 1833 (village) and in 1851 (city)."
-    fn labelled(&self, x: &str, facts: &[&Fact], were: &str) -> String {
-        let mut groups: Vec<(&str, Vec<String>)> = Vec::new();
+    /// Dates from a page's box, each said as the box's label has it: "Daxton was founded in 1824,
+    /// and incorporated in 1833 (village) and in 1851 (city). Its construction started in 1820."
+    fn labelled(&self, x: &str, facts: &[&Fact], many: bool) -> String {
+        let mut groups: Vec<(String, Vec<String>)> = Vec::new();
         for f in facts {
-            match groups.iter_mut().find(|g| g.0 == f.label) {
+            let label = f.label.to_lowercase();
+            match groups.iter_mut().find(|g| g.0 == label) {
                 Some(g) => g.1.push(f.value.clone()),
-                None => groups.push((&f.label, vec![f.value.clone()])),
+                None => groups.push((label, vec![f.value.clone()])),
             }
         }
-        // "Incorporated", not "UN" or "Construction started": a label said as is otherwise.
-        let low = |l: &str| if l.chars().nth(1).is_some_and(char::is_lowercase) { l.to_lowercase() } else { l.to_string() };
-        if let [(label, values)] = &groups[..]
-            && !label.contains(' ')
-            && (label.ends_with("ed") || ["Built", "Written", "Begun"].contains(label))
-        {
-            return self.templates.say("record_founded", &[("x", x), ("y", &join(values)), ("began", &format!("{were} {}", low(label)))]);
+        let (its, were) = if many { ("their", "were") } else { ("its", "was") };
+        let say = |x: &str, began: &str, y: &str| self.templates.say("record_founded", &[("x", x), ("began", began), ("y", y)]);
+        // "Founded" is said of the thing, "Construction started" of its construction.
+        let (own, done): (Vec<_>, Vec<_>) = groups.into_iter().partition(|(l, _)| part_of(l).is_some());
+        let several = done.iter().any(|d| d.1.len() > 1);
+        let done: Vec<String> = done.iter().map(|(l, v)| format!("{} {}", participle(l), join(v))).collect();
+        let done = match &done[..] {
+            [first @ .., last] if several && !first.is_empty() => format!("{}, and {last}", first.join(", ")),
+            _ => join(&done),
+        };
+        let mut out: Vec<String> = Some(done).filter(|d| !d.is_empty()).map(|d| say(x, were, &d)).into_iter().collect();
+        for (l, v) in own {
+            let (part, verb) = part_of(&l).unwrap_or_default();
+            let of = if out.is_empty() { format!("the {part} of {x}") } else { format!("{its} {part}") };
+            out.push(say(&of, verb, &join(&v)));
         }
-        let parts: Vec<String> = groups.iter().map(|(l, v)| format!("{} {}", low(l), join(v))).collect();
-        self.templates.say("record_dates", &[("x", x), ("y", &parts.join("; "))])
+        out.join(" ")
     }
 
     /// `the`: the user said "the" before the name; `other`: a second item told beside this one.
@@ -188,7 +217,7 @@ impl Answerer {
             Asked::Born => say("record_born", first),
             Asked::Died => say("record_died", first),
             Asked::BornIn => say("record_born_in", &placed(&if first.contains(", ") { first.into() } else { the_place(first) })),
-            Asked::Founded if facts.iter().any(|f| !f.label.is_empty()) => self.labelled(&x, &facts, were),
+            Asked::Founded if facts.iter().any(|f| !f.label.is_empty()) => self.labelled(&x, &facts, many),
             Asked::Founded => self.templates.say("record_founded", &[("x", &x), ("y", first), ("began", &item.sort.began(asked_verb).replacen("was", were, 1))]),
             Asked::Founder => made(item.sort.done(asked_verb, facts.len() > 1)),
             Asked::Started => say("record_started", &deeds(&facts)),

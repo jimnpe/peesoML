@@ -38,7 +38,7 @@ I don't know.
 > what is it used for?
 What do you mean by "it"?
 > a kettle
-Kettle is used for boiling water.
+A kettle is used for boiling water.
 > where is it?
 Kettle can be found in kitchen.
 
@@ -64,6 +64,6 @@ Sorry, what do you mean by that?
 
 ## the part that matters
 > Thanks! What is a lamp?
-Lamp is a device.
+A lamp is a device.
 > Great. Remember that my lamp is red.
 OK, I'll remember that your lamp is red.

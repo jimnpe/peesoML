@@ -5,9 +5,11 @@
 use almanac::with_the;
 use dictionary::NAME;
 use storage_mmap::Relation;
+use understand::question::{Kind, Question};
 use understand::records::{self, Asked};
 use understand::text::normalise;
 
+use crate::again::Subject;
 use crate::fact::{Fact, merge, rank};
 use crate::templates::capitalise;
 use crate::{Answerer, Credit, Intent, Reply, Tier, render};
@@ -71,10 +73,13 @@ impl Answerer {
         out
     }
 
-    fn capital_said(&mut self, text: String, facts: Vec<Fact>) -> Reply {
+    fn capital_said(&mut self, asked: Asked, name: &str, text: String, facts: Vec<Fact>) -> Reply {
         let text = render::with_online_credit(text, &facts);
         self.last = Credit::Sources(render::credits(&facts));
         self.last_facts = facts.clone();
+        self.history.push(Question::new(Kind::What, name, ""));
+        self.record = Some(Subject::of(asked));
+        self.told_for = Some((vec![name.to_string()], asked));
         Reply { text, facts, intent: Intent::Worked, tier: Tier::Plain }
     }
 
@@ -92,14 +97,14 @@ impl Answerer {
                 }
                 let (city, fact) = found.into_iter().next()?;
                 let text = self.templates.say("record_capital", &[("x", &with_the(&self.proper(&name).unwrap_or_else(|| by_rule(&name)))), ("y", &with_the(&city)), ("is", "is")]);
-                Some(self.capital_said(text, vec![fact]))
+                Some(self.capital_said(asked, &name, text, vec![fact]))
             }
             Asked::CapitalOf => {
                 let plan = [(Relation::IsA, false), (Relation::Synonym, false), (Relation::Synonym, true)];
                 let facts = rank(merge(self.knowledge.graph_facts(&name, &plan, line)), &plan);
                 let (place, fact) = facts.into_iter().find_map(|f| Some((f.answer().to_lowercase().strip_prefix("capital of ").and_then(|p| self.proper(p.strip_prefix("the ").unwrap_or(p)))?, f)))?;
                 let text = self.templates.say("record_capital_of", &[("x", &self.proper(&name).unwrap_or_else(|| by_rule(&name))), ("y", &with_the(&place)), ("is", "is")]);
-                Some(self.capital_said(text, vec![fact]))
+                Some(self.capital_said(asked, &name, text, vec![fact]))
             }
             _ => None,
         }
@@ -109,7 +114,7 @@ impl Answerer {
     pub(crate) fn capital_whether(&mut self, line: &str) -> Option<Reply> {
         let (city, place) = asks_whether(line)?;
         let plain = format!("what is the capital of {place}");
-        let record = self.recorded(&plain, None, false);
+        let record = self.recorded(&plain, false);
         let sure = record.is_some();
         let same = |c: &str| normalise(c) == city.strip_prefix("the ").unwrap_or(&city);
         let named = !sure && self.capitals(&place, line).iter().any(|(c, _)| same(c));
@@ -129,6 +134,7 @@ impl Answerer {
             (false, false) => r.text,
         };
         r.intent = Intent::Worked;
+        self.record = Some(Subject { asked: Asked::Capital, whether: Some(place) });
         Some(r)
     }
 }

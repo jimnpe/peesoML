@@ -10,6 +10,8 @@ use understand::holiday::{Holiday, Note};
 use understand::{question, records};
 use understand::{History, sums};
 
+use crate::article::with_article;
+use crate::render::subject;
 use crate::turn::question_of;
 use crate::{Answerer, Credit, Intent, Reply, Tier, classify, templates};
 
@@ -79,10 +81,12 @@ impl Answerer {
     /// Both answers to two questions in one line. "They" in the second is the first one's thing.
     pub(crate) fn two_parts(&mut self, line: &str) -> io::Result<Option<Reply>> {
         let Some((first, second)) = halves(line) else { return Ok(None) };
-        let a = self.turn(first)?;
+        let mut a = self.turn(first)?;
+        a.text = with_article(&a.text, first, subject(&a.intent));
         let (credit, facts) = (self.last.clone(), self.last_facts.clone());
         let (asked, doubt) = (self.pending.clone(), self.doubt);
-        let b = self.steps(second)?;
+        let mut b = self.steps(second)?;
+        b.text = with_article(&b.text, second, subject(&b.intent));
         self.doubt = self.doubt.max(doubt);
         let known = |r: &Reply| !matches!(r.tier, Tier::DontKnow | Tier::Asked);
         if !known(&a) && !known(&b) {

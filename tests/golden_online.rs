@@ -76,10 +76,13 @@ fn reads_offline_quarantines_confirms_and_credits() {
     let sources = Sources { conceptnet: vec![image.clone()], online: vec![overlay.clone()], ..Sources::default() };
     let mut a = Answerer::open_sources(&sources, &templates, &root.join("personal.hdc"), Config::default()).unwrap();
     let reply = a.answer("what is btrfs?").unwrap();
-    assert!(reply.text.starts_with("Btrfs is a file system.") && reply.text.contains("[read online [\"Storage notes\" on "), "{}", reply.text);
-    assert!(reply.text.contains("confirmed by 2 sites"), "{}", reply.text);
+    assert!(reply.text.starts_with("Btrfs is a file system.") && reply.text.ends_with("(notes.example.org, read online: https://notes.example.org/storage)"), "{}", reply.text);
+    // The details are for whoever asks for them.
+    let details = a.answer("where did you learn that?").unwrap();
+    assert!(details.text.contains("\"Storage notes\" on ") && details.text.contains("confirmed by 2 sites"), "{}", details.text);
     let reply = a.answer("what is a swap file used for?").unwrap();
-    assert!(reply.text.contains("not yet confirmed"), "{}", reply.text);
+    assert!(reply.text.contains(", read online: https://"), "{}", reply.text);
+    assert!(a.answer("where did you learn that?").unwrap().text.contains("not yet confirmed"));
     // With no overlay at all, answers are as before.
     let mut plain = Answerer::open_sources(&Sources { conceptnet: vec![image], ..Sources::default() }, &templates, &root.join("p2.hdc"), Config::default()).unwrap();
     assert_eq!(plain.answer("what is btrfs?").unwrap().text, "I don't know.");

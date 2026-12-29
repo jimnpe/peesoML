@@ -25,6 +25,7 @@ pub struct Record {
     pub id: u32,
     pub date: String,
     pub approved: bool,
+    /// Both as the page writes them ("Hong Kong"); in small letters they name the concepts.
     pub from: String,
     pub relation: Relation,
     pub to: String,
@@ -37,7 +38,7 @@ pub struct Record {
 
 impl Record {
     pub fn key(&self) -> (String, u8, String) {
-        (self.from.clone(), self.relation.id(), self.to.clone())
+        (self.from.to_lowercase(), self.relation.id(), self.to.to_lowercase())
     }
 }
 
@@ -181,12 +182,19 @@ impl Store {
     fn write_image(&self) -> io::Result<()> {
         let mut ids: HashMap<String, usize> = HashMap::new();
         let mut names: Vec<String> = Vec::new();
+        let mut written: HashMap<String, String> = HashMap::new();
         let mut edges: BTreeMap<(usize, usize, u8), (bool, Vec<String>)> = BTreeMap::new();
         for r in &self.records {
-            let mut node = |n: &str| *ids.entry(n.to_string()).or_insert_with(|| {
-                names.push(n.to_string());
-                names.len() - 1
-            });
+            let mut node = |n: &str| {
+                let low = n.to_lowercase();
+                if low != n {
+                    written.insert(low.clone(), n.to_string());
+                }
+                *ids.entry(low.clone()).or_insert_with(|| {
+                    names.push(low);
+                    names.len() - 1
+                })
+            };
             let (a, b) = (node(&r.from), node(&r.to));
             let credit = format!("\"{}\" on {} ({}, fetched {}, licence {}; {})", r.title, r.site, r.url, r.fetched, r.licence, self.status(r));
             let e = edges.entry((a, b, r.relation.id())).or_default();
@@ -217,7 +225,7 @@ impl Store {
         write_hdc_file_with_flags(&self.path, SUPERBLOCK_FLAG_READ_ONLY_BASE, &vectors, &metas, &flat)?;
         let mut nf = BufWriter::new(File::create(format!("{}.names", self.path.display()))?);
         for (m, n) in metas.iter().zip(&names) {
-            writeln!(nf, "{}\t{n}", m.concept_id)?;
+            writeln!(nf, "{}\t{n}{}", m.concept_id, written.get(n).map(|w| format!("\t{w}")).unwrap_or_default())?;
         }
         nf.flush()?;
         fs::write(format!("{}.source", self.path.display()), "dataset = read online\nnote = facts read on web pages; each fact's page, site, date and licence is in .edgecredits\n")
