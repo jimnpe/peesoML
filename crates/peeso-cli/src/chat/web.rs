@@ -133,7 +133,8 @@ impl Web {
         };
         let again = a.answer_looked_up(&look.question, &look.name)?;
         let used = pages(&again);
-        if !used.is_empty() {
+        // A page on one thing can say something about another: that is no answer about this one.
+        if !used.is_empty() && again.is_about(&look.name) {
             return Ok(Outcome::Found(with_name(&format!("According to {}: {}", used.join(" and "), again.text), &look.name, &shown_name)));
         }
         if look.newer {
@@ -142,7 +143,7 @@ impl Web {
         }
         let about = a.read_online_only(&format!("what is {}?", look.name))?;
         let used = pages(&about);
-        if used.is_empty() {
+        if used.is_empty() || !about.is_about(&look.name) {
             return Ok(Outcome::Missed(Miss::NoFacts, read[0].provider.to_string()));
         }
         // "Who is X?" is answered by what X is; anything else only gets told about X.

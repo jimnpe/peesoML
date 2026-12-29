@@ -62,8 +62,8 @@ fn kind(class: &str) -> Option<Kind> {
 
 /// The stretches of the line that may be the concept, likeliest first: words that say nothing
 /// about the kind of question, and the longest such stretch before its parts.
-fn concepts(g: &Guesser, line: &str, class: &str) -> Vec<String> {
-    let mut found: Vec<(f32, String)> = spans::spans(line).into_iter().map(|s| (s.split(' ').map(|w| g.pull(w, class) + if spans::hazy(w) { HAZY } else { 0.0 }).fold(f32::MIN, f32::max), s)).collect();
+fn concepts(g: &Guesser, line: &str, class: &str, mistyped: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut found: Vec<(f32, String)> = spans::spans(line).into_iter().map(|s| (s.split(' ').map(|w| g.pull(w, class) + if mistyped(w) { HAZY } else { 0.0 }).fold(f32::MIN, f32::max), s)).collect();
     found.sort_by(|a, b| a.0.total_cmp(&b.0));
     found.into_iter().take(TRIES).map(|f| f.1).collect()
 }
@@ -122,7 +122,7 @@ impl Answerer {
         if spans::spans(line).iter().any(|s| self.knowledge.group(s)) {
             return Ok(None);
         }
-        let mut found = concepts(g, line, &guess.class);
+        let mut found = concepts(g, line, &guess.class, |w| self.mistyped(w));
         // "How tall is the tower?" isn't about "tall".
         let measure = words(line).windows(3).find(|p| p[0] == "how" && ["is", "are", "was", "were", "does", "do", "did"].contains(&p[2].as_str())).map(|p| p[1].clone());
         found.retain(|x| Some(x) != measure.as_ref());

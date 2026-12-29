@@ -117,6 +117,10 @@ impl Answerer {
         {
             return self.name(&full, &x, &full);
         }
+        // "What cars does X make?" is about X, never about cars.
+        if let Some(x) = self.kind_subject(&full) {
+            return self.name(typed, &x, &full);
+        }
         // A follow-up's own words may have none: "what is the largest city in it?" after Canada.
         let typed = if capitalised(typed).is_empty() && self.read.is_some() { full.as_str() } else { typed };
         let runs: Vec<String> = capitalised(typed).into_iter().filter(|r| self.can_look_up(&normalise(r))).collect();
@@ -149,7 +153,7 @@ impl Answerer {
         if let Some(p) = words(&full).iter().find_map(|w| pointer(w)) {
             return Target::Unclear(p.to_string());
         }
-        let known = |s: &String| !s.split(' ').any(spans::hazy) && self.can_look_up(s) && (self.knowledge.names(s, true) || self.knowledge.dictionaries.iter().any(|d| !d.exact(s).is_empty()));
+        let known = |s: &String| !s.split(' ').any(|w| self.mistyped(w)) && self.can_look_up(s) && (self.knowledge.names(s, true) || self.knowledge.dictionaries.iter().any(|d| !d.exact(s).is_empty()));
         let best = spans::spans(&full).into_iter().filter(known).max_by_key(|s| (s.split(' ').count(), s.len()));
         best.map_or(Target::Nothing, |x| self.name(typed, &x, &full))
     }
@@ -161,6 +165,32 @@ impl Answerer {
         let low = ["i mean ", "i meant ", "it is ", "about "].iter().find_map(|p| low.strip_prefix(p)).unwrap_or(&low).to_string();
         let asks = crate::only_name::sentence(&as_typed(typed, &low)) || crate::told::is_question(typed) || understand::talk::read(typed).is_some() || understand::talk::yes_no(typed).is_some();
         (!asks && !self.subject_is_own(&low) && nameable(&low) && self.can_look_up(&low) && self.net.find(&low).is_none()).then(|| (low.clone(), as_typed(typed, &low)))
+    }
+
+    /// A word taken for part of how something is asked: an adverb, or a slip in a word of the
+    /// grammar. A name or word a source has is neither a slip nor to be left out.
+    pub(crate) fn mistyped(&self, w: &str) -> bool {
+        spans::adverb(w) || spans::slip(w) && !self.is_word(w)
+    }
+
+    fn is_word(&self, w: &str) -> bool {
+        !self.is_unknown(w) || self.knowledge.dictionaries.iter().any(|d| !d.exact(w).is_empty())
+    }
+
+    /// X in "what cars does X make?": the longest name a source has right after "does", or the
+    /// words before the last one. `None` for "what cars can I buy?", where the kind is the thing.
+    pub(crate) fn kind_subject(&self, line: &str) -> Option<String> {
+        let mut w = understand::kind_asked::asked_about(line)?;
+        if ["a", "an", "the", "some"].contains(&w.first()?.as_str()) {
+            w.remove(0);
+        }
+        let nobody = ["i", "you", "we", "people", "someone", "somebody", "one", "there", "it", "they", "he", "she", "this", "that", "these", "those"];
+        if w.len() < 2 || nobody.contains(&w[0].as_str()) {
+            return None;
+        }
+        let known = (1..w.len()).rev().map(|n| w[..n].join(" ")).find(|x| self.is_word(x) && self.can_look_up(x));
+        let cut = w[..w.len() - 1].iter().skip(1).position(|x| ["in", "on", "at", "for", "from", "with", "to", "of"].contains(&x.as_str())).map_or(w.len() - 1, |i| i + 1);
+        known.or_else(|| Some(w[..cut].join(" ")).filter(|x| self.can_look_up(x)))
     }
 
     fn name(&self, typed: &str, x: &str, full: &str) -> Target {

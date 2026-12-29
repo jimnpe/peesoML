@@ -90,7 +90,9 @@ impl Answerer {
             None => {
                 let read = records::read(line);
                 let q = question_of(&reply.intent).or_else(|| question::read(line));
-                let x = q.map(|q| if q.kind == Kind::Common { Vec::new() } else { vec![q.x] }).or_else(|| read.as_ref().map(|r| vec![r.1.clone()])).or_else(|| understand::research::named(line).map(|x| vec![x]));
+                // "What cars does X make?" was about X, whatever else reads it.
+                let subject = q.is_none().then(|| self.kind_subject(line)).flatten();
+                let x = subject.map(|x| vec![x]).or_else(|| q.map(|q| if q.kind == Kind::Common { Vec::new() } else { vec![q.x] })).or_else(|| read.as_ref().map(|r| vec![r.1.clone()])).or_else(|| understand::research::named(line).map(|x| vec![x]));
                 let x = x.filter(|x| x.iter().all(|x| !NO_CONCEPT.contains(&x.as_str()) && !own(x) && (self.is_name(x) || !reply.facts.is_empty()) && !words(x).iter().any(|w| ASKS.contains(&w.as_str()))));
                 (x.unwrap_or_else(|| capitals(line)), read.map(|r| r.0))
             }
@@ -243,7 +245,8 @@ impl Answerer {
                 (Some(part), _) => (format!("what is the {part} of it"), "it".to_string()),
                 (None, Some(word)) => (line.to_string(), word),
                 // "Who is the current emperor of it?", "what is the largest city in it?".
-                _ => (line.to_string(), inner(line)?),
+                // "Which phones do they sell?", with the kind between.
+                _ => (line.to_string(), understand::kind_asked::pointed(line).or_else(|| inner(line))?),
             },
         };
         let mut meant = self.meant_by(&word);
