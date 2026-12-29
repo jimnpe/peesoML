@@ -105,7 +105,9 @@ impl Answerer {
     /// "Did you mean …?", when the classifier recognises a question that has an answer.
     pub(crate) fn did_you_mean(&mut self, line: &str) -> io::Result<Option<Reply>> {
         let g = builtin();
-        if words(line).len() > MAX_WORDS {
+        // "What books did Common write?" is a question about Common: nothing to guess at, and
+        // the name is no word of the question.
+        if words(line).len() > MAX_WORDS || self.kind_subject(line).is_some() {
             return Ok(None);
         }
         // The grammar understood it: there is just no answer.

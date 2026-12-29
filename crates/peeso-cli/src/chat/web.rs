@@ -73,7 +73,8 @@ pub fn with_name(text: &str, name: &str, shown: &str) -> String {
     // Whole words only: "in" is no part of "find".
     let word = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
     for form in [first_up(name), name.to_string()] {
-        if form == shown || form.is_empty() {
+        // "Wien (Vienna)" is for saying what is looked up, not for rewriting an answer.
+        if form == shown || form.is_empty() || shown.contains(" (") {
             continue;
         }
         let mut done = String::new();

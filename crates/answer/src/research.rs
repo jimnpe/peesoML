@@ -6,7 +6,7 @@
 
 use understand::question;
 use understand::records;
-use understand::research::{SMALL, named, title_case};
+use understand::research::{SMALL, named};
 use understand::spans;
 use understand::text::{normalise, words};
 
@@ -167,34 +167,8 @@ impl Answerer {
         (!asks && !self.subject_is_own(&low) && nameable(&low) && self.can_look_up(&low) && self.net.find(&low).is_none()).then(|| (low.clone(), as_typed(typed, &low)))
     }
 
-    /// A word taken for part of how something is asked: an adverb, or a slip in a word of the
-    /// grammar. A name or word a source has is neither a slip nor to be left out.
-    pub(crate) fn mistyped(&self, w: &str) -> bool {
-        spans::adverb(w) || spans::slip(w) && !self.is_word(w)
-    }
-
-    fn is_word(&self, w: &str) -> bool {
-        !self.is_unknown(w) || self.knowledge.dictionaries.iter().any(|d| !d.exact(w).is_empty())
-    }
-
-    /// X in "what cars does X make?": the longest name a source has right after "does", or the
-    /// words before the last one. `None` for "what cars can I buy?", where the kind is the thing.
-    pub(crate) fn kind_subject(&self, line: &str) -> Option<String> {
-        let mut w = understand::kind_asked::asked_about(line)?;
-        if ["a", "an", "the", "some"].contains(&w.first()?.as_str()) {
-            w.remove(0);
-        }
-        let nobody = ["i", "you", "we", "people", "someone", "somebody", "one", "there", "it", "they", "he", "she", "this", "that", "these", "those"];
-        if w.len() < 2 || nobody.contains(&w[0].as_str()) {
-            return None;
-        }
-        let known = (1..w.len()).rev().map(|n| w[..n].join(" ")).find(|x| self.is_word(x) && self.can_look_up(x));
-        let cut = w[..w.len() - 1].iter().skip(1).position(|x| ["in", "on", "at", "for", "from", "with", "to", "of"].contains(&x.as_str())).map_or(w.len() - 1, |i| i + 1);
-        known.or_else(|| Some(w[..cut].join(" ")).filter(|x| self.can_look_up(x)))
-    }
-
     fn name(&self, typed: &str, x: &str, full: &str) -> Target {
-        let x = x.trim().to_string();
+        let x = self.without_predicate(x.trim(), full);
         Target::Name { typed: as_typed(typed, &x), question: full.to_string(), name: x }
     }
 
@@ -214,7 +188,7 @@ impl Answerer {
         item.is_some_and(|i| i.known(almanac::Prop::Died).is_empty() && i.known(almanac::Prop::Born).first().and_then(|b| year(&b.value)).is_some_and(|y| now - y < 115))
     }
 
-    fn is_unknown(&self, x: &str) -> bool {
+    pub(crate) fn is_unknown(&self, x: &str) -> bool {
         !self.knowledge.names(x, true) && self.knowledge.almanacs.iter().all(|a| a.find(x).is_empty())
     }
 
@@ -243,11 +217,6 @@ impl Answerer {
         senses.is_empty() || senses.iter().any(|s| s.pos.starts_with('n'))
     }
 
-    /// The name as the records know it ("Tate McRae"), when one of them has it.
-    pub fn known_name(&self, name: &str) -> Option<String> {
-        self.knowledge.almanacs.iter().find_map(|a| a.find(name).into_iter().next().map(|(_, i)| i.name))
-    }
-
     /// The reply with its subject written as the records write it: "Youtube can entertain." →
     /// "YouTube can entertain.", when only the capitals differ and they are mixed.
     pub(crate) fn as_written(&self, reply: &Reply) -> String {
@@ -259,19 +228,6 @@ impl Answerer {
             Some(n) if reply.text.starts_with(&start) => format!("{n}{}", &reply.text[start.len()..]),
             _ => reply.text.clone(),
         }
-    }
-
-    /// The name as a reply says it: as the records write it, else as typed when it has
-    /// capitals, else with capitals unless the dictionary writes it in lower case.
-    pub fn shown_name(&self, name: &str, typed: &str) -> String {
-        if let Some(n) = self.known_name(name) {
-            return n;
-        }
-        if typed.chars().any(char::is_uppercase) {
-            return typed.to_string();
-        }
-        let common = self.knowledge.dictionaries.iter().any(|d| d.exact(name).iter().any(|s| s.word.chars().all(|c| !c.is_uppercase())));
-        if common { typed.to_string() } else { title_case(typed) }
     }
 }
 
