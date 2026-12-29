@@ -9,7 +9,7 @@ use crate::text::words;
 
 /// Every word a line may be split into, or a longer word be a typo of.
 static KNOWN: LazyLock<Vec<&str>> = LazyLock::new(|| {
-    let mut all: Vec<&str> = super::vocabulary().collect();
+    let mut all: Vec<&str> = super::vocabulary().chain(["wanna", "gonna"]).collect();
     all.sort_unstable();
     all.dedup();
     all
@@ -119,7 +119,8 @@ fn word(typed: &str) -> String {
         return typed.to_string();
     }
     if let Some(pieces) = split(&held) {
-        return pieces.join(" ");
+        let meant = |p: &str| SHORT.iter().find(|s| s.0 == p).map_or(p.to_string(), |s| s.1.to_string());
+        return pieces.iter().map(|p| meant(p)).collect::<Vec<_>>().join(" ");
     }
     // What nothing fits stays as typed ("xxxii").
     stands_for(&held).filter(|_| !real(&held)).map_or_else(|| typed.to_string(), str::to_string)
