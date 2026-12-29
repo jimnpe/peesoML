@@ -7,6 +7,7 @@
 //! order; `uses` counts how often the sense was seen in tagged text (0: unknown). Senses labelled
 //! slang, derogatory, slur, offensive or vulgar are left out when the file is made.
 
+pub mod list;
 pub mod wiktionary;
 pub mod wordnet;
 

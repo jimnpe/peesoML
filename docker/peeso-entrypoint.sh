@@ -60,7 +60,8 @@ accounts=(--accounts /data/config/accounts.json --terms "${PEESO_SHARE:-/opt/pee
 
 # The chat flags for every knowledge image that is fully built.
 flags() {
-  local f=() d
+  # Comes with the image, so it is never out of date; before Wiktionary, whose meanings follow it.
+  local f=(--dictionary "${PEESO_SHARE:-/opt/peeso/share}/data/dictionary/computing.dict") d
   for d in "$root"/*/; do
     [ -f "$d/BUILT" ] || continue
     [ -f "$d/conceptnet.hdc" ] && f+=(--concepts "$d/conceptnet.hdc")

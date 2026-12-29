@@ -5,6 +5,7 @@
 
 use dictionary::{Sense, TECH, shorten};
 
+use super::typed::{capitals, either, parts, written};
 use super::as_typed;
 use crate::intent::{Intent, classify, normalise};
 use crate::safe::asked_meaning;
@@ -22,55 +23,14 @@ struct Meaning {
     gloss: Option<String>,
     expands: bool,
     sense: Sense,
+    credit: String,
 }
 
 /// The meanings of the abbreviation asked last, for "the computing one" and "what else".
 pub(crate) struct Listed {
     word: String,
-    credit: String,
     meanings: Vec<Meaning>,
     told: usize,
-}
-
-/// Written with capitals or digits past its first letter ("DHCP", "IPv6").
-fn written(word: &str) -> bool {
-    word.chars().skip(1).any(|c| c.is_uppercase() || c.is_ascii_digit())
-}
-
-/// `x` was typed as an abbreviation is, in a line that isn't all capitals. Then the word it was
-/// typed as is meant: "CPUs" is the plural of "CPU", and nothing else is cut off.
-fn capitals(line: &str, x: &str) -> Option<String> {
-    let typed = as_typed(line, x);
-    let digit = typed.chars().any(|c| c.is_ascii_digit()) && typed.chars().any(char::is_alphabetic);
-    let big = typed.chars().filter(|c| c.is_uppercase()).count() >= 2;
-    if !(big || digit) || !line.chars().any(char::is_lowercase) {
-        return None;
-    }
-    let stem = typed.strip_suffix('s').filter(|s| !s.chars().any(char::is_lowercase));
-    Some(stem.unwrap_or(typed).to_string())
-}
-
-/// What an expansion says besides the name: "Name (gloss)", "Name, a kind of …".
-fn parts(rest: &str) -> (String, Option<String>) {
-    let rest = rest.trim_end_matches('.');
-    if let Some(open) = rest.strip_suffix(')').and_then(|r| r.rfind(" (")) {
-        let gloss = &rest[open + 2..rest.len() - 1];
-        // "Inexpensive (or Independent) Disks" is part of the name; a gloss comes at the end.
-        if gloss.contains(' ') {
-            return (rest[..open].to_string(), Some(gloss.to_string()));
-        }
-    }
-    let at = ["; ", ": ", ", a ", ", an ", ", the "].iter().filter_map(|e| rest.find(e)).min();
-    at.map_or((rest.to_string(), None), |i| (rest[..i].to_string(), Some(rest[i + 2..].to_string())))
-}
-
-/// "a", "a or b", "a, b, or c".
-fn either(all: &[String]) -> String {
-    match all {
-        [one] => one.clone(),
-        [a, b] => format!("{a} or {b}"),
-        _ => format!("{}, or {}", all[..all.len() - 1].join(", "), all[all.len() - 1]),
-    }
 }
 
 impl Answerer {
@@ -89,26 +49,36 @@ impl Answerer {
         let key = typed.as_ref().map_or_else(|| x.to_string(), |t| t.to_lowercase());
         let found = self.knowledge.dictionaries.iter().map(|d| (d.shorts(&key).into_iter().filter(|s| self.may_say(s)).collect::<Vec<_>>(), &d.credit));
         let found: Vec<(Vec<Sense>, &String)> = found.filter(|(s, _)| !s.is_empty()).collect();
-        let credit = found.first()?.1.clone();
-        let shorts: Vec<Sense> = found.into_iter().flat_map(|(s, _)| s).collect();
+        let shorts: Vec<(Sense, &String)> = found.into_iter().flat_map(|(s, c)| s.into_iter().map(move |s| (s, c))).collect();
         let words = self.exact_all(&key);
         // "usb: a USB flash drive" is the abbreviation's own word, not another one.
         let ordinary = words.iter().any(|s| s.word == s.word.to_lowercase() && !s.definition.contains(&s.word.to_uppercase()));
         if ordinary && typed.is_none() {
             return None;
         }
-        let expands = shorts.iter().any(|s| SAID.iter().any(|p| s.definition.starts_with(p)));
+        let expands = shorts.iter().any(|(s, _)| SAID.iter().any(|p| s.definition.starts_with(p)));
         let mut meanings: Vec<Meaning> = Vec::new();
-        let plain = |t: &str| t.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect::<String>();
-        for sense in shorts {
+        // "Create, read, update and delete" is "create, read, update, delete".
+        let plain = |t: &str| t.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| *w != "and").collect::<String>();
+        for (sense, credit) in shorts {
             let rest = SAID.iter().find_map(|p| sense.definition.strip_prefix(p));
             let (said, gloss) = match rest {
                 Some(rest) => parts(rest),
                 None if expands => continue,
                 None => (sense.definition.trim_end_matches('.').to_string(), None),
             };
-            if !meanings.iter().any(|m| plain(&m.said) == plain(&said)) {
-                meanings.push(Meaning { said, gloss, expands, sense });
+            let meaning = Meaning { said, gloss, expands, sense, credit: credit.clone() };
+            match meanings.iter_mut().find(|m| plain(&m.said) == plain(&meaning.said)) {
+                // The same meaning from a source that also says what it is: said its way.
+                Some(m) if m.gloss.is_none() && meaning.gloss.is_some() => {
+                    let tech = m.sense.pos == TECH;
+                    *m = meaning;
+                    if tech {
+                        m.sense.pos = TECH.into();
+                    }
+                }
+                Some(_) => {}
+                None => meanings.push(meaning),
             }
         }
         meanings.sort_by_key(|m| m.sense.pos != TECH);
@@ -119,7 +89,7 @@ impl Answerer {
         if defined && meanings.len() == 1 && meanings[0].sense.pos != TECH {
             return None;
         }
-        Some(Listed { word, credit, meanings, told: 0 })
+        Some(Listed { word, meanings, told: 0 })
     }
 
     /// "X stands for Y, what it is."
@@ -133,10 +103,18 @@ impl Answerer {
         self.templates.say("means_stands", &[("x", word), ("y", shorten(&long))])
     }
 
-    fn meant_reply(&mut self, text: String, listed: &Listed, x: &str, tier: Tier) -> Reply {
-        let senses: Vec<Sense> = listed.meanings.iter().take(LISTED).map(|m| m.sense.clone()).collect();
+    /// `told`: the meanings the text gives, each credited to its own source.
+    fn meant_reply(&mut self, text: String, listed: &Listed, told: &[Meaning], x: &str, tier: Tier) -> Reply {
+        let senses: Vec<Sense> = told.iter().map(|m| m.sense.clone()).collect();
+        let mut credits: Vec<String> = told.iter().map(|m| m.credit.clone()).collect();
+        credits.dedup();
         self.defined = (listed.word.to_lowercase(), Vec::new());
-        let mut reply = self.defined_reply(text, &senses, &listed.credit, x);
+        let mut reply = self.defined_reply(text, &senses, &credits[0], x);
+        reply.facts.iter_mut().zip(told).for_each(|(f, m)| f.credits = vec![m.credit.clone()]);
+        self.last_facts = reply.facts.clone();
+        credits.sort();
+        credits.dedup();
+        self.last = Credit::Sources(credits);
         (reply.intent, reply.tier) = (Intent::WhatIs(x.to_string()), tier);
         reply
     }
@@ -161,7 +139,7 @@ impl Answerer {
             let name = if first.expands { "means_can_stand" } else { "means_can" };
             (self.templates.say(name, &[("x", &word), ("y", &either(&all))]), Tier::Plain)
         };
-        let reply = self.meant_reply(text, &listed, x, tier);
+        let reply = self.meant_reply(text, &listed, &listed.meanings[..listed.told], x, tier);
         self.listed = Some(listed);
         Some(reply)
     }
@@ -193,9 +171,9 @@ impl Answerer {
         }?;
         let m = listed.meanings.get(at)?.clone();
         let text = self.stands(&listed.word, &m);
-        let again = Listed { word: listed.word.clone(), credit: listed.credit.clone(), meanings: listed.meanings.clone(), told: listed.told };
+        let again = Listed { word: listed.word.clone(), meanings: listed.meanings.clone(), told: listed.told };
         let x = again.word.to_lowercase();
-        Some(self.meant_reply(text, &again, &x, Tier::Plain))
+        Some(self.meant_reply(text, &again, &[m], &x, Tier::Plain))
     }
 
     /// "What else can it mean?" after a list: the meanings not yet listed.
@@ -210,7 +188,8 @@ impl Answerer {
         }
         listed.told += next.len();
         let text = self.templates.say("means_also", &[("x", &listed.word), ("y", &next.join(". Or: "))]);
-        let reply = self.meant_reply(text, &listed, x, Tier::Plain);
+        let from = listed.told - next.len();
+        let reply = self.meant_reply(text, &listed, &listed.meanings[from..listed.told], x, Tier::Plain);
         self.listed = Some(listed);
         Some(reply)
     }

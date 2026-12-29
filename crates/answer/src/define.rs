@@ -20,6 +20,7 @@ use crate::{Answerer, Credit, Reply, Tier};
 
 mod order;
 mod meant;
+mod typed;
 pub(crate) use meant::Listed;
 pub(crate) use order::Around;
 use order::{Context, order};

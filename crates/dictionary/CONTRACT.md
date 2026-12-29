@@ -5,6 +5,9 @@ What words mean, from openly licensed dictionaries, each in its own file.
 ## Inputs
 - Building: the WordNet database files of Open English WordNet (CC BY 4.0) or Princeton WordNet 3.0, or
   the English Wiktionary articles dump (CC BY-SA 4.0), and `data/fairness/usage-labels.tsv`.
+- Building: Wikipedia's list of computing and IT abbreviations (CC BY-SA 4.0) as wikitext (`list::read`): each
+  "* [[Page|ABC]]—long name" line whose label is written as an abbreviation becomes a computing sense. The
+  result ships as `data/dictionary/computing.dict`, with the page's revision in its header.
 - Answering: a dictionary file made by `peeso-cli compile-dictionary`, mapped read-only.
 
 ## Outputs

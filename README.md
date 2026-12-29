@@ -79,7 +79,7 @@ peesoML is built around three core goals:
 | Personal memory | "remember that …", `peeso-cli memory` | **On.** List, search, show, edit, delete, and a log that never holds the content. |
 | Fairness check and slur safety net | `peeso-cli fairness` | **On.** `--no-fairness` turns off the check on facts; the safety net on replies can't be turned off. |
 | Helpline in a crisis | `peeso-cli setup --country` | **On.** See [Someone in crisis](#someone-in-crisis). |
-| Knowledge | `compile-*`, `build-base` | Each source is its own removable file, used when you pass it (in the container: when it is built): ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data, the Wikidata IT subset (58,810 edges), the Wikidata almanac, Open English WordNet, English Wiktionary, the IT pack (268 facts) and the seed pack (44). |
+| Knowledge | `compile-*`, `build-base` | Each source is its own removable file, used when you pass it (in the container: when it is built): ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data, the Wikidata IT subset (58,810 edges), the Wikidata almanac, Open English WordNet, English Wiktionary, Wikipedia's list of computing abbreviations, the IT pack (268 facts) and the seed pack (44). |
 | Contradicting facts, close words | `conflicts`, `compile-near` | Used once you have built their files. The container doesn't build them. |
 | API for chat apps | `serve --api`, `PEESO_API` | **Off.** On in the [LibreChat setup](deploy/librechat/README.md). |
 | Looking things up | `chat --search`, `PEESO_SEARCH` | **Off.** Wikipedia and ArchWiki only: the opening sentences and, on Wikipedia, the box of key facts. |
@@ -456,11 +456,14 @@ them, computing first, and "the computing one" or "the second one" picks one; wh
 so. Something you write in capitals is never answered with an ordinary word, and no letters are cut from it. A
 word such as "us" or "who" stays the word unless you write it in capitals. A dictionary built by an older version is built again by itself in the container. The download is kept there
 (about 1.7 GB, not in backups) for the next build, unless `PEESO_KEEP_WIKTIONARY` is `off`.
+About 1,950 computing abbreviations also come with peeso, from
+[Wikipedia's list](https://en.wikipedia.org/wiki/List_of_computing_and_IT_abbreviations) (CC BY-SA 4.0), in
+`data/dictionary/computing.dict`. They work without Wiktionary.
 You get the main meaning; ask "what else can it mean?" for the others. In definitions of peoples, judgements about the whole people are cut and dated
 wording is labelled (`data/fairness/people-wording.tsv`; `peeso-cli fairness wording` lists every change).
 
 ```bash
-gunzip -k data/dictionary/english.dict.gz    # then: peeso-cli chat ... --dictionary data/dictionary/english.dict
+gunzip -k data/dictionary/english.dict.gz    # then: peeso-cli chat ... --dictionary data/dictionary/english.dict --dictionary data/dictionary/computing.dict
 peeso-cli compile-dictionary --wiktionary enwiktionary-latest-pages-articles.xml.bz2 --out wiktionary.dict
 ```
 
@@ -902,7 +905,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`watch`](crates/watch/CONTRACT.md) | Drive watching | Backblaze slice, counted SMART facts with credit, held-out evaluation, `smartctl` check of local disks | Writing any other image, storing the raw dataset, saying a drive will fail |
 | [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
 | [`understand`](crates/understand/CONTRACT.md) | Understanding | Other wordings, follow-ups, small talk, numbers, dates, holidays, crisis wording, one linear classifier, the lists of open questions | Facts, answers, neural networks |
-| [`dictionary`](crates/dictionary/CONTRACT.md) | Dictionary | What words mean, from Open English WordNet and, if built, Wiktionary, one mapped file each | Network, guessing at a similar word |
+| [`dictionary`](crates/dictionary/CONTRACT.md) | Dictionary | What words mean, from Open English WordNet, Wikipedia's computing abbreviations and, if built, Wiktionary, one mapped file each | Network, guessing at a similar word |
 | [`fairness`](crates/fairness/CONTRACT.md) | Fairness | Usage labels, group stereotypes, flags and reviews, the slur safety net on every reply | Editing a base image, classifiers |
 | [`content`](crates/content/CONTRACT.md) | Content levels, 18+ | Profanity/adult-factual/sensitive lists, accounts, hashed API keys, shared devices at general, logged 18+ confirmations | Erotic, flirtatious or roleplay content; accounts for minors; age bands |
 | [`reports`](crates/reports/CONTRACT.md) | Reports | "Report this" files: format, taking out secrets, time limit | Network, saving anything nobody asked for |
@@ -927,6 +930,7 @@ none of their makers endorses peesoML. Services, code, test material and the ful
 | [Wikidata](https://www.wikidata.org) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Computing facts, and people, places, dates and counts |
 | [Open English WordNet 2026](https://en-word.net) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | What words mean; made from Princeton WordNet |
 | [English Wiktionary (dictionary)](https://en.wiktionary.org) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | What more words mean |
+| [Wikipedia's list of computing and IT abbreviations](https://en.wikipedia.org/wiki/List_of_computing_and_IT_abbreviations) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | What computing abbreviations stand for |
 | [W3C RDF, RDFS and OWL vocabularies](https://www.w3.org/TR/rdf-schema/) | [W3C Software and Document License](https://www.w3.org/copyright/software-license-2023/) | Facts about linked data |
 | [peesoML IT pack](https://github.com/jimnpe/peesoML/tree/main/packs/it-basics) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | Computing facts written for peesoML |
 | [peesoML common-sense seed pack](https://github.com/jimnpe/peesoML/blob/main/data/common_sense_seed.toml) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | Causes and explanations written for peesoML |

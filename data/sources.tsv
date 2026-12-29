@@ -7,6 +7,7 @@ loaded	ConceptNet	ConceptNet 5.7	CC BY-SA 4.0, parts CC BY 4.0	https://creativec
 loaded	Wikidata	Wikidata	CC0 1.0	https://creativecommons.org/publicdomain/zero/1.0/	https://www.wikidata.org	computing facts, and people, places, dates and counts
 loaded	Open English WordNet	Open English WordNet 2026	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://en-word.net	what words mean; made from Princeton WordNet
 loaded	English Wiktionary	English Wiktionary (dictionary)	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://en.wiktionary.org	what more words mean
+loaded	Wikipedia's list of computing	Wikipedia's list of computing and IT abbreviations	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://en.wikipedia.org/wiki/List_of_computing_and_IT_abbreviations	what computing abbreviations stand for
 loaded	Linked Open Data (owl.ttl, rdf.ttl, rdfs.ttl)	W3C RDF, RDFS and OWL vocabularies	W3C Software and Document License	https://www.w3.org/copyright/software-license-2023/	https://www.w3.org/TR/rdf-schema/	facts about linked data
 loaded	peesoML IT pack	peesoML IT pack	AGPL-3.0	https://www.gnu.org/licenses/agpl-3.0.html	https://github.com/jimnpe/peesoML/tree/main/packs/it-basics	computing facts written for peesoML
 loaded	common-sense seed pack	peesoML common-sense seed pack	AGPL-3.0	https://www.gnu.org/licenses/agpl-3.0.html	https://github.com/jimnpe/peesoML/blob/main/data/common_sense_seed.toml	causes and explanations written for peesoML

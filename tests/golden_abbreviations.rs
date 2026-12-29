@@ -59,6 +59,13 @@ fn an_abbreviation_is_said_as_what_it_stands_for() {
     // "IT" in capitals is not the thing just talked about.
     assert!(!say(&mut c, "what is IT?").to_lowercase().contains("wug"));
     assert_eq!(c.answer("what is a zorbwug?").unwrap().tier, Tier::DontKnow);
+    // Wikipedia's list comes first among the computing meanings, and both sources are credited.
+    let list = root.join("list.dict");
+    fs::write(&list, to_text("Test list (CC BY-SA 4.0)", &[], dictionary::list::read("* [[Wug Net|QNS]]—Wug Net Service\n"))).unwrap();
+    let both = Sources { dictionaries: vec![list, dict.clone()], ..Sources::default() };
+    let mut d = Answerer::open_sources(&both, &templates, &root.join("p5.hdc"), Config::default()).unwrap();
+    assert_eq!(say(&mut d, "what is qns?"), "QNS can stand for Wug Net Service (computing), Quick Name System (computing), or Quiet Night Society.");
+    assert_eq!(say(&mut d, "where did you learn that?"), "That came from Test Wiktionary (CC BY-SA 4.0) and Test list (CC BY-SA 4.0).");
     // The first dictionary with the word is used, but a word written in capitals that it only
     // has as a word is looked for in the next.
     let plain = root.join("first.dict");
