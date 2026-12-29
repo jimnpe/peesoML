@@ -85,6 +85,10 @@ what the user tells it as structured records the user can list, search, edit and
   the user's own things; never where a living person was born. A sum or a long question around a name
   (`only_name`) leaves only the name, and `Target::Which` when no name can be told apart: then nothing is sent. `bare_name` takes the
   next line for a name only when it says and asks nothing (`only_name::sentence`); when in doubt it isn't one.
+- "What <kind> does X <verb>?" is about X: X is looked up, never the kind, and "it", "they", "he" or "she" in X's
+  place means the last thing talked about (with two that fit, it asks). A name or word a source has is never
+  taken for a slip in a question word. After a look-up, only a reply whose facts are all about X is given
+  (`Reply::is_about`).
 - "What is X?" says what X is (IsA, with "a" or "an" before a kind of thing) before what it can do; a name written
   in mixed capitals in the records ("YouTube") is written so.
 - When nothing says what a thing is, a fact about something else isn't given as the answer: "I don't know what X is.
