@@ -5,6 +5,8 @@ use std::collections::HashMap;
 
 use storage_mmap::Relation;
 
+use crate::roles::Role;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fact {
     pub from: String,
@@ -26,6 +28,8 @@ pub struct Fact {
     pub sense: u64,
     /// (from, to) concept ids in their graph image (0 for facts from other sources).
     pub ids: (u64, u64),
+    /// What the fact is good for, as its source declares it.
+    pub role: Role,
 }
 
 impl Fact {
@@ -61,6 +65,7 @@ pub fn merge(facts: Vec<Fact>) -> Vec<Fact> {
                 }
                 g.weight = g.weight.max(f.weight);
                 g.matched = g.matched.max(f.matched);
+                g.role = g.role.max(f.role);
                 for c in f.credits {
                     if !g.credits.contains(&c) {
                         g.credits.push(c);
@@ -105,7 +110,7 @@ mod tests {
     use super::*;
 
     fn f(to: &str, r: Relation, sources: u32, w: f32) -> Fact {
-        Fact { from: "cat".into(), relation: r, to: to.into(), incoming: false, weight: w, sources, credits: vec![format!("d{sources}")], text: None, matched: 1.0, sense: 0, ids: (0, 0) }
+        Fact { from: "cat".into(), relation: r, to: to.into(), incoming: false, weight: w, sources, credits: vec![format!("d{sources}")], text: None, matched: 1.0, sense: 0, ids: (0, 0), role: Role::default() }
     }
 
     #[test]

@@ -3,6 +3,7 @@
 //! enough of its tokens appear among the question's words (after the pack's own bindings,
 //! such as "laptop" → "bottleneck"); the share needed is set on the dev list.
 
+use crate::roles::Role;
 use std::collections::HashSet;
 use std::io;
 use std::path::Path;
@@ -52,6 +53,7 @@ impl SeedPack {
 
     fn fact(t: &SeedTriple, matched: f32, incoming: bool) -> Fact {
         Fact {
+            role: Role::Definition,
             from: name(&t.cause),
             relation: Relation::Causes,
             to: name(&t.effect),

@@ -65,7 +65,7 @@ mod tests {
     use super::*;
 
     fn facts(r: Relation, to: &[&str]) -> Vec<Fact> {
-        let fact = |t: &&str| Fact { from: String::new(), relation: r, to: t.to_string(), incoming: false, weight: 1.0, sources: 1, credits: Vec::new(), text: None, matched: 1.0, sense: 0, ids: (0, 0) };
+        let fact = |t: &&str| Fact { from: String::new(), relation: r, to: t.to_string(), incoming: false, weight: 1.0, sources: 1, credits: Vec::new(), text: None, matched: 1.0, sense: 0, ids: (0, 0), role: Default::default() };
         to.iter().map(fact).collect()
     }
 

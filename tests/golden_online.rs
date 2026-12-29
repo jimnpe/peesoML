@@ -85,5 +85,5 @@ fn reads_offline_quarantines_confirms_and_credits() {
     assert!(a.answer("where did you learn that?").unwrap().text.contains("not yet confirmed"));
     // With no overlay at all, answers are as before.
     let mut plain = Answerer::open_sources(&Sources { conceptnet: vec![image], ..Sources::default() }, &templates, &root.join("p2.hdc"), Config::default()).unwrap();
-    assert_eq!(plain.answer("what is btrfs?").unwrap().text, "I don't know.");
+    assert_eq!(plain.answer("what is btrfs?").unwrap().text, "I don't know what btrfs is. If you tell me, I'll remember it.");
 }

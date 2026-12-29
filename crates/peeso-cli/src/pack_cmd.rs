@@ -1,7 +1,8 @@
 //! `peeso-cli compile-pack --pack packs/it-basics --out it-basics.hdc`: a hand-written fact
 //! pack (`facts.txt`, one `subject | Relation | object` per line) into its own removable image
 //! with `.names`, `.source` (the pack's name from its first comment line) and `.edgecredits`
-//! (file and line of each fact). Answers search it with `chat --pack <image>`.
+//! (file and line of each fact), and `.roles` (the pack's "# roles:" line, which says what the
+//! facts are good for, else "definition"). Answers search it with `chat --pack <image>`.
 
 use std::collections::{BTreeMap, HashMap};
 use fs_err::{self as fs, File};
@@ -9,6 +10,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use codec_lang::encode_phrase_with_ngrams;
+use answer::roles::Roles;
 use storage_mmap::{NodeMeta, RESTING_SALIENCE_Q16, ReadOnlyBase, Relation, SUPERBLOCK_FLAG_READ_ONLY_BASE, SynapseEdge, write_hdc_file_with_flags};
 
 pub const USAGE: &str = "  peeso-cli compile-pack --pack packs/it-basics --out it-basics.hdc   (then chat --pack it-basics.hdc)";
@@ -60,6 +62,13 @@ pub fn run(args: &[String]) -> io::Result<()> {
 /// Writes the image and its sidecars; returns the number of facts.
 pub fn compile(text: &str, name: &str, file: &Path, out: &Path) -> io::Result<usize> {
     let facts = parse(text)?;
+    // "# roles: meta phrase" says what the facts are good for; a pack without it defines.
+    let roles = text.lines().find_map(|l| l.strip_prefix("# roles:")).map(str::trim);
+    if let Some(r) = roles.filter(|r| Roles::parse(r).is_none()) {
+        return Err(io::Error::other(format!("unknown roles: {r} (definition, description, detail or meta phrase)")));
+    }
+    // Written always, so that the pack keeps its roles however it is loaded.
+    fs::write(format!("{}.roles", out.display()), format!("{}\n", roles.unwrap_or("definition")))?;
     let (mut ids, mut names): (HashMap<String, usize>, Vec<String>) = (HashMap::new(), Vec::new());
     let mut edges: BTreeMap<(usize, usize, u8), Vec<String>> = BTreeMap::new();
     for (s, r, o, line) in &facts {

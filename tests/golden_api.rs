@@ -75,7 +75,7 @@ fn two_accounts_never_see_each_others_facts() {
     // What only one of them ever told is unknown to the other.
     Talk::default().text(&s, &keys[0], "remember that my cat is called Tiberius");
     let reply = Talk::default().say(&s, &keys[1], "what is my cat called?").to_string();
-    assert!(!reply.contains("Tiberius") && reply.contains("don't know"), "{reply}");
+    assert!(!reply.contains("Tiberius") && reply.contains("You haven't told me that"), "{reply}");
     let of = |name: &str| fs::read_to_string(h.dir.join("users").join(name).join("personal.hdc.records")).unwrap();
     assert!(of("ann").contains("mango") && !of("ann").contains("walrus") && of("ben").contains("walrus") && !of("ben").contains("mango"));
 }

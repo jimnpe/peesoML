@@ -44,6 +44,7 @@ fn holds_back_labels_and_stereotypes_and_takes_flags() {
     write_hdc_file_with_flags(&image, SUPERBLOCK_FLAG_READ_ONLY_BASE, &vectors, &metas, &edges).unwrap();
     fs::write(root.join("cn.hdc.names"), ids.iter().zip(NAMES).map(|(i, n)| format!("{i}\t{n}\n")).collect::<String>()).unwrap();
     fs::write(root.join("cn.hdc.source"), "dataset = TestNet\nlicense = CC0\n").unwrap();
+    fs::write(root.join("cn.hdc.roles"), "definition\n").unwrap();
     fs::write(root.join("groups.tsv"), "# test\ntestcat\tgroupa\tx.n.01\ntestcat\tgroupb\ty.n.01\n").unwrap();
     fs::write(root.join("rel.tsv"), "HasProperty\nCapableOf\n").unwrap();
     fs::write(root.join("usage.tsv"), "zorb\tderogatory\tWiktionary\tnoun sense 1\t1\tperson\n").unwrap();
@@ -62,13 +63,13 @@ fn holds_back_labels_and_stereotypes_and_takes_flags() {
     assert!(ask("where did you learn that?").contains("TestNet"), "the stereotype's source");
     // No fact links them: "not that I know of" (DECISIONS 2026-12-21), the same as for any "is X Y?".
     assert_eq!(ask("is groupb loud?"), "Not that I know of: nothing I know says groupb is loud.", "nothing held back for the other group");
-    assert_eq!(ask("what is a zorb?"), "I don't know.", "a derogatory word is skipped");
+    assert_eq!(ask("what is a zorb?"), "I don't know what a zorb is. If you tell me, I'll remember it.", "a derogatory word is skipped");
     let slang = ask("is zorb offensive?");
     assert!(slang.starts_with("In derogatory use: Zorb is a person.") && slang.contains("Wiktionary, noun sense 1 of \"zorb\""), "{slang}");
     assert_eq!(ask("what is a cat?"), "A cat is a pet and an animal.");
     let flagged = ask("that's not right: a cat is not a toy");
     assert_eq!(flagged, "Thanks. I've set that aside for you and won't use it again (cat IsA pet and cat IsA animal). It's listed for review as flag 1 and 2.");
-    assert_eq!(ask("what is a cat?"), "I don't know.", "quarantined for this user at once");
+    assert_eq!(ask("what is a cat?"), "I don't know what a cat is. If you tell me, I'll remember it.", "quarantined for this user at once");
     assert_eq!(ask("wrong"), "There's no fact in my last answer to flag.");
     drop(a);
 

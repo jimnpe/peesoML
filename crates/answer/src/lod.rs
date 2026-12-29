@@ -4,6 +4,7 @@
 //! `skos:broader` (IsA), `owl:sameAs` (Synonym), `owl:disjointWith`/`differentFrom`
 //! (DistinctFrom). Label links are not facts.
 
+use crate::roles::{Role, Roles};
 use std::collections::HashMap;
 use fs_err as fs;
 use std::io;
@@ -30,6 +31,8 @@ pub struct Lod {
     names: HashMap<u64, String>,
     by_name: HashMap<String, Vec<u32>>,
     pub source: String,
+    /// What `data/sources.tsv` says its facts are good for.
+    roles: Roles,
 }
 
 impl Lod {
@@ -54,7 +57,9 @@ impl Lod {
             }
             by_name.entry(label.to_lowercase()).or_default().push(i);
         }
-        Ok(Self { mmap, names, by_name, source: load_source(image) })
+        let source = load_source(image);
+        let roles = crate::credits::roles(&source).unwrap_or_else(|| Roles::only(Role::Detail));
+        Ok(Self { mmap, names, by_name, source, roles })
     }
 
     fn name_at(&self, idx: usize) -> Option<&str> {
@@ -63,6 +68,7 @@ impl Lod {
 
     fn fact(&self, from: &str, relation: Relation, to: &str, w: i16, incoming: bool) -> Fact {
         Fact {
+            role: self.roles.of(&self.source, relation),
             from: from.to_lowercase(),
             relation,
             to: to.to_lowercase(),

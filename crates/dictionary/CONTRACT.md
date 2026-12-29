@@ -32,3 +32,4 @@ What words mean, from openly licensed dictionaries, each in its own file.
   apart and built again.
 - One source per file, so a share-alike dictionary never mixes with another, and either can be deleted.
 - No network access, no neural network; nothing is loaded into memory when a file is opened.
+- A Wiktionary abbreviation counts as computing by its labels (also cryptography, artificial intelligence, machine learning, cybersecurity and information technology or science) or by words of computing in its entry.

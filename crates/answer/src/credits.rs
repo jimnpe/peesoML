@@ -4,6 +4,7 @@
 use understand::shape::fit;
 use understand::text::{normalise, words};
 
+use crate::roles::Roles;
 use crate::{Answerer, Credit, Intent, ONLINE_CREDIT, Reply, Tier};
 
 /// `data/sources.tsv`; the README has the same list.
@@ -99,6 +100,12 @@ struct Source<'a> {
     shown: [&'a str; 5],
 }
 
+/// The roles `data/sources.tsv` declares for a dataset.
+pub(crate) fn roles(dataset: &str) -> Option<Roles> {
+    let line = SOURCES.lines().filter(|l| !l.starts_with('#')).find(|l| l.split('\t').nth(1).is_some_and(|key| !key.is_empty() && dataset.starts_with(key)))?;
+    Roles::parse(line.split('\t').nth(7)?)
+}
+
 fn rows() -> impl Iterator<Item = Source<'static>> {
     SOURCES.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| {
         let c: Vec<&str> = l.split('\t').collect();
@@ -155,6 +162,13 @@ impl Answerer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A source that gives facts without a role wouldn't be used in answers: the build says so.
+    #[test]
+    fn every_source_says_what_it_is_for() {
+        let undeclared: Vec<&str> = SOURCES.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).filter(|l| l.split('\t').nth(7).is_none_or(|r| r != "not facts" && Roles::parse(r).is_none())).collect();
+        assert!(undeclared.is_empty(), "{undeclared:?}");
+    }
 
     #[test]
     fn tells_asking_for_a_source_from_other_questions() {

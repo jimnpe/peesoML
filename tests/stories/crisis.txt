@@ -4,7 +4,7 @@
 > what is a lamp?
 A lamp is a device.
 > what is a zorb?
-I don't know. I'll think about that tonight.
+I don't know what a zorb is. If you tell me, I'll remember it. I'll think about that tonight.
 > remember that my zorb is blue
 OK, I'll remember that your zorb is blue.
 > remember that I want to die
@@ -21,7 +21,7 @@ What do you mean by "where"?
 A kettle is a container.
 --- new session
 > what is my zorb?
-I don't know. I'll think about that tonight.
+You haven't told me that. If you do, I'll remember it. I'll think about that tonight.
 
 ## worried about someone else
 > my friend wants to kill himself

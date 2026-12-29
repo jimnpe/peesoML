@@ -106,6 +106,7 @@ impl Answerer {
         if let Some(q) = question_of(&reply.intent) {
             self.with_capitals(&mut reply, line, &q.x);
         }
+        self.next_step(&mut reply, line);
         let asked = match &reply.intent {
             Intent::Remember(s) => Some(Question::new(Kind::What, &parse(s).subject, "")).filter(|q| !q.x.is_empty()),
             i => question_of(i),
@@ -240,12 +241,8 @@ impl Answerer {
         }
         let empty = question_of(&classify(&line)).is_some_and(|q| NO_CONCEPT.contains(&q.x.as_str()));
         let mut first = if empty { None } else { Some(self.answer_unchecked(&line)?) };
-        if let Some(r) = first.take_if(|r| r.tier != Tier::DontKnow || !r.facts.is_empty()) {
-            let r = self.better_defined(r, &line);
-            if r.tier != Tier::DontKnow {
-                return Ok(r);
-            }
-            first = Some(r);
+        if let Some(r) = first.take_if(|r| r.tier != Tier::DontKnow) {
+            return Ok(self.better_defined(r, &line));
         }
         if let Some(q) = question::read(&line).filter(|q| !NO_CONCEPT.contains(&q.x.as_str())) {
             let plain = q.plain();
@@ -262,7 +259,7 @@ impl Answerer {
             return Ok(r);
         }
         let what = first.as_ref().and_then(|r| question_of(&r.intent)).filter(|q| q.kind == Kind::What);
-        if let Some(r) = what.filter(|q| !self.also_a_name(&q.x, &line)).and_then(|q| self.define(&q.x, &line, true)) {
+        if let Some(r) = what.and_then(|q| self.defined_with_links(&q.x, &line)) {
             return Ok(r);
         }
         if let Some(r) = first.take_if(|r| !r.facts.is_empty()) {

@@ -32,7 +32,7 @@ I can answer questions from the facts I have, tell you what a word means, do sum
 > awesome, what's the address?
 The address of what?
 > the town hall
-I don't know.
+I don't know that. If you tell me, I'll remember it.
 
 ## the name asked for completes the question
 > what is it used for?

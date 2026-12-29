@@ -58,10 +58,18 @@ what the user tells it as structured records the user can list, search, edit and
   two when they are about as well known (`choice`: a close spelling of one picks it, and a short reply that fits
   neither is asked once more), after anything the user said about it. For "where", a people, a
   landmark or a region comes before a club, a company or a small town of that name (`records_sense`).
-- What a word means (`define`): quoted from the first dictionary that has it, for "what does X mean?", and for
-  "what is X?" when only ConceptNet has facts or nothing does. Packs, Wikidata and pages read online come first.
-  One meaning, the main one, which must agree with those facts; the others only when asked for. Definitions of
-  peoples pass `fairness::wording` first.
+- Roles (`roles`): every source says in `data/sources.tsv` (a pack in its `# roles:` line) what each kind of its
+  facts is good for: word definition, definition, description, detail, meta phrase, told (personal memory), or "not
+  facts". The engine goes by the role, never by a source's name. An image whose source declares none isn't used.
+- What a word means (`define`): quoted from the first dictionary that has it, for "what does X mean?". One meaning,
+  the main one; the others only when asked for. Definitions of peoples pass `fairness::wording` first.
+- "What is X?" (`what`), in this order: what the user told, facts that say what X is (packs, LOD, seed), a
+  description, for a brand or company what the almanac says it is (`company`), the dictionary, and a dictionary's
+  facts inside a graph. A meta phrase (a link between concepts) is never the answer; it only shapes which sense is
+  told. A sense that may not be the one meant is named as the one known (tier DontKnow). With nothing, the reply
+  says so with the name and a next step, never a bare "I don't know"; a line with a blocked word gets the bare one.
+- Asked about outright ("used for", "where", "what causes", "what if"), a meta phrase is said when three
+  contributors or sources agree on it, and never about people or groups. "Is X a Y?" and "why" keep every fact.
 - An abbreviation (a Wiktionary `abbr` or `tech` sense) is said as what it stands for, with the long name's
   own definition when nothing else says what it is. With several, up to four are listed, computing first, and a
   follow-up picks one ("the computing one", "the second one"); "what else" gives the rest. One is never given as

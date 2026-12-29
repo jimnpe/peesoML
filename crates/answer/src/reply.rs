@@ -58,6 +58,18 @@ pub(crate) fn says_what(f: &Fact) -> bool {
 }
 
 impl Answerer {
+    /// Forgets the recent topics (each paired-test question stands alone).
+    pub fn reset_topics(&mut self) {
+        self.topics.clear();
+        self.history.clear();
+        self.said.clear();
+        self.pending = None;
+        self.trace = None;
+        self.crisis = None;
+        self.last_facts.clear();
+        self.defined = Default::default();
+    }
+
     pub(crate) fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
         Reply { text: self.templates.say(name, vars), facts: Vec::new(), intent, tier: Tier::Plain }
     }

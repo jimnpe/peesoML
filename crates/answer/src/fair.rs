@@ -12,6 +12,7 @@
 //!   as one), it says it's a stereotype, not a fact, with the source.
 //! - `wrong` flags the last answer's facts for this user (quarantined at once, listed for review).
 
+use crate::roles::Role;
 use std::io;
 
 use storage_mmap::Relation;
@@ -26,10 +27,9 @@ use crate::{Answerer, Credit, Reply, Tier, render, templates};
 const SLANG: [(Relation, bool); 6] =
     [(Relation::IsA, false), (Relation::Synonym, false), (Relation::Synonym, true), (Relation::HasProperty, false), (Relation::RelatedTo, false), (Relation::RelatedTo, true)];
 
-/// The fact was read from a dictionary (one sense of a word): ConceptNet's WordNet and
-/// Wiktionary assertions.
+/// The fact is one sense of a word, read from a dictionary.
 pub fn from_dictionary(f: &Fact) -> bool {
-    f.credits.iter().any(|c| c.contains("Wiktionary") || c.contains("WordNet"))
+    f.role == Role::WordDefinition
 }
 
 /// The fairness check's judgement of a fact.

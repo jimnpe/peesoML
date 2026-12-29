@@ -3,6 +3,7 @@
 //! one. Without a computing meaning that is said, so that a look-up can be offered. What was typed
 //! in capitals isn't answered with an ordinary word or with ConceptNet, and no letter is cut off it.
 
+use crate::roles::Role;
 use dictionary::{Sense, TECH, shorten};
 
 use super::typed::{capitals, either, parts, written};
@@ -83,6 +84,9 @@ impl Answerer {
         }
         meanings.sort_by_key(|m| m.sense.pos != TECH);
         let word = meanings.first()?.sense.word.clone();
+        if self.almanac_name(x, line).is_some_and(|(typed, _)| typed != word && typed.chars().any(char::is_lowercase)) {
+            return None;
+        }
         // One meaning that isn't of computing, of a name the first kind of dictionary defines
         // itself ("WHO", "NASA"): its definition says it.
         let defined = words.iter().any(|s| s.word != s.word.to_lowercase());
@@ -129,6 +133,12 @@ impl Answerer {
         listed.told = listed.meanings.len().min(LISTED);
         let shown = &listed.meanings[..listed.told];
         let tech = |m: &Meaning| m.sense.pos == TECH;
+        // Nothing of computing, and a company of that name: that is what is meant ("ikea").
+        if !tech(&first)
+            && let Some(r) = self.company(x, line)
+        {
+            return Some(r);
+        }
         let (text, tier) = if !tech(&first) {
             let all: Vec<String> = shown.iter().map(|m| m.said.clone()).collect();
             (self.templates.say("means_not_computing", &[("x", &word), ("y", &either(&all))]), Tier::DontKnow)
@@ -216,7 +226,7 @@ impl Answerer {
         // What a pack, Wikidata or a page says stays; ConceptNet knows only the word.
         if let Ok(r) = self.answer_unchecked(line)
             && r.tier != Tier::DontKnow
-            && r.facts.iter().flat_map(|f| &f.credits).any(|c| !c.starts_with("ConceptNet"))
+            && r.facts.iter().any(|f| f.role > Role::MetaPhrase)
         {
             return Some(r);
         }
@@ -232,7 +242,7 @@ impl Answerer {
     /// How a reply names `word`: as typed with capitals, else with the capitals the dictionaries
     /// give an abbreviation or technical name ("DHCP"). A word that is also an ordinary one
     /// ("who", "do") stays as typed.
-    pub(super) fn named(&self, line: &str, word: &str) -> String {
+    pub(crate) fn named(&self, line: &str, word: &str) -> String {
         let said = as_typed(line, word);
         if said.chars().skip(1).any(char::is_uppercase) {
             return said.to_string();
