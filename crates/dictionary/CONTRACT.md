@@ -27,6 +27,7 @@ What words mean, from openly licensed dictionaries, each in its own file.
   with digits, or a definition that says "initialism of" and the like; and the long name one stands for,
   when it has its own entry. One that stands for a place or a person's name is left out, and so is one
   spelled like a word that has no entry in the file ("who").
+- An abbreviation for pornography or for the abuse of children is never read, so it is never listed.
 - A Wiktionary file says its format in a comment line, so that one made by an older version can be told
   apart and built again.
 - One source per file, so a share-alike dictionary never mixes with another, and either can be deleted.

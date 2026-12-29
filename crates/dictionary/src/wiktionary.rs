@@ -119,6 +119,9 @@ pub fn read(dump: impl BufRead, labels: &LabelMap) -> io::Result<Vec<Sense>> {
             short.long_name(&s.title, definition);
             return;
         }
+        if kind.is_some() && Short::unsaid(&definition) {
+            return;
+        }
         let (word, pos, slot) = match kind {
             Some(kind) => (s.title, kind, if kind == TECH { 4 } else { 3 }),
             None => (s.word, pos, crate::POS.iter().position(|p| *p == pos).unwrap_or(0)),

@@ -57,6 +57,12 @@ impl Short {
         }
     }
 
+    /// Short for pornography or for the abuse of children: never volunteered as a meaning.
+    pub fn unsaid(definition: &str) -> bool {
+        let d = definition.to_lowercase();
+        ["porn", "pedophil", "paedophil", "minor-attracted"].iter().any(|w| d.contains(w))
+    }
+
     /// `ABBR` or `TECH` for an abbreviation or technical name, else nothing.
     pub fn kind(&self, s: &WikiSense, pos: &str) -> Option<&'static str> {
         let markup = s.markup.to_lowercase();

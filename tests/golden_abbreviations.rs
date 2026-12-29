@@ -24,6 +24,7 @@ fn an_abbreviation_is_said_as_what_it_stands_for() {
         page("WZv6", "Proper noun", &["{{lb|en|Internet}} Version 6 of the Wug Zorb."]),
         page("QNS", "Proper noun", &["{{initialism of|en|Quiet Night Society}}", "{{lb|en|Internet}} {{initialism of|en|Quick Name System}}"]),
         page("ZU", "Proper noun", &["{{initialism of|en|Zorbian Union}}"]),
+        page("XQ", "Noun", &["{{lb|en|Internet}} {{initialism of|en|wug pornography}}"]),
         page("zu", "Noun", &["A small wug."]),
         page("WZB", "Proper noun", &["{{lb|en|computing}} {{initialism of|en|Wug Zorb Bus}} {{gloss|a way to join wugs}}"]),
         page("wzb", "Noun", &["A WZB stick."]),
@@ -56,6 +57,9 @@ fn an_abbreviation_is_said_as_what_it_stands_for() {
     assert_eq!(say(&mut c, "what does ZU mean?"), "I know ZU as Zorbian Union, but not in computing.");
     assert_eq!(c.answer("what does ZU mean?").unwrap().tier, Tier::DontKnow);
     assert_eq!(say(&mut c, "what is wzb?"), "WZB stands for Wug Zorb Bus, a way to join wugs.");
+    // What a sexual abuse or pornography term stands for is never volunteered.
+    assert_eq!(c.answer("what is XQ?").unwrap().tier, Tier::DontKnow);
+    assert!(!say(&mut c, "what does XQ mean?").contains("porn"));
     // "IT" in capitals is not the thing just talked about.
     assert!(!say(&mut c, "what is IT?").to_lowercase().contains("wug"));
     assert_eq!(c.answer("what is a zorbwug?").unwrap().tier, Tier::DontKnow);
