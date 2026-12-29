@@ -6,6 +6,10 @@
 #                      PEESO_API_SOURCE_LINE=when-needed|always|never says when a reply
 #                      ends with its source (on and off still work: always and never)
 #   build-base <what>  core | conceptnet | wiktionary | wikidata | world | status   (see peeso-base.sh)
+#
+# A Wiktionary dictionary that an older version built is built again by `serve`, in the background
+# (about 1.7 GB to download, unless the download was kept). The old one answers until then; the API
+# then restarts to use the new. PEESO_KEEP_WIKTIONARY=off (default on) keeps no download.
 #   chat [flags]       ask questions, with every built knowledge image and your personal layer
 #   missed <cmd>       list, label, ignore, delete or export the questions it couldn't answer
 #   report <cmd>       list, show or delete the reports made with "report this" (asks for the API key)
@@ -56,7 +60,8 @@ accounts=(--accounts /data/config/accounts.json --terms "${PEESO_SHARE:-/opt/pee
 
 # The chat flags for every knowledge image that is fully built.
 flags() {
-  local f=() d
+  # Comes with the image, so it is never out of date; before Wiktionary, whose meanings follow it.
+  local f=(--dictionary "${PEESO_SHARE:-/opt/peeso/share}/data/dictionary/computing.dict") d
   for d in "$root"/*/; do
     [ -f "$d/BUILT" ] || continue
     [ -f "$d/conceptnet.hdc" ] && f+=(--concepts "$d/conceptnet.hdc")
@@ -112,10 +117,10 @@ need_base() {
 # The world build in the background: a stopped download tries again by itself, after 1 minute,
 # then twice as long each time up to an hour, going on where it was. `peeso-base.sh status`
 # shows how far it got and the last error.
-retry_world() {
-  local wait=60
-  until peeso-base.sh world; do
-    echo "peesoML: the world build stopped; trying again in $((wait / 60)) min (peeso-base.sh status shows why)" >&2
+retry() {
+  local what=$1 wait=60
+  until peeso-base.sh "$what"; do
+    echo "peesoML: the $what build stopped; trying again in $((wait / 60)) min (peeso-base.sh status shows why)" >&2
     sleep "$wait"
     wait=$((wait * 2 > 3600 ? 3600 : wait * 2))
   done
@@ -130,8 +135,11 @@ case "$cmd" in
     echo "Ask with: docker exec -it peeso peeso-entrypoint.sh chat"
     if [ "${PEESO_WORLD:-}" = on ] && [ ! -f "$root/world/BUILT" ]; then
       echo "Fetching people, places, dates and counts from Wikidata in the background (about 1.5 hours)."
-      retry_world &
+      retry world &
     fi
+    [ "${PEESO_KEEP_WIKTIONARY:-on}" != off ] || rm -f /data/base/wiktionary_cache/enwiktionary.xml.bz2 /data/base/wiktionary_cache/enwiktionary.xml.bz2.sha1
+    stale=$(peeso-base.sh stale)
+    [ -z "$stale" ] || echo "peesoML: the $stale dictionary was built by an older version; building it again in the background (about 1.7 GB to download, unless it was kept)."
     # From the start, so the first `maintenance flush` already waits for every command.
     { mkdir -p "$PEESO_MAINTENANCE" && : >>"$PEESO_MAINTENANCE/door" && : >>"$PEESO_MAINTENANCE/lock"; } ||
       echo "peesoML: $PEESO_MAINTENANCE can't be written, so \`maintenance flush\` won't work." >&2
@@ -144,8 +152,22 @@ case "$cmd" in
       esac
       [ "${PEESO_MISSED:-}" = on ] && cite+=(--missed)
       # shellcheck disable=SC2046
-      exec peeso-cli serve --api "${cite[@]}" $(flags) $(switches) $(days) --users /data/users --listen 0.0.0.0:8717
+      serve_api() { exec peeso-cli serve --api "${cite[@]}" $(flags) $(switches) $(days) --users /data/users --listen 0.0.0.0:8717; }
+      if [ -n "$stale" ]; then
+        serve_api &
+        api=$!
+        trap 'kill "$api" 2>/dev/null; wait "$api"; exit 0' TERM INT
+        retry "$stale" &
+        wait -n "$api" $! || true
+        # The server ended on its own: end with it.
+        kill -0 "$api" 2>/dev/null || { wait "$api"; exit; }
+        echo "peesoML: restarting the API with the new dictionary."
+        kill "$api"; wait "$api" || true
+        trap - TERM INT
+      fi
+      serve_api
     fi
+    [ -z "$stale" ] || retry "$stale" &
     exec sleep infinity ;;
   build-base) exec peeso-base.sh "${1:-core}" ;;
   chat)

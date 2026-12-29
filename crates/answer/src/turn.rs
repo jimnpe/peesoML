@@ -103,6 +103,9 @@ impl Answerer {
         if let Intent::IsProperty(x, y) = &reply.intent {
             reply.text = self.said_whether(line, x, y, reply.text);
         }
+        if let Some(q) = question_of(&reply.intent) {
+            self.with_capitals(&mut reply, line, &q.x);
+        }
         let asked = match &reply.intent {
             Intent::Remember(s) => Some(Question::new(Kind::What, &parse(s).subject, "")).filter(|q| !q.x.is_empty()),
             i => question_of(i),

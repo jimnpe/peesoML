@@ -154,3 +154,5 @@ jobs:
           toolchain: stable
       - name: The world build works from its cache, read-only and without a network, and answers after a restart
         run: scripts/check-world-build.sh peesoml:ci
+      - name: A dictionary built by an older version is built again by itself
+        run: scripts/check-dictionary-rebuild.sh peesoml:ci

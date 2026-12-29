@@ -1,0 +1,1955 @@
+#credit	Wikipedia's list of computing and IT abbreviations (CC BY-SA 4.0)
+# From https://en.wikipedia.org/w/index.php?title=List_of_computing_and_IT_abbreviations&oldid=1393843422 by its contributors, markup and references removed. This file is a derived work under CC BY-SA 4.0.
+# word<TAB>part of speech<TAB>uses<TAB>definition
+0-day	tech	0	initialism of Zero-day vulnerability
+100B-FX	tech	0	initialism of 100BASE-FX
+100B-TX	tech	0	initialism of 100BASE-TX
+100BVG	tech	0	initialism of 100BASE-VG
+10B-F	tech	0	initialism of 10BASE-F
+10B-FB	tech	0	initialism of 10BASE-FB
+10B-FL	tech	0	initialism of 10BASE-FL
+10B-FP	tech	0	initialism of 10BASE-FP
+10B-T	tech	0	initialism of 10BASE-T
+10B2	tech	0	initialism of 10BASE-2
+10B5	tech	0	initialism of 10BASE-5
+1GL	tech	0	initialism of First-generation programming language
+1NF	tech	0	initialism of First normal form
+286	tech	0	initialism of Intel 80286 processor
+2B1Q	tech	0	initialism of 2 binary 1 quaternary
+2FA	tech	0	initialism of Two-factor authentication
+2GL	tech	0	initialism of Second-generation programming language
+2NF	tech	0	initialism of Second normal form
+386	tech	0	initialism of Intel 80386 processor
+3DES	tech	0	initialism of Triple Data Encryption Standard
+3GL	tech	0	initialism of Third-generation programming language
+3GPP	tech	0	initialism of 3rd Generation Partnership Project – 3G comms
+3GPP2	tech	0	initialism of 3rd Generation Partnership Project 2
+3NF	tech	0	initialism of Third normal form
+486	tech	0	initialism of Intel 80486 processor
+4B5BLF	tech	0	initialism of 4-bit 5-bit local fiber
+4GL	tech	0	initialism of Fourth-generation programming language
+4NF	tech	0	initialism of Fourth normal form
+5GL	tech	0	initialism of Fifth-generation programming language
+5NF	tech	0	initialism of Fifth normal form
+6NF	tech	0	initialism of Sixth normal form
+802.11	tech	0	initialism of wireless LAN
+8B10BLF	tech	0	initialism of 8-bit 10-bit local fiber
+8D	tech	0	initialism of Eight disciplines problem solving
+A11Y	tech	0	initialism of Accessibility
+AAA	tech	0	initialism of Authentication, authorization, and accounting
+AABB	tech	0	initialism of Axis-aligned bounding box
+AAC	tech	0	initialism of Advanced Audio Coding
+AAL	tech	0	initialism of ATM Adaptation Layer
+AALC	tech	0	initialism of ATM Adaptation Layer Connection
+AARP	tech	0	initialism of AppleTalk Address Resolution Protocol
+ABAC	tech	0	initialism of Attribute-Based Access Control
+ABCL	tech	0	initialism of Actor-Based Concurrent Language
+ABI	tech	0	initialism of Application Binary Interface
+ABM	tech	0	initialism of Asynchronous Balanced Mode
+ABR	tech	0	initialism of Area Border Router
+ABR	tech	0	initialism of Auto Baud-Rate detection
+ABR	tech	0	initialism of Available Bitrate
+ABR	tech	0	initialism of Average Bitrate
+ABR	tech	0	initialism of Adaptive Bitrate (Streaming)
+AC	tech	0	initialism of Acoustic Coupler
+AC	tech	0	initialism of Alternating Current
+AC	tech	0	initialism of Authorization certificate
+ACD	tech	0	initialism of Automatic Call Distributor
+ACE	tech	0	initialism of Advanced Computing Environment
+ACE	tech	0	initialism of Advanced Computing Environment
+ACID	tech	0	initialism of Atomicity Consistency Isolation Durability
+ACK	tech	0	initialism of Acknowledgement
+ACK	tech	0	initialism of Amsterdam Compiler Kit
+ACL	tech	0	initialism of Access Control List
+ACL	tech	0	initialism of Active Current Loop
+ACM	tech	0	initialism of Association for Computing Machinery
+ACME	tech	0	initialism of Automated Classification of Medical Entities
+ACP	tech	0	initialism of Airline Control Program
+ACPI	tech	0	initialism of Advanced Configuration and Power Interface
+ACR	tech	0	initialism of Allowed Cell Rate
+ACR	tech	0	initialism of Attenuation to Crosstalk Ratio
+AD	tech	0	initialism of Active Directory
+AD	tech	0	initialism of Administrative Domain
+ADB	tech	0	initialism of Apple Desktop Bus
+ADC	tech	0	initialism of Analog-to-Digital Converter
+ADC	tech	0	initialism of Apple Display Connector
+ADCCP	tech	0	initialism of Advanced Data Communications Control Procedures
+ADDS	tech	0	initialism of Applied Digital Data Systems
+ADO	tech	0	initialism of ActiveX Data Objects
+ADSL	tech	0	initialism of Asymmetric Digital Subscriber Line
+ADT	tech	0	initialism of Abstract Data Type
+AE	tech	0	initialism of Adaptive Equalizer
+AE	tech	0	initialism of Authenticated encryption
+AEAD	tech	0	initialism of Authenticated encryption with associated data
+AES	tech	0	initialism of Advanced Encryption Standard
+AF	tech	0	initialism of Anisotropic Filtering
+AFIPS	tech	0	initialism of American Federation of Information Processing Societies
+AFP	tech	0	initialism of Apple Filing Protocol
+AGI	tech	0	initialism of Artificial General Intelligence
+AGP	tech	0	initialism of Accelerated Graphics Port
+AH	tech	0	initialism of Active Hub
+AH	tech	0	initialism of Authentication Header
+AHCI	tech	0	initialism of Advanced Host Controller Interface
+AI	tech	0	initialism of Artificial Intelligence
+AIS	tech	0	initialism of Automated Indicator Sharing
+AIX	tech	0	initialism of Advanced Interactive eXecutive
+AL	tech	0	initialism of Active Link
+AL	tech	0	initialism of Access List
+ALAC	tech	0	initialism of Apple Lossless Audio Codec
+ALE	tech	0	initialism of Annualized loss expectancy
+ALGOL	tech	0	initialism of Algorithmic Language
+ALSA	tech	0	initialism of Advanced Linux Sound Architecture
+ALU	tech	0	initialism of Arithmetic and Logical Unit
+AM	tech	0	initialism of Access Method
+AM	tech	0	initialism of Active Matrix
+AM	tech	0	initialism of Active Monitor
+AM	tech	0	initialism of Allied Mastercomputer
+AM	tech	0	initialism of Amplitude Modulation
+AMD	tech	0	initialism of Advanced Micro Devices
+AMI	tech	0	initialism of Amazon Machine Image
+AMOLED	tech	0	initialism of Active-Matrix Organic Light-Emitting Diode
+AMQP	tech	0	initialism of Advanced Message Queuing Protocol
+AMQP	tech	0	initialism of Advanced Message Queuing Protocol
+AMR	tech	0	initialism of Audio Modem Riser
+ANN	tech	0	initialism of Artificial Neural Network
+ANSI	tech	0	initialism of American National Standards Institute
+ANT	tech	0	initialism of Another Neat Tool
+AoE	tech	0	initialism of ATA over Ethernet
+AOP	tech	0	initialism of Aspect-Oriented Programming
+AOT	tech	0	initialism of Ahead-Of-Time
+AP	tech	0	initialism of Access point
+APCI	tech	0	initialism of Application-Layer Protocol Control Information
+APFS	tech	0	initialism of Apple File System
+API	tech	0	initialism of Application Programming Interface
+APIC	tech	0	initialism of Advanced Programmable Interrupt Controller
+APIPA	tech	0	initialism of Automatic Private IP Addressing
+APL	tech	0	initialism of A Programming Language
+APR	tech	0	initialism of Apache Portable Runtime
+APT	tech	0	initialism of Advanced persistent threat
+ARC	tech	0	initialism of Adaptive Replacement Cache
+ARC	tech	0	initialism of Advanced RISC Computing
+ARIN	tech	0	initialism of American Registry for Internet Numbers
+ARIS	tech	0	initialism of Architecture of Integrated Information Systems
+ARM	tech	0	initialism of Advanced RISC Machines
+ARO	tech	0	initialism of Annualized rate of occurrence
+AROS	tech	0	initialism of AROS Research Operating System
+ARP	tech	0	initialism of Address Resolution Protocol
+ARPA	tech	0	initialism of Address and Routing Parameter Area
+ARPA	tech	0	initialism of Advanced Research Projects Agency
+ARPANET	tech	0	initialism of Advanced Research Projects Agency Network
+ART	tech	0	initialism of Android Runtime
+AS	tech	0	initialism of Access Server
+ASCII	tech	0	initialism of American Standard Code for Information Interchange
+ASG	tech	0	initialism of Abstract Semantic Graph
+ASIC	tech	0	initialism of Application-Specific Integrated Circuit
+ASIMO	tech	0	initialism of Advanced Step in Innovative Mobility
+ASK	tech	0	initialism of Amplitude-shift keying
+ASLR	tech	0	initialism of Address Space Layout Randomization
+ASM	tech	0	initialism of Algorithmic State Machine
+ASMP	tech	0	initialism of Asymmetric Multiprocessing
+ASN.1	tech	0	initialism of Abstract Syntax Notation 1
+ASP	tech	0	initialism of Active Server Pages
+ASP	tech	0	initialism of Application Service Provider
+ASR	tech	0	initialism of Asynchronous Signal Routine
+AST	tech	0	initialism of Abstract Syntax Tree
+AT	tech	0	initialism of Advanced Technology
+AT	tech	0	initialism of Access Time
+AT	tech	0	initialism of Active Terminator
+ATA	tech	0	initialism of Advanced Technology Attachment
+ATAG	tech	0	initialism of Authoring Tool Accessibility Guidelines
+ATAPI	tech	0	initialism of Advanced Technology Attachment Packet Interface
+ATM	tech	0	initialism of Asynchronous Transfer Mode
+ATT&CK	tech	0	initialism of Adversarial Tactics, Techniques, and Common Knowledge
+AUP	tech	0	initialism of Acceptable use policy
+AuthIP	tech	0	initialism of Authenticated Internet Protocol
+AuthN	tech	0	initialism of Authentication
+AuthZ	tech	0	initialism of Authorization
+AV	tech	0	initialism of Antivirus software
+AVC	tech	0	initialism of Advanced Video Coding
+AVI	tech	0	initialism of Audio Video Interleaved
+AWK	tech	0	initialism of Aho Weinberger Kernighan
+AWS	tech	0	initialism of Amazon Web Services
+AWT	tech	0	initialism of Abstract Window Toolkit
+B2B	tech	0	initialism of Business-to-Business
+B2C	tech	0	initialism of Business-to-Consumer
+B2E	tech	0	initialism of Business-to-Employee
+BaaS	tech	0	initialism of Backend as a service
+BaaS	tech	0	initialism of Banking as a service
+BaaS	tech	0	initialism of Blockchain as a service
+BAL	tech	0	initialism of Basic Assembly Language
+BAM	tech	0	initialism of Block Availability Map
+BAN	tech	0	initialism of Body area network
+BAS	tech	0	initialism of Building automation systems
+BASIC	tech	0	initialism of Beginner's All-Purpose Symbolic Instruction Code
+BBP	tech	0	initialism of Baseband ProcessorCo
+BBS	tech	0	initialism of Bulletin Board System
+BC	tech	0	initialism of Business Continuity
+BCC	tech	0	initialism of Blind Carbon Copy
+BCD	tech	0	initialism of Binary Coded Decimal
+BCD	tech	0	initialism of Boot Configuration Data
+BCNF	tech	0	initialism of Boyce–Codd normal form
+BCP	tech	0	initialism of Best Current Practice
+BCP	tech	0	initialism of Business continuity planning
+BCS	tech	0	initialism of British Computer Society
+BE	tech	0	initialism of Backend
+BEEP	tech	0	initialism of Blocks Extensible Exchange Protocol
+BER	tech	0	initialism of Basic Encoding Rules
+BER	tech	0	initialism of Bit Error Rate
+BFD	tech	0	initialism of Bidirectional Forwarding Detection
+BFD	tech	0	initialism of Binary File Descriptor
+BFS	tech	0	initialism of Breadth-First Search
+BFT	tech	0	initialism of Byzantine Fault Tolerant
+BGP	tech	0	initialism of Border Gateway Protocol
+BI	tech	0	initialism of Business Intelligence
+BIA	tech	0	initialism of Business impact analysis
+BiDi	tech	0	initialism of Bi-Directional
+BINAC	tech	0	initialism of Binary Automatic Computer
+BIND	tech	0	initialism of Berkeley Internet Name Domain
+BIOS	tech	0	initialism of Basic Input Output System
+BJT	tech	0	initialism of Bipolar Junction Transistor
+BLISS	tech	0	initialism of Bimodal Lattice Signature Scheme
+BMP	tech	0	initialism of Basic Multilingual Plane
+BNC	tech	0	initialism of Baby Neill Constant
+BOINC	tech	0	initialism of Berkeley Open Infrastructure for Network Computing
+BOM	tech	0	initialism of Byte Order Mark
+BOOTP	tech	0	initialism of Bootstrap Protocol
+BPA	tech	0	initialism of Oracle Business Process Analysis (BPA) Suite
+BPDU	tech	0	initialism of Bridge Protocol Data Units
+BPEL	tech	0	initialism of Business Process Execution Language
+BPL	tech	0	initialism of Broadband over Power Lines
+BPM	tech	0	initialism of Business Process Management
+BPM	tech	0	initialism of Business Process Modeling
+BRM	tech	0	initialism of Business Reference Model
+BRMS	tech	0	initialism of Business Rule Management System
+BRR	tech	0	initialism of Business Readiness Rating
+BRS	tech	0	initialism of Broadband Radio Service
+BSA	tech	0	initialism of Business Software Alliance
+BSB	tech	0	initialism of Backside Bus
+BSD	tech	0	initialism of Berkeley Software Distribution
+BSoD	tech	0	initialism of Blue Screen of Death
+BSS	tech	0	initialism of Block Started by Symbol
+BT	tech	0	initialism of BitTorrent
+BT	tech	0	initialism of Bluetooth
+BURS	tech	0	initialism of Bottom-up rewrite system
+BW	tech	0	initialism of Bandwidth
+BYOD	tech	0	initialism of Bring Your Own Device
+C-V2X	tech	0	initialism of Cellular V2X
+CA	tech	0	initialism of Certificate authority
+CA	tech	0	initialism of Computer Associates International, Inc.
+CaaS	tech	0	initialism of Content as a service
+CAD	tech	0	initialism of Computer-aided design
+CAE	tech	0	initialism of Computer-aided engineering
+CAI	tech	0	initialism of Computer-aided instruction
+CAID	tech	0	initialism of Computer-aided industrial design
+CAM	tech	0	initialism of Computer-aided manufacturing
+CAN	tech	0	initialism of Campus network
+CAP	tech	0	initialism of Consistency availability partition tolerance (theorem)
+CAPA	tech	0	initialism of Corrective and preventive actiont
+CAPI	tech	0	initialism of Cryptographic Application Programming Interface
+CAPTCHA	tech	0	initialism of Completely automated public Turing test to tell computers and humans apart
+CAQ	tech	0	initialism of Computer-aided quality assurance
+CARP	tech	0	initialism of Cache Array Routing Protocol
+CARP	tech	0	initialism of Common Address Redundancy Protocol
+CASB	tech	0	initialism of Cloud access security broker
+CASE	tech	0	initialism of Computer-aided software engineering
+CAT	tech	0	initialism of Computer-aided translation
+CBC	tech	0	initialism of Cipher block chaining
+CBC-MAC	tech	0	initialism of Cipher block chaining message authentication code
+CBPRNG	tech	0	initialism of Counter-based pseudo-random number generator
+CBRNG	tech	0	initialism of Counter-based random number generator
+CC	tech	0	initialism of Carbon copy
+CC	tech	0	initialism of Creative Commons
+CCE	tech	0	initialism of Common Configuration Enumeration
+CCM	tech	0	initialism of Central control module
+CCM	tech	0	initialism of Cloud Controls Matrix
+CCM	tech	0	initialism of Combined Cipher Machine
+CCMP	tech	0	initialism of CCM mode Protocol
+CCTV	tech	0	initialism of Closed-circuit television
+CCX	tech	0	initialism of Cisco Compatible eXtensions
+CD	tech	0	initialism of Compact Disc
+CD-R	tech	0	initialism of CD-Recordable
+CD-ROM	tech	0	initialism of CD Read-Only Memory
+CD-RW	tech	0	initialism of CD-Rewritable
+CDE	tech	0	initialism of Common Desktop Environment
+CDMA	tech	0	initialism of Code-division multiple access
+CDN	tech	0	initialism of Content delivery network
+CDP	tech	0	initialism of Cisco Discovery Protocol
+CDP	tech	0	initialism of Continuous data protection
+CDSA	tech	0	initialism of Common Data Security Architecture
+CEI	tech	0	initialism of Comparably efficient interconnection
+CER	tech	0	initialism of Canonical Encoding Rules
+CERT	tech	0	initialism of Computer emergency response team
+CES	tech	0	initialism of Consumer Electronics Show
+CF	tech	0	initialism of Compact Flash
+CFB	tech	0	initialism of Cipher feedback
+CFD	tech	0	initialism of Computational fluid dynamics
+CFF	tech	0	initialism of Compact Font Format
+CFG	tech	0	initialism of Context-free grammar
+CFG	tech	0	initialism of Control-flow graph
+CG	tech	0	initialism of Computer graphics
+CGA	tech	0	initialism of Color graphics array
+CGI	tech	0	initialism of Common Gateway Interface
+CGI	tech	0	initialism of Computer-generated imagery
+CGT	tech	0	initialism of Computational Graph Theory
+CHAP	tech	0	initialism of Challenge-Handshake Authentication Protocol
+CHRP	tech	0	initialism of Common Hardware Reference Platform
+CHS	tech	0	initialism of Cylinder–head–sector
+CI	tech	0	initialism of Continuous integration (CI) and continuous delivery (CD)
+CICS	tech	0	initialism of Customer Information Control System
+CIDR	tech	0	initialism of Classless inter-domain routing
+CIFS	tech	0	initialism of Common Internet Filesystem
+CIM	tech	0	initialism of Common Information Model
+CIO	tech	0	initialism of Chief information officer
+CIP	tech	0	initialism of Critical infrastructure protection
+CIR	tech	0	initialism of Committed information rate
+CIS	tech	0	initialism of Center for Internet Security
+CIS	tech	0	initialism of Centre for Internet and Society (India)
+CIS	tech	0	initialism of Computer and information science
+CIS	tech	0	initialism of Comodo Internet Security
+CIS	tech	0	initialism of Contact image sensor
+CIS	tech	0	initialism of Continuous ink system
+CISA	tech	0	initialism of Cybersecurity and Infrastructure Security Agency
+CISC	tech	0	initialism of Complex-instruction-set computer
+CISO	tech	0	initialism of Chief information security officer
+CIT	tech	0	initialism of Center for Information Technology
+CIT	tech	0	initialism of Computer Information Technology
+CJK	tech	0	initialism of Chinese, Japanese, and Korean
+CJKV	tech	0	initialism of Chinese, Japanese, Korean, and Vietnamese
+CLI	tech	0	initialism of Command line interface
+CLR	tech	0	initialism of Common Language Runtime
+CM	tech	0	initialism of Configuration management
+CM	tech	0	initialism of Content management
+CMDB	tech	0	initialism of Configuration management database
+CMM	tech	0	initialism of Capability Maturity Model
+CMMI	tech	0	initialism of Capability Maturity Model Integration
+CMOS	tech	0	initialism of Complementary metal–oxide–semiconductor
+CMS	tech	0	initialism of Content management system
+CN	tech	0	initialism of Canonical Name
+CN	tech	0	initialism of Common Name
+CNC	tech	0	initialism of Computerized numerical control
+CNG	tech	0	initialism of Cryptographic Next Generation
+CNR	tech	0	initialism of Communications and Networking Riser
+CNRI	tech	0	initialism of Corporation for National Research Initiatives
+COBOL	tech	0	initialism of Common Business-Oriented Language
+COM	tech	0	initialism of Component Object Model or communication
+ConfigMgr	tech	0	initialism of Microsoft Configuration Manager
+COOP	tech	0	initialism of Continuity of Operations
+COPE	tech	0	initialism of Corporate-owned, personally enabled
+CORBA	tech	0	initialism of Common Object Request Broker Architecture
+CORS	tech	0	initialism of Cross-origin resource sharing
+COTS	tech	0	initialism of Commercial off-the-shelf
+CP	tech	0	initialism of Control Program/Cambridge Monitor System
+CP	tech	0	initialism of Control Program/Monitor
+CPA	tech	0	initialism of Cell processor architecture
+CPAN	tech	0	initialism of Comprehensive Perl Archive Network
+CPF	tech	0	initialism of Control Program Facility
+CPRI	tech	0	initialism of Common Public Radio Interface
+CPS	tech	0	initialism of Characters per second
+CPU	tech	0	initialism of Central processing unit
+CQRS	tech	0	initialism of Command Query Responsibility Segregation
+CQS	tech	0	initialism of Command–query separation
+CR	tech	0	initialism of Carriage return
+CRAN	tech	0	initialism of Comprehensive R Archive Network
+CRC	tech	0	initialism of Cyclic redundancy check
+CRL	tech	0	initialism of Certificate revocation list
+CRLF	tech	0	initialism of Carriage return line feed
+CRM	tech	0	initialism of Customer Relationship Management
+CRS	tech	0	initialism of Computer Reservations System
+CRT	tech	0	initialism of Cathode-ray tube
+CRUD	tech	0	initialism of Create, read, update, and delete
+CS	tech	0	initialism of Cable Select
+CS	tech	0	initialism of Computer science
+CSA	tech	0	initialism of Cloud Security Alliance
+CSE	tech	0	initialism of Computer science and engineering
+CSF	tech	0	initialism of Cybersecurity Framework
+CSi	tech	0	initialism of CompuServe
+CSI	tech	0	initialism of Common System Interface
+CSM	tech	0	initialism of Compatibility support module
+CSMA	tech	0	initialism of Carrier-sense multiple access with collision detection
+CSO	tech	0	initialism of Chief security officer
+CSP	tech	0	initialism of Cloud service provider
+CSP	tech	0	initialism of Communicating sequential processes
+CSP	tech	0	initialism of Cryptographic Service Provider
+CSPRNG	tech	0	initialism of Cryptographically secure pseudorandom number generator
+CSR	tech	0	initialism of Certificate signing request
+CSRF	tech	0	initialism of Cross-site request forgery
+CSS	tech	0	initialism of Cascading style sheets
+CSS	tech	0	initialism of Content-scrambling system
+CSS	tech	0	initialism of Closed-source software
+CSU	tech	0	initialism of Channel service unit
+CSV	tech	0	initialism of Comma-separated values
+CT	tech	0	initialism of Computerized tomography
+cTAKES	tech	0	initialism of clinical Text Analysis and Knowledge Extraction System
+CTAN	tech	0	initialism of Comprehensive TeX Archive Network
+CTCP	tech	0	initialism of Client-to-client protocol
+CTFE	tech	0	initialism of Compile-time function execution
+CTI	tech	0	initialism of Computer telephony integration
+CTL	tech	0	initialism of Computation tree logic
+CTM	tech	0	initialism of Close To Metal
+CTR	tech	0	initialism of Counter mode
+CTS	tech	0	initialism of Clear to send
+CTSS	tech	0	initialism of Compatible Time-Sharing System
+CUA	tech	0	initialism of Common User Access
+CVC	tech	0	initialism of Card Verifiable Certificate
+CVE	tech	0	initialism of Common Vulnerabilities and Exposures
+CVS	tech	0	initialism of Concurrent Versions System
+CVSS	tech	0	initialism of Common Vulnerability Scoring System
+CX	tech	0	initialism of Customer experience
+DAC	tech	0	initialism of Digital-to-analog converter
+DAC	tech	0	initialism of Discretionary access control
+DAL	tech	0	initialism of Database Abstraction Layer
+DAO	tech	0	initialism of Data Access Object
+DAO	tech	0	initialism of Data Access Objects
+DAO	tech	0	initialism of Disk-At-Once
+DAP	tech	0	initialism of Directory Access Protocol
+DARPA	tech	0	initialism of Defense Advanced Research Projects Agency
+DAS	tech	0	initialism of Direct Attached Storage
+DAT	tech	0	initialism of Digital Audio Tape
+DB	tech	0	initialism of Database
+DBA	tech	0	initialism of Database AdministratorDV
+DBCS	tech	0	initialism of Double Byte Character Set
+DBMS	tech	0	initialism of Database Management System
+DCC	tech	0	initialism of Direct Client-to-Client
+DCCA	tech	0	initialism of Debian Common Core Alliance
+DCCP	tech	0	initialism of Datagram Congestion Control Protocol
+DCL	tech	0	initialism of Data Control Language
+DCMI	tech	0	initialism of Dublin Core Metadata Initiative
+DCOM	tech	0	initialism of Distributed Component Object Model
+DCS	tech	0	initialism of Distributed Control System
+DD	tech	0	initialism of Double Density
+DDE	tech	0	initialism of Dynamic Data Exchange
+DDL	tech	0	initialism of Data Definition Language
+DDoS	tech	0	initialism of Distributed Denial of Service
+DDR	tech	0	initialism of Double Data Rate
+DE	tech	0	initialism of Desktop environment
+DEC	tech	0	initialism of Digital Equipment Corporation
+DEP	tech	0	initialism of Data Execution Prevention
+DER	tech	0	initialism of Distinguished Encoding Rules
+DES	tech	0	initialism of Data Encryption Standard
+DFA	tech	0	initialism of Deterministic Finite Automaton
+DFD	tech	0	initialism of Data-Flow Diagram
+DFS	tech	0	initialism of Depth-First Search
+DFS	tech	0	initialism of Distributed File System
+DGD	tech	0	initialism of Dworkin's Game Driver
+DH	tech	0	initialism of Diffie–Hellman
+DHCP	tech	0	initialism of Dynamic Host Configuration Protocol
+DHTML	tech	0	initialism of Dynamic Hypertext Markup Language
+DIF	tech	0	initialism of Data Integrity Field
+DIMM	tech	0	initialism of Dual Inline Memory Module
+DIN	tech	0	initialism of Deutsches Institut für Normung
+DIP	tech	0	initialism of Dual In-line Package
+DIP	tech	0	initialism of Dependency inversion principle (in the context of SOLID principles)
+DISM	tech	0	initialism of Deployment Image and Service Management Tool
+DIVX	tech	0	initialism of Digital Video Express
+DKIM	tech	0	initialism of DomainKeys Identified Mail
+DL	tech	0	initialism of Download
+DLL	tech	0	initialism of Dynamic-link library
+DLNA	tech	0	initialism of Digital Living Network Alliance
+DLP	tech	0	initialism of Data loss prevention
+DMA	tech	0	initialism of Direct Memory Access
+DMARC	tech	0	initialism of Domain-based Message Authentication, Reporting and Conformance
+DMCA	tech	0	initialism of Digital Millennium Copyright Act
+DMI	tech	0	initialism of Direct Media Interface
+DML	tech	0	initialism of Data Manipulation Language
+DML	tech	0	initialism of Definitive Media Library
+DMR	tech	0	initialism of Dennis M. Ritchie
+DMZ	tech	0	initialism of Demilitarized Zone
+DN	tech	0	initialism of Distinguished Name
+DNAT	tech	0	initialism of Destination network address translation
+DND	tech	0	initialism of Drag-and-Drop
+DNP3	tech	0	initialism of Distributed Network Protocol 3
+DNS	tech	0	initialism of Domain Name System
+DNSBL	tech	0	initialism of Domain Name System blocklist
+DNSSEC	tech	0	initialism of Domain Name System Security Extensions
+DOA	tech	0	initialism of Dead on Arrival
+DOCSIS	tech	0	initialism of Data Over Cable Service Interface Specification
+DoH	tech	0	initialism of DNS over HTTPS
+DOM	tech	0	initialism of Document Object Model
+DORA	tech	0	initialism of Discover, Offer, Request, Acknowledge
+DoS	tech	0	initialism of Denial of Service
+DOS	tech	0	initialism of Disk Operating System
+DoT	tech	0	initialism of DNS over TLS
+DP	tech	0	initialism of Dot Pitch
+DPC	tech	0	initialism of Deferred Procedure Call
+DPI	tech	0	initialism of Deep packet inspection
+DPI	tech	0	initialism of Dots per inch
+DPMI	tech	0	initialism of DOS Protected Mode Interface
+DPMS	tech	0	initialism of Display Power Management Signaling
+DPO	tech	0	initialism of Data Protection Officer or Data Privacy Officer
+DR	tech	0	initialism of Disaster Recovery
+DR-DOS	tech	0	initialism of Digital Research – Disk Operating System
+DRAM	tech	0	initialism of Dynamic Random-Access Memory
+DRBG	tech	0	initialism of Deterministic random bit generator
+DRI	tech	0	initialism of Direct Rendering Infrastructure
+DRM	tech	0	initialism of Digital rights management
+DRM	tech	0	initialism of Direct rendering manager
+DROWN	tech	0	initialism of Decrypting RSA with Obsolete and Weakened eNcryption
+DRP	tech	0	initialism of Disaster recovery plan
+DSA	tech	0	initialism of Digital Signature Algorithm
+DSCP	tech	0	initialism of Differentiated services code point
+DSDL	tech	0	initialism of Document Schema Definition Languages
+DSDM	tech	0	initialism of Dynamic Systems Development Method
+DSKT	tech	0	initialism of DesktopDRM
+DSL	tech	0	initialism of Digital Subscriber Line
+DSL	tech	0	initialism of Domain-Specific Language
+DSLAM	tech	0	initialism of Digital Subscriber Line Access Multiplexer
+DSMLT	tech	0	initialism of Distributed split multi-link trunking
+DSN	tech	0	initialism of Database Source Name
+DSN	tech	0	initialism of Data Set Name
+DSP	tech	0	initialism of Digital Signal Processor
+DSRC	tech	0	initialism of Dedicated short-range communications
+DSS	tech	0	initialism of Digital Signature Standard
+DSSS	tech	0	initialism of Direct-sequence spread spectrum
+DSSSL	tech	0	initialism of Document Style Semantics and Specification Language
+DTD	tech	0	initialism of Document Type Definition
+DTE	tech	0	initialism of Data Terminal Equipment or data transfer rate
+DTLS	tech	0	initialism of Datagram Transport Layer Security
+DTO	tech	0	initialism of Data Transfer Object
+DTP	tech	0	initialism of Desktop Publishing
+DTR	tech	0	initialism of Data Terminal Ready or Data transfer rate
+DTSTTCPW	tech	0	initialism of "do the simplest thing that could possibly work"
+Dual_EC_DRBG	tech	0	initialism of Dual Elliptic Curve Deterministic Random Bit Generator
+DV	tech	0	initialism of Domain-validated certificate
+DVD	tech	0	initialism of Digital Versatile Disc or Digital Video Disc
+DVD-R	tech	0	initialism of DVD-Recordable
+DVD-ROM	tech	0	initialism of DVD-Read-Only Memory
+DVD-RW	tech	0	initialism of DVD-Rewritable
+DVI	tech	0	initialism of Digital Visual Interface
+DVR	tech	0	initialism of Digital Video Recorder
+DW	tech	0	initialism of Data Warehouse
+DXVA	tech	0	initialism of DirectX Video Acceleration
+E&M	tech	0	initialism of Encrypt-and-MAC
+EAAF	tech	0	initialism of Enterprise Architecture Assessment Framework
+EAI	tech	0	initialism of Enterprise Application Integration
+EAP	tech	0	initialism of Extensible Authentication Protocol
+EAP-AKA	tech	0	initialism of EAP Authentication and Key Agreement
+EAP-AKA'	tech	0	initialism of EAP Authentication and Key Agreement prime
+EAP-EKE	tech	0	initialism of EAP Encrypted Key Exchange
+EAP-FAST	tech	0	initialism of EAP Flexible Authentication via Secure Tunneling
+EAP-GTC	tech	0	initialism of EAP Generic Token Card
+EAP-IKEv2	tech	0	initialism of EAP Internet Key Exchange v. 2
+EAP-MD5	tech	0	initialism of EAP Message Digest 5
+EAP-NOOB	tech	0	initialism of Nimble out-of-band authentication for EAP
+EAP-POTP	tech	0	initialism of EAP Protected One-Time Password
+EAP-PSK	tech	0	initialism of EAP Pre-Shared Key
+EAP-PWD	tech	0	initialism of EAP Password
+EAP-SIM	tech	0	initialism of EAP Subscriber Identity Module
+EAP-TLS	tech	0	initialism of EAP Transport Layer Security
+EAP-TTLS	tech	0	initialism of EAP Tunneled Transport Layer Security
+EAS	tech	0	initialism of Exchange ActiveSync
+EBCDIC	tech	0	initialism of Extended Binary Coded Decimal Interchange Code
+EBML	tech	0	initialism of Extensible Binary Meta Language
+EBS	tech	0	initialism of Elastic Block Store
+ebXML	tech	0	initialism of Electronic Business using eXtensible Markup Language
+EC2	tech	0	initialism of Elastic Compute Cloud
+ECB	tech	0	initialism of Electronic codebook
+ECC	tech	0	initialism of Elliptic-curve cryptography
+ECDH	tech	0	initialism of Elliptic-curve Diffie–Hellman
+ECDHE	tech	0	initialism of Elliptic-curve Diffie–Hellman Ephemeral
+ECDSA	tech	0	initialism of Elliptic Curve Digital Signature Algorithm
+ECMA	tech	0	initialism of European Computer Manufacturers Association
+ECN	tech	0	initialism of Explicit Congestion Notification
+ECOS	tech	0	initialism of Embedded Configurable Operating System
+ECRS	tech	0	initialism of Expense and Cost Recovery System
+ECS	tech	0	initialism of Entity-Component-System
+ECU	tech	0	initialism of Electronic control unit
+EDA	tech	0	initialism of Electronic Design Automation
+EDGE	tech	0	initialism of Enhanced Data rates for GSM Evolution
+EDI	tech	0	initialism of Electronic Data Interchange
+EDO	tech	0	initialism of Extended Data Out
+EDR	tech	0	initialism of Endpoint detection and response
+EDSAC	tech	0	initialism of Electronic Delay Storage Automatic Calculator
+EDVAC	tech	0	initialism of Electronic Discrete Variable Automatic Computer
+EEPROM	tech	0	initialism of Electronically Erasable Programmable Read-Only Memory
+EF	tech	0	initialism of Exposure factor
+EFF	tech	0	initialism of Electronic Frontier Foundation
+EFI	tech	0	initialism of Extensible Firmware Interface
+EFM	tech	0	initialism of Eight-to-Fourteen Modulation
+EFM	tech	0	initialism of Ethernet in the first mile
+EFS	tech	0	initialism of Encrypting File System
+EGA	tech	0	initialism of Enhanced Graphics Array
+EGP	tech	0	initialism of Exterior Gateway Protocol
+eID	tech	0	initialism of electronic ID card
+EIDE	tech	0	initialism of Enhanced IDE
+EIGRP	tech	0	initialism of Enhanced Interior Gateway Routing Protocol
+EISA	tech	0	initialism of Extended Industry Standard Architecture
+EJBCA	tech	0	initialism of Enterprise JavaBeans Certificate Authority
+EKE	tech	0	initialism of Encrypted key exchange
+ELF	tech	0	initialism of Extremely Low Frequency
+ELF	tech	0	initialism of Executable and Linkable Format
+ELM	tech	0	initialism of ELectronic Mail
+EMACS	tech	0	initialism of Editor MACroS
+EMCC	tech	0	initialism of Eckert–Mauchly Computer Corporation
+EMI	tech	0	initialism of Electromagnetic interference
+EMM	tech	0	initialism of Enterprise mobility management
+EMS	tech	0	initialism of Expanded Memory Specification
+ENIAC	tech	0	initialism of Electronic Numerical Integrator And Computer
+EOF	tech	0	initialism of End of File
+EOL	tech	0	initialism of End of Life
+EOL	tech	0	initialism of End of Line
+EOM	tech	0	initialism of End of Message
+EOS	tech	0	initialism of End of Support
+EPC	tech	0	initialism of Electronic Product Code
+EPC	tech	0	initialism of Evolved Packet Core
+EPIC	tech	0	initialism of Explicitly Parallel Instruction Computing
+EPP	tech	0	initialism of Endpoint protection platform
+EPROM	tech	0	initialism of Erasable Programmable Read-Only Memory
+ERD	tech	0	initialism of Entity–Relationship Diagram
+ERGS	tech	0	initialism of Electronic Route Guidance System
+ERM	tech	0	initialism of Entity–Relationship Model
+ERP	tech	0	initialism of Enterprise Resource Planning
+eSATA	tech	0	initialism of external SATA
+ESB	tech	0	initialism of Enterprise service bus
+ESCON	tech	0	initialism of Enterprise Systems Connection
+ESD	tech	0	initialism of Electrostatic Discharge
+ESI	tech	0	initialism of Electronically Stored Information
+ESN	tech	0	initialism of Electronic serial number
+ESP	tech	0	initialism of Encapsulating Security Payload
+ESR	tech	0	initialism of Eric Steven Raymond
+ESS	tech	0	initialism of Extended service set
+ETA	tech	0	initialism of Estimated Time of Arrival
+ETDR	tech	0	initialism of Endpoint threat detection and response
+ETL	tech	0	initialism of Extract, Transform, Load
+EtM	tech	0	initialism of Encrypt-then-MAC
+ETW	tech	0	initialism of Event Tracing for Windows
+EUC	tech	0	initialism of Extended Unix Code
+EULA	tech	0	initialism of End User License Agreement
+EV	tech	0	initialism of Extended Validation Certificate
+EWMH	tech	0	initialism of Extended Window Manager Hints
+exFAT	tech	0	initialism of Extensible File Allocation Table
+EXT	tech	0	initialism of EXTended file system
+FAP	tech	0	initialism of FORTRAN Assembly Program
+FAQ	tech	0	initialism of Frequently Asked Questions
+FASM	tech	0	initialism of Flat ASseMbler
+FAST	tech	0	initialism of Flexible Authentication via Secure Tunneling
+FAT	tech	0	initialism of File Allocation Table
+FBDIMM	tech	0	initialism of Fully Buffered Dual Inline Memory Module
+FC-AL	tech	0	initialism of Fibre Channel Arbitrated Loop
+FCB	tech	0	initialism of File Control Block
+FCS	tech	0	initialism of Frame Check Sequence
+FDC	tech	0	initialism of Floppy-Disk Controller
+FDD	tech	0	initialism of Frequency-Division Duplexing
+FDD	tech	0	initialism of Floppy Disk Drive
+FDDI	tech	0	initialism of Fiber Distributed Data Interface
+FDE	tech	0	initialism of Full disk encryption
+FDM	tech	0	initialism of Frequency-Division Multiplexing
+FDMA	tech	0	initialism of Frequency-Division Multiple Access
+FDS	tech	0	initialism of Fedora Directory Server
+FE	tech	0	initialism of Frontend
+FEC	tech	0	initialism of Forward Error Correction
+FEMB	tech	0	initialism of Front-End Motherboard
+FET	tech	0	initialism of Field Effect Transistor
+FEXT	tech	0	initialism of Far-end crosstalk
+FHRP	tech	0	initialism of First-hop redundancy protocol
+FHS	tech	0	initialism of Filesystem Hierarchy Standard
+FHSS	tech	0	initialism of Frequency-hopping spread spectrum
+FICON	tech	0	initialism of FIber CONnectivity
+FIFO	tech	0	initialism of First In First Out
+FIM	tech	0	initialism of File integrity monitoring
+FIPS	tech	0	initialism of Federal Information Processing Standards
+FIRST	tech	0	initialism of Forum of Incident Response and Security Teams
+FISMA	tech	0	initialism of Federal Information Security Management Act of 2002
+FL	tech	0	initialism of Function Level
+FLAC	tech	0	initialism of Free Lossless Audio Codec
+FLOPS	tech	0	initialism of FLoating-Point Operations Per Second
+FLOSS	tech	0	initialism of Free/Libre/Open-Source Software
+FMC	tech	0	initialism of Fixed Mobile Convergence "Mobile UC or Unified Communications over Wireless"
+FNV	tech	0	initialism of Fowler–Noll–Vo
+FOLDOC	tech	0	initialism of Free On-line Dictionary of Computing
+FORTRAN	tech	0	initialism of Formula Translation
+FOSDEM	tech	0	initialism of Free and Open-source Software Developers' European Meeting
+FOSI	tech	0	initialism of Formatted Output Specification Instance
+FOSS	tech	0	initialism of Free and Open-Source Software
+FP	tech	0	initialism of Function Programming
+FP	tech	0	initialism of Functional Programming
+FPGA	tech	0	initialism of Field-programmable gate array
+FPS	tech	0	initialism of Floating Point Systems
+FPU	tech	0	initialism of Floating-Point Unit
+FQDN	tech	0	initialism of Fully Qualified Domain Name
+FRR	tech	0	initialism of False Rejection Rate
+FRU	tech	0	initialism of Field-Replaceable Unit
+FS	tech	0	initialism of File System
+FS	tech	0	initialism of Forward secrecy
+FSB	tech	0	initialism of Front-Side Bus
+FSF	tech	0	initialism of Free Software Foundation
+FSM	tech	0	initialism of Finite State Machine
+FTP	tech	0	initialism of File Transfer Protocol
+FTPS	tech	0	initialism of FTP-SSL or FTP Secure
+FTTC	tech	0	initialism of Fiber To The Curb
+FTTH	tech	0	initialism of Fiber To The Home
+FTTP	tech	0	initialism of Fiber To The Premises
+FUD	tech	0	initialism of Fear Uncertainty Doubt
+FWS	tech	0	initialism of Folding White Space
+FXP	tech	0	initialism of File eXchange Protocol
+FYI	tech	0	initialism of For Your Information
+G11N	tech	0	initialism of Globalization
+GADS	tech	0	initialism of Gateway Algorithms and Data Structures
+GB	tech	0	initialism of Gigabyte
+GC	tech	0	initialism of Garbage collection
+GCC	tech	0	initialism of GNU Compiler Collection
+GCJ	tech	0	initialism of GNU Compiler for Java
+GCM	tech	0	initialism of Galois/Counter Mode
+GCP	tech	0	initialism of Google Cloud Platform
+GCR	tech	0	initialism of Group Coded Recording
+GDB	tech	0	initialism of GNU Debugger
+GDI	tech	0	initialism of Graphics Device Interface
+GDPR	tech	0	initialism of General Data Protection Regulation
+GEM	tech	0	initialism of Graphics Environment Manager
+GERAN	tech	0	initialism of GSM EDGE Radio Access Network
+GFDL	tech	0	initialism of GNU Free Documentation License
+GIF	tech	0	initialism of Graphics Interchange Format
+GIGO	tech	0	initialism of Garbage In, Garbage Out
+GIMP	tech	0	initialism of GNU Image Manipulation Program
+GIMPS	tech	0	initialism of Great Internet Mersenne Prime Search
+GIS	tech	0	initialism of Geographic Information System
+GLBP	tech	0	initialism of Gateway Load Balancing Protocol
+GLUT	tech	0	initialism of OpenGL Utility Toolkit
+GML	tech	0	initialism of Geography Markup Language
+GNOME	tech	0	initialism of GNU Network Object Model Environment
+GNU	tech	0	initialism of GNU's Not Unix
+GnuTLS	tech	0	initialism of GNU Transport Layer Security
+GOMS	tech	0	initialism of Goals, Operators, Methods, and Selection rules
+GPASM	tech	0	initialism of GNU PIC ASseMbler
+GPFS	tech	0	initialism of General Parallel File System
+GPG	tech	0	initialism of GNU Privacy Guard
+GPGPU	tech	0	initialism of General-Purpose Computing on Graphics Processing Units
+GPIB	tech	0	initialism of General-Purpose Instrumentation Bus
+GPL	tech	0	initialism of General Public License
+GPL	tech	0	initialism of General-Purpose Language
+GPO	tech	0	initialism of Group Policy Object
+GPRS	tech	0	initialism of General Packet Radio Service
+GPT	tech	0	initialism of GUID Partition Table
+GPU	tech	0	initialism of Graphics Processing Unit
+GRASP	tech	0	initialism of General Responsibility Assignment Software Patterns
+GRE	tech	0	initialism of Generic routing encapsulation
+GRUB	tech	0	initialism of Grand Unified Boot-Loader
+GSM	tech	0	initialism of Global System for Mobile Communications
+GTC	tech	0	initialism of Generic Token Card
+GTK	tech	0	initialism of GIMP Toolkit
+GUI	tech	0	initialism of Graphical user interface
+GUID	tech	0	initialism of Globally Unique IDentifier
+GWT	tech	0	initialism of Google Web Toolkit
+HA	tech	0	initialism of High availability
+HAL	tech	0	initialism of Hardware Abstraction Layer
+HAN	tech	0	initialism of Home network
+HASP	tech	0	initialism of Houston Automatic Spooling Priority
+HBA	tech	0	initialism of Host Bus Adapter
+HCI	tech	0	initialism of Human—Computer Interaction
+HCL	tech	0	initialism of Hardware Compatibility List
+HD	tech	0	initialism of High Density
+HDD	tech	0	initialism of Hard Disk Drive
+HDL	tech	0	initialism of Hardware Description Language
+HDMI	tech	0	initialism of High-Definition Multimedia Interface
+HECI	tech	0	initialism of Host Embedded Controller Interface
+HF	tech	0	initialism of High Frequency
+HFS	tech	0	initialism of Hierarchical File System
+HHD	tech	0	initialism of Hybrid Hard Drive
+HID	tech	0	initialism of Human Interface Device
+HIDS	tech	0	initialism of Host-based intrusion detection system
+HIG	tech	0	initialism of Human Interface Guidelines
+HIPS	tech	0	initialism of Host-based intrusion prevention system
+HIRD	tech	0	initialism of Hurd of Interfaces Representing Depth
+HLASM	tech	0	initialism of High Level ASseMbler
+HLR	tech	0	initialism of Home location register
+HLS	tech	0	initialism of HTTP Live Streaming
+HMA	tech	0	initialism of High Memory Area
+HMAC	tech	0	initialism of Hash-based message authentication code
+HMI	tech	0	initialism of Human–machine interface
+HOTP	tech	0	initialism of HMAC-based one-time password
+HP	tech	0	initialism of Hewlett-Packard
+HPC	tech	0	initialism of High-Performance Computing
+HPFS	tech	0	initialism of High Performance File System
+HSDPA	tech	0	initialism of High-Speed Downlink Packet Access
+HSM	tech	0	initialism of Hardware security module
+HSM	tech	0	initialism of Hierarchical storage management
+HSRP	tech	0	initialism of Hot Standby Router Protocol
+HT	tech	0	initialism of Hyper Threading
+HTC	tech	0	initialism of High-Throughput Computing
+HTM	tech	0	initialism of Hierarchical Temporal Memory
+HTML	tech	0	initialism of Hypertext Markup Language
+HTTP	tech	0	initialism of Hypertext Transfer Protocol
+HTTPd	tech	0	initialism of Hypertext Transport Protocol Daemon
+HTTPS	tech	0	initialism of HTTP Secure
+HTX	tech	0	initialism of HyperTransport eXpansion
+HURD	tech	0	initialism of Hird of Unix-Replacing Daemons
+HVD	tech	0	initialism of Holographic Versatile Disc
+I18N	tech	0	initialism of Internationalization
+IaaS	tech	0	initialism of Infrastructure as a Service
+IAB	tech	0	initialism of Internet Architecture Board
+IaC	tech	0	initialism of Infrastructure as Code
+IAM	tech	0	initialism of Identity and access management
+IANA	tech	0	initialism of Internet Assigned Numbers Authority
+iBCS	tech	0	initialism of Intel Binary Compatibility Standard
+IBM	tech	0	initialism of International Business Machines
+IBSS	tech	0	initialism of Independent basic service set
+IC	tech	0	initialism of Integrated Circuit
+ICANN	tech	0	initialism of Internet Corporation for Assigned Names and Numbers
+ICE	tech	0	initialism of In-Circuit Emulator
+ICE	tech	0	initialism of Intrusion Countermeasure Electronics
+ICH	tech	0	initialism of I/O Controller Hub
+ICL	tech	0	initialism of International Computers Limited
+ICMP	tech	0	initialism of Internet Control Message Protocol
+ICP	tech	0	initialism of Internet Cache Protocol
+ICS	tech	0	initialism of Industrial control system
+ICS	tech	0	initialism of Internet Connection Sharing
+ICT	tech	0	initialism of Information and Communication Technology
+IDE	tech	0	initialism of Integrated Development Environment
+IDE	tech	0	initialism of Integrated Drive Electronics
+IDEA	tech	0	initialism of International Data Encryption Algorithm
+IDF	tech	0	initialism of Intermediate Data Format
+IDF	tech	0	initialism of Intermediate Distribution Frame
+IDL	tech	0	initialism of Interactive Data Language
+IDL	tech	0	initialism of Interface Definition Language
+IDN	tech	0	initialism of Internationalized domain name
+IdP	tech	0	initialism of Identity provider (cybersecurity)
+IDPS	tech	0	initialism of Intrusion detection and prevention system
+IDS	tech	0	initialism of Intrusion Detection System
+IE	tech	0	initialism of Internet Explorer
+IEC	tech	0	initialism of International Electrotechnical Commission
+IED	tech	0	initialism of Intelligent electronic device
+IEEE	tech	0	initialism of Institute of Electrical and Electronics Engineers
+IEN	tech	0	initialism of Internet Experiment Note
+IETF	tech	0	initialism of Internet Engineering Task Force
+IFL	tech	0	initialism of Integrated Facility for Linux
+IGMP	tech	0	initialism of Internet Group Management Protocol
+IGRP	tech	0	initialism of Interior Gateway Routing Protocol
+IHV	tech	0	initialism of Independent Hardware Vendor
+IIOP	tech	0	initialism of Internet Inter-Orb Protocol
+IIoT	tech	0	initialism of Industrial internet of things
+IIS	tech	0	initialism of Internet Information Services
+IKE	tech	0	initialism of Internet Key Exchange
+IL	tech	0	initialism of Intermediate Language
+IM	tech	0	initialism of Instant Message or Instant Messaging
+IMAP	tech	0	initialism of Internet Message Access Protocol
+IME	tech	0	initialism of Input Method Editor
+INFOSEC	tech	0	initialism of Information Systems Security
+INN	tech	0	initialism of InterNetNews
+IoC	tech	0	initialism of Indicator of compromise
+IoC	tech	0	initialism of Inversion of control
+IOPS	tech	0	initialism of Input/output operations per second
+IoT	tech	0	initialism of Internet of things
+IP	tech	0	initialism of Intellectual Property
+IP	tech	0	initialism of Internet Protocol
+IPAM	tech	0	initialism of IP Address Management
+IPC	tech	0	initialism of Inter-Process Communication
+IPL	tech	0	initialism of Initial Program Load
+IPMI	tech	0	initialism of Intelligent Platform Management Interface
+IPO	tech	0	initialism of Inter Procedural Optimization
+IPP	tech	0	initialism of Internet Printing Protocol
+IPS	tech	0	initialism of In-Plane Switching
+IPS	tech	0	initialism of Instructions Per Second
+IPS	tech	0	initialism of Intrusion Prevention System
+IPsec	tech	0	initialism of Internet Protocol Security
+IPSJ	tech	0	initialism of Information Processing Society of Japan
+IPTV	tech	0	initialism of Internet Protocol Television
+IPv4	tech	0	initialism of Internet Protocol version 4
+IPv6	tech	0	initialism of Internet Protocol version 6
+IPX	tech	0	initialism of Internetwork Packet Exchange
+IR	tech	0	initialism of Intermediate representation
+IRC	tech	0	initialism of Internet Relay Chat
+IrDA	tech	0	initialism of Infrared Data Association
+IRE	tech	0	initialism of Institute of Radio Engineers
+IRI	tech	0	initialism of Internationalized Resource Identifier
+IRP	tech	0	initialism of I/O Request Packet
+IRQ	tech	0	initialism of Interrupt Request
+IRT	tech	0	initialism of Incident response team
+IS	tech	0	initialism of Information Systems
+IS-IS	tech	0	initialism of Intermediate System to Intermediate System
+ISA	tech	0	initialism of Industry Standard Architecture
+ISA	tech	0	initialism of Instruction Set Architecture
+ISAC	tech	0	initialism of Information Sharing and Analysis Center
+ISAKMP	tech	0	initialism of Internet Security Association and Key Management Protocol
+ISAM	tech	0	initialism of Indexed Sequential Access Method
+ISAP	tech	0	initialism of Information Security Automation Program
+ISATAP	tech	0	initialism of Intra-Site Automatic Tunnel Addressing Protocol
+ISC	tech	0	initialism of Internet Storm Center
+iSCSI	tech	0	initialism of Internet Small Computer System Interface
+ISDN	tech	0	initialism of Integrated Services Digital Network
+iSNS	tech	0	initialism of Internet Storage Name Service
+ISO	tech	0	initialism of International Organization for Standardization
+ISOC	tech	0	initialism of Information security operations center
+ISOC	tech	0	initialism of Internet Society
+ISP	tech	0	initialism of Internet Service Provider
+ISP	tech	0	initialism of Interface segregation principle (in the context of SOLID principles)
+ISPF	tech	0	initialism of Interactive System Productivity Facility
+ISR	tech	0	initialism of Interrupt Service Routine
+ISRG	tech	0	initialism of Internet Security Research Group
+ISSA	tech	0	initialism of Information Systems Security Association
+IST	tech	0	initialism of InterSwitch Trunk
+ISV	tech	0	initialism of Independent Software Vendor
+IT	tech	0	initialism of Information Technology
+ITIL	tech	0	initialism of Information Technology Infrastructure Library
+ITL	tech	0	initialism of Interval Temporal Logic
+ITS	tech	0	initialism of Intelligent transportation system
+ITU	tech	0	initialism of International Telecommunication Union
+ITU-T	tech	0	initialism of International Telecommunication Union Telecommunication Standardization Sector
+IV	tech	0	initialism of Initialization vector
+IVR(S)	tech	0	initialism of Interactive Voice Response (System)
+I²C	tech	0	initialism of Inter-Integrated Circuit
+I²S	tech	0	initialism of Integrated Interchip Sound
+J2EE	tech	0	initialism of Java 2 Enterprise Edition
+J2ME	tech	0	initialism of Java 2 Micro Edition
+J2SE	tech	0	initialism of Java 2 Standard Edition
+JAAS	tech	0	initialism of Java Authentication and Authorization Service
+JATS	tech	0	initialism of Journal Article Tag Suite
+JAX-RPC	tech	0	initialism of Jakarta XML (formerly Java XML) for Remote Procedure Calls
+JAXB	tech	0	initialism of Java Architecture for XML Binding
+JAXP	tech	0	initialism of Java API for XML Processing
+JBOD	tech	0	initialism of Just a Bunch of Disks
+JCE	tech	0	initialism of Java Cryptography Extension
+JCL	tech	0	initialism of Job Control Language
+JCP	tech	0	initialism of Java Community Process
+JDBC	tech	0	initialism of Java Database Connectivity
+JDK	tech	0	initialism of Java Development Kit
+JDS	tech	0	initialism of Java Desktop System
+JEE	tech	0	initialism of Java Enterprise Edition
+JES	tech	0	initialism of Job Entry Subsystem
+JFC	tech	0	initialism of Java Foundation Classes
+JFET	tech	0	initialism of Junction Field-Effect Transistor
+JFS	tech	0	initialism of IBM Journaling File System
+JINI	tech	0	initialism of Jini Is Not Initials
+JIT	tech	0	initialism of Just-In-Time
+JME	tech	0	initialism of Java Micro Edition
+JMS	tech	0	initialism of Java Message Service
+JMX	tech	0	initialism of Java Management Extensions
+JNDI	tech	0	initialism of Java Naming and Directory Interface
+JNI	tech	0	initialism of Java Native Interface
+JNZ	tech	0	initialism of Jump non-zero
+JPEG	tech	0	initialism of Joint Photographic Experts Group
+JRE	tech	0	initialism of Java Runtime Environment
+JS	tech	0	initialism of JavaScript
+JSE	tech	0	initialism of Java Standard Edition
+JSON	tech	0	initialism of JavaScript Object Notation
+JSP	tech	0	initialism of Jackson Structured Programming
+JSP	tech	0	initialism of JavaServer Pages
+JTAG	tech	0	initialism of Joint Test Action Group
+JVM	tech	0	initialism of Java Virtual Machine
+JWE	tech	0	initialism of JSON Web Encryption
+JWS	tech	0	initialism of JSON Web Signature
+JWT	tech	0	initialism of JSON Web Token
+K&R	tech	0	initialism of Kernighan and Ritchie
+K8s	tech	0	initialism of Kubernetes
+KB	tech	0	initialism of Keyboard
+KB	tech	0	initialism of Kilobyte
+KB	tech	0	initialism of Knowledge Base
+KC	tech	0	initialism of Keyboard computer
+KDC	tech	0	initialism of Key distribution center
+KDE	tech	0	initialism of K Desktop Environment
+KDF	tech	0	initialism of Key derivation function
+KEK	tech	0	initialism of Key encryption key
+KiB	tech	0	initialism of Kibibyte
+KINK	tech	0	initialism of Kerberized Internet Negotiation of Keys
+KML	tech	0	initialism of Keyhole Markup Language
+KMS	tech	0	initialism of Kernal Mode Setting
+KMS	tech	0	initialism of Key Management Server
+KMS	tech	0	initialism of Knowledge Management System
+KPK	tech	0	initialism of Key production key
+KPOP	tech	0	initialism of Kerberized Post Office Protocol
+KRACK	tech	0	initialism of Key Reinstallation Attack
+KRL	tech	0	initialism of Knowledge Representation Language
+KVM	tech	0	initialism of Keyboard, Video, Mouse
+L10N	tech	0	initialism of Localization
+L2TP	tech	0	initialism of Layer 2 Tunneling Protocol
+LACP	tech	0	initialism of Link Aggregation Control Protocol
+LAMP	tech	0	initialism of Linux Apache MySQL Perl
+LAMP	tech	0	initialism of Linux Apache MySQL PHP
+LAMP	tech	0	initialism of Linux Apache MySQL Python
+LAN	tech	0	initialism of Local Area Network
+LATA	tech	0	initialism of Local Access and Transport Area
+LB	tech	0	initialism of Load Balancer
+LBA	tech	0	initialism of Logical Block Addressing
+LBAC	tech	0	initialism of Lattice-based access control
+LCD	tech	0	initialism of Liquid Crystal Display
+LCDP	tech	0	initialism of Low-code development platform
+LCOS	tech	0	initialism of Liquid Crystal On Silicon
+LCR	tech	0	initialism of Least Cost Routing
+LDAP	tech	0	initialism of Lightweight Directory Access Protocol
+LDIF	tech	0	initialism of LDAP Data Interchange Format
+LE	tech	0	initialism of Logical Extents
+LEAP	tech	0	initialism of Lightweight Extensible Authentication Protocol
+LED	tech	0	initialism of Light-emitting diode
+LF	tech	0	initialism of Line Feed
+LF	tech	0	initialism of Low Frequency
+LFI	tech	0	initialism of Local file inclusion
+LFS	tech	0	initialism of Linux From Scratch
+LGA	tech	0	initialism of Land Grid Array
+LGPL	tech	0	initialism of Lesser General Public License
+LIB	tech	0	initialism of LIBrary
+LIF	tech	0	initialism of Low Insertion Force
+LIFO	tech	0	initialism of Last In First Out
+LILO	tech	0	initialism of Linux Loader
+LISP	tech	0	initialism of LISt Processing
+LKML	tech	0	initialism of Linux Kernel Mailing List
+LLC	tech	0	initialism of Logical link control
+LLDP	tech	0	initialism of Link Layer Discovery Protocol
+LM	tech	0	initialism of Lan Manager
+LOC	tech	0	initialism of Lines of Code
+LPC	tech	0	initialism of Lars Pensjö C
+LPI	tech	0	initialism of Linux Professional Institute
+LPT	tech	0	initialism of Line Print Terminal
+LRU	tech	0	initialism of Least Recently Used
+LSB	tech	0	initialism of Least Significant Bit
+LSB	tech	0	initialism of Linux Standard Base
+LSI	tech	0	initialism of Large-Scale Integration
+LSP	tech	0	initialism of Liskov substitution principle
+LTE	tech	0	initialism of Long-Term Evolution
+LTL	tech	0	initialism of Linear Temporal Logic
+LTR	tech	0	initialism of Left-to-Right
+LTS	tech	0	initialism of Long-term support
+LUG	tech	0	initialism of Linux User Group
+LUN	tech	0	initialism of Logical Unit Number
+LV	tech	0	initialism of Logical Volume
+LVD	tech	0	initialism of Low Voltage Differential
+LVM	tech	0	initialism of Logical Volume Management
+LZW	tech	0	initialism of Lempel-Ziv-Welch
+MaaS	tech	0	initialism of Mobility as a service
+MaaS	tech	0	initialism of Monitoring as a service
+MAAWG	tech	0	initialism of Messaging Anti-Abuse Working Group
+MAC	tech	0	initialism of Mandatory access control
+MAC	tech	0	initialism of Medium access control
+MAC	tech	0	initialism of Message authentication code
+MAN	tech	0	initialism of Metropolitan Area Network
+MANET	tech	0	initialism of Mobile Ad-Hoc Network
+MAPI	tech	0	initialism of Messaging Application Programming Interface
+MAPS	tech	0	initialism of Mail Abuse Prevention System
+MAU	tech	0	initialism of Media access unit
+MAU	tech	0	initialism of Medium Attachment Unit
+MAWI	tech	0	initialism of Measurement and Analysis on the WIDE Internet
+MB	tech	0	initialism of Megabyte
+MBCS	tech	0	initialism of Multi Byte Character Set
+MBD	tech	0	initialism of Model-Based Design
+MBR	tech	0	initialism of Master Boot Record
+MBSS	tech	0	initialism of Mesh basic service set
+MCA	tech	0	initialism of Micro Channel Architecture
+MCA	tech	0	initialism of Microsoft Certified Architect
+MCAD	tech	0	initialism of Microsoft Certified Application Developer
+MCAS	tech	0	initialism of Microsoft Certified Application Specialist
+MCDBA	tech	0	initialism of Microsoft Certified DataBase Administrator
+MCDST	tech	0	initialism of Microsoft Certified Desktop Support Technician
+MCITP	tech	0	initialism of Microsoft Certified Information Technology Professional
+MCM	tech	0	initialism of Microsoft Certified Master
+MCP	tech	0	initialism of Microsoft Certified Professional
+MCPD	tech	0	initialism of Microsoft Certified Professional Developer
+MCSA	tech	0	initialism of Microsoft Certified Systems Administrator
+MCSD	tech	0	initialism of Microsoft Certified Solution Developer
+MCSE	tech	0	initialism of Microsoft Certified Systems Engineer
+MCT	tech	0	initialism of Microsoft Certified Trainer
+MCTS	tech	0	initialism of Microsoft Certified Technology Specialist
+MD	tech	0	initialism of Message Digest (MD2, MD4, MD5, MD6)
+MDA	tech	0	initialism of Monochrome Display Adapter
+MDA	tech	0	initialism of Mail Delivery Agent
+MDA	tech	0	initialism of Model-Driven Architecture
+MDD	tech	0	initialism of Model-Driven (Software) Development
+MDF	tech	0	initialism of Main Distribution Frame
+MDI	tech	0	initialism of Multiple-Document Interface
+MDM	tech	0	initialism of Master data management
+MDM	tech	0	initialism of Mobile device management
+ME	tech	0	initialism of Microsoft Edge
+ME	tech	0	initialism of [Windows] Millennium Edition
+MF	tech	0	initialism of Medium Frequency
+MFA	tech	0	initialism of Multi-factor authentication
+MFC	tech	0	initialism of Microsoft Foundation Classes
+MFD	tech	0	initialism of Multi-function device
+MFJ	tech	0	initialism of Modification of Final Judgment
+MFM	tech	0	initialism of Modified Frequency Modulation
+MFP	tech	0	initialism of Multi-function printer
+MFT	tech	0	initialism of Master File Table
+MGCP	tech	0	initialism of Media Gateway Control Protocol
+MHz	tech	0	initialism of Megahertz
+MIB	tech	0	initialism of Management Information Base
+MIC	tech	0	initialism of Message integrity code
+MICKEY	tech	0	initialism of Mutual Irregular Clocking KEYstream generator
+MICR	tech	0	initialism of Magnetic Ink Character Recognition or Magnetic Ink Character Reader
+MIDI	tech	0	initialism of Musical Instrument Digital Interface
+MIMD	tech	0	initialism of Multiple Instruction, Multiple Data
+MIME	tech	0	initialism of Multipurpose Internet Mail Extensions
+MIMO	tech	0	initialism of Multiple-Input Multiple-Output
+MINIX	tech	0	initialism of MIni-uNIX
+MIPS	tech	0	initialism of Microprocessor without Interlocked Pipeline Stages
+MIPS	tech	0	initialism of Million Instructions Per Second
+MIS	tech	0	initialism of Management Information Systems
+MISD	tech	0	initialism of Multiple Instruction, Single Data
+MIT	tech	0	initialism of Massachusetts Institute of Technology
+ML	tech	0	initialism of Machine Learning
+MLT	tech	0	initialism of Multi-link trunking
+MMC	tech	0	initialism of Microsoft Management Console
+MMC	tech	0	initialism of MultiMediaCard
+MMDS	tech	0	initialism of Mortality Medical Data System
+MMDS	tech	0	initialism of Multichannel Multipoint Distribution Service
+MMF	tech	0	initialism of Multi-Mode (optical) Fiber
+MMF	tech	0	initialism of Multi-mode fiber
+MMI	tech	0	initialism of Man Machine Interface
+MMIO	tech	0	initialism of Memory-Mapped I/O
+MMORPG	tech	0	initialism of Massively Multiplayer Online Role-Playing Game
+MMS	tech	0	initialism of Multimedia Message Service
+MMU	tech	0	initialism of Memory Management Unit
+MMX	tech	0	initialism of Multi-Media Extensions
+MNG	tech	0	initialism of Multiple-image Network Graphics
+MoBo	tech	0	initialism of Motherboard
+MOM	tech	0	initialism of Message-Oriented Middleware
+MOO	tech	0	initialism of MUD Object Oriented
+MOP	tech	0	initialism of Meta-Object Protocol
+MOS	tech	0	initialism of Microsoft Office Specialist
+MOSFET	tech	0	initialism of Metal-Oxide Semiconductor Field Effect Transistor
+MOTD	tech	0	initialism of Message Of The Day
+MoU	tech	0	initialism of Memorandum of understanding
+MOUS	tech	0	initialism of Microsoft Office User Specialist
+MOV	tech	0	initialism of Apple QuickTime Multimedia File
+MPAA	tech	0	initialism of Motion Picture Association of America
+MPEG	tech	0	initialism of Motion Pictures Experts Group
+MPL	tech	0	initialism of Mozilla Public License
+MPLS	tech	0	initialism of Multiprotocol Label Switching
+MPU	tech	0	initialism of Microprocessor Unit
+MQTT	tech	0	initialism of Message Queues Telemetry Transport
+MS	tech	0	initialism of Memory Stick
+MS	tech	0	initialism of Microsoft
+MS-CHAP	tech	0	initialism of Microsoft version of the Challenge-Handshake Authentication Protocol
+MS-DOS	tech	0	initialism of Microsoft Disk Operating System
+MSA	tech	0	initialism of Master service agreement
+MSA	tech	0	initialism of Message submission agent
+MSB	tech	0	initialism of Most Significant Bit
+MSDN	tech	0	initialism of Microsoft Developer Network
+MSI	tech	0	initialism of Medium-Scale Integration
+MSI	tech	0	initialism of Message Signaled Interrupt
+MSI	tech	0	initialism of Microsoft Installer
+MSMQ	tech	0	initialism of Microsoft Message Queuing
+MSN	tech	0	initialism of Microsoft Network
+MSP	tech	0	initialism of Managed service provider
+MSS	tech	0	initialism of Managed security service
+MSSP	tech	0	initialism of Managed security service provider
+MT	tech	0	initialism of Machine Translation
+MTA	tech	0	initialism of Mail Transfer Agent
+MTA	tech	0	initialism of Microsoft Technology Associate
+MTBF	tech	0	initialism of Mean time between failures
+MtE	tech	0	initialism of MAC-then-Encrypt
+MTS	tech	0	initialism of Michigan Terminal System
+MTTF	tech	0	initialism of Mean time to failure
+MTTR	tech	0	initialism of Mean time to repair
+MTU	tech	0	initialism of Maximum Transmission Unit
+MU	tech	0	initialism of Memory Unit
+MUA	tech	0	initialism of Mail User Agent
+MUD	tech	0	initialism of Multi-User Dungeon
+MVC	tech	0	initialism of Model-View-Controller
+MVP	tech	0	initialism of Most Valuable Professional
+MVS	tech	0	initialism of Multiple Virtual Storage
+MWC	tech	0	initialism of Mobile World Congress
+MWN	tech	0	initialism of Municipal wireless network
+MX	tech	0	initialism of Mail exchange
+MXF	tech	0	initialism of Material Exchange Format
+NAC	tech	0	initialism of Network access control
+NACK	tech	0	initialism of Negative ACKnowledgement
+NAIC	tech	0	initialism of National Infrastructure Advisory Council
+NAK	tech	0	initialism of Negative AcKnowledge Character
+NaN	tech	0	initialism of Not a Number
+NAP	tech	0	initialism of Network Access Protection
+NAPT	tech	0	initialism of Network address and port translation
+NAS	tech	0	initialism of Network access server
+NAS	tech	0	initialism of Network-attached storage
+NASL	tech	0	initialism of Nessus Attack Scripting Language
+NASM	tech	0	initialism of Netwide ASseMbler
+NAT	tech	0	initialism of Network address translation
+NAT-T	tech	0	initialism of Network address translator traversal
+NBO	tech	0	initialism of Northbound interface
+NCDP	tech	0	initialism of No-code development platform
+NCP	tech	0	initialism of NetWare Core Protocol
+NCQ	tech	0	initialism of Native Command Queuing
+NCR	tech	0	initialism of National Cash Register
+NCSA	tech	0	initialism of National Center for Supercomputing Applications
+NDIS	tech	0	initialism of Network Driver Interface Specification
+NDP	tech	0	initialism of Neighbor Discovery Protocol
+NDPS	tech	0	initialism of Novell Distributed Print Services
+NDS	tech	0	initialism of Novell Der irectory Services
+NEP	tech	0	initialism of Network Equipment Provider
+NetBIOS	tech	0	initialism of Network Basic Input/Output System
+NetBT	tech	0	initialism of NetBIOS over TCP/IP
+NEXT	tech	0	initialism of Near-end crosstalk
+NFA	tech	0	initialism of Nondeterministic Finite Automaton
+NFC	tech	0	initialism of Near-field communication
+NFS	tech	0	initialism of Network File System
+NGFW	tech	0	initialism of Next-generation firewall
+NGSCB	tech	0	initialism of Next-Generation Secure Computing Base
+NI	tech	0	initialism of National Instruments
+NIC	tech	0	initialism of Network Interface Controller or Network Interface Card
+NIDS	tech	0	initialism of Network intrusion detection systems
+NII	tech	0	initialism of National Information Infrastructure
+NIM	tech	0	initialism of No Internal Message
+NIO	tech	0	initialism of Non-blocking I/O
+NIPS	tech	0	initialism of Network-based intrusion prevention system
+NIST	tech	0	initialism of National Institute of Standards and Technology
+NLE	tech	0	initialism of Non-Linear Editing system
+NLP	tech	0	initialism of Natural Language Processing
+NLS	tech	0	initialism of Native Language Support
+NMI	tech	0	initialism of Non-Maskable Interrupt
+NNRP	tech	0	initialism of Network News Reader Protocol
+NNTP	tech	0	initialism of Network News Transfer Protocol
+NOC	tech	0	initialism of Network Operations Center
+NOOB	tech	0	initialism of Nibble out-of-band authentication
+NOP	tech	0	initialism of No OPeration
+NOS	tech	0	initialism of Network Operating System
+NP	tech	0	initialism of Nondeterministic Polynomial time
+NPL	tech	0	initialism of Netscape Public License
+NPPD	tech	0	initialism of National Protection and Programs Directorate
+NPTL	tech	0	initialism of Native POSIX Thread Library
+NPU	tech	0	initialism of Network Processing Unit
+NS	tech	0	initialism of Netscape
+NSIS	tech	0	initialism of Nullsoft Scriptable Install System
+NSN	tech	0	initialism of Network service name
+NSPR	tech	0	initialism of Netscape Portable Runtime
+NSS	tech	0	initialism of Novell Storage Service
+NSS	tech	0	initialism of Network Security Services
+NSS	tech	0	initialism of Name Service Switch
+NT	tech	0	initialism of New Technology
+NTFS	tech	0	initialism of New Technology File System
+NTLM	tech	0	initialism of New Technology LAN Manager
+NTP	tech	0	initialism of Network Time Protocol
+NUMA	tech	0	initialism of Non-Uniform Memory Access
+NURBS	tech	0	initialism of Non-Uniform Rational B-Spline
+NUT	tech	0	initialism of Network UPS Tools
+NVD	tech	0	initialism of National Vulnerability Database
+NVMe	tech	0	initialism of NVM Express
+NVR	tech	0	initialism of Network Video Recorder
+NVRAM	tech	0	initialism of Non-Volatile Random-Access Memory
+NX	tech	0	initialism of No-execute
+OAS	tech	0	initialism of Oracle Advanced Security
+OASIS	tech	0	initialism of Organization for the Advancement of Structured Information Standards
+OAT	tech	0	initialism of Operational Acceptance Testing
+OAuth	tech	0	initialism of Open Authorization
+OBSAI	tech	0	initialism of Open Base Station Architecture Initiative
+OCP	tech	0	initialism of Open–closed principle
+OCR	tech	0	initialism of Optical Character Recognition
+OCSP	tech	0	initialism of Online Certificate Status Protocol
+ODBC	tech	0	initialism of Open Database Connectivity
+OEM	tech	0	initialism of Original Equipment Manufacturer
+OES	tech	0	initialism of Open Enterprise Server
+OFDM	tech	0	initialism of Orthogonal frequency-division multiplexing
+OFTC	tech	0	initialism of Open and Free Technology Community
+OFX	tech	0	initialism of Open Financial eXchange
+OID	tech	0	initialism of Object Identifier
+OKV	tech	0	initialism of Oracle Key Vault
+OLAP	tech	0	initialism of Online Analytical Processing
+OLE	tech	0	initialism of Object Linking and Embedding
+OLED	tech	0	initialism of Organic light-emitting diode
+OLPC	tech	0	initialism of One Laptop per Child
+OLTP	tech	0	initialism of Online Transaction Processing
+OMF	tech	0	initialism of Object Module Format
+OMG	tech	0	initialism of Object Management Group
+OMR	tech	0	initialism of Optical Mark Reader
+OMTP	tech	0	initialism of Open Mobile Terminal Platform
+ONS	tech	0	initialism of Oracle Net Services
+ONT	tech	0	initialism of Optical network terminal
+OO	tech	0	initialism of Object-Oriented
+OO	tech	0	initialism of OpenOffice
+OOBE	tech	0	initialism of Out-of-box experience
+OOE	tech	0	initialism of Out-of-Order Execution
+OOM	tech	0	initialism of Out Of Memory
+OOo	tech	0	initialism of OpenOffice.org
+OoOE	tech	0	initialism of Out-of-Order Execution
+OOP	tech	0	initialism of Object-Oriented Programming
+OOTB	tech	0	initialism of Out of the box
+OPML	tech	0	initialism of Outline Processor Markup Language
+ORB	tech	0	initialism of Object Request Broker
+ORBS	tech	0	initialism of Open Relay Behavior-modification System
+ORM	tech	0	initialism of Object–Relational Mapping
+OS	tech	0	initialism of Open Source
+OS	tech	0	initialism of Operating System
+OSCON	tech	0	initialism of O'Reilly Open Source CONvention
+OSDN	tech	0	initialism of Open Source Development Network
+OSI	tech	0	initialism of Open Source Initiative
+OSI	tech	0	initialism of Open Systems Interconnection
+OSINT	tech	0	initialism of Open source intelligence
+OSPF	tech	0	initialism of Open Shortest Path First
+OSS	tech	0	initialism of Open Sound System
+OSS	tech	0	initialism of Open-source software
+OSS	tech	0	initialism of Operations Support System
+OSSTMM	tech	0	initialism of Open Source Security Testing Methodology Manual
+OSTG	tech	0	initialism of Open Source Technology Group
+OT	tech	0	initialism of Operational technology
+OTP	tech	0	initialism of One-time password
+OUI	tech	0	initialism of Organizationally Unique Identifier
+OV	tech	0	initialism of Organization validation
+OVAL	tech	0	initialism of Open Vulnerability and Assessment Language
+OWASP	tech	0	initialism of Open Worldwide Application Security Project
+OWE	tech	0	initialism of Opportunistic Wireless Encryption
+P2P	tech	0	initialism of Peer-To-Peer
+PaaS	tech	0	initialism of Platform as a Service
+PAC	tech	0	initialism of Proxy auto-config
+PAM	tech	0	initialism of Pluggable Authentication Module
+PAM	tech	0	initialism of Privileged Access Management
+PAN	tech	0	initialism of Personal Area Network
+PAP	tech	0	initialism of Password Authentication Protocol
+PAPR	tech	0	initialism of Power Architecture Platform Reference
+PARC	tech	0	initialism of Palo Alto Research Center
+PAT	tech	0	initialism of Port address translation
+PATA	tech	0	initialism of Parallel ATA
+PBKDF2	tech	0	initialism of Password-Based Key Derivation Function 2
+PBS	tech	0	initialism of Portable Batch System
+PBX	tech	0	initialism of Private branch exchange
+PC	tech	0	initialism of Personal Computer
+PCB	tech	0	initialism of Printed Circuit Board
+PCB	tech	0	initialism of Process Control Block
+PCI	tech	0	initialism of Peripheral Component Interconnect
+PCI-X	tech	0	initialism of PCI Extended
+PCIe	tech	0	initialism of PCI Express
+PCL	tech	0	initialism of Printer Command Language
+PCM	tech	0	initialism of Pulse-Code Modulation
+PCMCIA	tech	0	initialism of Personal Computer Memory Card International Association
+PCRE	tech	0	initialism of Perl Compatible Regular Expressions
+PD	tech	0	initialism of Public Domain
+PDA	tech	0	initialism of Personal Digital Assistant
+PDF	tech	0	initialism of Portable Document Format
+PDH	tech	0	initialism of Plesiochronous Digital Hierarchy
+PDP	tech	0	initialism of Programmed Data Processor
+PDU	tech	0	initialism of Power distribution unit
+PDU	tech	0	initialism of Protocol data unit
+PE	tech	0	initialism of Physical Extents
+PE	tech	0	initialism of Portable Executable
+PEAP	tech	0	initialism of Protected Extensible Authentication Protocol
+PEM	tech	0	initialism of Privacy-Enhanced Mail
+PERL	tech	0	initialism of Practical Extraction and Reporting Language
+PERMIS	tech	0	initialism of PrivilEge and Role Management Infrastructure Standards
+PES	tech	0	initialism of Proposed Encryption Standard
+PFS	tech	0	initialism of Perfect forward secrecy
+PG	tech	0	initialism of Peripheral Gateway
+PGA	tech	0	initialism of Pin Grid Array
+PGA	tech	0	initialism of Programmable Gate Array
+PGO	tech	0	initialism of Profile-Guided Optimization
+PGP	tech	0	initialism of Pretty Good Privacy
+PHIPA	tech	0	initialism of Personal Health Information Protection Act
+PHP	tech	0	initialism of Hypertext Preprocessor
+PHR	tech	0	initialism of Personal health record
+PHY	tech	0	initialism of Physical layer
+PIC	tech	0	initialism of Peripheral Interface Controller
+PIC	tech	0	initialism of Programmable Interrupt Controller
+PID	tech	0	initialism of Proportional-Integral-Derivative
+PID	tech	0	initialism of Process ID
+PII	tech	0	initialism of Personally identifiable information
+PIM	tech	0	initialism of Personal Information Manager
+PINE	tech	0	initialism of Program for Internet News and Email
+PING	tech	0	initialism of Packet Internet Gopher
+PIO	tech	0	initialism of Programmed Input/Output
+PIPEDA	tech	0	initialism of Personal Information Protection and Electronic Documents Act
+PIR	tech	0	initialism of Public Interest Registry
+PIV	tech	0	initialism of FIPS 201
+PKCS	tech	0	initialism of Public Key Cryptography Standards
+PKI	tech	0	initialism of Public Key Infrastructure
+PL	tech	0	initialism of Programming Language One
+PL	tech	0	initialism of Programming Language for Microcomputers
+PL	tech	0	initialism of Programming Language for Prime
+PLC	tech	0	initialism of Power-Line Communication
+PLC	tech	0	initialism of Programmable logic controller
+PLD	tech	0	initialism of Programmable logic device
+PLT	tech	0	initialism of Power-Line Telecommunications
+PMM	tech	0	initialism of POST Memory Manager
+PNA	tech	0	initialism of Personal Navigation Assistant
+PNAC	tech	0	initialism of Port-based network access control
+PNG	tech	0	initialism of Portable Network Graphics
+PnP	tech	0	initialism of Plug-and-Play
+PNRP	tech	0	initialism of Peer Name Resolution Protocol
+POCE	tech	0	initialism of Personally owned, company enabled
+POCO	tech	0	initialism of Plain Old Class Object
+PoE	tech	0	initialism of Power over Ethernet
+POID	tech	0	initialism of Persistent Object Identifier
+POJO	tech	0	initialism of Plain Old Java Object
+POODLE	tech	0	initialism of Padding Oracle On Downgraded Legacy Encryption
+PoP	tech	0	initialism of Point of Presence
+POP3	tech	0	initialism of Post Office Protocol v3
+PoS	tech	0	initialism of Point of Sale
+POSIX	tech	0	initialism of Portable Operating System Interface, formerly IEEE-IX
+POST	tech	0	initialism of Power-On Self Test
+POTP	tech	0	initialism of Protected One-Time Password
+POTS	tech	0	initialism of Plain old telephone service
+PPC	tech	0	initialism of PowerPC
+PPI	tech	0	initialism of Pixels Per Inch
+PPM	tech	0	initialism of Pages Per Minute
+PPP	tech	0	initialism of Point-to-Point Protocol
+PPPoA	tech	0	initialism of PPP over ATM
+PPPoE	tech	0	initialism of PPP over Ethernet
+PPTP	tech	0	initialism of Point-to-Point Tunneling Protocol
+PR	tech	0	initialism of Pull Request
+PRC	tech	0	initialism of Procedure Remote Call
+PReP	tech	0	initialism of PowerPC Reference Platform
+PRNG	tech	0	initialism of Pseudorandom number generator
+PROM	tech	0	initialism of Programmable Read-Only Memory
+PS	tech	0	initialism of PostScript
+PS	tech	0	initialism of Personal System/2
+PSA	tech	0	initialism of Professional Services Automation
+PSK	tech	0	initialism of Pre-shared key
+PSM	tech	0	initialism of Platform Specific Model
+PSTN	tech	0	initialism of Public Switched Telephone Network
+PSU	tech	0	initialism of Power Supply Unit
+PSVI	tech	0	initialism of Post-Schema-Validation Infoset
+PTS-DOS	tech	0	initialism of PhysTechSoft – Disk Operating System
+PTZ	tech	0	initialism of Pan–tilt–zoom camera
+PUA	tech	0	initialism of Potentially unwanted application
+PUP	tech	0	initialism of Potentially unwanted program
+PV	tech	0	initialism of Physical volume
+PV	tech	0	initialism of Process variable
+PVG	tech	0	initialism of Physical volume group
+PVR	tech	0	initialism of Personal Video Recorder
+PXE	tech	0	initialism of Preboot Execution Environment
+PXE	tech	0	initialism of Preboot eXecution Environment
+PXI	tech	0	initialism of PCI eXtensions for Instrumentation
+QA	tech	0	initialism of Quality assurance
+QC	tech	0	initialism of Quality control
+QC	tech	0	initialism of Quick Charge
+QDR	tech	0	initialism of Quad Data Rate
+QEMU	tech	0	initialism of Quick Emulator
+QFP	tech	0	initialism of Quad Flat Package
+QIF	tech	0	initialism of Quicken Interchange Format
+QoS	tech	0	initialism of Quality of Service
+QOTD	tech	0	initialism of Quote of the Day
+QSOP	tech	0	initialism of Quarter-size small-outline package
+QTAM	tech	0	initialism of Queued Teleprocessing Access Method
+R-SMLT	tech	0	initialism of Routed split multi-link trunking
+RA	tech	0	initialism of Registration authority
+RAB	tech	0	initialism of Rapid application building
+RACE	tech	0	initialism of Research and Development in Advanced Communications Technologies in Europe
+RACF	tech	0	initialism of Resource Access Control Facility
+RAD	tech	0	initialism of Rapid application development
+RADIUS	tech	0	initialism of Remote Authentication Dial-In User Service
+RAID	tech	0	initialism of Redundant Array of Independent Disks
+RAII	tech	0	initialism of Resource Acquisition Is Initialization
+RAIT	tech	0	initialism of Redundant Array of Inexpensive Tapes
+RAM	tech	0	initialism of Random-access machine
+RAM	tech	0	initialism of Random-access memory
+RAM	tech	0	initialism of Reliability, Availability, and Maintainability
+RAN	tech	0	initialism of Radio access network
+RARP	tech	0	initialism of Reverse Address Resolution Protocol
+RAS	tech	0	initialism of Reliability, Availability, and Serviceability
+RAS	tech	0	initialism of Remote access service
+RAT	tech	0	initialism of Radio access technology
+RAT	tech	0	initialism of Remote access trojan
+RBAC	tech	0	initialism of Role-based access control
+RC	tech	0	initialism of Region Code
+RC	tech	0	initialism of Release Candidate
+RC	tech	0	initialism of Run Commands
+RC2	tech	0	initialism of Rivest Cipher 2 (a block cipher)
+RC4	tech	0	initialism of Rivest Cipher 4 (a stream cipher)
+RC5	tech	0	initialism of Rivest Cipher 5 (a block cipher)
+RC6	tech	0	initialism of Rivest Cipher 6 (a block cipher)
+RCA	tech	0	initialism of Root Cause Analysis
+RCS	tech	0	initialism of Revision Control System
+RD	tech	0	initialism of Remote Desktop
+RDBMS	tech	0	initialism of Relational Database Management System
+RDC	tech	0	initialism of Remote Desktop Connection
+RDF	tech	0	initialism of Resource Description Framework
+RDM	tech	0	initialism of Relational Data Model
+RDOS	tech	0	initialism of Real-time Disk Operating System
+RDP	tech	0	initialism of Remote Desktop Protocol
+RDS	tech	0	initialism of Remote Desktop Services
+REFAL	tech	0	initialism of Recursive Functions Algorithmic Language
+REST	tech	0	initialism of Representational State Transfer
+REXX	tech	0	initialism of Restructured Extended Executor Language
+RF	tech	0	initialism of Radio Frequency
+RFB	tech	0	initialism of Remote FrameBuffer
+RFC	tech	0	initialism of Request For Comments
+RFI	tech	0	initialism of Radio Frequency Interference
+RFI	tech	0	initialism of Remote file inclusion
+RFID	tech	0	initialism of Radio-frequency identification
+RG	tech	0	initialism of Radio Guide
+RGB	tech	0	initialism of Red, Green, Blue
+RHEL	tech	0	initialism of Red Hat Enterprise Linux
+RHL	tech	0	initialism of Red Hat Linux
+RIA	tech	0	initialism of Rich Internet Application
+RIAA	tech	0	initialism of Recording Industry Association of America
+RIP	tech	0	initialism of Raster Image Processor
+RIP	tech	0	initialism of Routing Information Protocol
+RIPE	tech	0	initialism of Réseaux IP Européens
+RIPEMD	tech	0	initialism of RACE Integrity Primitives Evaluation Message Digest
+RIPEMD	tech	0	initialism of RIPE Message Digest
+RIR	tech	0	initialism of Regional Internet registry
+RISC	tech	0	initialism of Reduced Instruction Set Computer
+RJ	tech	0	initialism of Registered jack
+RJE	tech	0	initialism of Remote Job Entry
+RLE	tech	0	initialism of Run-Length Encoding
+RLL	tech	0	initialism of Run-Length Limited
+RMF	tech	0	initialism of Risk Management Framework
+RMI	tech	0	initialism of Remote Method Invocation
+RMS	tech	0	initialism of Richard Matthew Stallman
+ROM	tech	0	initialism of Read-Only Memory
+ROM-DOS	tech	0	initialism of Read-Only Memory – Disk Operating System
+ROMB	tech	0	initialism of Read-Out Motherboard
+RPA	tech	0	initialism of Robotic Process Automation
+RPC	tech	0	initialism of Remote Procedure Call
+RPG	tech	0	initialism of Report Program Generator
+RPM	tech	0	initialism of RPM Package Manager
+RPO	tech	0	initialism of Recovery Point Objective
+RRAS	tech	0	initialism of Routing and Remote Access Service
+RRSIG	tech	0	initialism of Resource record signature
+RSA	tech	0	initialism of Rivest Shamir Adleman
+RSBAC	tech	0	initialism of Rule-set-based access control
+RSI	tech	0	initialism of Repetitive Strain Injury
+RSR	tech	0	initialism of Rapid Security Response
+RSS	tech	0	initialism of Radio Service Software
+RSS	tech	0	initialism of Remote service software
+RSS	tech	0	initialism of Rich Site Summary, RDF Site Summary, or Really Simple Syndication
+RST	tech	0	initialism of reStructuredText
+RSTP	tech	0	initialism of Rapid Spanning Tree Protocol
+RSVP	tech	0	initialism of Resource Reservation Protocol
+RTAI	tech	0	initialism of Real-Time Application Interface
+RTBH	tech	0	initialism of Remote Triggered Black Hole Filtering
+RTC	tech	0	initialism of Real-Time Clock
+RTD	tech	0	initialism of Round-trip delay
+RTE	tech	0	initialism of Real-Time Enterprise
+RTEMS	tech	0	initialism of Real-Time Executive for Multiprocessor Systems
+RTF	tech	0	initialism of Rich Text Format
+RTL	tech	0	initialism of Right-to-Left
+RTMP	tech	0	initialism of Real Time Messaging Protocol
+RTO	tech	0	initialism of Recovery Time Objective
+RTOS	tech	0	initialism of Real-Time Operating System
+RTP	tech	0	initialism of Real-time Transport Protocol
+RTS	tech	0	initialism of Ready To Send
+RTSP	tech	0	initialism of Real-Time Streaming Protocol
+RTT	tech	0	initialism of Round-trip time
+RTTI	tech	0	initialism of Run-time Type Information
+RTU	tech	0	initialism of Remote Terminal Unit
+RWD	tech	0	initialism of Responsive Web Design
+S-HTTP	tech	0	initialism of Secure Hypertext Transfer Protocol
+S3	tech	0	initialism of Simple Storage Service
+SA	tech	0	initialism of Security association
+SaaS	tech	0	initialism of Software as a service
+SAE	tech	0	initialism of Simultaneous Authentication of Equals
+SAE	tech	0	initialism of System architecture evolution
+SAM	tech	0	initialism of Security Account Manager
+SAML	tech	0	initialism of Security Assertion Markup Language
+SAN	tech	0	initialism of Storage area network
+SAN	tech	0	initialism of Subject Alternative Name
+SAS	tech	0	initialism of Serial attached SCSI
+SASE	tech	0	initialism of Secure access service edge
+SASE	tech	0	initialism of Secure access service edge
+SASE	tech	0	initialism of Stand-alone synchronization equipment
+SASL	tech	0	initialism of Simple Authentication and Security Layer
+SASS	tech	0	initialism of Syntactically Awesome Style Sheets
+SATA	tech	0	initialism of Serial AT Attachment
+SAX	tech	0	initialism of Simple API for XML
+SBOD	tech	0	initialism of Spinning Beachball of Death
+SBP-2	tech	0	initialism of Serial Bus Protocol 2
+SCADA	tech	0	initialism of Supervisory Control and Data Acquisition
+SCAP	tech	0	initialism of Security Content Automation Protocol
+SCCM	tech	0	initialism of System Center Configuration Manager
+SCEP	tech	0	initialism of Simple Certificate Enrollment Protocol
+SCID	tech	0	initialism of Source code in database
+SCM	tech	0	initialism of Software configuration management
+SCM	tech	0	initialism of Source code management
+SCO	tech	0	initialism of Santa Cruz Operation Inc.
+SCP	tech	0	initialism of Seattle Computer Products
+SCP	tech	0	initialism of Secure copy protocol
+SCRAM	tech	0	initialism of Salted Challenge Response Authentication Mechanism
+SCSI	tech	0	initialism of Small Computer System Interface
+SCTP	tech	0	initialism of Stream Control Transmission Protocol
+SD	tech	0	initialism of Secure Digital
+SD-WAN	tech	0	initialism of Software-defined wide area network
+SDD	tech	0	initialism of Software design description
+SDDC	tech	0	initialism of Software-defined data center
+SDDL	tech	0	initialism of Security Descriptor Definition Language
+SDH	tech	0	initialism of Synchronous Digital Hierarchy
+SDI	tech	0	initialism of Single-document interface
+SDIO	tech	0	initialism of Secure Digital Input Output
+SDK	tech	0	initialism of Software development kit
+SDL	tech	0	initialism of Simple DirectMedia Layer
+SDLC	tech	0	initialism of Software development life cycle
+SDN	tech	0	initialism of Software-defined networking
+SDP	tech	0	initialism of Session Description Protocol
+SDP	tech	0	initialism of Software-defined perimeter
+SDP	tech	0	initialism of Software-defined protection
+SDR	tech	0	initialism of Software-defined radio
+SDRAM	tech	0	initialism of Synchronous dynamic random-access memory
+SDSL	tech	0	initialism of Symmetric digital subscriber line
+SDXF	tech	0	initialism of Structured Data eXchange Format
+SE	tech	0	initialism of Single ended
+SECC	tech	0	initialism of Single-Edged Contact Cartridge
+SED	tech	0	initialism of Self-encrypting drive
+SEH	tech	0	initialism of Structured Exception Handling
+SEI	tech	0	initialism of Software Engineering Institute
+SELinux	tech	0	initialism of Security-Enhanced Linux
+SEO	tech	0	initialism of Search engine optimization
+SFC	tech	0	initialism of Sequential function chart
+SFC	tech	0	initialism of System File Checker
+SFTP	tech	0	initialism of Secure File Transfer Protocol
+SFTP	tech	0	initialism of Simple File Transfer Protocol
+SFTP	tech	0	initialism of SSH File Transfer Protocol
+SGI	tech	0	initialism of Silicon Graphics, Incorporated
+SGML	tech	0	initialism of Standard Generalized Markup Language
+SGR	tech	0	initialism of Select Graphic Rendition
+SGX	tech	0	initialism of Software Guard eXtensions
+SHA	tech	0	initialism of Secure Hash Algorithms
+SHA-1	tech	0	initialism of Secure Hash Algorithm 1
+SHA-2	tech	0	initialism of Secure Hash Algorithm 2
+SHA-3	tech	0	initialism of Secure Hash Algorithm 3
+SHDSL	tech	0	initialism of Single-pair High-speed Digital Subscriber Line
+SIEM	tech	0	initialism of Security information and event management
+SIGCAT	tech	0	initialism of Special Interest Group on CD-ROM Applications and Technology
+SIGGRAPH	tech	0	initialism of Special Interest Group on Graphics
+SIM	tech	0	initialism of Subscriber Identity Module
+SIMD	tech	0	initialism of Single instruction, multiple data
+SIMM	tech	0	initialism of Single inline memory module
+SIP	tech	0	initialism of Session Initiation Protocol
+SIP	tech	0	initialism of Supplementary Ideographic Plane
+SISD	tech	0	initialism of Single instruction, single data
+SISO	tech	0	initialism of Single-input and single-output
+SLA	tech	0	initialism of Service-level agreement
+SLAAC	tech	0	initialism of Stateless address autoconfiguration
+SLE	tech	0	initialism of Single-loss expectancy
+SLED	tech	0	initialism of SUSE Linux Enterprise Desktop
+SLES	tech	0	initialism of SUSE Linux Enterprise Server
+SLI	tech	0	initialism of Scalable Link Interface
+SLIP	tech	0	initialism of Serial Line Internet Protocol
+SLM	tech	0	initialism of Service Level Management
+SLOC	tech	0	initialism of Source lines of code
+SMA	tech	0	initialism of SubMiniature version A
+SMB	tech	0	initialism of Server Message Block
+SMBIOS	tech	0	initialism of System Management BIOS
+SME	tech	0	initialism of Subject matter expert
+SMF	tech	0	initialism of Single-mode fiber
+SMIL	tech	0	initialism of Synchronized Multimedia Integration Language
+SMP	tech	0	initialism of Supplementary Multilingual Plane
+SMP	tech	0	initialism of Symmetric multi-processing
+SMPS	tech	0	initialism of Switched-mode power supply
+SMS	tech	0	initialism of Short Message Service
+SMS	tech	0	initialism of System Management Server
+SMT	tech	0	initialism of Simultaneous multithreading
+SMTP	tech	0	initialism of Simple Mail Transfer Protocol
+SMTPS	tech	0	initialism of Simple Mail Transfer Protocol Secure
+SNA	tech	0	initialism of Systems Network Architecture
+SNMP	tech	0	initialism of Simple Network Management Protocol
+SNP	tech	0	initialism of Secure Network Programming
+SNTP	tech	0	initialism of Simple Network Time Protocol
+SO-DIMM	tech	0	initialism of Small outline DIMM
+SOA	tech	0	initialism of Service-oriented architecture
+SOAP	tech	0	initialism of Simple Object Access Protocol
+SOAP	tech	0	initialism of Symbolic Optimal Assembly Program
+SOAR	tech	0	initialism of Security orchestration, automation and response
+SOC	tech	0	initialism of Security operations center
+SOC	tech	0	initialism of System and organization controls
+SoC	tech	0	initialism of System on a chip
+SOE	tech	0	initialism of Standard Operating Environment
+SOHO	tech	0	initialism of Small office/home office
+SOI	tech	0	initialism of Silicon on insulator
+SOLID	tech	0	initialism of Single-responsibility, Open-closed, Liskov substitution, interface segregation, dependency inversion
+SOPA	tech	0	initialism of Stop Online Piracy Act
+SOW	tech	0	initialism of Statement of work
+SP	tech	0	initialism of Service pack
+SPA	tech	0	initialism of Single page application
+SPARC	tech	0	initialism of Scalable Processor Architecture
+SPF	tech	0	initialism of Sender Policy Framework
+SPI	tech	0	initialism of Serial Peripheral Interface
+SPI	tech	0	initialism of Stateful Packet Inspection
+SPICE	tech	0	initialism of Simple Protocol for Independent Computing Environments
+SPM	tech	0	initialism of Software project management
+SPMD	tech	0	initialism of Single program, multiple cata
+SPOF	tech	0	initialism of Single point of failure
+SPOF	tech	0	initialism of Single point of failure
+SQL	tech	0	initialism of Structured Query Language
+SQLi	tech	0	initialism of SQL injection
+SRAM	tech	0	initialism of Static random-access memory
+SRP	tech	0	initialism of Single-responsibility principle
+SRTP	tech	0	initialism of Secure Real-time Transport Protocol
+SSA	tech	0	initialism of Static Single Assignment
+SSADM	tech	0	initialism of Structured systems analysis and design method
+SSD	tech	0	initialism of Software Specification Document
+SSD	tech	0	initialism of Solid-state drive
+SSDP	tech	0	initialism of Simple Service Discovery Protocol
+SSE	tech	0	initialism of Streaming SIMD Extensions
+SSH	tech	0	initialism of Secure Shell
+SSI	tech	0	initialism of Server Side Includes
+SSI	tech	0	initialism of Single-system image
+SSI	tech	0	initialism of Small-scale integration
+SSID	tech	0	initialism of Service set identifier
+SSL	tech	0	initialism of Secure Sockets Layer
+SSO	tech	0	initialism of Single sign-on
+SSP	tech	0	initialism of Supplementary Special-purpose Plane
+SSRF	tech	0	initialism of Server-side request forgery
+SSSE	tech	0	initialism of Supplementary Streaming SIMD Extensions
+SSSP	tech	0	initialism of Single Source Shortest Path
+SSTC	tech	0	initialism of Security Services Technical Committee
+SSTP	tech	0	initialism of Secure Socket Tunneling Protocol
+STIX	tech	0	initialism of Scientific and Technical Information eXchange
+STOMP	tech	0	initialism of Simple (or Streaming) Text Oriented Messaging Protocol
+STP	tech	0	initialism of Shielded twisted pair
+STP	tech	0	initialism of Spanning Tree Protocol
+STUN	tech	0	initialism of Session Traversal Utilities for NAT
+SUS	tech	0	initialism of Single UNIX Specification
+SUSE	tech	0	initialism of Software und System-Entwicklung
+SVC	tech	0	initialism of Scalable Video Coding
+SVC	tech	0	initialism of Static VAR compensator
+SVD	tech	0	initialism of Structured VLSI Design
+SVG	tech	0	initialism of Scalable Vector Graphics
+SVGA	tech	0	initialism of Super Video Graphics Array
+SVI	tech	0	initialism of Switch virtual interface
+SVOT	tech	0	initialism of Single version of the truth
+SWF	tech	0	initialism of Shock Wave Flash
+SWG	tech	0	initialism of Secure Web Gateway
+SWT	tech	0	initialism of Standard Widget Toolkit
+TACACS	tech	0	initialism of Terminal Access Controller Access-Control System
+TAO	tech	0	initialism of Track-At-Once
+TAP	tech	0	initialism of Test Access Port
+TAPI	tech	0	initialism of Telephony Application Programming Interface
+TASM	tech	0	initialism of Turbo ASseMbler
+TAXII	tech	0	initialism of Trusted Automated eXchange of Indicator Information
+TB	tech	0	initialism of TeraByte
+TCM	tech	0	initialism of The Computer Museum
+TCP	tech	0	initialism of Transmission Control Protocol
+TCP	tech	0	initialism of Transmission Control Protocol/Internet Protocol
+TCSEC	tech	0	initialism of Trusted Computer System Evaluation Criteria
+TCU	tech	0	initialism of Telecommunication Control Unit
+TDE	tech	0	initialism of Transparent data encryption
+TDEA	tech	0	initialism of Triple Data Encryption Algorithm
+TDES	tech	0	initialism of Triple Data Encryption Standard
+TDMA	tech	0	initialism of Time-Division Multiple Access
+TDP	tech	0	initialism of Thermal Design Power
+TEAP	tech	0	initialism of Tunnel Extensible Authentication Protocol
+TEE	tech	0	initialism of Trusted execution environment
+TFT	tech	0	initialism of Thin-Film Transistor
+TFTP	tech	0	initialism of Trivial File Transfer Protocol
+TGS	tech	0	initialism of Ticket Granting Service
+TGT	tech	0	initialism of Ticket Granting Ticket
+THE	tech	0	initialism of The Hessling Editor
+TI	tech	0	initialism of Texas Instruments
+TIFF	tech	0	initialism of Tagged Image File Format
+TIP	tech	0	initialism of Threat Intelligence Platform
+TKIP	tech	0	initialism of Temporal Key Integrity Protocol
+TLA	tech	0	initialism of Three-Letter Acronym
+TLD	tech	0	initialism of Top-Level Domain
+TLS	tech	0	initialism of Thread-Local Storage
+TLS	tech	0	initialism of Transport Layer Security
+TLV	tech	0	initialism of Type—length—value
+TM	tech	0	initialism of Translation memory
+TMM	tech	0	initialism of Testing Maturity Model
+TMS	tech	0	initialism of Translation management system
+TNC	tech	0	initialism of Terminal Node Controller
+TNC	tech	0	initialism of Threaded Neill-Concelman connector
+TOTP	tech	0	initialism of Time-based one-time password
+TPF	tech	0	initialism of Transaction Processing Facility
+TPM	tech	0	initialism of Trusted Platform Module
+TROFF	tech	0	initialism of Trace Off
+TRON	tech	0	initialism of Trace On
+TRON	tech	0	initialism of The Real-time Operating system Nucleus
+TRSDOS	tech	0	initialism of Tandy Radio Shack – Disk Operating System
+TS	tech	0	initialism of Timestamp
+TSIG	tech	0	initialism of Transaction signature
+TSO	tech	0	initialism of Time Sharing Option
+TSP	tech	0	initialism of Traveling Salesman Problem
+TSR	tech	0	initialism of Terminate and Stay Resident
+TTF	tech	0	initialism of TrueType Font
+TTL	tech	0	initialism of Transistor—Transistor Logic
+TTL	tech	0	initialism of Time To Live
+TTLS	tech	0	initialism of Tunneled Transport Layer Security
+TTP	tech	0	initialism of Tesla Transport Protocol
+TTP	tech	0	initialism of Time-Triggered Protocol
+TTP	tech	0	initialism of Trusted third party
+TTS	tech	0	initialism of Text-to-Speech
+TTY	tech	0	initialism of Teletype
+TUCOWS	tech	0	initialism of The Ultimate Collection of Winsock Software
+TUG	tech	0	initialism of TeX Users Group
+TURN	tech	0	initialism of Traversal Using Relays around NAT
+TWAIN	tech	0	initialism of Technology Without An Interesting Name
+TX-0	tech	0	initialism of Transistorized eXperimental computer zero
+UAAG	tech	0	initialism of User Agent Accessibility Guidelines
+UAC	tech	0	initialism of User Account Control
+UART	tech	0	initialism of Universal Asynchronous Receiver/Transmitter
+UAS	tech	0	initialism of Unmanned aircraft system
+UAT	tech	0	initialism of User Acceptance Testing
+UAV	tech	0	initialism of Unmanned aerial vehicle
+UB	tech	0	initialism of Undefined Behavior
+UBA	tech	0	initialism of User behavior analytics
+UCS	tech	0	initialism of Universal Character Set
+UDDI	tech	0	initialism of Universal Description, Discovery, and Integration
+UDMA	tech	0	initialism of Ultra DMA
+UDP	tech	0	initialism of User Datagram Protocol
+UEBA	tech	0	initialism of User and entity behavior analytics
+UEFI	tech	0	initialism of Unified Extensible Firmware Interface
+UEM	tech	0	initialism of Unified endpoint management
+UHF	tech	0	initialism of Ultra High Frequency
+UI	tech	0	initialism of User Interface
+UIMA	tech	0	initialism of Unstructured Information Management Architecture
+UL	tech	0	initialism of Upload
+ULA	tech	0	initialism of Uncommitted Logic Array
+ULSI	tech	0	initialism of Ultra Large Scale Integration
+UMA	tech	0	initialism of Upper Memory Area
+UMB	tech	0	initialism of Upper Memory Block
+UML	tech	0	initialism of Unified Modeling Language
+UML	tech	0	initialism of User-Mode Linux
+UMPC	tech	0	initialism of Ultra-Mobile Personal Computer
+UMTS	tech	0	initialism of Universal Mobile Telecommunications System
+UNC	tech	0	initialism of Universal Naming Convention
+UNIVAC	tech	0	initialism of Universal Automatic Computer (By MKS)
+UPS	tech	0	initialism of Uninterruptible Power Supply or Uninterrupted Power Supply
+URI	tech	0	initialism of Uniform Resource Identifier
+URL	tech	0	initialism of Uniform Resource Locator
+URN	tech	0	initialism of Uniform Resource Name
+US-CERT	tech	0	initialism of United States Computer Emergency Readiness Team
+USB	tech	0	initialism of Universal Serial Bus
+USR	tech	0	initialism of USRobotics
+UTC	tech	0	initialism of Coordinated Universal Time
+UTF	tech	0	initialism of Unicode Transformation Format
+UTM	tech	0	initialism of Unified Threat Management
+UTP	tech	0	initialism of Unshielded twisted pair
+UTRAN	tech	0	initialism of Universal Terrestrial Radio Access Network
+UUCP	tech	0	initialism of Unix to Unix Copy
+UUID	tech	0	initialism of Universally Unique Identifier
+UVC	tech	0	initialism of Universal Virtual Computer
+UWP	tech	0	initialism of Universal Windows Platform
+UX	tech	0	initialism of User Experience
+V2X	tech	0	initialism of Vehicle-to-everything
+VaR	tech	0	initialism of Value at risk
+VAX	tech	0	initialism of Virtual Address eXtension
+VB	tech	0	initialism of Visual Basic
+VBA	tech	0	initialism of Visual Basic for Applications
+VBS	tech	0	initialism of Visual Basic Script
+VCPI	tech	0	initialism of Virtual Control Program Interface
+VDC	tech	0	initialism of Virtual data center
+VDE	tech	0	initialism of Virtual Desktop Environment
+VDI	tech	0	initialism of Virtual Desktop Infrastructure
+VDM	tech	0	initialism of Virtual DOS machine
+VDS	tech	0	initialism of Virtual dedicated server
+VDSL	tech	0	initialism of Very High Bitrate Digital Subscriber Line
+VDU	tech	0	initialism of Visual Display Unit
+VDX	tech	0	initialism of Virtual Desktop eXtender
+VEH	tech	0	initialism of Vectored Exception Handling
+VESA	tech	0	initialism of Video Electronics Standards Association
+VFAT	tech	0	initialism of Virtual File Allocation Table
+VFO	tech	0	initialism of Variable-frequency oscillator
+VFS	tech	0	initialism of Virtual File System
+VG	tech	0	initialism of Volume Group
+VGA	tech	0	initialism of Video Graphics Array
+VHD	tech	0	initialism of Virtual Hard Disk
+VHF	tech	0	initialism of Very High Frequency
+VLAN	tech	0	initialism of Virtual Local Area Network
+VLB	tech	0	initialism of Vesa Local Bus
+VLF	tech	0	initialism of Very Low Frequency
+VLIW	tech	0	initialism of Very Long Instruction Word
+VLK	tech	0	initialism of Volume Licensing Key
+VLSI	tech	0	initialism of Very-Large-Scale Integration
+VLSM	tech	0	initialism of Variable-length subnet masking
+VM	tech	0	initialism of Virtual Machine
+VM	tech	0	initialism of Virtual Memory
+VMM	tech	0	initialism of Virtual Machine Monitor
+VNC	tech	0	initialism of Virtual Network Computing
+VOD	tech	0	initialism of Video On Demand
+VoIP	tech	0	initialism of Voice over Internet Protocol
+VoLTE	tech	0	initialism of Voice Over Long-Term Evolution
+VPC	tech	0	initialism of Virtual private cloud
+VPN	tech	0	initialism of Virtual private network
+VPS	tech	0	initialism of Virtual private server
+VPU	tech	0	initialism of Visual Processing Unit
+VR	tech	0	initialism of Virtual Reality
+VRAM	tech	0	initialism of Video Random-Access Memory
+VRML	tech	0	initialism of Virtual Reality Modeling Language
+VRRP	tech	0	initialism of Virtual Router Redundancy Protocol
+VSAM	tech	0	initialism of Virtual Storage-Access Method
+VSAT	tech	0	initialism of Very Small Aperture Terminal
+VT	tech	0	initialism of Video Terminal
+VTAM	tech	0	initialism of Virtual Telecommunications Access Method
+VTL	tech	0	initialism of Virtual tape library
+VUI	tech	0	initialism of Voice user interface
+W3C	tech	0	initialism of World Wide Web Consortium
+WAF	tech	0	initialism of Web application firewall
+WAFS	tech	0	initialism of Wide Area File Services
+WAI	tech	0	initialism of Web Accessibility Initiative
+WAIS	tech	0	initialism of Wide Area Information Server
+WAN	tech	0	initialism of Wide Area Network
+WAP	tech	0	initialism of Wireless Access Point
+WAP	tech	0	initialism of Wireless Application Protocol
+WASM	tech	0	initialism of Watcom ASseMbler
+WAVE	tech	0	initialism of Wireless access in vehicular environments
+WBEM	tech	0	initialism of Web-Based Enterprise Management
+WBS	tech	0	initialism of Work breakdown structure
+WCAG	tech	0	initialism of Web Content Accessibility Guidelines
+WCF	tech	0	initialism of Windows Communication Foundation
+WDDM	tech	0	initialism of Windows Display Driver Model
+WDM	tech	0	initialism of Wavelength-Division Multiplexing
+WDM	tech	0	initialism of Windows Driver Model
+WDS	tech	0	initialism of Windows Deployment Services
+WebDAV	tech	0	initialism of WWW Distributed Authoring and Versioning
+WEP	tech	0	initialism of Wired Equivalent Privacy
+WFI	tech	0	initialism of Wait For Interrupt
+WIDE	tech	0	initialism of Widely Integrated Distributed Environment
+WIDS	tech	0	initialism of Wireless intrusion detection system
+WiMAX	tech	0	initialism of Worldwide Interoperability for Microwave Access
+WIMG	tech	0	initialism of Write-Through Access (W), Cache-Inhibited Access (I), Memory Coherence (M), and Guarded (G)
+WIMP	tech	0	initialism of "windows, icons, menus, pointer"
+WinFS	tech	0	initialism of Windows Future Storage
+WinPE	tech	0	initialism of Windows Preinstallation Environment
+WinRE	tech	0	initialism of Windows Recovery Environment
+WinRT	tech	0	initialism of Windows RunTime
+WINS	tech	0	initialism of Windows Internet Name Service
+WIPS	tech	0	initialism of Wireless intrusion prevention system
+WLAN	tech	0	initialism of Wireless Local Area Network
+WMA	tech	0	initialism of Windows Media Audio
+WMI	tech	0	initialism of Windows Management Instrumentation
+WMV	tech	0	initialism of Windows Media Video
+WNS	tech	0	initialism of Windows Push Notification Service
+WOL	tech	0	initialism of Wake-on-LAN
+WOR	tech	0	initialism of Wake-on-Ring
+WORA	tech	0	initialism of Write once, run anywhere
+WORE	tech	0	initialism of Write once, run everywhere
+WORM	tech	0	initialism of Write Once Read Many
+WPA	tech	0	initialism of Wi-Fi Protected Access
+WPAD	tech	0	initialism of Web Proxy Autodiscovery Protocol
+WPAN	tech	0	initialism of Wireless Personal Area Network
+WPF	tech	0	initialism of Windows Presentation Foundation
+WPS	tech	0	initialism of Wi-Fi Protected Setup
+WS	tech	0	initialism of WebSocket
+WS-D	tech	0	initialism of Web Services Dynamic Discovery
+WSDL	tech	0	initialism of Web Services Description Language
+WSFL	tech	0	initialism of Web Services Flow Language
+WSL	tech	0	initialism of Windows Subsystem for Linux
+WTLS	tech	0	initialism of Wireless Transport Layer Security
+WUSB	tech	0	initialism of Wireless Universal Serial Bus
+WWAN	tech	0	initialism of Wireless Wide Area Network
+WWDC	tech	0	initialism of Apple World Wide Developer Conference
+WWID	tech	0	initialism of World Wide Identifier
+WWN	tech	0	initialism of World Wide Name
+WWW	tech	0	initialism of World Wide Web
+WYSIWYG	tech	0	initialism of What You See Is What You Get
+WZC	tech	0	initialism of Wireless Zero Configuration
+XACML	tech	0	initialism of eXtensible Access Control Markup Language
+XAML	tech	0	initialism of eXtensible Application Markup Language
+XCBL	tech	0	initialism of XML Common Business Library
+XCCDF	tech	0	initialism of eXtensible Configuration Checklist Description Format
+XDM	tech	0	initialism of X Window Display Manager
+XDMCP	tech	0	initialism of X Display Manager Control Protocol
+XDR	tech	0	initialism of eXtended detection and response
+XHTML	tech	0	initialism of eXtensible Hypertext Markup Language
+XILP	tech	0	initialism of X Interactive ListProc
+XML	tech	0	initialism of eXtensible Markup Language
+XMMS	tech	0	initialism of X Multimedia System
+XMPP	tech	0	initialism of eXtensible Messaging and Presence Protocol
+XMS	tech	0	initialism of eXtended Memory Specification
+XNS	tech	0	initialism of Xerox Network Systems
+XP	tech	0	initialism of Cross-Platform
+XP	tech	0	initialism of eXtreme Programming
+XPCOM	tech	0	initialism of Cross Platform Component Object Model
+XPI	tech	0	initialism of XPInstall
+XPIDL	tech	0	initialism of Cross-Platform IDL
+XPS	tech	0	initialism of XML Paper Specification
+XSD	tech	0	initialism of XML Schema Definition
+XSL	tech	0	initialism of eXtensible Stylesheet Language
+XSL-FO	tech	0	initialism of eXtensible Stylesheet Language Formatting Objects
+XSLT	tech	0	initialism of eXtensible Stylesheet Language Transformations
+XSRF	tech	0	initialism of Cross-site request forgery
+XSS	tech	0	initialism of Cross-Site Scripting
+XT	tech	0	initialism of Crosstalk
+XTACACS	tech	0	initialism of eXtended Terminal Access Controller Access-Control System
+XTF	tech	0	initialism of eXtensible Tag Framework
+XTF	tech	0	initialism of eXtended Triton Format
+XUL	tech	0	initialism of XML User Interface Language
+XVGA	tech	0	initialism of eXtended Video Graphics Adapter
+Y2K	tech	0	initialism of Year Two Thousand
+Y2K38	tech	0	initialism of Year Two Thousand Thirty Eight
+YACC	tech	0	initialism of Yet Another Compiler Compiler
+YAGNI	tech	0	initialism of You Aren't Gonna Need It
+YAML	tech	0	initialism of YAML Ain't Markup Language
+YAML	tech	0	initialism of Yet Another Multicolumn Layout
+YARN	tech	0	initialism of Yet Another Resource Negotiator
+YaST	tech	0	initialism of Yet another Setup Tool
+ZCAV	tech	0	initialism of Zone Constant Angular Velocity
+ZCS	tech	0	initialism of Zero Code Suppression
+ZIF	tech	0	initialism of Zero Insertion Force
+ZIFS	tech	0	initialism of Zero Insertion Force Socket
+ZIP	tech	0	initialism of ZIP file archive
+ZISC	tech	0	initialism of Zero Instruction Set Computer
+ZMA	tech	0	initialism of Zone Multicast Address
+ZOI	tech	0	initialism of Zero One Infinity
+ZOPE	tech	0	initialism of Z Object Publishing Environment
+ZPL	tech	0	initialism of Z-level Programming Language

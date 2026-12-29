@@ -143,7 +143,7 @@ fn one(sentence: &str, before: &[String]) -> Option<Missing> {
         }
     }
     // "The property's phone number".
-    if the && !named && let Some(t) = part[0].strip_suffix("'s").filter(|t| THINGS.contains(t)) && parts(&part[1..]).0.is_some() {
+    if the && !named && let Some(t) = part.first().and_then(|p| p.strip_suffix("'s")).filter(|t| THINGS.contains(t)) && parts(&part[1..]).0.is_some() {
         return Some(Missing::Which(t.to_string()));
     }
     // "The price of that train", "when does this event start".
@@ -182,9 +182,13 @@ fn other(w: &[String]) -> bool {
 }
 
 /// What the line's question lacks, when the chat before it named nothing.
+/// Whether the line says "IT" in capitals among small letters: the field, not the pronoun.
+pub fn says_the_field(line: &str) -> bool {
+    line.split(|c: char| !c.is_alphanumeric()).any(|w| w == "IT") && line.chars().any(char::is_lowercase)
+}
+
 pub fn read(line: &str) -> Option<Missing> {
-    // "IT" in capitals is the field, not the pronoun.
-    if line.split(|c: char| !c.is_alphanumeric()).any(|w| w == "IT") && line.chars().any(char::is_lowercase) {
+    if says_the_field(line) {
         return None;
     }
     // A title in quotes points at nothing: "when was "No, They Can't" released?".

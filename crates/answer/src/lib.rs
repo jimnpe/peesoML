@@ -149,6 +149,7 @@ pub struct Answerer {
     history: understand::History,
     /// The word last defined and the senses of it already said, for "what else does it mean?".
     defined: (String, Vec<String>),
+    listed: Option<define::Listed>,
     /// What was asked of the last thing, for "what about X?", and what was before a question that
     /// was looked up (true) in between (see `again`).
     record: Option<again::Subject>,
@@ -185,7 +186,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), listed: None, record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     /// Every candidate for a question, ranked (no cut-off yet).

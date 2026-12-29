@@ -20,6 +20,8 @@ pub fn open_dump(path: &Path) -> io::Result<Box<dyn BufRead>> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct WikiSense {
     pub word: String,
+    /// The page's title as written ("DHCP"); `word` is it in small letters.
+    pub title: String,
     pub pos: String,
     /// 1-based, counted over all English senses of the word.
     pub number: usize,
@@ -169,7 +171,7 @@ pub fn read_dump<R: BufRead>(r: R, mut keep: impl FnMut(WikiSense)) -> io::Resul
                 }
                 number += 1;
                 let p = parse_line(marker);
-                last = Some(WikiSense { word: title.to_lowercase(), pos: pos.clone(), number, labels: p.labels, words: p.words, markup: marker.trim().to_string() });
+                last = Some(WikiSense { word: title.to_lowercase(), title: title.clone(), pos: pos.clone(), number, labels: p.labels, words: p.words, markup: marker.trim().to_string() });
             }
         }
         if ends {

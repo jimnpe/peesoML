@@ -46,7 +46,7 @@ fn unstretch(word: &str, shouted: bool, known: &dyn Fn(&str) -> bool) -> Option<
     let core = &all[from..to];
     let small: String = core.iter().collect::<String>().to_lowercase();
     // "World War III", "IEEE", "www.": not stretched.
-    let name = small.chars().all(|c| ROMAN.contains(&c)) || (!shouted && core.iter().all(|c| c.is_uppercase())) || small.starts_with("www") || small.contains(['.', '/', '@']);
+    let name = small.chars().all(|c| ROMAN.contains(&c)) || (!shouted && (core.iter().filter(|c| c.is_uppercase()).count() >= 2 || core.iter().any(|c| c.is_ascii_digit()))) || small.starts_with("www") || small.contains(['.', '/', '@']);
     if !stretched(core) || name || known(&small) {
         return None;
     }

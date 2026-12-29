@@ -69,8 +69,7 @@ impl History {
 
     /// What `line` means as a follow-up, or `None` when it stands on its own.
     pub fn resolve(&self, line: &str) -> Option<Resolved> {
-        // "IT" in capitals is the field, not the pronoun.
-        if line.split(|c: char| !c.is_alphanumeric()).any(|w| w == "IT") && line.chars().any(char::is_lowercase) {
+        if crate::pointing::says_the_field(line) {
             return None;
         }
         let mut w = words(line);

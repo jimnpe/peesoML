@@ -6,7 +6,10 @@ use std::io::{self, BufRead};
 use fairness::labels::LabelMap;
 use fairness::wiktionary::read_dump;
 
-use crate::Sense;
+use crate::{ABBR, Sense, TECH};
+
+mod short;
+use short::Short;
 
 /// Senses kept per word and part of speech.
 const KEEP: usize = 4;
@@ -14,6 +17,7 @@ const KEEP: usize = 4;
 fn pos_of(name: &str) -> Option<&'static str> {
     Some(match name {
         "noun" | "phrase" | "proverb" | "idiom" | "abbreviation" | "initialism" | "acronym" | "interjection" => "noun",
+        "proper noun" => ABBR,
         "verb" => "verb",
         "adjective" => "adj",
         "adverb" => "adv",
@@ -27,15 +31,22 @@ fn template(inner: &str) -> Option<String> {
     let parts: Vec<&str> = all.iter().filter(|p| !p.contains('=')).copied().collect();
     let name = parts.first()?.to_lowercase();
     let at = |i: usize| parts.get(i).copied().unwrap_or_default();
-    let shown = || if at(3).is_empty() { at(2) } else { at(3) }.to_string();
+    let shown = || { let s = if at(3).is_empty() { at(2) } else { at(3) }; s.strip_prefix("w:").unwrap_or(s).to_string() };
     Some(match name.as_str() {
         "lb" | "lbl" | "label" | "tlb" | "lb-lite" | "senseid" | "sid" | "anchor" | "rfd-sense" | "defdate" | "c" | "topics" | "attention" | "cln" | "ref" => String::new(),
         "l" | "m" | "link" | "ll" | "mention" => shown(),
         "gloss" | "gl" | "q" | "qualifier" | "i" => format!("({})", at(1)),
         "w" => if at(2).is_empty() { at(1) } else { at(2) }.to_string(),
+        "," => ",".into(),
         "n-g" | "ng" | "non-gloss" | "non-gloss definition" | "ngd" => at(1).to_string(),
-        "synonym of" | "syn of" | "abbreviation of" | "short for" | "clipping of" | "ellipsis of" | "initialism of" | "acronym of" | "alternative form of" | "alternative spelling of" | "contraction of" => {
-            format!("{} {}", name.replace("syn of", "synonym of"), shown())
+        "synonym of" | "syn of" | "abbreviation of" | "short for" | "clipping of" | "ellipsis of" | "initialism of" | "init of" | "abbr of" | "abbrev of" | "acronym of" | "alternative form of" | "alternative spelling of" | "contraction of" => {
+            let name = match name.as_str() {
+                "syn of" => "synonym of",
+                "init of" => "initialism of",
+                "abbr of" | "abbrev of" => "abbreviation of",
+                other => other,
+            };
+            format!("{name} {}", shown())
         }
         _ => return None,
     })
@@ -54,19 +65,22 @@ pub fn plain(markup: &str) -> Option<String> {
         let end = [close, single].into_iter().flatten().min()? + i;
         text.replace_range(i..end, "");
     }
+    // Links first: the "|" inside one would else split the template around it.
+    while let Some(i) = text.find("[[") {
+        let end = text[i..].find("]]")? + i;
+        let link = text[i + 2..end].rsplit('|').next().unwrap_or_default();
+        // A link to Wikipedia reads as its words; any other with a prefix is no words at all.
+        let link = link.strip_prefix("w:").unwrap_or(link).to_string();
+        if link.contains(':') {
+            return None;
+        }
+        text.replace_range(i..end + 2, &link);
+    }
     // Innermost templates first, so nested ones are read before the one around them.
     while let Some(end) = text.find("}}") {
         let start = text[..end].rfind("{{")?;
         let said = template(&text[start + 2..end])?;
         text.replace_range(start..end + 2, &said);
-    }
-    while let Some(i) = text.find("[[") {
-        let end = text[i..].find("]]")? + i;
-        let link = text[i + 2..end].rsplit('|').next().unwrap_or_default().to_string();
-        if link.contains(':') {
-            return None;
-        }
-        text.replace_range(i..end + 2, &link);
     }
     let text = text.replace("'''", "").replace("''", "").replace("&nbsp;", " ");
     if text.contains(['<', '>', '{', '}', '[', ']', '|']) {
@@ -81,25 +95,43 @@ pub fn plain(markup: &str) -> Option<String> {
     (said.len() > 2).then_some(said)
 }
 
-/// Every English word's first senses that carry no hidden label. Names (of people and places)
-/// are left out.
+/// Every English word's first senses that carry no hidden label. Of the proper nouns only
+/// abbreviations and technical names are read, with their capitals (see `short`): surnames,
+/// first names and places stay out.
 pub fn read(dump: impl BufRead, labels: &LabelMap) -> io::Result<Vec<Sense>> {
     let mut out: Vec<Sense> = Vec::new();
-    let mut page: (String, [usize; 4]) = Default::default();
+    let mut short = Short::default();
+    let mut page: (String, [usize; 5]) = Default::default();
     read_dump(dump, |s| {
-        if page.0 != s.word {
-            page = (s.word.clone(), [0; 4]);
+        if page.0 != s.title {
+            page = (s.title.clone(), [0; 5]);
         }
+        short.seen(&s);
         let Some(pos) = pos_of(&s.pos) else { return };
-        let count = &mut page.1[crate::POS.iter().position(|p| *p == pos).unwrap_or(0)];
         let left_out = s.labels.iter().filter_map(|l| labels.get("wiktionary", l)).any(|l| l.hidden() || l == fairness::labels::Label::Dated);
-        if *count < KEEP && !left_out
-            && let Some(definition) = plain(&s.markup)
-        {
-            *count += 1;
-            out.push(Sense { word: s.word, pos: pos.into(), uses: 0, definition });
+        if left_out {
+            return;
+        }
+        let Some(definition) = plain(&s.markup) else { return };
+        let kind = short.kind(&s, pos);
+        // A proper noun that is neither may still be what an abbreviation stands for.
+        if pos == ABBR && kind.is_none() {
+            short.long_name(&s.title, definition);
+            return;
+        }
+        if kind.is_some() && Short::unsaid(&definition) {
+            return;
+        }
+        let (word, pos, slot) = match kind {
+            Some(kind) => (s.title, kind, if kind == TECH { 4 } else { 3 }),
+            None => (s.word, pos, crate::POS.iter().position(|p| *p == pos).unwrap_or(0)),
+        };
+        if page.1[slot] < KEEP {
+            page.1[slot] += 1;
+            out.push(Sense { word, pos: pos.into(), uses: 0, definition });
         }
     })?;
+    short.finish(&mut out);
     Ok(out)
 }
 
@@ -111,6 +143,8 @@ mod tests {
     fn markup_becomes_plain_text_or_nothing() {
         let same = |a: &str, b: &str| assert_eq!(plain(a).as_deref(), Some(b), "{a}");
         same("{{lb|en|zoology}} A small [[bird]] of the [[wug|wugs]].", "a small bird of the wugs");
+        same("{{init of|en|w:Wide Wug Group}}", "initialism of Wide Wug Group");
+        same("{{initialism of|en|[[wug|Wug]] [[w:Zorb|Zorb]]}} {{gloss|a [[protocol]]}}", "initialism of Wug Zorb (a protocol)");
         same("{{synonym of|en|wug}}<ref name=\"x\">note</ref>", "synonym of wug");
         same("'''Polish''' {{gloss|the {{l|en|dax}}}}, '''''old'''''", "Polish (the dax), old");
         assert_eq!(plain("{{unheard-of|en|x}} A bird."), None);
@@ -123,5 +157,27 @@ mod tests {
         let dump = "<page>\n<title>Wug</title>\n<ns>0</ns>\n<text>==English==\n===Noun===\n# {{lb|en|slang}} A fool.\n# A [[bird]].\n===Proper noun===\n# A surname.\n==French==\n===Noun===\n# rien</text>\n</page>\n";
         let got = read(dump.as_bytes(), &LabelMap::parse("wiktionary\tslang\tslang\n").unwrap()).unwrap();
         assert_eq!(got.iter().map(|s| (s.word.as_str(), s.definition.as_str())).collect::<Vec<_>>(), [("wug", "a bird")]);
+    }
+
+    #[test]
+    fn of_the_proper_nouns_only_abbreviations_and_technical_names_are_read() {
+        let page = |title: &str, pos: &str, line: &str| format!("<page>\n<title>{title}</title>\n<ns>0</ns>\n<text>==English==\n==={pos}===\n# {line}\n</text>\n</page>\n");
+        let dump = [
+            page("WUGP", "Proper noun", "{{lb|en|networking}} {{initialism of|en|Wug Glorp Protocol}}"),
+            page("Wug Glorp Protocol", "Proper noun", "A protocol for [[glorp]]s."),
+            page("Wug Society", "Proper noun", "A club."),
+            page("ZV6", "Proper noun", "Version 6 of the Zorb."),
+            page("WG", "Proper noun", "{{abbr of|en|Wugton}}"),
+            page("Wugton", "Proper noun", "{{place|en|city|c/Zorbia}}"),
+            page("Zorb", "Proper noun", "A planet."),
+            page("McZorb", "Proper noun", "A clan."),
+            page("WHOZ", "Proper noun", "{{initialism of|en|Wug Health Office}}"),
+            page("whoz", "Pronoun", "Which one."),
+            page("Daxby", "Proper noun", "{{surname|en}}"),
+        ]
+        .concat();
+        let got = read(dump.as_bytes(), &LabelMap::parse("wiktionary\tslang\tslang\n").unwrap()).unwrap();
+        let said: Vec<(&str, &str, &str)> = got.iter().map(|s| (s.word.as_str(), s.pos.as_str(), s.definition.as_str())).collect();
+        assert_eq!(said, [("WUGP", "tech", "initialism of Wug Glorp Protocol"), ("ZV6", "abbr", "Version 6 of the Zorb"), ("Wug Glorp Protocol", "noun", "a protocol for glorps")]);
     }
 }
