@@ -96,7 +96,8 @@ fn unless_paused(a: &Answerer, reply: io::Result<String>) -> io::Result<String> 
 fn shown(a: &mut Answerer, offers: &mut Offers, gate: &mut converse::Gate, line: &str) -> io::Result<String> {
     let text = offers.turn(a, line, gate);
     let mut text = unless_paused(a, text)?;
-    if !gate.allowed(&text) {
+    let marked = !gate.adult_factual() && a.knowledge.dictionaries.iter().any(|d| d.says_adult(&text));
+    if marked || !gate.allowed(&text) {
         text = converse::WITHHELD.to_string();
         offers.sources.clear();
         offers.due = answer::Due::No;

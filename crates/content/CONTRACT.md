@@ -6,6 +6,8 @@ crate keeps the record of who confirmed that, and what each account and device m
 ## Inputs
 - `data/content/profanity.txt` and `data/content/adult-factual.txt` (one word or phrase per
   line), `data/converse/sensitive.txt` (sensitive topics).
+- `data/content/adult-subjects.txt`: the subjects a source labels a sense with that make its
+  definition adult-factual (read when a dictionary is made; see the `dictionary` contract).
 - `data/terms/adults-only.txt` and `adults-only-short.txt`: the adults-only clause (owned by
   the terms work); its SHA-256 is the clause version logged with each confirmation.
 - The accounts file (`accounts.json`, beside the personal files, never in the repo).

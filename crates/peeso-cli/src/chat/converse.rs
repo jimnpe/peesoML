@@ -90,6 +90,10 @@ impl Gate {
         self.speaker.is_some()
     }
 
+    pub fn adult_factual(&self) -> bool {
+        self.allow.adult_factual
+    }
+
     /// Whether the reply's text may be shown here.
     pub fn allowed(&self, text: &str) -> bool {
         self.allow.allows_all(&self.lists.levels(text))

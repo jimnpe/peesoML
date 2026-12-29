@@ -1,0 +1,13 @@
+# Subjects a source labels a sense with that make its definition adult-factual (content levels).
+# One label per line, as the source writes it. Sexual orientation and gender identity are not
+# adult subjects and do not belong here.
+sex
+sexuality
+sex position
+bdsm
+masturbation
+pornography
+japanese pornography
+porn
+prostitution
+fetish
