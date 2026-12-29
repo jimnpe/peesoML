@@ -26,6 +26,17 @@ const WHAT: [&str; 6] = ["what is ", "what are ", "what s ", "whats ", "tell me 
 const LONG: usize = 6;
 const WHO: [&str; 4] = ["who is ", "who was ", "who are ", "who s "];
 
+/// Words a definition of somebody is built on.
+const SOMEBODY: [&str; 12] = ["person", "someone", "somebody", "man", "woman", "member", "expert", "specialist", "official", "officer", "people", "force"];
+
+/// Whether a dictionary's definition is of somebody: "a physician who …", "an official of …".
+fn somebody(definition: &str) -> bool {
+    let start = definition.split_once(") ").filter(|_| definition.starts_with('(')).map_or(definition, |(_, rest)| rest);
+    let first = start.split([';', ',', ':', '.']).next().unwrap_or(start);
+    let words: Vec<&str> = first.split(' ').collect();
+    words.contains(&"who") || words.iter().take(3).any(|w| SOMEBODY.contains(w))
+}
+
 /// A meta phrase, a detail's "is a" (a type in some vocabulary), or a fact from a dictionary that
 /// doesn't say what its thing is.
 fn link(f: &Fact) -> bool {
@@ -51,7 +62,7 @@ impl Answerer {
         }
         let person = |s: &dictionary::Sense| k.fairness.as_ref().is_some_and(|c| fairness::wording::people(&c.groups, x, &s.definition));
         let first = k.dictionaries.iter().find_map(|d| d.senses(x).into_iter().find(|s| s.pos == "noun"));
-        first.is_some_and(|s| person(&s)) || k.almanacs.iter().any(|a| a.find(x).first().is_some_and(|(_, i)| !i.known(almanac::Prop::Born).is_empty()))
+        first.is_some_and(|s| somebody(&s.definition) || person(&s)) || k.almanacs.iter().any(|a| a.find(x).first().is_some_and(|(_, i)| !i.known(almanac::Prop::Born).is_empty()))
     }
 
     /// The links never answer "what is X?"; they only shape which sense is told.
@@ -193,5 +204,20 @@ impl Answerer {
             text.starts_with(start) && text.ends_with(end)
         };
         ["unknown", "unknown_yours", "unknown_that"].iter().any(|n| text == self.templates.say(n, &[])) || like("unknown_what") || like("unknown_who")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::somebody;
+
+    #[test]
+    fn a_definition_of_somebody_is_known_by_its_first_words() {
+        for d in ["a physician who specializes in the treatment of the mind", "a woman religious", "someone who controls a business", "(baseball) the person who plays second base", "the head of a church who is elected"] {
+            assert!(somebody(d), "{d}");
+        }
+        for d in ["a tool for driving nails", "a building where patients receive treatment", "a set of chairs; used by someone"] {
+            assert!(!somebody(d), "{d}");
+        }
     }
 }
