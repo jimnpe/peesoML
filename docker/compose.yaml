@@ -23,6 +23,7 @@ services:
       # about is sent, never your question.
       PEESO_SEARCH: "off"
       PEESO_THINK: "off"        # "on": unanswered questions wait for `think` (e.g. a nightly job)
+      # PEESO_KEEP_WIKTIONARY: "off"  # don't keep the Wiktionary download (1.7 GB) for the next build
       # PEESO_BACKUP_PAUSE: "15m"     # how long `maintenance flush` pauses writes at most
       # When a reply of the API ends with "Source: …": "when-needed" (the fact was read online, the
       # answer is unsure, or sources disagree), "always" (every fact) or "never".

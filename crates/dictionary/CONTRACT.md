@@ -9,7 +9,9 @@ What words mean, from openly licensed dictionaries, each in its own file.
 
 ## Outputs
 - `Dictionary::senses`: a word's senses in the dictionary's order, written with its capitals (`name` rows say a word is also a name the dictionary doesn't define), or those of the word it is a regular
-  form of. Nothing when the word isn't there; no guess at a similar word.
+  form of. Nothing when the word isn't there; no guess at a similar word. A sense of an abbreviation or
+  technical name has the part of speech `abbr`, or `tech` when Wiktionary labels it as computing, and keeps
+  its capitals ("DHCP", "IPv6").
 - `Dictionary::credit`: name and licence, said with every answer that asks for its source.
 
 ## Rules
@@ -17,5 +19,11 @@ What words mean, from openly licensed dictionaries, each in its own file.
   understood drops the definition.
 - Senses labelled slang, derogatory, slur, offensive or vulgar are never written to the file. Names of
   people and places are not taken from Wiktionary.
+- Of Wiktionary's proper nouns only abbreviations and technical names are read: written in capitals or
+  with digits, or a definition that says "initialism of" and the like; and the long name one stands for,
+  when it has its own entry. One that stands for a place or a person's name is left out, and so is one
+  spelled like a word that has no entry in the file ("who").
+- A Wiktionary file says its format in a comment line, so that one made by an older version can be told
+  apart and built again.
 - One source per file, so a share-alike dictionary never mixes with another, and either can be deleted.
 - No network access, no neural network; nothing is loaded into memory when a file is opened.

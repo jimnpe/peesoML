@@ -19,6 +19,13 @@ pub const POS: [&str; 4] = ["noun", "verb", "adj", "adv"];
 /// The part of speech of a line without a definition: the word is also the name of a place, person
 /// or work this dictionary doesn't define.
 pub const NAME: &str = "name";
+/// The part of speech of a sense of an abbreviation or technical name, written with its capitals
+/// ("DHCP", "IPv6"); `TECH` when it is one of computing.
+pub const ABBR: &str = "abbr";
+pub const TECH: &str = "tech";
+/// Said as a comment line in a Wiktionary file made by this version. A file without it was made
+/// before abbreviations were read and is built again (see `docker/peeso-base.sh`).
+pub const FORMAT: &str = "format 2";
 /// Longest definition said, in bytes; a longer one ends at its last whole part.
 const LONGEST: usize = 220;
 
@@ -38,6 +45,11 @@ impl Sense {
         Some(Self { word: word.into(), pos: pos.into(), uses: uses.parse().ok()?, definition: definition.into() })
     }
 
+    /// A sense of an abbreviation or technical name.
+    pub fn is_short(&self) -> bool {
+        self.pos == ABBR || self.pos == TECH
+    }
+
     fn row(&self) -> String {
         format!("{}\t{}\t{}\t{}\n", self.word, self.pos, self.uses, self.definition)
     }
@@ -54,9 +66,19 @@ impl Dictionary {
         Ok(Self { credit: lines.credit.clone(), lines })
     }
 
-    /// The senses of exactly this word, in the dictionary's order.
-    pub fn exact(&self, word: &str) -> Vec<Sense> {
+    fn rows(&self, word: &str) -> Vec<Sense> {
         self.lines.equal(&word.to_lowercase(), str::to_lowercase).into_iter().filter_map(Sense::parse).collect()
+    }
+
+    /// The senses of exactly this word, in the dictionary's order; not those of an abbreviation
+    /// spelled so, which only `shorts` and `all` give.
+    pub fn exact(&self, word: &str) -> Vec<Sense> {
+        self.rows(word).into_iter().filter(|s| !s.is_short()).collect()
+    }
+
+    /// The senses of exactly this word as an abbreviation or technical name.
+    pub fn shorts(&self, word: &str) -> Vec<Sense> {
+        self.rows(word).into_iter().filter(Sense::is_short).collect()
     }
 
     /// The senses of the word, else of the word it is a regular form of ("polygons").
@@ -67,6 +89,17 @@ impl Dictionary {
             return own;
         }
         base_forms(word).into_iter().map(|(w, pos)| self.exact(&w).into_iter().filter(|s| s.pos == pos).collect::<Vec<_>>()).find(|v| !v.is_empty()).unwrap_or_default()
+    }
+
+    /// `senses` and `shorts` together, for saying what a word means: also "CPUs".
+    pub fn all(&self, word: &str) -> Vec<Sense> {
+        let word = word.trim();
+        let mut out = self.shorts(word);
+        if out.is_empty() {
+            out = base_forms(word).into_iter().filter(|(_, pos)| *pos == "noun").map(|(w, _)| self.shorts(&w)).find(|v| !v.is_empty()).unwrap_or_default();
+        }
+        out.extend(self.senses(word));
+        out
     }
 }
 

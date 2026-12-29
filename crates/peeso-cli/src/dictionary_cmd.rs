@@ -23,7 +23,11 @@ pub fn run(args: &[String]) -> io::Result<()> {
         (None, Some(dump)) => (WIKTIONARY, "Definitions by Wiktionary contributors, https://en.wiktionary.org, markup removed. This file is a derived work under CC BY-SA 4.0.", wiktionary::read(open_dump(Path::new(dump))?, &labels)?),
         _ => return Err(usage()),
     };
-    let text = to_text(credit, &[note, "Senses labelled slang, derogatory, slur, offensive or vulgar are left out.", "word<TAB>part of speech<TAB>uses<TAB>definition"], senses);
+    // A Wiktionary file says how it was made, so that an older one is built again.
+    let format = get("--wiktionary").map(|_| dictionary::FORMAT);
+    let mut notes = vec![note, "Senses labelled slang, derogatory, slur, offensive or vulgar are left out.", "word<TAB>part of speech<TAB>uses<TAB>definition"];
+    notes.extend(format);
+    let text = to_text(credit, &notes, senses);
     fs_err::write(out, &text)?;
     println!("{} senses -> {}", text.lines().filter(|l| !l.starts_with('#')).count(), out.display());
     Ok(())

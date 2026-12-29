@@ -58,6 +58,8 @@ say record_which => "More than one has that name. Do you mean {x}?"
 # From a dictionary (answer::define).
 say means => "“{x}” means: {y}."
 say means_offensive => "Dictionaries mark some uses of this word as offensive."
+say means_stands => "{x} stands for {y}."
+say means_more => "It can stand for other things too; ask what else it can mean."
 say means_also => "“{x}” can also mean: {y}."
 say means_only => "That's the only meaning of “{x}” I have."
 say means_no_more => "Those are all the meanings of “{x}” I have."

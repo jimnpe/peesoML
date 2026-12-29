@@ -107,6 +107,7 @@ In the container these are environment variables in the compose file. `chat` and
 | `PEESO_THINK` | `--think` | off | Keeps open questions for `peeso-cli think` |
 | `PEESO_MISSED` | `serve --missed`, `chat --no-missed` | off for the API, on for `chat` | Keeps a list of questions it couldn't answer |
 | `PEESO_REPORT_DAYS` | `--report-days` | 30 | Days a "report this" file is kept; 0 keeps it |
+| `PEESO_KEEP_WIKTIONARY` | none | on | Keeps the Wiktionary download (about 1.7 GB) so that the dictionary can be built again without one |
 | `PEESO_BACKUP_PAUSE` | `maintenance flush --for` | 15 minutes | Longest pause for a backup |
 | `PEESO_COUNTRY` | `--country`, `setup --country` | not set | Your country, for the helpline and holidays |
 | none | `--no-crisis-lookup`, `setup --crisis-lookup off` | lookup on | Finds the country from the IP address in a crisis when none is set |
@@ -448,8 +449,13 @@ answers.
 **What words mean.** "What does ennui mean?" and "what is a violin?" are answered with a definition from
 [Open English WordNet](https://en-word.net) 2026 (CC BY 4.0), which ships in `data/dictionary/`. A fact from a
 pack, Wikidata or a page you had it read still comes first. English Wiktionary (CC BY-SA 4.0) can be added for
-words WordNet lacks; it is a 1.7 GB download and stays in its own file. You get the main meaning; ask "what else
-can it mean?" for the others. In definitions of peoples, judgements about the whole people are cut and dated
+words WordNet lacks; it is a 1.7 GB download and stays in its own file. It also brings abbreviations and technical
+names, written with their capitals: "DHCP stands for Dynamic Host Configuration Protocol", with what that is when
+Wiktionary says. Surnames, first names and places are not taken. When an abbreviation has several meanings peeso
+says so, and puts the computing one first in a chat about computers. A word such as "us" or "who" stays the word
+unless you write it in capitals. A dictionary built by an older version is built again by itself in the container. The download is kept there
+(about 1.7 GB, not in backups) for the next build, unless `PEESO_KEEP_WIKTIONARY` is `off`.
+You get the main meaning; ask "what else can it mean?" for the others. In definitions of peoples, judgements about the whole people are cut and dated
 wording is labelled (`data/fairness/people-wording.tsv`; `peeso-cli fairness wording` lists every change).
 
 ```bash
@@ -603,7 +609,7 @@ peeso-cli chat --concepts conceptnet.hdc --almanac world.almanac
 
 When the service is overloaded (429, 502, ...) the fetch waits 15 s, then twice as long each time
 up to 10 minutes. In the container this is the `PEESO_WORLD` switch ([docker/README.md](docker/README.md)).
-Up to version 0.8.0 the container's build always failed at its last step, after the fetch. A later version builds it from
+Up to version 0.8.0 the container's build always failed at its last step, after the fetch. 0.8.1 and later build it from
 what was fetched, without fetching again.
 
 ### 10. Facts read online (`peeso-cli online`)
@@ -1077,7 +1083,7 @@ use. Three things to know first:
 | `/data/users` | **yes** | each person's memory, facts read online for them, reports, their audit log |
 | `/data/config` | **yes** | accounts and 18+ confirmations, hashed API keys, content levels, fairness reviews, audit logs |
 | `/data/logs` | if you like | the update log and the log of backup pauses |
-| `/data/base` | no | knowledge anyone can download; `build-base` makes it again |
+| `/data/base` | no | knowledge anyone can download; `build-base` makes it again. With Wiktionary, its 1.7 GB download too |
 | LibreChat's database | **yes, by itself** | logins and all chats; see [below](#librechats-database) |
 
 ### Pause, copy, resume

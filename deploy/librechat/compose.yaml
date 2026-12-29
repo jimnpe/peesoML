@@ -27,6 +27,7 @@ services:
       PEESO_WORLD: ${PEESO_WORLD:-off}
       PEESO_SEARCH: ${PEESO_SEARCH:-off}   # off, ask or always, see .env.example
       PEESO_THINK: ${PEESO_THINK:-off}
+      PEESO_KEEP_WIKTIONARY: ${PEESO_KEEP_WIKTIONARY:-on}   # off: don't keep its 1.7 GB download
       PEESO_MISSED: ${PEESO_MISSED:-off}   # on: keep the questions it can't answer
       PEESO_REPORT_DAYS: ${PEESO_REPORT_DAYS:-30}   # how long "report this" reports are kept
       PEESO_BACKUP_PAUSE: ${PEESO_BACKUP_PAUSE:-15m}   # how long `maintenance flush` pauses writes at most

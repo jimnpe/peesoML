@@ -67,6 +67,10 @@ name = "golden_dictionary"
 path = "../../tests/golden_dictionary.rs"
 
 [[test]]
+name = "golden_abbreviations"
+path = "../../tests/golden_abbreviations.rs"
+
+[[test]]
 name = "golden_terms"
 path = "../../tests/golden_terms.rs"
 

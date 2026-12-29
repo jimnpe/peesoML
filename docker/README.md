@@ -26,7 +26,7 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
   fetch tries again by itself after a minute, then twice as long each time up to an hour, and goes on
   where it was); `off` leaves them out of the answers. Without the switch they are
   used once `build-base world` has been run. The API uses them after a restart.
-  Up to version 0.8.0 this build always failed after the fetch ("No such file or directory"); a later version
+  Up to version 0.8.0 this build always failed after the fetch ("No such file or directory"); 0.8.1 and later
   finishes it from what was fetched (`base/world_cache`), without fetching again.
 
   ```yaml
@@ -35,6 +35,14 @@ docker buildx build -f docker/Dockerfile --load --build-arg VERSION=0.0.0-dev -t
       environment:
         PEESO_WORLD: "on"   # or "off"
   ```
+- **The Wiktionary download is kept** in `base/wiktionary_cache`, about 1.7 GB, so that building the dictionary
+  again needs no download. It is not part of a backup, as it can be fetched again. `PEESO_KEEP_WIKTIONARY: "off"`
+  deletes it after each build. A download that breaks off goes on where it stopped, and a finished one is used only
+  if it matches Wikimedia's checksum. To get a newer Wiktionary, delete the folder and `base/v1/wiktionary`.
+- **A Wiktionary dictionary built by an older version** is built again by itself after an update, in the
+  background. The old one answers until the new one is ready, then the API restarts for a moment. An install from
+  before the download was kept downloads it once more. `peeso-base.sh status` shows a build that failed; it is tried
+  again, waiting longer each time.
 - **Looking things up** is off. `PEESO_SEARCH: "ask"` makes chat and the API say "I don't know the answer to
   this. Would you like me to look up X?", naming what it would look up, and a yes (or "can you find out?") looks the thing up on Wikipedia and ArchWiki;
   `"always"` looks it up without asking. Only the name of the thing asked about is sent.
