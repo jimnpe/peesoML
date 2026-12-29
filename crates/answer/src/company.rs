@@ -1,7 +1,6 @@
 //! "What's a buick?": a brand or company is told as what the almanac says it is, when the
 //! dictionaries have no ordinary thing of that name.
 
-use almanac::Prop;
 use storage_mmap::Relation;
 use understand::question::{Kind, Question};
 
@@ -14,32 +13,46 @@ use crate::{Answerer, Credit, Reply, Tier};
 /// Words of the almanac's sorts that make a thing a brand or a company.
 const SORTS: [&str; 10] = ["company", "brand", "business", "enterprise", "manufacturer", "corporation", "conglomerate", "retailer", "service", "community"];
 
+/// Whether the almanac writes a name as it was typed ("The Witcher" for "Witcher").
+fn named_so(name: &str, typed: &str) -> bool {
+    name == typed || name.strip_prefix("The ") == Some(typed)
+}
+
 impl Answerer {
+    /// `x` as typed, when it was written as a name: with a capital.
+    pub(crate) fn written_name(&self, x: &str, line: &str) -> Option<String> {
+        Some(as_typed(line, x).to_string()).filter(|w| w.starts_with(char::is_uppercase))
+    }
+
+    /// Whether the almanac knows something written just so.
+    pub(crate) fn almanac_name(&self, x: &str, line: &str) -> Option<(String, String)> {
+        let typed = self.written_name(x, line)?;
+        self.knowledge.almanacs.iter().find_map(|a| a.find(x).into_iter().find(|(_, i)| named_so(&i.name, &typed)).map(|(_, i)| (typed.clone(), i.kind)))
+    }
+
     pub(crate) fn company(&mut self, x: &str, line: &str) -> Option<Reply> {
         if self.net.find(x).is_some() {
             return None;
         }
         // "A ford" is a crossing; "Ford", written so, the company.
-        let written = as_typed(line, x).starts_with(char::is_uppercase);
+        let written = self.written_name(x, line);
         let ordinary = self.knowledge.dictionaries.iter().any(|d| d.senses(x).iter().any(|s| s.pos == "noun" && s.word == s.word.to_lowercase()));
-        if ordinary && !written {
+        if ordinary && written.is_none() {
             return None;
         }
-        // The best known thing of that name, or nothing: a lesser namesake isn't meant.
+        // The best known thing written so ("SEAT"), else the best known of that name: a lesser
+        // namesake isn't meant.
         let (item, credit) = self.knowledge.almanacs.iter().find_map(|a| {
-            let (_, top) = a.find(x).into_iter().next()?;
-            Some((self.never.keep(top)?, a.credit.clone()))
+            let found = a.find(x);
+            let so = written.as_ref().and_then(|w| found.iter().position(|(_, i)| named_so(&i.name, w)));
+            let (_, item) = found.into_iter().nth(so.unwrap_or(0))?;
+            Some((self.never.keep(item)?, a.credit.clone()))
         })?;
         if !item.kind.split(' ').any(|w| SORTS.contains(&w)) {
             return None;
         }
-        let seat = item.of(Prop::In).into_iter().find(|f| f.source.starts_with("P159 ")).map(|f| f.value.clone());
         let article = if item.kind.starts_with(['a', 'e', 'i', 'o']) { "an" } else { "a" };
-        let sort = format!("{article} {}", item.kind);
-        let text = match &seat {
-            Some(place) => self.templates.say("company_in", &[("x", &item.name), ("y", &sort), ("place", place)]),
-            None => self.templates.say("company", &[("x", &item.name), ("y", &sort)]),
-        };
+        let text = self.templates.say("company", &[("x", &item.name), ("y", &format!("{article} {}", item.kind))]);
         let fact = Fact {
             role: Role::Description,
             from: item.name.clone(), relation: Relation::IsA, to: item.kind.clone(), incoming: false, weight: 1.0, sources: 1, credits: vec![credit.clone()],

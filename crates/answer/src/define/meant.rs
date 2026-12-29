@@ -84,6 +84,9 @@ impl Answerer {
         }
         meanings.sort_by_key(|m| m.sense.pos != TECH);
         let word = meanings.first()?.sense.word.clone();
+        if self.almanac_name(x, line).is_some_and(|(typed, _)| typed != word && typed.chars().any(char::is_lowercase)) {
+            return None;
+        }
         // One meaning that isn't of computing, of a name the first kind of dictionary defines
         // itself ("WHO", "NASA"): its definition says it.
         let defined = words.iter().any(|s| s.word != s.word.to_lowercase());

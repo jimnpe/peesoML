@@ -16,17 +16,20 @@ use crate::roles::Role;
 use crate::sense_pool::content_words;
 use crate::{Answerer, Reply, Tier};
 
-/// How "what is X?" and "who is X?" start, as `normalise` leaves them.
 /// How many must have given a meta phrase for it to be said.
 const LINKED_BY: u32 = 2;
+/// Words no name starts with, after "what is".
+const NOT_NAMES: [&str; 22] = ["in", "on", "at", "under", "over", "behind", "beside", "inside", "outside", "near", "with", "without", "for", "from", "to", "of", "wrong", "happening", "going", "there", "up", "new"];
+/// How "what is X?" and "who is X?" start, as `normalise` leaves them.
 const WHAT: [&str; 6] = ["what is ", "what are ", "what s ", "whats ", "tell me about ", "what do you know about "];
 /// Longer than this and X is no name to say back.
 const LONG: usize = 6;
 const WHO: [&str; 4] = ["who is ", "who was ", "who are ", "who s "];
 
-/// A meta phrase, or a fact from a dictionary that doesn't say what its thing is.
+/// A meta phrase, a detail's "is a" (a type in some vocabulary), or a fact from a dictionary that
+/// doesn't say what its thing is.
 fn link(f: &Fact) -> bool {
-    f.role == Role::MetaPhrase || f.role == Role::WordDefinition && !says_what(f)
+    f.role == Role::MetaPhrase || f.role == Role::Detail && says_what(f) || f.role == Role::WordDefinition && !says_what(f)
 }
 
 impl Answerer {
@@ -36,7 +39,8 @@ impl Answerer {
         if matches!(intent, Intent::IsProperty(..) | Intent::Why(_)) || f.role != Role::MetaPhrase {
             return true;
         }
-        f.sources >= LINKED_BY && !self.about_people(&f.from)
+        // From either end: "a knife can hurt women" is said of a knife and about people.
+        f.sources >= LINKED_BY && !self.about_people(&f.from) && !self.about_people(&f.to) && !content_words(&f.to).iter().any(|w| self.knowledge.group(w))
     }
 
     /// A group, somebody the almanac has a birth of, or a word that is first of all a person.
@@ -61,14 +65,29 @@ impl Answerer {
         said
     }
 
-    /// The words of what the facts and the most telling links say `x` is, which point at the
-    /// sense meant; words they are only "related to" point nowhere.
+    /// The words of the most telling of the facts and links about `x`, which point at the sense
+    /// meant; words it is only "related to" point nowhere.
     fn known(&self, x: &str, facts: &[Fact]) -> HashSet<String> {
         let intent = Intent::WhatIs(x.to_string());
         let all = rank(merge(facts.iter().chain(&self.links).cloned().collect()), &priority(&intent));
         let told = crate::choose(&intent, &all, &self.cfg).0;
         let said = told.iter().filter(|f| f.relation != Relation::RelatedTo);
         said.flat_map(|f| content_words(&f.to)).filter(|w| !x.starts_with(w.as_str())).collect()
+    }
+
+    /// Written as a name the almanac knows, and `said` says nothing of that kind of thing:
+    /// "Portal" the video game isn't an entrance.
+    fn another_thing(&self, x: &str, line: &str, said: &[Fact]) -> bool {
+        let Some((_, kind)) = self.almanac_name(x, line) else { return false };
+        let kind = content_words(&kind);
+        !said.iter().flat_map(|f| content_words(&f.to)).any(|w| kind.contains(&w))
+    }
+
+    /// The sense of `d`, named as the one known and not passed off as the one meant.
+    fn one_sense(&self, d: &mut Reply) {
+        let (word, sense) = (d.facts[0].from.clone(), d.facts[0].to.clone());
+        d.text = self.templates.say("means_only_word", &[("x", &word), ("y", dictionary::shorten(sense.trim_end_matches('.')))]);
+        d.tier = Tier::DontKnow;
     }
 
     /// Whether the dictionary's sense in `d` is the one meant: it shares a word with what is
@@ -94,13 +113,25 @@ impl Answerer {
         }
         let known = self.known(x, &r.facts);
         let before = (self.last.clone(), self.last_facts.clone(), self.defined.clone());
-        // This answer's own words aren't "earlier in the conversation".
+        // What this answer says is the dictionary again, not "earlier in the conversation": the
+        // words of the links stand in its place.
         let own = self.topics.pop_back();
+        self.topics.push_back(self.known(x, &[]).into_iter().collect());
         let defined = self.define_as(x, line, true, &known);
+        self.topics.pop_back();
         self.topics.extend(own);
         match defined {
-            Some(d) if d.tier != Tier::DontKnow && self.fits(&d, x, line, &known) => {
+            Some(mut d) if d.tier != Tier::DontKnow && self.another_thing(x, line, &d.facts) && self.another_thing(x, line, &r.facts) => {
+                self.one_sense(&mut d);
+                d
+            }
+            Some(d) if d.tier != Tier::DontKnow && !self.another_thing(x, line, &d.facts) && self.fits(&d, x, line, &known) => {
                 self.doubt = crate::Due::No;
+                d
+            }
+            // Several words joined may be of several senses ("an arrangement and metaphysics").
+            Some(mut d) if d.tier != Tier::DontKnow && r.facts.len() > 1 && !self.also_a_name(x, line) && !self.fits(&d, x, line, &known) => {
+                self.one_sense(&mut d);
                 d
             }
             _ => {
@@ -121,10 +152,8 @@ impl Answerer {
         let mut d = self.define_as(x, line, true, &known)?;
         self.doubt = crate::Due::No;
         // Another sense may be meant: it is named as the one known, not passed off.
-        if d.tier != Tier::DontKnow && !self.fits(&d, x, line, &known) {
-            let (word, sense) = (d.facts[0].from.clone(), d.facts[0].to.clone());
-            d.text = self.templates.say("means_only_word", &[("x", &word), ("y", dictionary::shorten(sense.trim_end_matches('.')))]);
-            d.tier = Tier::DontKnow;
+        if d.tier != Tier::DontKnow && (self.another_thing(x, line, &d.facts) || !self.fits(&d, x, line, &known)) {
+            self.one_sense(&mut d);
         }
         Some(d)
     }
@@ -146,7 +175,9 @@ impl Answerer {
             // A blocked word is never said back.
             _ if self.net.find(line).is_some() => self.templates.say("unknown", &[]),
             // "What is my tax rate?": only the user can know.
-            Some(x) if x.starts_with("my ") || x.starts_with("our ") => self.templates.say("unknown_yours", &[]),
+            Some(x) if x.split(' ').any(|w| w == "my" || w == "our") => self.templates.say("unknown_yours", &[]),
+            // "What is in my fridge?" asks about no thing that could be named back.
+            Some(x) if x.split(' ').next().is_some_and(|w| NOT_NAMES.contains(&w)) => self.templates.say("unknown_that", &[]),
             Some(x) if x.split(' ').count() <= LONG => self.templates.say(if what { "unknown_what" } else { "unknown_who" }, &[("x", &name(x))]),
             Some(_) => self.templates.say("unknown_that", &[]),
             None if what => self.templates.say("unknown_that", &[]),

@@ -84,3 +84,32 @@ fn what_is_gets_a_definition_or_a_next_step() {
         assert!(!["entertain", "villain", "used for"].iter().any(|w| said.contains(w)), "{asked}: {said}");
     }
 }
+
+/// A link about a people or a group is never said, whichever end of it they are.
+#[test]
+fn no_link_about_a_group_is_said_from_either_end() {
+    let root = std::env::temp_dir().join(format!("peesoml_golden_ends_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("groups.tsv"), "# test\ntestcat\tgroupa\tx.n.01\n").unwrap();
+    fs::write(root.join("rel.tsv"), "").unwrap();
+    // Two sources agree on each, so only the group keeps one back.
+    let mut images = Vec::new();
+    for name in ["Wug", "Dax"] {
+        let (pack, image) = (root.join(format!("{name}.txt")), root.join(format!("{name}.hdc")));
+        fs::write(&pack, format!("# {name} links v1: x\n# roles: meta phrase\n\nzorb | UsedFor | juggling\ngroupa | UsedFor | juggling\nquib | UsedFor | teasing groupa\n")).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_peeso-cli")).args(["compile-pack", "--pack"]).arg(&pack).arg("--out").arg(&image).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        images.push(image);
+    }
+    let templates = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/answer.lang");
+    let personal = root.join("p.hdc");
+    let mut a = Answerer::open_sources(&Sources { conceptnet: images, ..Sources::default() }, &templates, &personal, Config::default()).unwrap();
+    let paths = fairness::Paths { usage: None, groups: root.join("groups.tsv"), relations: root.join("rel.tsv"), reviewed: root.join("fairness.reviewed.tsv") };
+    a.knowledge.fairness = Some(fairness::Check::open(&paths, &personal).unwrap());
+    assert_eq!(a.answer("what is a zorb used for?").unwrap().tier, Tier::Plain);
+    for q in ["what is a groupa used for?", "what is a quib used for?"] {
+        let r = a.answer(q).unwrap();
+        assert_eq!(r.tier, Tier::DontKnow, "{q}: {}", r.text);
+    }
+}
