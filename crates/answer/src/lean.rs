@@ -221,6 +221,9 @@ impl Answerer {
             return Some(Ok(l));
         }
         self.said.front()?;
+        if pointing::says_the_field(line) {
+            return None;
+        }
         let owned = fit("[and|so|but] what is|was|are|were the {x}", &words(line)).map(|s| s.x.join(" ")).filter(|x| OWNED.contains(&x.as_str()));
         // "How many people live there?"
         let mut w = words(line);

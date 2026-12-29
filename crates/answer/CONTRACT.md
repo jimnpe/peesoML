@@ -63,9 +63,13 @@ what the user tells it as structured records the user can list, search, edit and
   One meaning, the main one, which must agree with those facts; the others only when asked for. Definitions of
   peoples pass `fairness::wording` first.
 - An abbreviation (a Wiktionary `abbr` or `tech` sense) is said as what it stands for, with the long name's
-  own definition when nothing else says what it is. With several, the computing one goes first when the chat is
-  about computers, and the reply says there are more. A word with an ordinary meaning stays the word unless it is
-  written as the abbreviation is. A fact reply about such a name writes it with its capitals ("DNS").
+  own definition when nothing else says what it is. With several, up to four are listed, computing first, and a
+  follow-up picks one ("the computing one", "the second one"); "what else" gives the rest. One is never given as
+  the only one. With no computing meaning the reply says what is known and that none is (tier DontKnow, so a
+  look-up may be offered). A word with an ordinary meaning stays the word unless it is written as the
+  abbreviation is. A fact reply about such a name writes it with its capitals ("DNS").
+- Something typed with capitals or digits is read as a name: never answered with an ordinary word or a
+  ConceptNet fact about one; if only the word is known, the reply says so. Its letters are never cut.
 - Sums and the clock (`own`), and two questions in one line, each answered on its own.
 - What to look up for a question left unanswered (`research::Answerer::target`): the whole name from the question
   as typed, known or not, never one known word of it; for "the singer of X", X; the question in full with "it" worked

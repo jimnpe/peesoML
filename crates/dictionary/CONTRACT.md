@@ -9,9 +9,10 @@ What words mean, from openly licensed dictionaries, each in its own file.
 
 ## Outputs
 - `Dictionary::senses`: a word's senses in the dictionary's order, written with its capitals (`name` rows say a word is also a name the dictionary doesn't define), or those of the word it is a regular
-  form of. Nothing when the word isn't there; no guess at a similar word. A sense of an abbreviation or
-  technical name has the part of speech `abbr`, or `tech` when Wiktionary labels it as computing, and keeps
-  its capitals ("DHCP", "IPv6").
+  form of. Nothing when the word isn't there; no guess at a similar word.
+- `Dictionary::shorts`: the senses of an abbreviation or technical name, which `senses` and `exact` leave
+  out. Their part of speech is `abbr`, or `tech` when the labels or an "initialism of" line say computing
+  (never for texting or slang), and they keep their capitals ("DHCP", "IPv6").
 - `Dictionary::credit`: name and licence, said with every answer that asks for its source.
 
 ## Rules

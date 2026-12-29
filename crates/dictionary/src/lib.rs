@@ -90,17 +90,6 @@ impl Dictionary {
         }
         base_forms(word).into_iter().map(|(w, pos)| self.exact(&w).into_iter().filter(|s| s.pos == pos).collect::<Vec<_>>()).find(|v| !v.is_empty()).unwrap_or_default()
     }
-
-    /// `senses` and `shorts` together, for saying what a word means: also "CPUs".
-    pub fn all(&self, word: &str) -> Vec<Sense> {
-        let word = word.trim();
-        let mut out = self.shorts(word);
-        if out.is_empty() {
-            out = base_forms(word).into_iter().filter(|(_, pos)| *pos == "noun").map(|(w, _)| self.shorts(&w)).find(|v| !v.is_empty()).unwrap_or_default();
-        }
-        out.extend(self.senses(word));
-        out
-    }
 }
 
 /// What `word` may be a regular form of, and the part of speech that makes such forms (WordNet's

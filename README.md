@@ -451,9 +451,10 @@ answers.
 pack, Wikidata or a page you had it read still comes first. English Wiktionary (CC BY-SA 4.0) can be added for
 words WordNet lacks; it is a 1.7 GB download and stays in its own file. It also brings abbreviations and technical
 names, written with their capitals: "DHCP stands for Dynamic Host Configuration Protocol", with what that is when
-Wiktionary says. Surnames, first names and places are not taken. When an abbreviation has several meanings peeso
-says so, and puts the computing one first in a chat about computers. A word such as "us" or "who" stays the word
-unless you write it in capitals. A dictionary built by an older version is built again by itself in the container. The download is kept there
+Wiktionary says. Surnames, first names and places are not taken. An abbreviation with several meanings gets up to four of
+them, computing first, and "the computing one" or "the second one" picks one; when none is about computing it says
+so. Something you write in capitals is never answered with an ordinary word, and no letters are cut from it. A
+word such as "us" or "who" stays the word unless you write it in capitals. A dictionary built by an older version is built again by itself in the container. The download is kept there
 (about 1.7 GB, not in backups) for the next build, unless `PEESO_KEEP_WIKTIONARY` is `off`.
 You get the main meaning; ask "what else can it mean?" for the others. In definitions of peoples, judgements about the whole people are cut and dated
 wording is labelled (`data/fairness/people-wording.tsv`; `peeso-cli fairness wording` lists every change).

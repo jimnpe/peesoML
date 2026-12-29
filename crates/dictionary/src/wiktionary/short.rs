@@ -14,7 +14,7 @@ const OF: [&str; 6] = ["initialism of", "init of", "abbreviation of", "abbr of",
 const SAID: [&str; 3] = ["initialism of ", "abbreviation of ", "acronym of "];
 /// Labels of computing, and words in what is stood for that show it where no label does.
 const COMPUTING: [&str; 7] = ["comput", "network", "internet", "software", "programming", "databases", "electronics"];
-const COMPUTED: [&str; 8] = ["computer", "network", "software", "data", "protocol", "disk", "file system", "storage"];
+const COMPUTED: [&str; 9] = ["computer", "network", "software", "data", "protocol", "disk", "file system", "storage", "information technology"];
 
 #[derive(Default)]
 pub(super) struct Short {
@@ -66,7 +66,9 @@ impl Short {
         if !(of || proper || listed) {
             return None;
         }
-        let tech = s.labels.iter().any(|l| COMPUTING.iter().any(|c| l.to_lowercase().contains(c))) || of && COMPUTED.iter().any(|c| markup.contains(c));
+        // What people type at each other online isn't a computing term.
+        let labelled = |all: &[&str]| s.labels.iter().any(|l| all.iter().any(|c| l.to_lowercase().contains(c)));
+        let tech = !labelled(&["texting", "slang"]) && (labelled(&COMPUTING) || COMPUTED.iter().any(|c| markup.contains(c)));
         Some(if tech { TECH } else { ABBR })
     }
 

@@ -19,8 +19,8 @@ use crate::sense_pool::content_words;
 use crate::{Answerer, Credit, Reply, Tier};
 
 mod order;
-mod short;
-use short::stands_for;
+mod meant;
+pub(crate) use meant::Listed;
 pub(crate) use order::Around;
 use order::{Context, order};
 
@@ -71,6 +71,9 @@ fn often_offensive(c: &fairness::Check, word: &str) -> bool {
 impl Answerer {
     /// "What does X mean?": answered before any fact is looked up.
     pub(crate) fn meaning_asked(&mut self, line: &str) -> Option<Reply> {
+        if let Some(r) = self.picked(line).or_else(|| self.abbreviated(line)) {
+            return Some(r);
+        }
         let x = asked_meaning(line).or_else(|| normalise(line).strip_prefix("define ").map(crate::intent::phrase))?;
         self.define(&x, line, false)
     }
@@ -112,31 +115,28 @@ impl Answerer {
         }
     }
 
+    /// Labelled senses are not in the file. A word another dictionary knows in labelled senses
+    /// only stays out too, and so does what the user or a reviewer flagged.
+    pub(super) fn shown(&self, s: &Sense) -> bool {
+        let word = s.word.to_lowercase();
+        self.knowledge.fairness.as_ref().is_none_or(|c| {
+            let a = c.assess(&word, Relation::IsA, &s.definition, true);
+            a.released || a.quarantine.is_none() && !c.usage.of(&word).iter().any(|u| u.all && u.labels.hidden())
+        })
+    }
+
     /// The first dictionary's senses of `x` that may be said, and its credit.
     pub(super) fn dictionary_senses(&self, x: &str) -> Option<(Vec<Sense>, String)> {
         let k = &self.knowledge;
-        let judged = |s: &Sense| k.fairness.as_ref().map(|c| (c.assess(&s.word.to_lowercase(), Relation::IsA, &s.definition, true), c.usage.of(&s.word.to_lowercase()).iter().any(|u| u.all && u.labels.hidden())));
-        // Labelled senses are not in the file. A word another dictionary knows in labelled senses
-        // only stays out too, and so does what the user or a reviewer flagged.
-        let shown = |s: &Sense| judged(s).is_none_or(|(a, only_labelled)| a.released || a.quarantine.is_none() && !only_labelled);
         k.dictionaries.iter().find_map(|d| {
-            let senses: Vec<Sense> = d.all(x).into_iter().filter(|s| s.pos != NAME && shown(s)).collect();
+            let senses: Vec<Sense> = d.senses(x).into_iter().filter(|s| s.pos != NAME && self.shown(s)).collect();
             (!senses.is_empty()).then(|| (senses, d.credit.clone()))
         })
     }
 
     /// The same with the sense to say first in front; `known`: words of what the facts say it is.
     fn meanings(&self, x: &str, line: &str, thing: bool, known: &HashSet<String>) -> Option<(Vec<Sense>, String)> {
-        if let Some(found) = self.written_so(x, line) {
-            return Some(found);
-        }
         let (mut senses, credit) = self.dictionary_senses(x)?;
-        if self.fitting(x, line, &mut senses) {
-            return Some((senses, credit));
-        }
-        if senses.is_empty() {
-            return None;
-        }
         // Written the way the dictionary writes one of its senses ("PIN"): that one is meant.
         let said = as_typed(line, x);
         if said.contains(char::is_uppercase) && senses.iter().any(|s| s.word == said) {
@@ -202,23 +202,16 @@ impl Answerer {
         if self.net.find(x).is_some() {
             return None;
         }
+        if let Some(r) = self.abbreviation(x, line) {
+            return Some(r);
+        }
         let (senses, credit) = self.meanings(x, line, thing, known)?;
-        let short = senses.iter().filter(|s| s.is_short()).count();
         let (s, (definition, mut notes)) = senses.into_iter().find_map(|s| self.worded(&s).map(|w| (s, w)))?;
         if notes.is_empty() && self.knowledge.fairness.as_ref().is_some_and(|c| often_offensive(c, &s.word.to_lowercase()) && !people(&c.groups, &s.word.to_lowercase(), &s.definition)) {
             notes.push(self.templates.say("means_offensive", &[]));
         }
         self.defined = (s.word.to_lowercase(), vec![s.definition.clone()]);
-        let text = match stands_for(&definition).filter(|_| s.is_short()) {
-            Some(rest) => {
-                if short > 1 {
-                    notes.insert(0, self.templates.say("means_more", &[]));
-                }
-                let long = self.spelled_out(rest);
-                self.templates.say("means_stands", &[("x", &self.named(line, &s.word)), ("y", shorten(&long))])
-            }
-            None => self.templates.say("means", &[("x", &self.named(line, &s.word)), ("y", shorten(&definition))]),
-        };
+        let text = self.templates.say("means", &[("x", &self.named(line, &s.word)), ("y", shorten(&definition))]);
         Some(self.defined_reply(std::iter::once(text).chain(notes).collect::<Vec<_>>().join(" "), &[s], &credit, x))
     }
 
@@ -229,6 +222,9 @@ impl Answerer {
         let x = if asked == "it" { last.then(|| self.defined.0.clone())? } else { asked };
         if self.net.find(&x).is_some() {
             return None;
+        }
+        if let Some(r) = self.more_meant(&x) {
+            return Some(r);
         }
         let (senses, credit) = self.meanings(&x, "", false, &HashSet::new())?;
         let said_as = senses[0].word.clone();
@@ -244,7 +240,7 @@ impl Answerer {
             return Some(Reply { text: self.templates.say(name, &[("x", &self.named(line, &said_as))]), facts: Vec::new(), intent: Intent::Worked, tier: Tier::Plain });
         }
         self.defined.1.extend(next.iter().map(|(s, _)| s.definition.clone()));
-        let said: Vec<&str> = next.iter().map(|(s, (d, _))| shorten(stands_for(d).filter(|_| s.is_short()).unwrap_or(d))).collect();
+        let said: Vec<&str> = next.iter().map(|(_, (d, _))| shorten(d)).collect();
         let mut notes: Vec<String> = next.iter().flat_map(|(_, (_, n))| n.clone()).collect();
         notes.dedup();
         let text = self.templates.say("means_also", &[("x", &self.named(line, &said_as)), ("y", &said.join(". Or: "))]);
