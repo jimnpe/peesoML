@@ -143,7 +143,7 @@ fn one(sentence: &str, before: &[String]) -> Option<Missing> {
         }
     }
     // "The property's phone number".
-    if the && !named && let Some(t) = part[0].strip_suffix("'s").filter(|t| THINGS.contains(t)) && parts(&part[1..]).0.is_some() {
+    if the && !named && let Some(t) = part.first().and_then(|p| p.strip_suffix("'s")).filter(|t| THINGS.contains(t)) && parts(&part[1..]).0.is_some() {
         return Some(Missing::Which(t.to_string()));
     }
     // "The price of that train", "when does this event start".
