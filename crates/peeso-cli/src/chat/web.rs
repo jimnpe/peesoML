@@ -11,7 +11,7 @@ use answer::research::Target;
 use answer::{Answerer, Tier};
 use online::disambig::words;
 use online::extract::{Legible, Trafilatura, WithFallback};
-use online::fetch::HttpFetcher;
+use online::fetch::Fetcher;
 use online::notes;
 use online::read::PageResult;
 use online::search::{ArchWiki, Found, Miss, Provider, Query, Wikipedia, log_path, search};
@@ -39,7 +39,7 @@ pub enum Outcome {
 pub struct Web {
     overlay: PathBuf,
     providers: Vec<Box<dyn Provider>>,
-    fetcher: HttpFetcher,
+    fetcher: Box<dyn Fetcher + Send>,
     ex: WithFallback<Trafilatura, Legible>,
     /// Doesn't say on the screen what is looked up.
     pub quiet: bool,
@@ -94,7 +94,7 @@ pub fn with_name(text: &str, name: &str, shown: &str) -> String {
 impl Web {
     pub fn new(overlay: PathBuf) -> Self {
         let providers: Vec<Box<dyn Provider>> = vec![Box::new(Wikipedia), Box::new(ArchWiki)];
-        Self { overlay, providers, fetcher: HttpFetcher::new(), ex: WithFallback::new(Trafilatura::new(), Legible), quiet: false }
+        Self { overlay, providers, fetcher: super::pages::fetcher(), ex: WithFallback::new(Trafilatura::new(), Legible), quiet: false }
     }
 
     /// Looks up the name a question that ended in "I don't know" asks about, and answers it
@@ -115,7 +115,7 @@ impl Web {
         if let Some(t) = q.wikipedia_title.as_ref().filter(|_| !self.quiet) {
             println!("(Wikipedia title from Wikidata: {})", shown(t));
         }
-        let found = search(&self.providers, &mut self.fetcher, &self.ex, &q, &today(), &log_path(&self.overlay))?;
+        let found = search(&self.providers, self.fetcher.as_mut(), &self.ex, &q, &today(), &log_path(&self.overlay))?;
         let read: Vec<&Found> = found.iter().filter(|f| f.result.is_some()).collect();
         if read.is_empty() {
             let worst = found.iter().map(|f| f.miss).max().unwrap_or_default();

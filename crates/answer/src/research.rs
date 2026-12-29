@@ -159,7 +159,7 @@ impl Answerer {
         let typed = line.trim().trim_end_matches(['.', '!', '?']);
         let low = normalise(typed);
         let low = ["i mean ", "i meant ", "it is ", "about "].iter().find_map(|p| low.strip_prefix(p)).unwrap_or(&low).to_string();
-        let asks = crate::told::is_question(typed) || understand::talk::read(typed).is_some() || understand::talk::yes_no(typed).is_some();
+        let asks = crate::only_name::sentence(&as_typed(typed, &low)) || crate::told::is_question(typed) || understand::talk::read(typed).is_some() || understand::talk::yes_no(typed).is_some();
         (!asks && !self.subject_is_own(&low) && nameable(&low) && self.can_look_up(&low) && self.net.find(&low).is_none()).then(|| (low.clone(), as_typed(typed, &low)))
     }
 

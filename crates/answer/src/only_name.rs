@@ -43,9 +43,49 @@ pub(crate) fn nameable(x: &str) -> bool {
     !w.is_empty() && w.len() <= LONGEST && !w.iter().all(digits) && !w.iter().any(|x| SUM.contains(&x.as_str()) || NO_PART.contains(&x.as_str()) || x.ends_with("'s"))
 }
 
+/// A line with one of these anywhere says something: who, when, or how it is.
+const SAYS: [&str; 36] = [
+    "i", "i'm", "im", "we", "my", "our", "your", "me", "us", "you", "am", "not", "no", "never", "this", "these", "tonight", "today", "tomorrow", "yesterday", "now", "later", "soon", "please", "again", "too", "wrong", "wants", "needs", "likes", "says", "said", "got", "goes", "went", "came",
+];
+/// A line that starts with one of these asks for something to be done.
+const DO: [&str; 60] = [
+    "add", "answer", "ask", "book", "bring", "buy", "call", "cancel", "check", "clean", "close", "cook", "delete", "do", "email", "feed", "find", "fix", "forget", "get", "give", "go", "help", "keep", "let", "look", "make", "meet", "message", "note", "open", "order", "pay", "phone", "pick", "play", "put", "read", "remember", "remind", "remove", "report", "ring", "run", "save", "search", "see", "send", "set", "show", "start", "stop", "take", "tell", "text", "turn", "visit", "walk", "water", "write",
+];
+/// Words a name in small letters doesn't have between two others.
+const JOINS: [&str; 7] = ["to", "at", "with", "from", "for", "so", "very"];
+/// More words than a name typed without capitals is taken for.
+const LONGEST_SMALL: usize = 4;
+
+/// Whether a short line says or asks something, so that it is no name. When in doubt it is no
+/// name: it is only asked for a line that may be sent to a site.
+pub(crate) fn sentence(typed: &str) -> bool {
+    let w = words(typed);
+    let Some(first) = w.first().map(String::as_str) else { return true };
+    // "Call of Duty" is a thing, "call Ana" is not.
+    if DO.contains(&first) && w.get(1).is_none_or(|x| x != "of") || w.iter().any(|x| SAYS.contains(&x.as_str())) {
+        return true;
+    }
+    // "The Wug Goats": written as a name.
+    let small = ["of", "the", "and", "a", "an", "in", "on", "de", "von", "van"];
+    let title = w.len() > 1 && typed.split_whitespace().all(|x| small.contains(&x.to_lowercase().as_str()) || x.chars().next().is_some_and(|c| !c.is_lowercase()));
+    let article = |i: usize| ["a", "an", "the"].contains(&w[i].as_str()) && w[i - 1] != "of";
+    let past = |x: &String| x.len() > 4 && x.ends_with("ed");
+    !title && (w.len() > LONGEST_SMALL || (1..w.len()).any(article) || w.iter().any(|x| JOINS.contains(&x.as_str())) || (w.len() > 1 && w.iter().any(past)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sentence_is_no_name() {
+        for x in ["tate mcrae", "Tate McRae", "the mountain goats", "lord of the rings", "Call of Duty", "Sonic the Hedgehog", "blorptown", "area 51"] {
+            assert!(!sentence(x), "{x}");
+        }
+        for x in ["call ana tonight", "Call Ana", "buy milk", "feed the cat", "ana wants the car", "the dentist moved it", "dinner at eight", "ana moved house", "my locker", "forget the locker code", "start over", "wrong"] {
+            assert!(sentence(x), "{x}");
+        }
+    }
 
     #[test]
     fn only_the_name_is_left() {

@@ -67,7 +67,8 @@ what the user tells it as structured records the user can list, search, edit and
   as typed, known or not, never one known word of it; for "the singer of X", X; the question in full with "it" worked
   out first, or "it" when nothing fits (asked about, never searched); never a verb or a leftover word; nothing for
   the user's own things; never where a living person was born. A sum or a long question around a name
-  (`only_name`) leaves only the name, and `Target::Which` when no name can be told apart: then nothing is sent.
+  (`only_name`) leaves only the name, and `Target::Which` when no name can be told apart: then nothing is sent. `bare_name` takes the
+  next line for a name only when it says and asks nothing (`only_name::sentence`); when in doubt it isn't one.
 - "What is X?" says what X is (IsA, with "a" or "an" before a kind of thing) before what it can do; a name written
   in mixed capitals in the records ("YouTube") is written so.
 - When nothing says what a thing is, a fact about something else isn't given as the answer: "I don't know what X is.

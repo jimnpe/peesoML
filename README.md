@@ -630,7 +630,9 @@ and searches only on a yes, or on "can you find out?", "look it up" or "research
 last unanswered question at once (`--search-always` skips the question). In the container this is `PEESO_SEARCH=off|ask|always`, and
 `PEESO_THINK=on|off` is `--think`; both are off unless you turn them on. It is not offered for a question about your own
 things. It looks up the whole name from the question, known or not (never one known word of it), and nothing else: from
-"what is Tate McRae's age multiplied by 50?" only "Tate McRae", and when it can't tell which name is meant, it asks and sends nothing. It searches
+"what is Tate McRae's age multiplied by 50?" only "Tate McRae", and when it can't tell which name is meant, it asks and sends nothing. The name you then give is offered like any other and
+sent only on your yes (with `always`, at once). A command, a sentence or anything it can answer comes first, and the
+question is dropped. It searches
 on Wikipedia by title (as the records write the name, as typed, then in title case) and on ArchWiki (its
 search). A follow-up's "it" or "she" is worked out first; when nothing fits, it asks which one. It reads one page each,
 keeps the lead facts in `online.hdc`, and dates of birth, death and beginning, birthplaces and founders in

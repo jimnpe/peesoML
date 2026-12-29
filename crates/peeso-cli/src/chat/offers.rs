@@ -133,13 +133,15 @@ impl Offers {
             };
         }
         self.unclear = None;
-        if let Some(question) = self.nameless.take()
-            && let Some((name, typed)) = a.bare_name(&tidy)
-            && !maintenance::paused()
-        {
-            return self.look_up(a, &question, &Lookup { name, typed, question: question.clone(), newer: false });
-        }
+        let asked_which = self.nameless.take();
         let reply = a.answer(line)?;
+        // The name it asked for, unless the line is anything peeso can answer: that comes first.
+        if let Some(question) = asked_which
+            && matches!(&reply.intent, Intent::Unclear(x) if x.is_empty())
+            && let Some((name, typed)) = a.bare_name(&tidy)
+        {
+            return self.named(a, question, name, typed);
+        }
         if !matches!(reply.intent, Intent::Talk(_) | Intent::Wrong(_) | Intent::Sources) {
             self.sources = a.sources();
             let states = (matches!(reply.tier, Tier::Plain | Tier::Inherited) || !reply.facts.is_empty()) && reply.intent != Intent::Credit;
@@ -198,6 +200,30 @@ impl Offers {
         }
     }
 
+    /// The name given after "who or what do you mean?": offered like any other, and sent only on
+    /// a yes, unless it is to look up without asking.
+    fn named(&mut self, a: &mut Answerer, question: String, name: String, typed: String) -> io::Result<String> {
+        let shown = a.shown_name(&name, &typed);
+        if self.looked.contains(&name) {
+            return Ok(a.templates.say("search_none", &[("x", &shown)]));
+        }
+        let look = Lookup { name, typed, question: question.clone(), newer: false };
+        match self.search {
+            _ if maintenance::paused() => Ok(a.templates.say("paused_search", &[])),
+            Search::Always => self.look_up(a, &question, &look),
+            _ => {
+                self.open = Some((question.clone(), look.clone()));
+                self.offered = Some((question, look));
+                Ok(a.templates.say("offer_search_too", &[("x", &shown)]))
+            }
+        }
+    }
+
+    /// No question is waiting for a name any more: something else was done with the last line.
+    pub fn moved_on(&mut self) {
+        self.nameless = None;
+    }
+
     /// Whether `text`, a reply of this conversation from before a restart, made an offer that
     /// `line` answers. Then the offer stands again, for `question`.
     pub fn stands(&mut self, a: &mut Answerer, text: &str, question: &str, line: &str, gate: &mut super::converse::Gate) -> io::Result<()> {
@@ -205,6 +231,12 @@ impl Offers {
         let offered = offer.split('\u{0}').next().is_some_and(|start| !start.is_empty() && text.contains(start));
         if self.search == Search::Ask && offered && (yes_no(&a.tidy(line)).is_some() || asks_research(line)) {
             self.turn(a, question, gate)?;
+            // The offer for a name that was asked for: the line it came from is the name.
+            if self.offered.is_none()
+                && let Some((name, typed)) = a.bare_name(&a.tidy(question))
+            {
+                self.named(a, question.to_string(), name, typed)?;
+            }
             self.late = None;
         }
         Ok(())

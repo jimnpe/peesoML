@@ -27,6 +27,10 @@ flate2 = "1.1.11"
 serde_json = "1"
 
 [[test]]
+name = "golden_nameless"
+path = "../../tests/golden_nameless.rs"
+
+[[test]]
 name = "golden_subject"
 path = "../../tests/golden_subject.rs"
 
