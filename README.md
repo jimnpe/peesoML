@@ -10,7 +10,7 @@
 
 peeso is an assistant you run on your own computer. You ask it something in plain English, and it looks the
 answer up in knowledge files on your disk. Every fact it says comes from a source it can name. When it has none,
-it says "I don't know". It also remembers what you tell it, in files that only you hold and can read, edit or delete.
+it says that it doesn't know. It also remembers what you tell it, in files that only you hold and can read, edit or delete.
 
 It isn't a language model like ChatGPT: it doesn't make up text, so it can't write an essay for you, and it
 understands fewer ways of asking. In return it runs on an ordinary processor and can show where each fact came from.
@@ -446,14 +446,22 @@ is met with an offer to remember it; nothing is remembered without a yes. A day 
 is 15% of 80?"), the date and the time are worked out on the spot, and two questions in one line get two
 answers.
 
+**What a source is for.** Each source says what its facts are good for (`data/sources.tsv`, or a pack's
+`# roles:` line): what a word or thing is, a description, a detail, or a **meta phrase**, a link between concepts
+("used for", "found at", "goes with"), which is most of ConceptNet. A meta phrase is never the answer to "what
+is X?". Asked about outright ("what is a hammer used for?", "where", "what causes"), one is said only when two
+contributors or sources agree on it, and never about people or groups. "Is X a Y?" and "why" use every fact.
+
 **What words mean.** "What does ennui mean?" and "what is a violin?" are answered with a definition from
 [Open English WordNet](https://en-word.net) 2026 (CC BY 4.0), which ships in `data/dictionary/`. A fact from a
-pack, Wikidata or a page you had it read still comes first. English Wiktionary (CC BY-SA 4.0) can be added for
+pack or a description from a page you had it read still comes first, and a brand or company is told as what the
+Wikidata almanac says it is ("Honda is an automobile manufacturer in Minato."). When nothing says what something
+or someone is, it says so by name and offers to remember it, or to look it up if you allowed that. English Wiktionary (CC BY-SA 4.0) can be added for
 words WordNet lacks; it is a 1.7 GB download and stays in its own file. It also brings abbreviations and technical
 names, written with their capitals: "DHCP stands for Dynamic Host Configuration Protocol", with what that is when
 Wiktionary says. Surnames, first names and places are not taken. An abbreviation with several meanings gets up to four of
 them, computing first, and "the computing one" or "the second one" picks one; when none is about computing it says
-so. Something you write in capitals is never answered with an ordinary word, and no letters are cut from it. A
+so (or, for a company's name, says what the company is). Something you write in capitals is never answered with an ordinary word, and no letters are cut from it. A
 word such as "us" or "who" stays the word unless you write it in capitals. A dictionary built by an older version is built again by itself in the container. The download is kept there
 (about 1.7 GB, not in backups) for the next build, unless `PEESO_KEEP_WIKTIONARY` is `off`.
 About 1,950 computing abbreviations also come with peeso, from

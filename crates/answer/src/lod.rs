@@ -4,6 +4,7 @@
 //! `skos:broader` (IsA), `owl:sameAs` (Synonym), `owl:disjointWith`/`differentFrom`
 //! (DistinctFrom). Label links are not facts.
 
+use crate::roles::Role;
 use std::collections::HashMap;
 use fs_err as fs;
 use std::io;
@@ -63,6 +64,7 @@ impl Lod {
 
     fn fact(&self, from: &str, relation: Relation, to: &str, w: i16, incoming: bool) -> Fact {
         Fact {
+            role: Role::Definition,
             from: from.to_lowercase(),
             relation,
             to: to.to_lowercase(),

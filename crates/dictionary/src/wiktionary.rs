@@ -180,4 +180,13 @@ mod tests {
         let said: Vec<(&str, &str, &str)> = got.iter().map(|s| (s.word.as_str(), s.pos.as_str(), s.definition.as_str())).collect();
         assert_eq!(said, [("WUGP", "tech", "initialism of Wug Glorp Protocol"), ("ZV6", "abbr", "Version 6 of the Zorb"), ("Wug Glorp Protocol", "noun", "a protocol for glorps")]);
     }
+
+    #[test]
+    fn a_field_of_computing_counts_as_computing() {
+        let page = |title: &str, field: &str| format!("<page>\n<title>{title}</title>\n<ns>0</ns>\n<text>==English==\n===Proper noun===\n# {{{{lb|en|{field}}}}} {{{{init of|en|wug glorp}}}}\n</text>\n</page>\n");
+        let dump = [page("WGC", "cryptography"), page("WGA", "artificial intelligence"), page("WGE", "enzyme")].concat();
+        let got = read(dump.as_bytes(), &LabelMap::parse("wiktionary\tslang\tslang\n").unwrap()).unwrap();
+        let said: Vec<(&str, &str)> = got.iter().map(|s| (s.word.as_str(), s.pos.as_str())).collect();
+        assert_eq!(said, [("WGC", "tech"), ("WGA", "tech"), ("WGE", "abbr")]);
+    }
 }

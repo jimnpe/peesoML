@@ -30,6 +30,7 @@ pub fn unsure(intent: &Intent, facts: &[Fact], cfg: &Config) -> bool {
 pub fn dont_know(t: &Templates, intent: &Intent) -> String {
     match intent {
         Intent::IsProperty(x, y) => t.say("none_known", &[("fact", &format!("{x} is {y}"))]),
+        Intent::WhatIs(x) => t.say("unknown_what", &[("x", x)]),
         _ => t.say("unknown", &[]),
     }
 }

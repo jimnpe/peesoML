@@ -42,9 +42,9 @@ You told me that your cat is called Rex.
 > what were the men who fought in arenas called?
 I don't know.
 > what is the name of Ada Blick's cat?
-I don't know.
+I don't know what the name of Ada Blick's cat is. If you tell me, I'll remember it.
 > who is Ada Blick's grey cat?
-I don't know.
+I don't know who Ada Blick's grey cat is. If you tell me, I'll remember it.
 > what's my cat called?
 You told me that your cat is called Rex.
 
@@ -54,7 +54,7 @@ Want me to remember that your email is me@example.com?
 > no thanks
 OK.
 > what is my email?
-I don't know.
+You haven't told me that. If you do, I'll remember it.
 
 ## an offer lasts one turn
 > my bike is in the shed

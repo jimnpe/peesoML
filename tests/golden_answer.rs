@@ -60,6 +60,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let names: String = ids.iter().zip(NAMES).map(|(i, n)| format!("{i}\t{n}\n")).collect();
     fs::write(root.join("cn.hdc.names"), names).unwrap();
     fs::write(root.join("cn.hdc.source"), "dataset = TestNet\nlicense = CC0\n").unwrap();
+    fs::write(root.join("cn.hdc.roles"), "definition\n").unwrap();
     let before = fs::read(&image).unwrap();
     let templates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/answer.lang");
     let personal = root.join("personal.hdc");
@@ -100,7 +101,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
         format!("You told me that yourself: it's in your personal memory, told by user, on {today} (record 1).")
     );
     assert_eq!(b.answer("when is my bike?").unwrap().text, "I don't know.", "the slot asked for must fit");
-    assert_eq!(b.answer("what is my favourite song?").unwrap().text, "I don't know.");
+    assert_eq!(b.answer("what is my favourite song?").unwrap().text, "You haven't told me that. If you do, I'll remember it.");
     let r = &b.personal.records[0];
     assert_eq!((r.subject.as_str(), r.relation.as_str(), r.value.as_str()), ("bike", "is", "in the blue shed"));
     assert_eq!(b.answer("forget that my bike is in the blue shed").unwrap().text, "OK, I've forgotten that your bike is in the blue shed.");

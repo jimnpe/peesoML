@@ -5,6 +5,7 @@
 #[path = "records_sense.rs"]
 mod sense;
 
+use crate::roles::Role;
 use almanac::{Item, Prop, Sort, key};
 use storage_mmap::Relation;
 use understand::question::{Kind, Question};
@@ -239,6 +240,7 @@ fn counted(i: &Item) -> i64 {
 
 fn fact(item: &Item, f: &almanac::Fact, credit: &str, text: &str) -> Fact {
     Fact {
+        role: Role::Detail,
         from: capitalise(&item.name), relation: Relation::RelatedTo, to: f.value.clone(), incoming: false, weight: 2.0, sources: 1,
         credits: vec![format!("{credit}: {} {}", item.id, f.source)], text: Some(text.to_string()), matched: 1.0, sense: 0, ids: (0, 0),
     }

@@ -404,3 +404,7 @@ Don't reopen a logged decision unless new evidence comes up, and say what the ev
 - 2026-12-29 — Abbreviations for pornography or for the abuse of children are not read from Wiktionary (inferred). Why: the second draw listed one of them as a computing meaning of "CP".
 - 2026-12-29 — A mistyped crisis phrase gets the helpline: one typo per word, missing spaces and phone shorthand, for the words of the crisis phrases only; dictionary words are not taken for typos (repo admin asked; rules inferred). Why: "kil myslef" got no helpline.
 - 2026-12-29 — "Want to die" and "suicidal" said without "I" count (inferred). Why: it leans towards the helpline.
+- 2026-12-29 — A dictionary's facts inside a graph say what a thing is only as "is a"; the dictionary itself comes before them. A brand or company that no ordinary noun names is told as what the almanac says it is (repo admin asked for brands; the order: inferred). Why: "a buick is a manufacturer of cars" came from a link, and the dictionary says more than "an algonquin" for a fox.
+- 2026-12-29 — A meta phrase is said only when two contributors or sources agree, and never about people or groups; "is X a Y?" and "why" are unchanged (repo admin: several; the number two: inferred, asked). Why: one person's link is often odd. On 416 direct questions this removed 24 of 204 answers, three would remove 51.
+- 2026-12-29 — "What is X?" and "who is X?" never end in a bare "I don't know": the reply names X and offers to remember or to look it up (repo admin; the wording: inferred).
+

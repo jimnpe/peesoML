@@ -7,6 +7,7 @@
 //! senses, each Wikidata item of that name); they compete by name, context, case and
 //! dominance, and only the winner's facts are used (see `sense_pool`).
 
+use crate::roles::{Role, declared};
 use std::collections::HashSet;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -119,9 +120,10 @@ fn online_notes(overlays: &[PathBuf]) -> Vec<PathBuf> {
 impl Knowledge {
     pub fn open(s: &Sources) -> io::Result<Self> {
         Ok(Self {
-            graphs: s.conceptnet.iter().chain(&s.wikidata).map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
-            online: s.online.iter().filter(|p| p.exists()).map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
-            packs: s.packs.iter().map(|p| Graph::open(p)).collect::<io::Result<_>>()?,
+            graphs: declared(s.conceptnet.iter().chain(&s.wikidata), None)?,
+            online: declared(s.online.iter().filter(|p| p.exists()), Some(Role::Description))?,
+            // A pack's facts are definitions unless it says otherwise.
+            packs: declared(s.packs.iter(), Some(Role::Definition))?,
             lods: s.lod.iter().map(|p| Lod::open(p)).collect::<io::Result<_>>()?,
             seed: s.seed.as_ref().map(|p| SeedPack::open(p)).transpose()?,
             senses: true,
@@ -144,7 +146,7 @@ impl Knowledge {
     /// The overlay and the almanac of what was read online beside it, opened again after a
     /// search wrote to them.
     pub fn reopen_online(&mut self, overlay: &Path) -> io::Result<()> {
-        self.online = if overlay.exists() { vec![Graph::open(overlay)?] } else { Vec::new() };
+        self.online = declared(Some(overlay).filter(|p| p.exists()).into_iter(), Some(Role::Description))?;
         self.almanacs.truncate(self.built_in);
         for p in online_notes(&[overlay.to_path_buf()]) {
             self.almanacs.push(almanac::Almanac::open(&p)?);

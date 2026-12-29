@@ -170,6 +170,8 @@ pub fn why(k: &Knowledge, t: &Templates, x: &str, line: &str) -> Vec<Fact> {
                 matched: 1.0,
                 sense: 0,
                 ids: (first.from, first.to),
+                // Put together from links, so never what a thing is.
+                role: Default::default(),
             };
             causes.push((chain.len(), fact));
         }

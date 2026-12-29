@@ -16,3 +16,4 @@
 - **NO HDC bitwise math** (`bind`, `bundle`, `similarity`, `matching_bits`, bit shifts, or XOR/XNOR operations).
 - **NO raw pointer logic** (`*const`, `*mut`, `unsafe` dereferences, or direct `mmap`/`mlock` syscalls).
 - Must NEVER bypass `codec-lang`, `storage-mmap`, or `snn-kernel` public contracts or mutate `base.hdc` / `lod_base.hdc` / `conceptnet.hdc` at runtime.
+- `compile-pack` writes `<out>.roles` from the pack's `# roles:` line (default "definition"); an unknown role stops the build.

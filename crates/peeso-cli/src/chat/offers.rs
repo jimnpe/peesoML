@@ -191,7 +191,7 @@ impl Offers {
             Search::Always => self.look_up(a, &question, &look),
             Search::Ask => {
                 // "Not that I know of …" says more than that it doesn't know.
-                let bare = reply.text == a.templates.say("unknown", &[]);
+                let bare = a.says_nothing_known(&reply.text);
                 let text = if look.newer { format!("{} {}", reply.text, a.templates.say("offer_newer", &[])) } else if bare { a.templates.say("offer_search", &[("x", &shown)]) } else { format!("{} {}", reply.text, a.templates.say("offer_search_too", &[("x", &shown)])) };
                 self.offered = Some((question, look));
                 Ok(text)

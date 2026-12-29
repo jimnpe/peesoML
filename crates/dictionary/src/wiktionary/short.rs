@@ -13,7 +13,11 @@ const OF: [&str; 6] = ["initialism of", "init of", "abbreviation of", "abbr of",
 /// The same as it reads once the markup is gone.
 const SAID: [&str; 3] = ["initialism of ", "abbreviation of ", "acronym of "];
 /// Labels of computing, and words in what is stood for that show it where no label does.
-const COMPUTING: [&str; 7] = ["comput", "network", "internet", "software", "programming", "databases", "electronics"];
+const COMPUTING: [&str; 13] = [
+    "comput", "network", "internet", "software", "programming", "databases", "electronics",
+    // The fields of computing that have labels of their own.
+    "cryptograph", "artificial intelligence", "machine learning", "cybersecurity", "information technology", "information science",
+];
 const COMPUTED: [&str; 9] = ["computer", "network", "software", "data", "protocol", "disk", "file system", "storage", "information technology"];
 
 #[derive(Default)]

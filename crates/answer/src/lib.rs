@@ -16,6 +16,7 @@ mod asks;
 pub mod capital;
 mod chatty;
 mod choice;
+mod company;
 mod credits;
 pub mod conflict;
 pub mod crisis;
@@ -50,6 +51,8 @@ mod safe;
 mod similar;
 mod reply;
 pub mod research;
+pub mod roles;
+mod what;
 pub mod seed;
 pub mod sense_pool;
 pub mod senses;
@@ -150,6 +153,8 @@ pub struct Answerer {
     /// The word last defined and the senses of it already said, for "what else does it mean?".
     defined: (String, Vec<String>),
     listed: Option<define::Listed>,
+    /// The links about what was last asked with "What is …?".
+    links: Vec<Fact>,
     /// What was asked of the last thing, for "what about X?", and what was before a question that
     /// was looked up (true) in between (see `again`).
     record: Option<again::Subject>,
@@ -186,7 +191,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), listed: None, record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), listed: None, links: Vec::new(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     /// Every candidate for a question, ranked (no cut-off yet).
@@ -202,6 +207,7 @@ impl Answerer {
     fn answer_from_facts(&mut self, line: &str, intent: Intent) -> Reply {
         self.knowledge.recent = self.topics.iter().flatten().cloned().collect();
         let ranked = self.candidates(&intent, line);
+        let ranked = self.without_links(&intent, ranked);
         let (mut facts, mut tier) = choose(&intent, &ranked, &self.cfg);
         if let Some(clean) = self.knowledge.conflicts.undisputed(&ranked, &facts) {
             (facts, tier) = choose(&intent, &clean, &self.cfg);
@@ -211,8 +217,10 @@ impl Answerer {
         }
         let mut hedged = None;
         if tier == Tier::DontKnow
+            && !matches!(intent, Intent::WhatIs(_))
             && self.knowledge.inherit
             && let Some(h) = inherit::inherit(&self.knowledge, &self.cfg, &intent, line)
+            && h.facts.iter().all(|f| self.may_be_said(&intent, f))
         {
             hedged = Some(self.hedged_text(&intent, &h));
             facts = std::iter::once(h.parent).chain(h.facts).collect();
@@ -234,18 +242,6 @@ impl Answerer {
             Some((text, other)) => self.disagreed(&other, Reply { text, facts, intent: Intent::Worked, tier }),
             None => Reply { text, facts, intent, tier },
         }
-    }
-
-    /// Forgets the recent topics (each paired-test question stands alone).
-    pub fn reset_topics(&mut self) {
-        self.topics.clear();
-        self.history.clear();
-        self.said.clear();
-        self.pending = None;
-        self.trace = None;
-        self.crisis = None;
-        self.last_facts.clear();
-        self.defined = Default::default();
     }
 
     fn answer_unchecked(&mut self, line: &str) -> io::Result<Reply> {

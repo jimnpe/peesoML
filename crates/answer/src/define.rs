@@ -2,6 +2,7 @@
 //! ("what does X mean?"), or when "what is X?" has no answer from facts. The definition is quoted
 //! as the dictionary has it and credited to it; the first dictionary with the word is used.
 
+use crate::roles::Role;
 use std::collections::HashSet;
 use std::io;
 use std::path::PathBuf;
@@ -50,7 +51,7 @@ fn others_asked(line: &str) -> Option<String> {
 }
 
 /// `word` with the capitals the user gave it ("ASEAN"), when it is in the line.
-fn as_typed<'a>(line: &'a str, word: &'a str) -> &'a str {
+pub(crate) fn as_typed<'a>(line: &'a str, word: &'a str) -> &'a str {
     let same = |i: &usize| line.get(*i..i + word.len()).is_some_and(|w| w.eq_ignore_ascii_case(word));
     let starts = line.char_indices().map(|(i, _)| i).filter(|&i| line[..i].chars().next_back().is_none_or(|c| !c.is_alphanumeric()));
     starts.into_iter().find(same).map_or(word, |i| &line[i..i + word.len()])
@@ -77,43 +78,6 @@ impl Answerer {
         }
         let x = asked_meaning(line).or_else(|| normalise(line).strip_prefix("define ").map(crate::intent::phrase))?;
         self.define(&x, line, false)
-    }
-
-    /// "What is X?" answered from ConceptNet alone: a definition says it better than a list of
-    /// what X is a kind of. Packs, Wikidata and pages read online know the user's own field, so
-    /// their answers stay.
-    pub(crate) fn better_defined(&mut self, r: Reply, line: &str) -> Reply {
-        let Intent::WhatIs(x) = &r.intent else { return r };
-        let general = !r.facts.is_empty() && r.facts.iter().flat_map(|f| &f.credits).all(|c| c.starts_with("ConceptNet"));
-        if !general {
-            return r;
-        }
-        let vague = r.facts.iter().all(|f| f.relation == Relation::RelatedTo);
-        let known: HashSet<String> = if vague { HashSet::new() } else { r.facts.iter().flat_map(|f| content_words(&f.to)).filter(|w| !x.starts_with(w.as_str())).collect() };
-        let said = as_typed(line, x).to_string();
-        // The facts are about the sense people mean more often than not, so the definition must
-        // share a word with them, unless the dictionary is sure by itself: it has the word as it
-        // was written (not "ford" for "Ford", or "future" for "futures"), with one sense or with
-        // uses counted. A name whose own sense it lacks ("Indiana", then only a pop artist)
-        // stays with the facts.
-        let (a_name, senses) = (self.also_a_name(x, line), self.dictionary_senses(x).map_or(Vec::new(), |s| s.0));
-        let sure = senses.iter().filter(|s| s.pos == "noun").count() < 2 || senses.iter().any(|s| s.uses > 0);
-        let fits = |d: &Reply| {
-            let word = &d.facts[0].from;
-            let same = *word == said || !said.contains(char::is_uppercase) && word.eq_ignore_ascii_case(x);
-            vague || !a_name && (same && sure || content_words(&d.facts[0].to).iter().any(|w| known.contains(w)))
-        };
-        let before = (self.last.clone(), self.last_facts.clone(), self.defined.clone());
-        match self.define_as(x, line, true, &known) {
-            Some(d) if fits(&d) => {
-                self.doubt = crate::Due::No;
-                d
-            }
-            _ => {
-                (self.last, self.last_facts, self.defined) = before;
-                r
-            }
-        }
     }
 
     /// Labelled senses are not in the file. A word another dictionary knows in labelled senses
@@ -199,7 +163,7 @@ impl Answerer {
         self.define_as(x, line, thing, &HashSet::new())
     }
 
-    fn define_as(&mut self, x: &str, line: &str, thing: bool, known: &HashSet<String>) -> Option<Reply> {
+    pub(crate) fn define_as(&mut self, x: &str, line: &str, thing: bool, known: &HashSet<String>) -> Option<Reply> {
         if self.net.find(x).is_some() {
             return None;
         }
@@ -251,6 +215,7 @@ impl Answerer {
 
     fn defined_reply(&mut self, text: String, senses: &[Sense], credit: &str, x: &str) -> Reply {
         let fact = |s: &Sense| Fact {
+            role: Role::WordDefinition,
             from: s.word.clone(), relation: Relation::IsA, to: s.definition.clone(), incoming: false, weight: 1.0, sources: 1, credits: vec![credit.to_string()],
             text: Some(text.clone()), matched: 1.0, sense: 0, ids: (0, 0),
         };

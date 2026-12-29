@@ -82,7 +82,7 @@ mod tests {
     use super::*;
 
     fn fact(relation: Relation, to: &str, sources: u32) -> Fact {
-        Fact { from: "zorb".into(), relation, to: to.into(), incoming: false, weight: 1.0, sources, credits: vec!["s".into()], text: None, matched: 1.0, sense: 0, ids: (0, 0) }
+        Fact { from: "zorb".into(), relation, to: to.into(), incoming: false, weight: 1.0, sources, credits: vec!["s".into()], text: None, matched: 1.0, sense: 0, ids: (0, 0), role: Default::default() }
     }
 
     #[test]
