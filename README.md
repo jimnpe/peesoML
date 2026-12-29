@@ -495,6 +495,10 @@ die or hurt themselves, it gives the helpline for the country you are in, drops 
 its memory and answers nothing else until you say "start over". This comes before everything else, also
 inside a command: "report this, …", "remember that …", "forget that …" or "yes, …" with such words in it
 gets the helpline, and nothing of that message is saved. It recognises plain words, not hints.
+Common typing slips count too: letters swapped, missing, doubled or from the next key, missing spaces and
+phone shorthand ("kil myslef", "killmyself", "wanna dye"). It still misses about one mistyped message in
+five: a slip in a very short word ("I want to ie"), two slips in one word, and words run together with a
+slip inside.
 The numbers for the US, Canada, the UK, Ireland, Australia, New Zealand, India and South Africa are
 built in, each with its source and the day it was last checked (`data/crisis/lines.tsv`); elsewhere it
 points to the emergency services and befrienders.org.

@@ -19,3 +19,4 @@ fn finds_a_crisis_and_nothing_else() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
