@@ -59,7 +59,8 @@ impl Short {
 
     /// Short for pornography or for the abuse of children: never volunteered as a meaning.
     pub fn unsaid(definition: &str) -> bool {
-        let d = definition.to_lowercase();
+        // Its name says so: "not safe for work; … pornography" is a warning, not the thing.
+        let d = definition.split([';', ':', '.']).next().unwrap_or(definition).to_lowercase();
         ["porn", "pedophil", "paedophil", "minor-attracted"].iter().any(|w| d.contains(w))
     }
 
