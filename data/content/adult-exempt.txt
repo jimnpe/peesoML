@@ -1,0 +1,164 @@
+# A safety list, reviewed by the repo admin: what a definition is about that makes it no adult
+# content. A plain statement about abuse, exploitation, trafficking, a crime, a law, a historical
+# event, health or an attitude is said with adult content off too, though it uses a listed word.
+# One word or phrase per line, matched as whole words. Profanity is not exempt.
+
+[crime]
+# Abuse, exploitation, trafficking, crime and law. Only these open a text that names a minor.
+illegal
+illegally
+unlawful
+crime
+crimes
+criminal
+offence
+offense
+prohibited
+prohibiting
+banned
+law
+laws
+legislation
+abuse
+abused
+abusing
+abusive
+exploitation
+exploit
+exploited
+exploiting
+trafficking
+trafficked
+traffickers
+forced
+forcing
+forces
+coerced
+coercion
+without consent
+against their will
+against her will
+against his will
+victim
+victims
+slavery
+enslaved
+violence
+
+[about]
+# History, health and attitudes.
+history
+historical
+world war
+wartime
+century
+health
+healthy
+disease
+diseases
+infection
+infections
+prevention
+medical
+opposed
+opposing
+opposition
+campaign
+crusading
+rights
+autonomy
+
+[minors]
+# With one of these, only a [crime] word in the definition itself exempts.
+child
+children
+minor
+minors
+underage
+boy
+boys
+girl
+girls
+schoolgirl
+teen
+teenage
+teenager
+teenagers
+youth
+juvenile
+infant
+baby
+
+[explicit]
+# A sexual act or product in detail: never exempt, whatever else the text says.
+sex toy
+sex toys
+sex doll
+sex dolls
+sex shop
+dildo
+dildos
+butt plug
+cock ring
+vibrator
+anal beads
+masturbator
+masturbate
+masturbates
+masturbating
+masturbation
+masturbatory
+penetration
+penetrate
+penetrating
+fellatio
+cunnilingus
+blowjob
+blow job
+handjob
+hand job
+oral sex
+anal sex
+group sex
+sex act
+sex acts
+orgasm
+ejaculation
+ejaculate
+semen
+erection
+genre
+fetish
+fetishes
+fetishist
+paraphilia
+bdsm
+sadomasochism
+sadomasochistic
+role-play
+roleplay
+arousal
+aroused
+arousing
+arouse
+gratification
+stimulation
+stimulate
+erotic
+erotica
+homoerotic
+pleasure
+fantasy
+fantasies
+depicting
+depiction
+depictions
+naked
+nude
+nudity
+hardcore
+sexual position
+sex position
+lascivious
+sexual organs
+rubbing

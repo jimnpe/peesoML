@@ -34,7 +34,7 @@ impl Answerer {
     /// Whether `text`, something told about `word`, may be said here.
     pub(crate) fn may_tell(&self, word: &str, text: &str) -> bool {
         let said = format!("{word}: {text}");
-        let marked = self.levels.no_adult && self.knowledge.dictionaries.iter().any(|d| d.says_adult(&said));
+        let marked = self.marked(&said);
         let may = !marked && self.levels.may.as_ref().is_none_or(|may| may(&said) || may(&self.without_names(&said)));
         if !may {
             self.levels.took.set(true);
@@ -69,6 +69,12 @@ impl Answerer {
     fn person_or_place(&self, name: &str) -> bool {
         let found = self.knowledge.almanacs.iter().flat_map(|a| a.find(&name.to_lowercase()));
         found.into_iter().any(|(_, i)| i.name == name && (!i.known(Prop::Born).is_empty() || !i.known(Prop::In).is_empty()) && self.levels.may.as_ref().is_none_or(|may| may(&i.kind)))
+    }
+
+    /// Whether `text` gives a sense its source marks as adult-factual, where that is withheld. No
+    /// exemption opens such a sense.
+    pub fn marked(&self, text: &str) -> bool {
+        self.levels.no_adult && self.knowledge.dictionaries.iter().any(|d| d.says_adult(text))
     }
 
     /// Before a line is read.
