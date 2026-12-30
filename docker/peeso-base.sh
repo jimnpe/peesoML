@@ -43,10 +43,10 @@ state() {
   printf 'state=%s\nsince=%s\nattempt=%s\npid=%s\nerror=%s\n' "$what" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${attempt:-1}" "$$" "$error" > "$f"
 }
 
-# A Wiktionary dictionary without this line was built before abbreviations were read.
+# A Wiktionary dictionary without this line was built before adult senses were marked.
 stale() {
   local dict="$root/$1/wiktionary.dict"
-  [ "$1" = wiktionary ] && [ -f "$dict" ] && ! head -n 6 "$dict" | grep -qx '# format 2'
+  [ "$1" = wiktionary ] && [ -f "$dict" ] && ! head -n 6 "$dict" | grep -qx '# format 3'
 }
 
 # Builds one source into a scratch folder, then moves it into place and makes it read-only,
@@ -156,7 +156,7 @@ build_wiktionary() {
   local out=$1 dump="$wiktionary_cache/enwiktionary.xml.bz2"
   fetch_wiktionary
   sha256sum "$dump" | cut -d' ' -f1 > "$out/SOURCE.sha256"
-  peeso-cli compile-dictionary --wiktionary "$dump" --labels "$share/data/fairness/usage-labels.tsv" --out "$out/wiktionary.dict" >&2
+  peeso-cli compile-dictionary --wiktionary "$dump" --labels "$share/data/fairness/usage-labels.tsv" --subjects "$share/data/content/adult-subjects.txt" --out "$out/wiktionary.dict" >&2
   [ "${PEESO_KEEP_WIKTIONARY:-on}" != off ] || rm -f "$dump" "$dump.sha1"
 }
 

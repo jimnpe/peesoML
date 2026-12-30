@@ -26,15 +26,23 @@ pub fn run(args: &[String]) -> io::Result<()> {
         return write(out, &to_text(LIST, &[&from, "word<TAB>part of speech<TAB>uses<TAB>definition"], list::read(&fs_err::read_to_string(page)?)));
     }
     let labels = LabelMap::load(Path::new(get("--labels").map_or("data/fairness/usage-labels.tsv", |l| l)))?;
+    let mut adult = Vec::new();
     let (credit, note, senses) = match (get("--wordnet"), get("--wiktionary")) {
         (Some(dir), None) => (get("--name").ok_or_else(usage)?.as_str(), "Definitions quoted from WordNet, examples left out. Derived from Princeton WordNet, whose 3.0 release gives the use counts and usage labels.", wordnet::read(Path::new(dir), Path::new(get("--princeton").unwrap_or(dir)), &labels)?),
-        (None, Some(dump)) => (WIKTIONARY, "Definitions by Wiktionary contributors, https://en.wiktionary.org, markup removed. This file is a derived work under CC BY-SA 4.0.", wiktionary::read(open_dump(Path::new(dump))?, &labels)?),
+        (None, Some(dump)) => (WIKTIONARY, "Definitions by Wiktionary contributors, https://en.wiktionary.org, markup removed. This file is a derived work under CC BY-SA 4.0.", {
+            let subjects = fs_err::read_to_string(get("--subjects").map_or("data/content/adult-subjects.txt", |s| s))?;
+            let subjects = subjects.lines().map(|l| l.trim().to_lowercase()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+            let (senses, marked) = wiktionary::read_marked(open_dump(Path::new(dump))?, &labels, &subjects)?;
+            adult = marked.into_iter().map(|(w, d)| format!("{}{w}\t{d}", dictionary::ADULT)).collect();
+            senses
+        }),
         _ => return Err(usage()),
     };
     // A Wiktionary file says how it was made, so that an older one is built again.
     let format = get("--wiktionary").map(|_| dictionary::FORMAT);
     let mut notes = vec![note, "Senses labelled slang, derogatory, slur, offensive or vulgar are left out.", "word<TAB>part of speech<TAB>uses<TAB>definition"];
     notes.extend(format);
+    notes.extend(adult.iter().map(String::as_str));
     write(out, &to_text(credit, &notes, senses))
 }
 

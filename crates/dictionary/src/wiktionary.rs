@@ -1,6 +1,7 @@
 //! A dictionary from the English Wiktionary dump (CC BY-SA 4.0, so its file stays under that
 //! licence). Definitions with markup this reader doesn't know are left out, never guessed at.
 
+use std::collections::HashSet;
 use std::io::{self, BufRead};
 
 use fairness::labels::LabelMap;
@@ -99,6 +100,16 @@ pub fn plain(markup: &str) -> Option<String> {
 /// abbreviations and technical names are read, with their capitals (see `short`): surnames,
 /// first names and places stay out.
 pub fn read(dump: impl BufRead, labels: &LabelMap) -> io::Result<Vec<Sense>> {
+    Ok(read_marked(dump, labels, &HashSet::new())?.0)
+}
+
+/// A word and a definition of it that is adult-factual.
+pub type Marked = (String, String);
+
+/// As `read`, and the word and definition of every sense written that carries one of the sexual
+/// `subjects` as a label.
+pub fn read_marked(dump: impl BufRead, labels: &LabelMap, subjects: &HashSet<String>) -> io::Result<(Vec<Sense>, Vec<Marked>)> {
+    let mut adult = Vec::new();
     let mut out: Vec<Sense> = Vec::new();
     let mut short = Short::default();
     let mut page: (String, [usize; 5]) = Default::default();
@@ -128,16 +139,28 @@ pub fn read(dump: impl BufRead, labels: &LabelMap) -> io::Result<Vec<Sense>> {
         };
         if page.1[slot] < KEEP {
             page.1[slot] += 1;
+            if s.labels.iter().any(|l| subjects.contains(&l.to_lowercase())) {
+                adult.push((word.clone(), crate::shorten(&definition).to_string()));
+            }
             out.push(Sense { word, pos: pos.into(), uses: 0, definition });
         }
     })?;
     short.finish(&mut out);
-    Ok(out)
+    Ok((out, adult))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sense_under_a_sexual_subject_is_marked() {
+        let dump = "<page>\n<title>blick</title>\n<ns>0</ns>\n<text>==English==\n===Noun===\n# {{lb|en|zoology}} A small bird.\n# {{lb|en|sexuality|genericized trademark}} A blicking device.</text>\n</page>\n";
+        let subjects = HashSet::from(["sexuality".to_string()]);
+        let (senses, adult) = read_marked(dump.as_bytes(), &LabelMap::parse("").unwrap(), &subjects).unwrap();
+        assert_eq!(senses.len(), 2, "both are kept: an account may be allowed to see them");
+        assert_eq!(adult, [("blick".to_string(), "a blicking device".to_string())]);
+    }
 
     #[test]
     fn markup_becomes_plain_text_or_nothing() {

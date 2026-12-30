@@ -11,7 +11,7 @@ pub mod list;
 pub mod wiktionary;
 pub mod wordnet;
 
-use std::io;
+use std::io::{self, BufRead, BufReader};
 use std::path::Path;
 
 use storage_mmap::SortedLines;
@@ -25,8 +25,11 @@ pub const NAME: &str = "name";
 pub const ABBR: &str = "abbr";
 pub const TECH: &str = "tech";
 /// Said as a comment line in a Wiktionary file made by this version. A file without it was made
-/// before abbreviations were read and is built again (see `docker/peeso-base.sh`).
-pub const FORMAT: &str = "format 2";
+/// before senses were marked adult and is built again (see `docker/peeso-base.sh`).
+pub const FORMAT: &str = "format 3";
+/// A header line `# adult<TAB>word<TAB>definition`: the source files that sense under a sexual
+/// subject, so it is shown only where adult-factual content is allowed.
+pub const ADULT: &str = "adult\t";
 /// Longest definition said, in bytes; a longer one ends at its last whole part.
 const LONGEST: usize = 220;
 
@@ -59,12 +62,26 @@ impl Sense {
 pub struct Dictionary {
     lines: SortedLines,
     pub credit: String,
+    /// The marked senses, word and definition in small letters.
+    adult: Vec<(String, String)>,
 }
 
 impl Dictionary {
     pub fn open(path: &Path) -> io::Result<Self> {
         let lines = SortedLines::open(path)?;
-        Ok(Self { credit: lines.credit.clone(), lines })
+        let mut adult = Vec::new();
+        for line in BufReader::new(std::fs::File::open(path)?).lines() {
+            let line = line?;
+            let Some(header) = line.strip_prefix("# ").or_else(|| line.strip_prefix('#')) else { break };
+            adult.extend(header.strip_prefix(ADULT).and_then(|m| m.split_once('\t')).map(|(w, d)| (w.to_lowercase(), d.to_lowercase())));
+        }
+        Ok(Self { credit: lines.credit.clone(), lines, adult })
+    }
+
+    /// Whether `text` gives a marked definition: it names the word and quotes the definition.
+    pub fn says_adult(&self, text: &str) -> bool {
+        let text = text.to_lowercase();
+        self.adult.iter().any(|(w, d)| text.contains(d.as_str()) && named(&text, w))
     }
 
     fn rows(&self, word: &str) -> Vec<Sense> {
@@ -91,6 +108,12 @@ impl Dictionary {
         }
         base_forms(word).into_iter().map(|(w, pos)| self.exact(&w).into_iter().filter(|s| s.pos == pos).collect::<Vec<_>>()).find(|v| !v.is_empty()).unwrap_or_default()
     }
+}
+
+/// Whether `text` has `word` as whole words.
+fn named(text: &str, word: &str) -> bool {
+    let inside = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    text.match_indices(word).any(|(at, _)| !inside(text[..at].chars().next_back()) && !inside(text[at + word.len()..].chars().next()))
 }
 
 /// What `word` may be a regular form of, and the part of speech that makes such forms (WordNet's
@@ -146,6 +169,18 @@ mod tests {
 
     fn sense(word: &str, pos: &str, definition: &str) -> Sense {
         Sense { word: word.into(), pos: pos.into(), uses: 0, definition: definition.into() }
+    }
+
+    #[test]
+    fn a_marked_definition_is_known_when_it_is_given_with_its_word() {
+        let path = std::env::temp_dir().join(format!("peeso_dictionary_adult_{}", std::process::id()));
+        let note = format!("{ADULT}blick\ta thing used in a blicking way");
+        std::fs::write(&path, to_text("Test Dictionary (CC0 1.0)", &["a note", &note], vec![sense("blick", "noun", "a thing used in a blicking way")])).unwrap();
+        let d = Dictionary::open(&path).unwrap();
+        assert!(d.says_adult("“Blick” means: A thing used in a blicking way."));
+        assert!(!d.says_adult("A thing used in a blicking way."), "not without the word");
+        assert!(!d.says_adult("A blick is a bird."));
+        std::fs::remove_file(&path).unwrap();
     }
 
     #[test]

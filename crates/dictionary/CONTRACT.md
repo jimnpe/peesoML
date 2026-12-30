@@ -21,6 +21,10 @@ What words mean, from openly licensed dictionaries, each in its own file.
 ## Rules
 - Definitions are quoted as written, shortened only at a whole part. Wiktionary markup that isn't
   understood drops the definition.
+- A Wiktionary sense labelled with a sexual subject (`data/content/adult-subjects.txt`) is kept and marked
+  in the header (`# adult<TAB>word<TAB>definition`). `Dictionary::says_adult` finds a reply that gives
+  one, and chat withholds it where adult-factual content is off. Sexual orientation and gender identity
+  are not adult subjects. A sense the source files under no subject is not marked.
 - Senses labelled slang, derogatory, slur, offensive or vulgar are never written to the file. Names of
   people and places are not taken from Wiktionary.
 - Of Wiktionary's proper nouns only abbreviations and technical names are read: written in capitals or
