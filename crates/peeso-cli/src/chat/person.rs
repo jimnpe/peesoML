@@ -85,6 +85,7 @@ impl Person {
         let reports = Reporting::new(&o, cite, account);
         reporting::prune(&o.personal, o.report_days)?;
         let gate = Gate::open(&o.conv, dir.join("converse-rejections.log"))?;
+        gate.limit(&mut a);
         Ok(Self { place: a.place, offers: offers(&o, &overlay), a, overlay, gate, lookup, reports, allow, cite, files, said: Vec::new(), mark: RandomState::new(), last: None, merges: HashSet::new(), o })
     }
 

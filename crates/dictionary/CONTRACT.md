@@ -24,7 +24,9 @@ What words mean, from openly licensed dictionaries, each in its own file.
 - A Wiktionary sense labelled with a sexual subject (`data/content/adult-subjects.txt`) is kept and marked
   in the header (`# adult<TAB>word<TAB>definition`). `Dictionary::says_adult` finds a reply that gives
   one, and chat withholds it where adult-factual content is off. Sexual orientation and gender identity
-  are not adult subjects. A sense the source files under no subject is not marked.
+  are not adult subjects. A sense with a two-sign word (`adult-two-sign.txt`) is marked too when it links
+  to a term with a labelled sense about that word. No other sense the source files under no subject is
+  marked. WordNet has no such labels, so its definitions are read by the word lists alone.
 - Senses labelled slang, derogatory, slur, offensive or vulgar are never written to the file. Names of
   people and places are not taken from Wiktionary.
 - Of Wiktionary's proper nouns only abbreviations and technical names are read: written in capitals or

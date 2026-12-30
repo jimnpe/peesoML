@@ -22,7 +22,7 @@ use peeso_converse::speak::{Path as Way, Speaker, with_credit};
 use peeso_converse::{generate, split};
 
 /// Shown instead of a reply the content settings don't allow.
-pub const WITHHELD: &str = "I can't talk about that with the content settings on this account or device.";
+pub use answer::WITHHELD;
 
 /// Time for the engine on one answer (repo admin: 50 ms).
 pub const BUDGET_MS: f64 = 50.0;
@@ -88,6 +88,12 @@ impl Gate {
 
     pub fn on(&self) -> bool {
         self.speaker.is_some()
+    }
+
+    /// Has the answerer pass over what may not be said here.
+    pub fn limit(&self, a: &mut Answerer) {
+        let (lists, allow) = (self.lists.clone(), self.allow);
+        a.levels.set(Box::new(move |text| allow.allows_all(&lists.levels(text))), allow.adult_factual);
     }
 
     pub fn adult_factual(&self) -> bool {

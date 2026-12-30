@@ -51,6 +51,23 @@ impl Answerer {
         if !item.kind.split(' ').any(|w| SORTS.contains(&w)) {
             return None;
         }
+        Some(self.of_kind(item, credit))
+    }
+
+    /// The next meaning of `x` that may be said, when the one picked may not: what the almanac
+    /// says the best known thing of that name is.
+    pub(crate) fn next_meaning(&mut self, x: &str) -> Option<Reply> {
+        if self.net.find(x).is_some() {
+            return None;
+        }
+        let found = self.knowledge.almanacs.iter().find_map(|a| {
+            let mut items = a.find(x).into_iter().filter_map(|(_, i)| self.never.keep(i));
+            items.find(|i| !i.kind.is_empty() && self.may_tell(&i.name, &i.kind)).map(|i| (i, a.credit.clone()))
+        });
+        found.map(|(item, credit)| self.of_kind(item, credit))
+    }
+
+    fn of_kind(&mut self, item: almanac::Item, credit: String) -> Reply {
         let article = if item.kind.starts_with(['a', 'e', 'i', 'o']) { "an" } else { "a" };
         let text = self.templates.say("company", &[("x", &item.name), ("y", &format!("{article} {}", item.kind))]);
         let fact = Fact {
@@ -60,6 +77,6 @@ impl Answerer {
         };
         (self.last, self.last_facts) = (Credit::Sources(vec![credit]), vec![fact.clone()]);
         self.history.push(Question::new(Kind::What, &item.name, ""));
-        Some(Reply { text, facts: vec![fact], intent: Intent::Worked, tier: Tier::Plain })
+        Reply { text, facts: vec![fact], intent: Intent::Worked, tier: Tier::Plain }
     }
 }

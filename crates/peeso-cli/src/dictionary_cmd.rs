@@ -30,8 +30,9 @@ pub fn run(args: &[String]) -> io::Result<()> {
     let (credit, note, senses) = match (get("--wordnet"), get("--wiktionary")) {
         (Some(dir), None) => (get("--name").ok_or_else(usage)?.as_str(), "Definitions quoted from WordNet, examples left out. Derived from Princeton WordNet, whose 3.0 release gives the use counts and usage labels.", wordnet::read(Path::new(dir), Path::new(get("--princeton").unwrap_or(dir)), &labels)?),
         (None, Some(dump)) => (WIKTIONARY, "Definitions by Wiktionary contributors, https://en.wiktionary.org, markup removed. This file is a derived work under CC BY-SA 4.0.", {
-            let subjects = fs_err::read_to_string(get("--subjects").map_or("data/content/adult-subjects.txt", |s| s))?;
-            let subjects = subjects.lines().map(|l| l.trim().to_lowercase()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+            let path = Path::new(get("--subjects").map_or("data/content/adult-subjects.txt", |s| s));
+            let lines = |p: &Path| -> io::Result<Vec<String>> { Ok(fs_err::read_to_string(p)?.lines().map(|l| l.trim().to_lowercase()).filter(|l| !l.is_empty() && !l.starts_with('#')).collect()) };
+            let subjects = wiktionary::Subjects { labels: lines(path)?.into_iter().collect(), two_sign: lines(&path.with_file_name("adult-two-sign.txt"))? };
             let (senses, marked) = wiktionary::read_marked(open_dump(Path::new(dump))?, &labels, &subjects)?;
             adult = marked.into_iter().map(|(w, d)| format!("{}{w}\t{d}", dictionary::ADULT)).collect();
             senses

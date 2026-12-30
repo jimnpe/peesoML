@@ -46,7 +46,7 @@ state() {
 # A Wiktionary dictionary without this line was built before adult senses were marked.
 stale() {
   local dict="$root/$1/wiktionary.dict"
-  [ "$1" = wiktionary ] && [ -f "$dict" ] && ! head -n 6 "$dict" | grep -qx '# format 3'
+  [ "$1" = wiktionary ] && [ -f "$dict" ] && ! head -n 6 "$dict" | grep -qx '# format 4'
 }
 
 # Builds one source into a scratch folder, then moves it into place and makes it read-only,

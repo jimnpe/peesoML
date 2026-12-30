@@ -180,7 +180,10 @@ impl Answerer {
 
     /// Without what is on the "never say" list.
     fn sayable(&self, found: Vec<(u32, Item)>) -> Vec<(u32, Item)> {
-        found.into_iter().filter_map(|(w, i)| Some((w, self.never.keep(i)?))).collect()
+        let mut kept: Vec<(u32, Item)> = found.into_iter().filter_map(|(w, i)| Some((w, self.never.keep(i)?))).collect();
+        kept.retain(|(_, i)| self.may_tell(&i.name, &i.kind));
+        kept.iter_mut().for_each(|(_, i)| i.facts.retain(|f| self.may_tell(&i.name, &f.value)));
+        kept
     }
 
     /// The items meant, at most two: those that have the fact, well known enough, and not flagged.

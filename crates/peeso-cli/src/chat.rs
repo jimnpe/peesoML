@@ -96,8 +96,9 @@ fn unless_paused(a: &Answerer, reply: io::Result<String>) -> io::Result<String> 
 fn shown(a: &mut Answerer, offers: &mut Offers, gate: &mut converse::Gate, line: &str) -> io::Result<String> {
     let text = offers.turn(a, line, gate);
     let mut text = unless_paused(a, text)?;
+    // Meanings and facts that may not be said were already passed over; this looks at what is left.
     let marked = !gate.adult_factual() && a.knowledge.dictionaries.iter().any(|d| d.says_adult(&text));
-    if marked || !gate.allowed(&text) {
+    if marked || !gate.allowed(&text) && !gate.allowed(&a.without_names(&text)) {
         text = converse::WITHHELD.to_string();
         offers.sources.clear();
         offers.due = answer::Due::No;
@@ -127,6 +128,7 @@ fn run_chat(args: &[String]) -> io::Result<()> {
     // This session, for "report this". It is never written down unless that is said.
     let mut said: Vec<Message> = Vec::new();
     let mut gate = converse::Gate::open(&o.conv, o.personal.with_file_name("converse-rejections.log"))?;
+    gate.limit(&mut a);
     if gate.on() {
         eprintln!("The conversational engine is on (model {}).", o.conv.model.display());
     }

@@ -132,3 +132,10 @@ what the user tells it as structured records the user can list, search, edit and
 - **NEVER keep a deleted record**: delete and forget remove the record line and its bridge.
 - No network access, no neural networks, no LLMs.
 - Stays under 512 MB peak resident memory while answering.
+
+## Content levels
+- `Answerer::levels` is told what may be said here; unset, nothing is withheld. A dictionary sense, a
+  fact or an almanac value that may not be said is passed over for the next one that may. "What is X?"
+  falls back to what the almanac says the thing of that name is, and `WITHHELD` is said only when
+  nothing is left.
+- A person's or place's name, written with its capital, is not read as a listed word (`without_names`).
