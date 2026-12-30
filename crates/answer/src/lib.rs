@@ -29,6 +29,7 @@ pub mod graph;
 mod hedge;
 mod lean;
 mod leaning;
+mod naming;
 pub mod inherit;
 pub mod intent;
 pub mod knowledge;

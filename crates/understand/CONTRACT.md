@@ -27,6 +27,8 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 - `talk::read`: a small-talk act, only when every word of the line belongs to small talk.
   `talk::yes_no`: whether a line accepts or turns down an offer.
   Reactions (`react`) are part of it: agreement, uncertainty, no, done, disagreement, laughter.
+- `kind_asked::asked_about`: the words after "do", "does" … in a question that names a kind of thing ("what
+  cars does X make?"); `kind_asked::pointed`: "it", "they", "he" or "she" standing where X would.
 - `request::read`: a clear request to do something (`Deed`: book, order, play, write, find a place) or to keep it
   (`Keep`: calendar, reminder, list). Never for a line that asks a question anywhere in it.
 - `pointing::read`: what a question points at without naming it ("it", "the address", "which event", "anything else").
