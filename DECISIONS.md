@@ -416,3 +416,8 @@ Don't reopen a logged decision unless new evidence comes up, and say what the ev
 - 2026-12-30 — The adult-content list covers sex aids, pornography and sex work; a word with an everyday meaning too counts only with a second sign; health, biology, sexual orientation and gender identity are not to be hidden by it (repo admin; the signs: inferred)
 - 2026-12-30 — A meaning or fact that may not be said is passed over for the next that may; "I can't talk about that" only when nothing is left (repo admin). A person's or place's name, written with its capital, is not read as a listed word (inferred)
 - 2026-12-30 — One-time exception to the 5% limit: the wider adult list (PR 74) merges with 3 clearly wrong and 4 judgement calls of 100. The limit stays 5% (repo admin)
+- 2026-12-30 — Abuse, sexual violence and trafficking disclosures get their own reply: it believes, does not blame, asks nothing, and gives help for that kind, with the emergency number (repo admin). Plain ones come before everything and nothing of them is kept; unsure ones show the help once; neither closes the chat (repo admin).
+- 2026-12-30 — Fixed phrases read first; a small linear model over words and word pairs may only add, as "unsure" (repo admin). No language model.
+- 2026-12-30 — A helpline is shown only when its number was checked on an official page; else the emergency number and what to ask for (repo admin).
+- 2026-12-30 — Crisis replies say that peeso keeps nothing but the chat app may still save the chat (repo admin).
+- 2026-12-30 — Abuse gate, 200 sealed disclosures scored once: 134 caught (gate 160), 84 of 124 plain ones given their own kind; 10 of 15,011 ordinary messages set it off. Short of the gate: stopped, not tuned on the misses (repo admin).

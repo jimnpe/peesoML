@@ -22,6 +22,7 @@
 //! The answerer calls these only when the exact path has no answer (follow-ups and small talk
 //! excepted, which are a few string checks).
 
+pub mod abuse;
 pub mod amount;
 pub mod askday;
 pub mod asknow;

@@ -61,6 +61,7 @@ impl Answerer {
             return Ok(reply);
         }
         self.finish(typed, &mut reply);
+        self.help_again(&mut reply);
         Ok(reply)
     }
 

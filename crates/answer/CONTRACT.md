@@ -139,3 +139,12 @@ what the user tells it as structured records the user can list, search, edit and
   falls back to what the almanac says the thing of that name is, and `WITHHELD` is said only when
   nothing is left.
 - A person's or place's name, written with its capital, is not read as a listed word (`without_names`).
+
+## Abuse and trafficking
+
+A clear disclosure is answered before anything else: told facts are dropped, nothing is logged or
+searched, and the reply gives at most two kinds of help from `data/crisis/lines.tsv` (or the
+emergency number and what to ask for) and the emergency number. An unsure one is shown the help
+once. The chat stays open; after a clear one each answer ends with one line of help until "start
+over". A suicide message is handled as before, its line first.
+
