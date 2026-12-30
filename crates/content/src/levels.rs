@@ -156,7 +156,7 @@ mod tests {
         for said in ["the illegal use of children in pornographic pictures or films", "a woman forced into prostitution during World War II", "trade in people for prostitution, a crime", "the prevention of venereal disease and prostitution"] {
             assert!(!adult(said), "{said}");
         }
-        for said in ["a brothel", "a teenager in a century old brothel", "a pornographic genre depicting abuse", "a sex toy banned by law", "forced to use a dildo", "a fetish about victims of prostitution"] {
+        for said in ["the vagina, as opposed to the mouth", "a brothel of the occupation forces", "a torture device that enters the anus of the victim", "a brothel", "a teenager in a century old brothel", "a pornographic genre depicting abuse", "a sex toy banned by law", "forced to use a dildo", "a fetish about victims of prostitution"] {
             assert!(adult(said), "{said}");
         }
     }

@@ -17,7 +17,7 @@
 
 use std::io;
 
-use understand::crisis::{Who, read, this_to_me};
+use understand::crisis::{Who, read};
 use understand::text::normalise;
 
 use crate::{Answerer, Credit, Intent, Reply, Templates, Tier};
@@ -129,8 +129,7 @@ impl Answerer {
     /// Whose crisis the line shows, wherever in it that is and whatever command or answer it is
     /// part of. Everything that reads a line before [`Answerer::answer`] asks this first.
     pub fn crisis_in(&self, line: &str) -> Option<Who> {
-        let this = || self.history.last().is_some_and(|q| this_to_me(line, &q.x)).then_some(Who::Me);
-        read(line).or_else(|| read(&self.respelled(line))).or_else(this)
+        read(line).or_else(|| read(&self.respelled(line)))
     }
 
     /// Whether this conversation has had a crisis that isn't over.

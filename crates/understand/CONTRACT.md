@@ -55,9 +55,3 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
   classifier is trained beforehand (`peeso-cli train-guess`) on public data and labelled missed questions.
 - No work before it is needed: no files opened, nothing built or indexed at startup.
 - `unsafe` only for `localtime_r` in `calendar`.
-
-## Abuse and trafficking disclosures
-`crisis::read` also finds somebody saying that abuse, exploitation or trafficking is happening to them
-or to someone they know (`crisis/abuse.rs`, fixed phrases, a reviewed safety list); `crisis::this_to_me`
-finds "that is happening to me" after a question about such a thing. A question about the thing is no
-disclosure. Fixed phrases miss wordings they don't hold.

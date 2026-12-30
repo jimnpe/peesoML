@@ -9,16 +9,17 @@ pub(crate) struct Exempt {
     about: Vec<Vec<String>>,
     minors: Vec<Vec<String>>,
     explicit: Vec<Vec<String>>,
+    not_signs: Vec<Vec<String>>,
 }
 
 impl Exempt {
-    /// The list, in its sections ("[crime]", "[about]", "[minors]", "[explicit]").
+    /// The list, in its sections ("[crime]", "[about]", "[not a sign]", "[minors]", "[explicit]").
     pub(crate) fn parse(text: &str) -> Self {
         let section = |name: &str| {
             let body: Vec<&str> = text.lines().skip_while(|l| l.trim() != name).skip(1).take_while(|l| !l.starts_with('[')).collect();
             parse(&body.join("\n"))
         };
-        Self { crime: section("[crime]"), about: section("[about]"), minors: section("[minors]"), explicit: section("[explicit]") }
+        Self { crime: section("[crime]"), about: section("[about]"), minors: section("[minors]"), explicit: section("[explicit]"), not_signs: section("[not a sign]") }
     }
 
     /// Whether `text` ("word: definition", or any reply) is such a statement. Nothing explicit ever
@@ -30,8 +31,25 @@ impl Exempt {
             return false;
         }
         if found(&w, &self.minors) {
-            return found(&words(text.split_once(": ").map_or(text, |t| t.1)), &self.crime);
+            return found(&self.signs_of(&words(text.split_once(": ").map_or(text, |t| t.1))), &self.crime);
         }
-        found(&w, &self.crime) || found(&w, &self.about)
+        let said = self.signs_of(&w);
+        found(&said, &self.crime) || found(&said, &self.about)
+    }
+
+    /// `w` without the phrases that are no sign though a word of them is one.
+    fn signs_of(&self, w: &[String]) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut at = 0;
+        while at < w.len() {
+            match self.not_signs.iter().find(|p| w[at..].starts_with(p)) {
+                Some(p) => at += p.len(),
+                None => {
+                    out.push(w[at].clone());
+                    at += 1;
+                }
+            }
+        }
+        out
     }
 }

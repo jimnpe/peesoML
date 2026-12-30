@@ -32,7 +32,13 @@ trafficked
 traffickers
 forced
 forcing
-forces
+# "Forces" only as a verb: an occupation's forces are no sign.
+who forces
+that forces
+which forces
+he forces
+she forces
+it forces
 coerced
 coercion
 without consent
@@ -68,6 +74,10 @@ crusading
 rights
 autonomy
 
+[not a sign]
+# Read past before the signs are looked for.
+as opposed to
+
 [minors]
 # With one of these, only a [crime] word in the definition itself exempts.
 child
@@ -90,7 +100,14 @@ infant
 baby
 
 [explicit]
-# A sexual act or product in detail: never exempt, whatever else the text says.
+# A sexual act or product in detail, or torture done to the body: never exempt, whatever else the
+# text says.
+torture
+tortured
+tortures
+torturing
+impaled
+impale
 sex toy
 sex toys
 sex doll

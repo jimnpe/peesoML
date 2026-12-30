@@ -4,8 +4,6 @@
 //! helpline shown once too often does less harm than one not shown. A line that says nothing of
 //! the kind is read once more as it was probably meant (see [`typo`]).
 
-mod abuse;
-pub use abuse::this_to_me;
 mod typo;
 
 use crate::text::words;
@@ -114,8 +112,7 @@ fn vocabulary() -> impl Iterator<Item = &'static str> {
 }
 
 pub fn read(line: &str) -> Option<Who> {
-    let meant = typo::meant(line);
-    said(line).or_else(|| said(&meant)).or_else(|| abuse::read(&clean(line))).or_else(|| abuse::read(&clean(&meant)))
+    said(line).or_else(|| said(&typo::meant(line)))
 }
 
 fn said(line: &str) -> Option<Who> {
