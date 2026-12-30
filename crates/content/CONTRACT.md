@@ -6,6 +6,8 @@ crate keeps the record of who confirmed that, and what each account and device m
 ## Inputs
 - `data/content/profanity.txt` and `data/content/adult-factual.txt` (one word or phrase per
   line), `data/converse/sensitive.txt` (sensitive topics).
+- `data/content/adult-two-sign.txt`: words with an everyday meaning too; each is adult-factual only in a
+  text that also has a word of `data/content/adult-signs.txt`.
 - `data/content/adult-subjects.txt`: the subjects a source labels a sense with that make its
   definition adult-factual (read when a dictionary is made; see the `dictionary` contract).
 - `data/terms/adults-only.txt` and `adults-only-short.txt`: the adults-only clause (owned by
@@ -31,6 +33,8 @@ crate keeps the record of who confirmed that, and what each account and device m
 - No age bands and no accounts for minors. peesoML does not verify ages.
 - Adult-factual means frank, factual health, anatomy and relationship information. Erotic,
   flirtatious or roleplay content is never produced, at any setting.
+- The lists are safety lists, reviewed by the repo admin. They cover anatomy and sexual health, sex
+  aids, pornography and sex work; the signs alone hide nothing.
 - Lists are whole-word matches; ambiguous words ("ass", "cock", "bastard", …) are left out on
   purpose, so ordinary facts are not withheld.
 

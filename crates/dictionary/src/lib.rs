@@ -26,7 +26,7 @@ pub const ABBR: &str = "abbr";
 pub const TECH: &str = "tech";
 /// Said as a comment line in a Wiktionary file made by this version. A file without it was made
 /// before senses were marked adult and is built again (see `docker/peeso-base.sh`).
-pub const FORMAT: &str = "format 3";
+pub const FORMAT: &str = "format 4";
 /// A header line `# adult<TAB>word<TAB>definition`: the source files that sense under a sexual
 /// subject, so it is shown only where adult-factual content is allowed.
 pub const ADULT: &str = "adult\t";

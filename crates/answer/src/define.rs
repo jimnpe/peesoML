@@ -84,7 +84,7 @@ impl Answerer {
     /// only stays out too, and so does what the user or a reviewer flagged.
     pub(super) fn shown(&self, s: &Sense) -> bool {
         let word = s.word.to_lowercase();
-        self.knowledge.fairness.as_ref().is_none_or(|c| {
+        self.may_tell(&s.word, &s.definition) && self.knowledge.fairness.as_ref().is_none_or(|c| {
             let a = c.assess(&word, Relation::IsA, &s.definition, true);
             a.released || a.quarantine.is_none() && !c.usage.of(&word).iter().any(|u| u.all && u.labels.hidden())
         })

@@ -41,7 +41,9 @@ impl Answerer {
         }
         let tidy = &self.tidy(line);
         let line = tidy;
-        let reply = self.turn(line)?;
+        self.nothing_taken();
+        let mut reply = self.turn(line)?;
+        self.say_withheld(&mut reply);
         let asked = match &reply.intent {
             Intent::WhatIs(x) | Intent::Slang(x) => Some(term(x)),
             Intent::Unknown(_) if !matches!(self.last, Credit::Personal(_)) => asked_meaning(line),

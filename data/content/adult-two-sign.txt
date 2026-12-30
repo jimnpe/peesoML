@@ -1,0 +1,27 @@
+# Adult-factual only with a second sign: words with an everyday meaning too ("vibrator" also
+# settles concrete). Each counts when the same text has a word of adult-signs.txt, or, when a
+# dictionary is made, when the sense links to a term its source files under a sexual subject.
+# One word or phrase per line.
+# "porn" is also "food porn".
+porn
+vibrator
+vibrators
+escort
+escorts
+hooker
+hookers
+stripper
+strippers
+fetish
+fetishes
+orgy
+orgies
+massage parlor
+massage parlour
+happy ending
+pimp
+pimps
+lap dance
+kink
+kinky
+toy

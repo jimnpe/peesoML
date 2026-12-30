@@ -43,6 +43,9 @@ fn parse(text: &str) -> Vec<Vec<String>> {
 #[derive(Clone, Debug, Default)]
 pub struct Lists {
     lists: Vec<(Level, Vec<Vec<String>>)>,
+    /// Adult-factual only in a text that also has a second sign (words with an everyday meaning).
+    two_sign: Vec<Vec<String>>,
+    signs: Vec<Vec<String>>,
 }
 
 /// One listed phrase found in a text.
@@ -54,22 +57,33 @@ pub struct Hit {
 
 impl Lists {
     pub fn parse(profanity: &str, adult_factual: &str, sensitive: &str) -> Self {
-        Self { lists: vec![(Level::Profanity, parse(profanity)), (Level::AdultFactual, parse(adult_factual)), (Level::Sensitive, parse(sensitive))] }
+        Self { lists: vec![(Level::Profanity, parse(profanity)), (Level::AdultFactual, parse(adult_factual)), (Level::Sensitive, parse(sensitive))], two_sign: Vec::new(), signs: Vec::new() }
+    }
+
+    /// With the words that need a second sign, and the signs.
+    pub fn with_two_sign(mut self, words: &str, signs: &str) -> Self {
+        (self.two_sign, self.signs) = (parse(words), parse(signs));
+        self
     }
 
     /// From the repository's `data/` folder.
     pub fn load(data: &Path) -> io::Result<Self> {
         let read = |p: &str| fs_err::read_to_string(data.join(p));
-        Ok(Self::parse(&read("content/profanity.txt")?, &read("content/adult-factual.txt")?, &read("converse/sensitive.txt")?))
+        let lists = Self::parse(&read("content/profanity.txt")?, &read("content/adult-factual.txt")?, &read("converse/sensitive.txt")?);
+        Ok(lists.with_two_sign(&read("content/adult-two-sign.txt")?, &read("content/adult-signs.txt")?))
     }
 
     /// Every listed phrase in `text`, as whole words.
     pub fn hits(&self, text: &str) -> Vec<Hit> {
         let w = words(text);
+        let has = |p: &Vec<String>| w.windows(p.len()).any(|x| x == p.as_slice());
         let mut out = Vec::new();
+        if self.signs.iter().any(has) {
+            out.extend(self.two_sign.iter().filter(|p| has(p)).map(|p| Hit { level: Level::AdultFactual, phrase: p.join(" ") }));
+        }
         for (level, list) in &self.lists {
             for p in list {
-                if w.windows(p.len()).any(|x| x == p.as_slice()) {
+                if has(p) {
                     out.push(Hit { level: *level, phrase: p.join(" ") });
                 }
             }
@@ -117,6 +131,25 @@ impl Allowance {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_word_with_an_everyday_meaning_needs_a_second_sign() {
+        let l = Lists::parse("", "dax\n", "").with_two_sign("wug\nwug shop\n", "zorbly\n");
+        assert!(l.levels("A wug settles concrete.").is_empty() && l.levels("A zorbly matter of health.").is_empty());
+        assert_eq!(l.levels("A wug used for zorbly things."), vec![Level::AdultFactual]);
+        assert_eq!(l.levels("A dax."), vec![Level::AdultFactual]);
+    }
+
+    #[test]
+    fn health_and_orientation_are_not_among_the_new_kinds() {
+        let l = Lists::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).unwrap();
+        for said in ["a person attracted to people of the same sex", "a sexual orientation", "the sex of a child", "sexual reproduction in plants", "a gender identity", "a vibrator settles fresh concrete", "a paint stripper", "a golf shot that is a hooker", "the role of a police escort"] {
+            assert!(!l.levels(said).contains(&Level::AdultFactual), "{said}");
+        }
+        for said in ["a vibrator used for sexual pleasure", "a brothel", "a sex toy", "a pornographic film"] {
+            assert!(l.levels(said).contains(&Level::AdultFactual), "{said}");
+        }
+    }
 
     #[test]
     fn tags_whole_words_and_phrases() {

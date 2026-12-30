@@ -1,7 +1,7 @@
 //! A dictionary from the English Wiktionary dump (CC BY-SA 4.0, so its file stays under that
 //! licence). Definitions with markup this reader doesn't know are left out, never guessed at.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io::{self, BufRead};
 
 use fairness::labels::LabelMap;
@@ -100,16 +100,40 @@ pub fn plain(markup: &str) -> Option<String> {
 /// abbreviations and technical names are read, with their capitals (see `short`): surnames,
 /// first names and places stay out.
 pub fn read(dump: impl BufRead, labels: &LabelMap) -> io::Result<Vec<Sense>> {
-    Ok(read_marked(dump, labels, &HashSet::new())?.0)
+    Ok(read_marked(dump, labels, &Subjects::default())?.0)
 }
 
 /// A word and a definition of it that is adult-factual.
 pub type Marked = (String, String);
 
-/// As `read`, and the word and definition of every sense written that carries one of the sexual
-/// `subjects` as a label.
-pub fn read_marked(dump: impl BufRead, labels: &LabelMap, subjects: &HashSet<String>) -> io::Result<(Vec<Sense>, Vec<Marked>)> {
+/// What makes a sense adult-factual by its source.
+#[derive(Default)]
+pub struct Subjects {
+    /// Labels of a sense.
+    pub labels: HashSet<String>,
+    /// Words that count only with a second sign: here a link to a term whose labelled sense is
+    /// about the same word ("vibrator" links to "magic wand", whose sexual sense is a vibrator).
+    pub two_sign: Vec<String>,
+}
+
+/// The terms a definition links to.
+fn links(markup: &str) -> impl Iterator<Item = String> + '_ {
+    markup.split("[[").skip(1).filter_map(|p| p.split_once("]]")).map(|(inner, _)| inner.split(['|', '#']).next().unwrap_or(inner).trim_start_matches("w:").to_lowercase())
+}
+
+/// Which of `words` `definition` has, as whole words.
+fn which(definition: &str, words: &[String]) -> Vec<String> {
+    let said = format!(" {} ", definition.to_lowercase().replace(|c: char| !c.is_alphanumeric() && c != '-', " "));
+    words.iter().filter(|w| said.contains(&format!(" {w} "))).cloned().collect()
+}
+
+/// As `read`, and the word and definition of every sense written that its source shows to be
+/// adult-factual (see `Subjects`).
+pub fn read_marked(dump: impl BufRead, labels: &LabelMap, subjects: &Subjects) -> io::Result<(Vec<Sense>, Vec<Marked>)> {
     let mut adult = Vec::new();
+    // The two-sign words that each term's senses under a sexual subject are about, and the senses
+    // waiting to see what they link to.
+    let (mut sexual, mut waiting) = (HashMap::<String, HashSet<String>>::new(), Vec::new());
     let mut out: Vec<Sense> = Vec::new();
     let mut short = Short::default();
     let mut page: (String, [usize; 5]) = Default::default();
@@ -118,6 +142,10 @@ pub fn read_marked(dump: impl BufRead, labels: &LabelMap, subjects: &HashSet<Str
             page = (s.title.clone(), [0; 5]);
         }
         short.seen(&s);
+        let labelled = s.labels.iter().any(|l| subjects.labels.contains(&l.to_lowercase()));
+        if labelled && let Some(said) = plain(&s.markup) {
+            sexual.entry(s.title.to_lowercase()).or_default().extend(which(&said, &subjects.two_sign));
+        }
         let Some(pos) = pos_of(&s.pos) else { return };
         let left_out = s.labels.iter().filter_map(|l| labels.get("wiktionary", l)).any(|l| l.hidden() || l == fairness::labels::Label::Dated);
         if left_out {
@@ -139,13 +167,20 @@ pub fn read_marked(dump: impl BufRead, labels: &LabelMap, subjects: &HashSet<Str
         };
         if page.1[slot] < KEEP {
             page.1[slot] += 1;
-            if s.labels.iter().any(|l| subjects.contains(&l.to_lowercase())) {
+            if labelled {
                 adult.push((word.clone(), crate::shorten(&definition).to_string()));
+            } else {
+                let two = which(&definition, &subjects.two_sign);
+                if !two.is_empty() {
+                    waiting.push((word.clone(), crate::shorten(&definition).to_string(), two, links(&s.markup).collect::<Vec<_>>()));
+                }
             }
             out.push(Sense { word, pos: pos.into(), uses: 0, definition });
         }
     })?;
     short.finish(&mut out);
+    let same = |two: &[String], to: &[String]| to.iter().filter_map(|t| sexual.get(t)).any(|about| two.iter().any(|w| about.contains(w)));
+    adult.extend(waiting.into_iter().filter(|(_, _, two, to)| same(two, to)).map(|(w, d, ..)| (w, d)));
     Ok((out, adult))
 }
 
@@ -155,11 +190,12 @@ mod tests {
 
     #[test]
     fn a_sense_under_a_sexual_subject_is_marked() {
-        let dump = "<page>\n<title>blick</title>\n<ns>0</ns>\n<text>==English==\n===Noun===\n# {{lb|en|zoology}} A small bird.\n# {{lb|en|sexuality|genericized trademark}} A blicking device.</text>\n</page>\n";
-        let subjects = HashSet::from(["sexuality".to_string()]);
+        let dump = "<page>\n<title>blick</title>\n<ns>0</ns>\n<text>==English==\n===Noun===\n# {{lb|en|zoology}} A small bird.\n# {{lb|en|sexuality|genericized trademark}} A blicking dax device.\n# A [[Blick]] dax.\n# A [[concrete]] dax.</text>\n</page>\n<page>\n<title>concrete</title>\n<ns>0</ns>\n<text>==English==\n===Noun===\n# {{lb|en|sexuality}} A zorb.</text>\n</page>\n";
+        let subjects = Subjects { labels: HashSet::from(["sexuality".to_string()]), two_sign: vec!["dax".to_string()] };
         let (senses, adult) = read_marked(dump.as_bytes(), &LabelMap::parse("").unwrap(), &subjects).unwrap();
-        assert_eq!(senses.len(), 2, "both are kept: an account may be allowed to see them");
-        assert_eq!(adult, [("blick".to_string(), "a blicking device".to_string())]);
+        assert_eq!(senses.len(), 5, "all are kept: an account may be allowed to see them");
+        // "concrete" has a sexual sense too, but not about a dax: that link is no second sign.
+        assert_eq!(adult.iter().map(|a| a.1.as_str()).collect::<Vec<_>>(), ["a blicking dax device", "a zorb", "a Blick dax"]);
     }
 
     #[test]

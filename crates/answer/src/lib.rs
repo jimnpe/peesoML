@@ -70,6 +70,8 @@ pub use credits::{Due, short};
 pub use fact::Fact;
 pub use graph::Graph;
 pub use hedge::{STRONG, hedged, strong};
+mod levels;
+pub use levels::{Levels, May, WITHHELD};
 pub use intent::{Intent, classify};
 pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
@@ -149,6 +151,7 @@ pub struct Answerer {
     last_facts: Vec<Fact>,
     /// Words no reply repeats (see `safe`). Always on.
     pub net: fairness::SafetyNet,
+    pub levels: Levels,
     /// The last five questions, for "it", "what about X?" and "and where?".
     history: understand::History,
     /// The word last defined and the senses of it already said, for "what else does it mean?".
@@ -192,17 +195,19 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), defined: Default::default(), listed: None, links: Vec::new(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), levels: Default::default(), history: Default::default(), defined: Default::default(), listed: None, links: Vec::new(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     /// Every candidate for a question, ranked (no cut-off yet).
     pub fn candidates(&self, intent: &Intent, line: &str) -> Vec<Fact> {
-        match intent {
+        let mut found = match intent {
             Intent::CommonGround(x, y) => reason::common_ground(&self.knowledge, x, y, line),
             Intent::WhatIf(x) => reason::what_if(&self.knowledge, x),
             Intent::Why(x) => reason::why(&self.knowledge, &self.templates, x, line),
             _ => self.knowledge.candidates(intent, line),
-        }
+        };
+        found.retain(|f| self.may_tell(&f.from, &format!("{} {}", f.to, f.text.as_deref().unwrap_or_default())));
+        found
     }
 
     fn answer_from_facts(&mut self, line: &str, intent: Intent) -> Reply {
