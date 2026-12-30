@@ -415,3 +415,4 @@ Don't reopen a logged decision unless new evidence comes up, and say what the ev
 - 2026-12-30 — Safety lists (crisis, adult content, slurs) are reviewed lists by design; the rule against fixing misses with word lists is about understanding, not about them (repo admin)
 - 2026-12-30 — The adult-content list covers sex aids, pornography and sex work; a word with an everyday meaning too counts only with a second sign; health, biology, sexual orientation and gender identity are not to be hidden by it (repo admin; the signs: inferred)
 - 2026-12-30 — A meaning or fact that may not be said is passed over for the next that may; "I can't talk about that" only when nothing is left (repo admin). A person's or place's name, written with its capital, is not read as a listed word (inferred)
+- 2026-12-30 — One-time exception to the 5% limit: the wider adult list (PR 74) merges with 3 clearly wrong and 4 judgement calls of 100. The limit stays 5% (repo admin)
