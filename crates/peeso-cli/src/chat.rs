@@ -97,7 +97,7 @@ fn shown(a: &mut Answerer, offers: &mut Offers, gate: &mut converse::Gate, line:
     let text = offers.turn(a, line, gate);
     let mut text = unless_paused(a, text)?;
     // Meanings and facts that may not be said were already passed over; this looks at what is left.
-    let marked = !gate.adult_factual() && a.knowledge.dictionaries.iter().any(|d| d.says_adult(&text));
+    let marked = a.marked(&text);
     if marked || !gate.allowed(&text) && !gate.allowed(&a.without_names(&text)) {
         text = converse::WITHHELD.to_string();
         offers.sources.clear();

@@ -5,6 +5,7 @@
 //! adult-factual are opt-in per account and off by default; erotic, flirtatious or roleplay
 //! content is never produced at any level.
 
+use crate::exempt::Exempt;
 use std::io;
 use std::path::Path;
 
@@ -35,7 +36,7 @@ pub fn words(text: &str) -> Vec<String> {
     text.to_lowercase().split(|c: char| !c.is_alphanumeric() && c != '-' && c != '\'').filter(|w| !w.is_empty()).map(str::to_string).collect()
 }
 
-fn parse(text: &str) -> Vec<Vec<String>> {
+pub(crate) fn parse(text: &str) -> Vec<Vec<String>> {
     text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(words).filter(|w| !w.is_empty()).collect()
 }
 
@@ -46,6 +47,7 @@ pub struct Lists {
     /// Adult-factual only in a text that also has a second sign (words with an everyday meaning).
     two_sign: Vec<Vec<String>>,
     signs: Vec<Vec<String>>,
+    exempt: Exempt,
 }
 
 /// One listed phrase found in a text.
@@ -57,7 +59,7 @@ pub struct Hit {
 
 impl Lists {
     pub fn parse(profanity: &str, adult_factual: &str, sensitive: &str) -> Self {
-        Self { lists: vec![(Level::Profanity, parse(profanity)), (Level::AdultFactual, parse(adult_factual)), (Level::Sensitive, parse(sensitive))], two_sign: Vec::new(), signs: Vec::new() }
+        Self { lists: vec![(Level::Profanity, parse(profanity)), (Level::AdultFactual, parse(adult_factual)), (Level::Sensitive, parse(sensitive))], two_sign: Vec::new(), signs: Vec::new(), exempt: Exempt::default() }
     }
 
     /// With the words that need a second sign, and the signs.
@@ -66,11 +68,23 @@ impl Lists {
         self
     }
 
+    /// With the list of what is no adult content though it uses a listed word.
+    pub fn with_exempt(mut self, list: &str) -> Self {
+        self.exempt = Exempt::parse(list);
+        self
+    }
+
+    /// Whether `text` is a plain statement about abuse, a crime, history, health or an attitude.
+    pub fn plain_statement(&self, text: &str) -> bool {
+        self.exempt.plain(text)
+    }
+
     /// From the repository's `data/` folder.
     pub fn load(data: &Path) -> io::Result<Self> {
         let read = |p: &str| fs_err::read_to_string(data.join(p));
         let lists = Self::parse(&read("content/profanity.txt")?, &read("content/adult-factual.txt")?, &read("converse/sensitive.txt")?);
-        Ok(lists.with_two_sign(&read("content/adult-two-sign.txt")?, &read("content/adult-signs.txt")?))
+        let lists = lists.with_two_sign(&read("content/adult-two-sign.txt")?, &read("content/adult-signs.txt")?);
+        Ok(lists.with_exempt(&read("content/adult-exempt.txt")?))
     }
 
     /// Every listed phrase in `text`, as whole words.
@@ -87,6 +101,9 @@ impl Lists {
                     out.push(Hit { level: *level, phrase: p.join(" ") });
                 }
             }
+        }
+        if self.plain_statement(text) {
+            out.retain(|h| h.level != Level::AdultFactual);
         }
         out
     }
@@ -131,6 +148,18 @@ impl Allowance {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_plain_statement_about_abuse_history_or_health_is_not_adult_content() {
+        let l = Lists::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).unwrap();
+        let adult = |t: &str| l.levels(t).contains(&Level::AdultFactual);
+        for said in ["the illegal use of children in pornographic pictures or films", "a woman forced into prostitution during World War II", "trade in people for prostitution, a crime", "the prevention of venereal disease and prostitution"] {
+            assert!(!adult(said), "{said}");
+        }
+        for said in ["the vagina, as opposed to the mouth", "a brothel of the occupation forces", "a torture device that enters the anus of the victim", "a brothel", "a teenager in a century old brothel", "a pornographic genre depicting abuse", "a sex toy banned by law", "forced to use a dildo", "a fetish about victims of prostitution"] {
+            assert!(adult(said), "{said}");
+        }
+    }
 
     #[test]
     fn a_word_with_an_everyday_meaning_needs_a_second_sign() {
