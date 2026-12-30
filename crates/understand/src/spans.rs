@@ -6,6 +6,17 @@ use crate::text::words;
 /// Whether a word is probably part of how it is asked: an adverb, or one letter away from a
 /// word of the grammar ("wat", "plaes").
 pub fn hazy(word: &str) -> bool {
+    adverb(word) || slip(word)
+}
+
+/// A word like "exactly": part of how it is asked.
+pub fn adverb(word: &str) -> bool {
+    word.len() > 4 && word.ends_with("ly")
+}
+
+/// One letter away from a word of the grammar. A name can be too ("buick", one from "quick"), so
+/// whoever knows names asks them first.
+pub fn slip(word: &str) -> bool {
     let near = |cue: &str| {
         let (a, b) = if cue.len() > word.len() { (cue, word) } else { (word, cue) };
         let start = a.bytes().zip(b.bytes()).take_while(|(x, y)| x == y).count();
@@ -16,7 +27,7 @@ pub fn hazy(word: &str) -> bool {
             _ => false,
         }
     };
-    (word.len() > 4 && word.ends_with("ly")) || (word.len() > 2 && CUES.iter().any(|c| c.len() > 3 && near(c)))
+    word.len() > 2 && CUES.iter().any(|c| c.len() > 3 && near(c))
 }
 
 /// Whether a word belongs to how something is asked, not to what is asked about.

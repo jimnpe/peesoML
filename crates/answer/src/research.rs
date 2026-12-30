@@ -6,7 +6,7 @@
 
 use understand::question;
 use understand::records;
-use understand::research::{SMALL, named, title_case};
+use understand::research::{SMALL, named};
 use understand::spans;
 use understand::text::{normalise, words};
 
@@ -117,6 +117,10 @@ impl Answerer {
         {
             return self.name(&full, &x, &full);
         }
+        // "What cars does X make?" is about X, never about cars.
+        if let Some(x) = self.kind_subject(&full) {
+            return self.name(typed, &x, &full);
+        }
         // A follow-up's own words may have none: "what is the largest city in it?" after Canada.
         let typed = if capitalised(typed).is_empty() && self.read.is_some() { full.as_str() } else { typed };
         let runs: Vec<String> = capitalised(typed).into_iter().filter(|r| self.can_look_up(&normalise(r))).collect();
@@ -149,7 +153,7 @@ impl Answerer {
         if let Some(p) = words(&full).iter().find_map(|w| pointer(w)) {
             return Target::Unclear(p.to_string());
         }
-        let known = |s: &String| !s.split(' ').any(spans::hazy) && self.can_look_up(s) && (self.knowledge.names(s, true) || self.knowledge.dictionaries.iter().any(|d| !d.exact(s).is_empty()));
+        let known = |s: &String| !s.split(' ').any(|w| self.mistyped(w)) && self.can_look_up(s) && (self.knowledge.names(s, true) || self.knowledge.dictionaries.iter().any(|d| !d.exact(s).is_empty()));
         let best = spans::spans(&full).into_iter().filter(known).max_by_key(|s| (s.split(' ').count(), s.len()));
         best.map_or(Target::Nothing, |x| self.name(typed, &x, &full))
     }
@@ -164,7 +168,7 @@ impl Answerer {
     }
 
     fn name(&self, typed: &str, x: &str, full: &str) -> Target {
-        let x = x.trim().to_string();
+        let x = self.without_predicate(x.trim(), full);
         Target::Name { typed: as_typed(typed, &x), question: full.to_string(), name: x }
     }
 
@@ -184,7 +188,7 @@ impl Answerer {
         item.is_some_and(|i| i.known(almanac::Prop::Died).is_empty() && i.known(almanac::Prop::Born).first().and_then(|b| year(&b.value)).is_some_and(|y| now - y < 115))
     }
 
-    fn is_unknown(&self, x: &str) -> bool {
+    pub(crate) fn is_unknown(&self, x: &str) -> bool {
         !self.knowledge.names(x, true) && self.knowledge.almanacs.iter().all(|a| a.find(x).is_empty())
     }
 
@@ -213,11 +217,6 @@ impl Answerer {
         senses.is_empty() || senses.iter().any(|s| s.pos.starts_with('n'))
     }
 
-    /// The name as the records know it ("Tate McRae"), when one of them has it.
-    pub fn known_name(&self, name: &str) -> Option<String> {
-        self.knowledge.almanacs.iter().find_map(|a| a.find(name).into_iter().next().map(|(_, i)| i.name))
-    }
-
     /// The reply with its subject written as the records write it: "Youtube can entertain." →
     /// "YouTube can entertain.", when only the capitals differ and they are mixed.
     pub(crate) fn as_written(&self, reply: &Reply) -> String {
@@ -229,19 +228,6 @@ impl Answerer {
             Some(n) if reply.text.starts_with(&start) => format!("{n}{}", &reply.text[start.len()..]),
             _ => reply.text.clone(),
         }
-    }
-
-    /// The name as a reply says it: as the records write it, else as typed when it has
-    /// capitals, else with capitals unless the dictionary writes it in lower case.
-    pub fn shown_name(&self, name: &str, typed: &str) -> String {
-        if let Some(n) = self.known_name(name) {
-            return n;
-        }
-        if typed.chars().any(char::is_uppercase) {
-            return typed.to_string();
-        }
-        let common = self.knowledge.dictionaries.iter().any(|d| d.exact(name).iter().any(|s| s.word.chars().all(|c| !c.is_uppercase())));
-        if common { typed.to_string() } else { title_case(typed) }
     }
 }
 

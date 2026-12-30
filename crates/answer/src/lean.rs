@@ -5,7 +5,7 @@
 //! question was about, it doesn't guess.
 
 use understand::pointing::{self, Missing};
-use understand::question::{self, Kind};
+use understand::question::{self, Kind, Question};
 use understand::records::{self, Asked};
 use understand::shape::{fit, strip_end};
 use understand::text::words;
@@ -66,9 +66,9 @@ fn inner(line: &str) -> Option<String> {
 
 impl Answerer {
     fn thing(&self, name: &str) -> Thing {
-        let known = self.knowledge.almanacs.iter().find_map(|a| a.find(name).into_iter().max_by_key(|(_, i)| i.links).map(|f| f.1));
+        let known = self.meant_item(name);
         let lives = [Asked::Born, Asked::Died, Asked::BornIn];
-        let sort = known.map_or(Sort::Unknown, |i| if lives.iter().any(|a| !i.of(prop(*a)).is_empty()) { Sort::Person } else { Sort::Thing });
+        let sort = known.map_or(Sort::Unknown, |i| if lives.iter().any(|a| !i.known(prop(*a)).is_empty()) { Sort::Person } else { Sort::Thing });
         Thing { name: name.to_string(), sort }
     }
 
@@ -89,8 +89,13 @@ impl Answerer {
             Some((names, asked)) => (names, Some(asked)),
             None => {
                 let read = records::read(line);
-                let q = question_of(&reply.intent).or_else(|| question::read(line));
-                let x = q.map(|q| if q.kind == Kind::Common { Vec::new() } else { vec![q.x] }).or_else(|| read.as_ref().map(|r| vec![r.1.clone()])).or_else(|| understand::research::named(line).map(|x| vec![x]));
+                // The name as it was asked: a reply may be about a word it was taken for ("menan", "mean").
+                let in_line = |q: &Question| format!(" {} ", words(line).join(" ")).contains(&format!(" {} ", q.x));
+                let q = question_of(&reply.intent).filter(in_line).or_else(|| question::read(line)).or_else(|| question_of(&reply.intent));
+                // "What cars does X make?" was about X, whatever else reads it.
+                let subject = q.is_none().then(|| self.kind_subject(line)).flatten();
+                let x = subject.map(|x| vec![x]).or_else(|| q.map(|q| if q.kind == Kind::Common { Vec::new() } else { vec![q.x] })).or_else(|| read.as_ref().map(|r| vec![r.1.clone()])).or_else(|| understand::research::named(line).map(|x| vec![x]));
+                let x = x.map(|x| x.iter().map(|x| self.without_predicate(x, line)).collect::<Vec<_>>());
                 let x = x.filter(|x| x.iter().all(|x| !NO_CONCEPT.contains(&x.as_str()) && !own(x) && (self.is_name(x) || !reply.facts.is_empty()) && !words(x).iter().any(|w| ASKS.contains(&w.as_str()))));
                 (x.unwrap_or_else(|| capitals(line)), read.map(|r| r.0))
             }
@@ -243,7 +248,8 @@ impl Answerer {
                 (Some(part), _) => (format!("what is the {part} of it"), "it".to_string()),
                 (None, Some(word)) => (line.to_string(), word),
                 // "Who is the current emperor of it?", "what is the largest city in it?".
-                _ => (line.to_string(), inner(line)?),
+                // "Which phones do they sell?", with the kind between.
+                _ => (line.to_string(), understand::kind_asked::pointed(line).or_else(|| inner(line))?),
             },
         };
         let mut meant = self.meant_by(&word);

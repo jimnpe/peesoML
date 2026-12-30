@@ -39,7 +39,10 @@ impl Answerer {
         let d = &self.knowledge.dictionaries;
         let known = |w: &str| if d.is_empty() { self.knowledge.names(w, true) } else { d.iter().any(|d| !d.senses(w).is_empty()) };
         let cut = spelling::unstretched(line, &known);
-        spelling::corrected(&cut, &known).unwrap_or(cut)
+        // A name the records have is no slip in a question word, past the word a line opens with.
+        let opens = words(&cut).first().cloned().unwrap_or_default();
+        let named = |w: &str| known(w) || w != opens && self.known_name(w).is_some();
+        spelling::corrected(&cut, &named).unwrap_or(cut)
     }
 
     /// What a question is about, for looking it up (see [`crate::research`]). `None` for a line

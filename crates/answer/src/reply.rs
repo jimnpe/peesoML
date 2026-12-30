@@ -39,6 +39,15 @@ pub struct Reply {
     pub tier: Tier,
 }
 
+impl Reply {
+    /// Whether every fact in the reply is about `name`: said of it, or saying it. After a
+    /// look-up for `name`, nothing else is an answer. A reply with no facts passes.
+    pub fn is_about(&self, name: &str) -> bool {
+        let has = |x: &str| format!(" {} ", understand::text::normalise(x)).contains(&format!(" {} ", understand::text::normalise(name)));
+        self.facts.iter().all(|f| has(&f.from) || has(&f.to))
+    }
+}
+
 /// "What is X?" says what X is before what it can do: the facts [`crate::select`] shows, after
 /// the kinds it has, when the best of them is something else.
 pub(crate) fn kind_first(ranked: &[crate::Fact], cfg: &crate::Config) -> (Vec<crate::Fact>, Tier) {
@@ -95,5 +104,21 @@ impl Answerer {
         let fact = render::compose(&self.templates, &intent, &facts, crate::hedged(&facts, &self.cfg));
         let text = self.templates.say("only_known", &[("x", render::subject(&intent)), ("fact", &fact)]);
         Reply { text, facts, intent, tier: Tier::DontKnow }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Intent, Reply, Tier};
+    use crate::{Fact, roles::Role};
+    use storage_mmap::Relation;
+
+    #[test]
+    fn a_fact_about_another_word_is_no_answer_about_the_name() {
+        let fact = |from: &str, to: &str| Fact { from: from.into(), relation: Relation::IsA, to: to.into(), incoming: false, weight: 1.0, sources: 1, credits: Vec::new(), text: None, matched: 1.0, sense: 0, ids: (0, 0), role: Role::Definition };
+        let reply = |facts| Reply { text: String::new(), facts, intent: Intent::Talk(understand::Act::Thanks), tier: Tier::Plain };
+        assert!(reply(vec![fact("The Zorvat", "boat maker"), fact("kayak", "zorvat model")]).is_about("zorvat"));
+        assert!(!reply(vec![fact("zorvat", "boat maker"), fact("boat", "vehicle")]).is_about("zorvat"));
+        assert!(!reply(vec![fact("zorvats", "boats")]).is_about("zorvat"));
     }
 }
