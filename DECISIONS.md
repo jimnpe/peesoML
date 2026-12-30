@@ -421,3 +421,4 @@ Don't reopen a logged decision unless new evidence comes up, and say what the ev
 - 2026-12-30 — A helpline is shown only when its number was checked on an official page; else the emergency number and what to ask for (repo admin).
 - 2026-12-30 — Crisis replies say that peeso keeps nothing but the chat app may still save the chat (repo admin).
 - 2026-12-30 — Abuse gate, 200 sealed disclosures scored once: 134 caught (gate 160), 84 of 124 plain ones given their own kind; 10 of 15,011 ordinary messages set it off. Short of the gate: stopped, not tuned on the misses (repo admin).
+- 2026-12-30 — After the gate run, "they beat me to it" and "my team got assaulted" were found to set it off; two general rules fix both (a race is no blow; only a person has things done to them). The gate was not rescored; ordinary messages now 6 of 15,011 (inferred).

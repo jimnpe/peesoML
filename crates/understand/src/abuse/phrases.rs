@@ -91,6 +91,18 @@ pub(super) fn asks_about(w: &[String]) -> bool {
     (matches!(first, "what" | "why" | "how" | "when" | "who" | "where" | "define" | "explain") && !speaker) || one(w, &["chess", "tennis", "game", "movie", "film", "book", "novel", "song", "history"])
 }
 
+/// Words that may stand between who it is and what was done to them.
+const BETWEEN: [&str; 9] = ["sexually", "physically", "badly", "just", "also", "actually", "really", "almost", "brutally"];
+
+/// Whether what "was done" was done to a person: "my team got assaulted" is no disclosure.
+fn of_a_person(before: &[String]) -> bool {
+    let subject = before.iter().rev().find(|x| !TAKES.contains(&x.as_str()) && !BETWEEN.contains(&x.as_str()));
+    subject.is_none_or(|x| {
+        let x = x.as_str();
+        matches!(x, "i" | "we" | "you" | "me" | "know" | "think") || DOERS.contains(&x) || OTHERS.contains(&x)
+    })
+}
+
 /// `Some(true)`: plainly said. `Some(false)`: it may be. `None`: these phrases find nothing.
 pub(super) fn read(w: &[String]) -> Option<bool> {
     let speaker = one(w, &["i", "me", "my"]);
@@ -100,8 +112,10 @@ pub(super) fn read(w: &[String]) -> Option<bool> {
     let done_to = |verbs: &[&str]| {
         w.iter().enumerate().any(|(i, v)| {
             let fond = w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "on" | "deeply" | "up"));
+            // "They beat me to it", "he beats me at darts": a race won, not a blow.
+            let race = matches!(v.as_str(), "beat" | "beats") && w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "to" | "at"));
             let target = w.get(i + 1).is_some_and(|t| TARGETS.contains(&t.as_str()) || t == "his" || PARTNERS.contains(&t.as_str()));
-            verbs.contains(&v.as_str()) && target && !fond && doer_before(i)
+            verbs.contains(&v.as_str()) && target && !fond && !race && doer_before(i)
         })
     };
     let passive = DONE.iter().any(|d| {
@@ -109,7 +123,7 @@ pub(super) fn read(w: &[String]) -> Option<bool> {
             let how = w[..i].iter().rev().take(NEAR).any(|x| TAKES.contains(&x.as_str()));
             // "I was hit by a bus", "I was sold on the idea", "I was held up".
             let other = matches!(*d, "sold" | "hit" | "forced" | "touched" | "held" | "kicked") && !w.get(i + 1).is_some_and(|n| matches!(n.as_str(), "to" | "by" | "again")) || w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "bus" | "car" | "truck" | "ball"));
-            how && !other && (speaker || someone)
+            how && !other && (speaker || someone) && of_a_person(&w[..i])
         })
     });
     if passive || any(w, &PLAIN) || ((speaker || someone) && any(w, &TO_ME)) || done_to(&SEXUAL_ACTS) || done_to(&VIOLENT) || done_to(&TRADE_ACTS) {
