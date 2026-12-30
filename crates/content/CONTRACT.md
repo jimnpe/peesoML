@@ -8,6 +8,10 @@ crate keeps the record of who confirmed that, and what each account and device m
   line), `data/converse/sensitive.txt` (sensitive topics).
 - `data/content/adult-two-sign.txt`: words with an everyday meaning too; each is adult-factual only in a
   text that also has a word of `data/content/adult-signs.txt`.
+- `data/content/adult-exempt.txt`: what a text is about that makes it no adult content (abuse, crime,
+  law, history, health, attitudes), and what is never exempt (explicit words; with a minor, anything
+  not said to be abuse or a crime). `Lists::hits` drops adult-factual hits from such a text. A safety
+  list, reviewed by the repo admin.
 - `data/content/adult-subjects.txt`: the subjects a source labels a sense with that make its
   definition adult-factual (read when a dictionary is made; see the `dictionary` contract).
 - `data/terms/adults-only.txt` and `adults-only-short.txt`: the adults-only clause (owned by
