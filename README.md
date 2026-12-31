@@ -17,7 +17,7 @@ understands fewer ways of asking. In return it runs on an ordinary processor and
 
 ```mermaid
 flowchart TD
-    Q["You ask a question"] --> S["Is someone in danger? Then a helpline, and nothing else"]
+    Q["You ask a question"] --> S["Is someone in danger? Then a helpline first"]
     S --> U["Work out what is meant: small talk, a sum, a follow-up, a question"]
     U --> K["Look it up: what you told it, the almanac, the dictionary, the facts"]
     K --> F{"Good enough?"}
@@ -31,6 +31,8 @@ flowchart TD
 **What works today**
 
 - Questions about everyday things, computers, words, places and capitals; sums, dates and holidays; follow-ups such as "and where?".
+- A helpline for your country when someone writes of suicide, or of abuse, sexual violence or trafficking.
+  [It misses some, and it is no replacement for a person.](#abuse-and-trafficking)
 - "Remember that …" and "forget that …", with a list you can search and change.
 - "Where did you learn that?" or just "source?" names the source of the last answer, and "what sources do you use?"
   lists them all with their [licences](#sources).
@@ -79,6 +81,8 @@ peesoML is built around three core goals:
 | Personal memory | "remember that …", `peeso-cli memory` | **On.** List, search, show, edit, delete, and a log that never holds the content. |
 | Fairness check and slur safety net | `peeso-cli fairness` | **On.** `--no-fairness` turns off the check on facts; the safety net on replies can't be turned off. |
 | Helpline in a crisis | `peeso-cli setup --country` | **On.** See [Someone in crisis](#someone-in-crisis). |
+| Help after abuse or trafficking | `peeso-cli setup --country` | **On.** About a third of test messages were missed. See [Abuse and trafficking](#abuse-and-trafficking). |
+| Adult definitions held back | `account set <name> adult-factual on` to show them | **On** (content off by default). |
 | Knowledge | `compile-*`, `build-base` | Each source is its own removable file, used when you pass it (in the container: when it is built): ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data, the Wikidata IT subset (58,810 edges), the Wikidata almanac, Open English WordNet, English Wiktionary, Wikipedia's list of computing abbreviations, the IT pack (268 facts) and the seed pack (44). |
 | Contradicting facts, close words | `conflicts`, `compile-near` | Used once you have built their files. The container doesn't build them. |
 | API for chat apps | `serve --api`, `PEESO_API` | **Off.** On in the [LibreChat setup](deploy/librechat/README.md). |
@@ -131,7 +135,7 @@ answer, cheapest first (`crates/answer/src/turn.rs`), and every fact comes from 
 
 ```mermaid
 flowchart TD
-    Q["Question"] --> Crisis["Crisis check, before any command or answer (answer, understand)"]
+    Q["Question"] --> Crisis["Crisis and abuse check, before any command or answer (answer, understand)"]
     Crisis --> Rep["'Report this' (reports)"]
     Rep --> Pend["An answer to what peeso just asked or offered"]
     Pend --> Talk["Small talk, sums, clock, holidays, follow-ups (understand)"]
@@ -452,6 +456,12 @@ answers.
 is X?". Asked about outright ("what is a hammer used for?", "where", "what causes"), one is said only when three
 contributors or sources agree on it, and never about people or groups. "Is X a Y?" and "why" use every fact.
 
+**Definitions and adult content.** With adult content off (the default), a definition is not said when its source
+files it as sexual, or when it uses a word on the adult list (`data/content/adult-factual.txt`); the next
+meaning is used where there is one. Plain statements about abuse, crime, law, history, health and attitudes are
+said all the same (`data/content/adult-exempt.txt`). Nothing explicit, and no torture done to the body, is
+opened that way. These lists are reviewed by hand and can be wrong both ways.
+
 **What words mean.** "What does ennui mean?" and "what is a violin?" are answered with a definition from
 [Open English WordNet](https://en-word.net) 2026 (CC BY 4.0), which ships in `data/dictionary/`. A fact from a
 pack or a description from a page you had it read still comes first, and a brand or company is told as what the
@@ -510,6 +520,23 @@ slip inside.
 The numbers for the US, Canada, the UK, Ireland, Australia, New Zealand, India and South Africa are
 built in, each with its source and the day it was last checked (`data/crisis/lines.tsv`); elsewhere it
 points to the emergency services and befrienders.org.
+
+The reply also says that peeso keeps nothing, but that the chat app you use may still save the chat.
+
+<a id="abuse-and-trafficking"></a>**Abuse and trafficking.** If a message says that someone is being abused, sexually
+assaulted, hurt at home or trafficked, peeso says it believes them, blames nobody, asks nothing about what
+happened, and gives the help for that kind with the emergency number. A plain statement comes before everything
+else and nothing of it is kept; one that may be read wrong gets the help once, gently. The chat stays open, and
+after a plain one each later answer repeats the help in one line until "start over". For a child who is not the
+one writing, it gives the line for worried adults. Where no number could be checked on an official page, it says
+to call the emergency number and what to ask for. With thoughts of suicide too, that reply comes first.
+The country is the one you set, else your time zone's; this reply does not look up your IP address.
+
+**It misses a lot, and it is no replacement for a person.** Fixed phrases read first, and a small linear model
+over words and word pairs (`data/crisis/abuse-weights.tsv`, no language model) may add to what they find. On
+200 test messages scored once, about a third were missed, most of them hints: 102 of 124 plain ones were caught
+(82%) and 32 of 76 hints (42%). Of 15,011 ordinary instructions, 6 set it off. If it says nothing to you and you
+need help, call your emergency number or a helpline yourself.
 
 Which country, in this order:
 
@@ -916,7 +943,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`online`](crates/online/CONTRACT.md) | Reading online | Polite fetcher, robots.txt, `MainText` extraction (trafilatura-rust, legible fallback), lead-sentence facts, Wikipedia infoboxes, search, quarantine store, the country lookup | Storing page text, crawling, writing any other image |
 | [`watch`](crates/watch/CONTRACT.md) | Drive watching | Backblaze slice, counted SMART facts with credit, held-out evaluation, `smartctl` check of local disks | Writing any other image, storing the raw dataset, saying a drive will fail |
 | [`wonder`](crates/wonder/CONTRACT.md) | Book reader | Gutenberg offline-catalog fetcher, encoding, eval, neuron transition memory, anti-cheat, `why`/`what` cause search | Crawling gutenberg.org, storing book text, writing `base.hdc`/`personal.hdc`, neural-net weights |
-| [`understand`](crates/understand/CONTRACT.md) | Understanding | Other wordings, follow-ups, small talk, numbers, dates, holidays, crisis wording, one linear classifier, the lists of open questions | Facts, answers, neural networks |
+| [`understand`](crates/understand/CONTRACT.md) | Understanding | Other wordings, follow-ups, small talk, numbers, dates, holidays, crisis and abuse wording, two small linear classifiers, the lists of open questions | Facts, answers, neural networks |
 | [`dictionary`](crates/dictionary/CONTRACT.md) | Dictionary | What words mean, from Open English WordNet, Wikipedia's computing abbreviations and, if built, Wiktionary, one mapped file each | Network, guessing at a similar word |
 | [`fairness`](crates/fairness/CONTRACT.md) | Fairness | Usage labels, group stereotypes, flags and reviews, the slur safety net on every reply | Editing a base image, classifiers |
 | [`content`](crates/content/CONTRACT.md) | Content levels, 18+ | Profanity/adult-factual/sensitive lists, accounts, hashed API keys, shared devices at general, logged 18+ confirmations | Erotic, flirtatious or roleplay content; accounts for minors; age bands |
@@ -925,7 +952,7 @@ Every crate documents its Inputs, Outputs and Forbidden Operations in its `CONTR
 | [`peeso-converse`](crates/peeso-converse/CONTRACT.md) | Phrasing (experimental, off) | Meaning frame, training pairs, a recurrent network (GRU), the check of every sentence against its frame | Training on book text, adding facts, dropping hedges, writing sources, transformers; no HDC crate depends on it |
 | [`peeso-cli`](crates/peeso-cli/CONTRACT.md) | Command line | Every `peeso-cli` command: `chat`, `serve`, `memory`, `online`, `compile-*`, `setup`, `account`, `fairness`, `report`, `watch`, `maintenance`, `audit` and the legacy `run`; joins the crates above | Raw pointer logic, direct `mmap`/`mlock`, HDC bitwise math |
 
-Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).
+Other folders: [`packs/`](packs/it-basics/facts.txt) (hand-written fact packs), [`data/`](data/) (seed pack, crisis lines and abuse wordings, content lists, answer templates, dev list, Wikidata roots), [`anti_cheat/`](anti_cheat/README.md) (books peesoML never trains on, and the test that uses them), [`bench/`](bench/2026-12-19-tiers/tiers-benchmark.md) (benchmarks), [`scripts/`](scripts/), [`docker/`](docker/README.md). [EVAL_QUESTIONS.md](EVAL_QUESTIONS.md) logs every scored run, [IDEAS.md](IDEAS.md) holds ideas not yet planned, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every outside crate, service and dataset with its licence. peesoML is licensed under the AGPL-3.0 ([LICENSE](LICENSE)).
 
 <a id="sources"></a>
 ## Sources and licences
@@ -981,6 +1008,9 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 - [PLAN-sound.md](PLAN-sound.md): sound.
 - [PLAN-tools-and-connectors.md](PLAN-tools-and-connectors.md): tools and connectors.
 - [PLAN-users-access-and-mcp.md](PLAN-users-access-and-mcp.md): multiple users, sign-in, phone sync and the MCP server.
+
+Decided but without a plan document yet: a second round of abuse detection (more wordings, and a test written by
+someone who has not seen the reader), and one chooser for which meaning is meant, in place of today's chain of rules.
 
 Also:
 - [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs the repo admin's OK.
