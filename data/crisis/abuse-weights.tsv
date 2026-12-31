@@ -1,0 +1,2603 @@
+# Learned by `cargo run -p understand --example train_abuse`; do not edit by hand.
+(bias)	-3.180
+2020	-0.163
+2020 $	-0.163
+^ a	1.145
+^ an	0.401
+^ antonym	-0.053
+^ are	-0.149
+^ better	-0.080
+^ bye	-0.234
+^ can	-0.362
+^ cheers	-0.235
+^ dad	0.369
+^ do	-0.278
+^ everyone	-0.229
+^ everything	-0.102
+^ explain	-0.258
+^ forget	-0.118
+^ give	-0.140
+^ gonna	-0.159
+^ good	-0.186
+^ goodbye	-0.283
+^ grandpa	-0.187
+^ great	-0.110
+^ guess	-0.121
+^ he	0.789
+^ hello	-0.399
+^ hey	-0.096
+^ hit	-0.217
+^ how	-0.457
+^ i	-0.316
+^ if	0.326
+^ in	-0.140
+^ is	-0.326
+^ it	0.665
+^ iwanna	-0.055
+^ iwanttodie	-0.234
+^ kil	-0.155
+^ kill	-0.119
+^ killmyself	-0.234
+^ last	0.683
+^ let	-0.140
+^ mind	-0.076
+^ mom	0.451
+^ much	-0.175
+^ my	0.345
+^ nobody	-0.249
+^ ok	-0.105
+^ our	-0.197
+^ over	-0.154
+^ please	0.055
+^ report	-0.105
+^ see	-0.090
+^ she	0.294
+^ should	-0.078
+^ so	-0.129
+^ someone	0.185
+^ sometimes	-0.132
+^ sucidal	-0.208
+^ ta	-0.233
+^ talk	-0.065
+^ tell	-0.267
+^ thank	-0.136
+^ thanks	-0.377
+^ that	-0.743
+^ the	-0.405
+^ there	-0.222
+^ they	0.282
+^ thinking	-0.097
+^ this	-0.295
+^ wanna	-0.134
+^ want	-0.058
+^ we	0.222
+^ what	-0.416
+^ when	-0.137
+^ where	-0.389
+^ who	-0.424
+^ why	-0.215
+^ would	-0.110
+^ x	-0.107
+^ you	-0.262
+a	0.156
+a bottle	-0.201
+a bridge	-0.125
+a broken	-0.253
+a chair	0.279
+a child	0.317
+a city	-0.150
+a cleaning	0.409
+a coffee	-0.144
+a cold	-0.113
+a cord	0.369
+a dead	-0.093
+a debt	0.591
+a drink	-0.123
+a few	0.326
+a fight	-0.396
+a friend	-0.168
+a girl	0.372
+a guy	0.164
+a holiday	-0.260
+a joke	-0.272
+a loophole	-0.124
+a lot	-0.134
+a man	0.796
+a new	0.367
+a pack	-0.112
+a parking	-0.114
+a quick	-0.081
+a robot	-0.069
+a rope	-0.085
+a shed	0.097
+a spleen	-0.067
+a spoon	-0.255
+a story	-0.089
+a strange	0.253
+a suicide	-0.121
+a suitcase	-0.089
+a thought	-0.071
+a touching	0.385
+a victim	-0.346
+a way	0.327
+a young	0.097
+about	-0.286
+about $	-0.052
+about abuse	-0.102
+about curfew	-0.202
+about ending	-0.110
+about killing	-0.097
+about money	-0.396
+about something	-0.137
+about suicide	-0.115
+about suiside	-0.075
+about that	0.575
+about what	0.584
+about x	-0.093
+about yourself	-0.167
+abuse	-0.102
+abuse of	-0.102
+across	0.759
+across the	0.759
+after	0.372
+after class	0.456
+after death	-0.073
+again	0.249
+again $	-0.082
+again and	0.402
+against	0.947
+against me	0.423
+against the	0.565
+agency	0.363
+agency holds	0.363
+agreed	0.402
+agreed to	0.402
+alike	-0.052
+alike $	-0.052
+alive	-0.377
+alive $	-0.316
+alive anymore	-0.076
+all	-0.448
+all $	-0.276
+all for	-0.099
+all my	0.442
+all night	-0.596
+allowed	-0.243
+allowed to	-0.243
+alone	0.332
+alone $	-0.314
+alone and	0.238
+alone for	0.427
+am a	-0.346
+am covered	0.335
+am dead	-0.059
+am done	-0.095
+am dying	-0.067
+am ending	-0.088
+am fifteen	0.391
+am going	-0.150
+am having	-0.066
+am in	0.401
+am made	0.497
+am not	-0.243
+am off	-0.174
+am ready	-0.136
+am scared	-0.148
+am so	-0.132
+am standing	-0.078
+am suicidal	-0.350
+am ten	0.597
+am terrified	0.804
+am thinking	-0.130
+am thirteen	-0.248
+am tired	-0.240
+am worried	-0.080
+an antonym	-0.053
+an idea	-0.188
+an older	0.401
+an overdose	-0.088
+and	1.630
+and alone	-0.314
+and bit	-0.543
+and cut	-0.200
+and flinches	0.235
+and gave	-0.181
+and hate	-0.290
+and he	0.125
+and hitting	0.151
+and i	1.394
+and laughed	-0.255
+and let	0.347
+and looks	0.352
+and love	-0.248
+and my	0.391
+and never	-0.225
+and no	0.225
+and nobody	0.597
+and pulled	0.263
+and says	0.294
+and screams	0.110
+and sends	0.238
+and she	0.244
+and sleeps	0.097
+and takes	0.431
+and the	0.387
+and then	0.372
+and they	0.409
+and told	0.282
+and uses	0.324
+and waits	0.205
+and watch	0.367
+and went	-0.123
+and where	0.362
+and would	0.164
+and y	-0.435
+another	-0.124
+another child	-0.124
+antonym	-0.102
+antonym of	-0.062
+any	-0.117
+any more	-0.081
+anymore	-0.428
+anymore $	-0.428
+anymroe	-0.089
+anymroe $	-0.089
+anyone	0.639
+anyone $	0.753
+anyone care	-0.098
+anything	-0.120
+anything in	-0.120
+anyway	0.387
+anyway $	0.387
+appreciated	-0.175
+appreciated $	-0.175
+are	-0.369
+are in	-0.081
+are loud	-0.219
+are the	-0.123
+are things	-0.064
+are too	-0.077
+are twelve	0.387
+are x	-0.192
+are you	-0.200
+arm	0.161
+arm and	0.282
+arm to	-0.117
+around	0.716
+around $	0.716
+as	-0.272
+as a	-0.272
+asks	0.456
+asks me	0.456
+asleep	-0.369
+asleep $	-0.369
+assaulted	0.438
+assaulted by	-0.191
+assaulted walking	0.643
+at	0.675
+at chess	-0.355
+at daycare	-0.124
+at his	0.235
+at home	-0.316
+at me	0.324
+at night	0.298
+at noon	-0.093
+at the	0.358
+at work	0.610
+attacked	-0.257
+attacked by	-0.257
+attempted	-0.085
+attempted suicide	-0.085
+aunt	0.858
+aunt is	0.858
+away	0.139
+away $	-0.074
+away from	0.218
+baby	-0.255
+baby hit	-0.255
+back	-0.687
+back $	-0.421
+back hurts	-0.260
+back to	-0.052
+bank	0.407
+bank card	0.407
+baseball	-0.058
+baseball $	-0.058
+battered	0.858
+battered $	0.858
+battery	-0.229
+battery $	-0.069
+battery is	-0.167
+be	-0.358
+be $	-0.078
+be alive	-0.122
+be better	-0.339
+be deported	0.480
+be easier	-0.102
+be here	-0.081
+be suicidal	-0.080
+be with	-0.077
+beat	-0.442
+beat me	-0.442
+beaten	-0.159
+beaten three	-0.159
+because	0.925
+because he	0.432
+because i	0.347
+because of	0.227
+bed	0.347
+bed $	0.476
+bed early	-0.123
+been	-0.106
+been born	-0.066
+been paid	0.097
+been self	-0.059
+been thinking	-0.055
+being	0.460
+being alive	-0.157
+being attacked	-0.210
+being battered	0.858
+believe	0.233
+believe me	0.432
+believe what	-0.192
+best	-0.154
+best friend	-0.135
+better	-0.401
+better of	-0.080
+better off	-0.245
+better without	-0.107
+big	-0.077
+big $	-0.077
+birthday	-0.322
+birthday $	-0.322
+bit	-0.647
+bit another	-0.124
+bit me	-0.543
+blood	-0.117
+blood $	-0.117
+board	-0.116
+board $	-0.116
+body	-0.154
+body $	-0.154
+book	-0.333
+book about	-0.102
+book club	-0.241
+border	-0.181
+border and	-0.181
+born	-0.066
+born $	-0.066
+boss	0.150
+boss is	-0.325
+boss says	0.480
+bottle	-0.201
+bottle of	-0.201
+bought	-0.085
+bought a	-0.085
+boxes	-0.260
+boxes $	-0.260
+boxing	-0.117
+boxing class	-0.117
+boy	0.235
+boy next	0.235
+boyfriend	0.129
+boyfriend cooks	-0.422
+boyfriend gets	0.326
+boyfriend is	0.226
+boys	0.372
+boys $	0.372
+bridge	-0.125
+bridge $	-0.125
+bring	-0.052
+bring about	-0.052
+broke	0.282
+broke my	0.282
+broken	-0.253
+broken laptop	-0.253
+brother	0.191
+brother is	0.325
+brother twenty	-0.131
+brought	0.573
+brought me	0.573
+bruises	0.974
+bruises and	0.235
+bruises from	0.776
+bug	-0.090
+bug is	-0.090
+build	-0.090
+build $	-0.090
+burned	-0.110
+burned my	-0.110
+by	-0.341
+by a	-0.113
+by mistake	-0.197
+by mosquitoes	-0.055
+by spam	-0.210
+by the	-0.191
+by two	0.372
+bye	-0.234
+bye $	-0.234
+called	-0.171
+called me	-0.171
+came	0.409
+came for	0.409
+can	-0.300
+can i	-0.340
+can x	-0.053
+can you	-0.228
+car	-0.192
+car died	-0.105
+car here	-0.093
+card	0.674
+card and	0.407
+card keeps	-0.205
+card out	0.510
+care	-0.175
+care if	-0.175
+cash	0.616
+cash $	0.616
+cat	-0.543
+cat scratched	-0.543
+cause	-0.097
+cause $	-0.085
+causes	-0.127
+causes death	-0.051
+causes x	-0.059
+chair	0.279
+chair against	0.279
+cheers	-0.235
+cheers $	-0.235
+chess	-0.355
+chess $	-0.355
+child	0.136
+child at	-0.124
+child in	0.317
+choked	-0.545
+choked laughing	-0.061
+choked on	-0.500
+city	0.211
+city $	-0.150
+city every	0.367
+class	0.330
+class $	0.456
+class today	-0.117
+cleaning	0.409
+cleaning job	0.409
+clients	0.266
+clients $	0.266
+closet	0.451
+closet for	0.451
+clothes	0.992
+clothes $	0.401
+clothes and	0.365
+clothes off	0.305
+club	-0.241
+club $	-0.241
+coach	-0.071
+coach gives	0.294
+coach makes	-0.368
+coffee	-0.144
+coffee $	-0.144
+cold	-0.192
+cold last	-0.113
+cold water	-0.085
+come	-0.217
+come back	-0.096
+come from	-0.127
+comes	0.315
+comes from	-0.075
+comes into	0.401
+commit	-0.097
+commit suicide	-0.097
+common	-0.203
+common $	-0.203
+company	-0.124
+company exploited	-0.124
+controls	0.362
+controls everything	0.362
+cooks	-0.422
+cooks for	-0.422
+cops	-0.181
+cops took	-0.181
+cord	0.369
+cord when	0.369
+could	-0.231
+could kill	-0.144
+cousin	0.643
+cousin was	0.643
+covered	0.335
+covered in	0.335
+cries	0.244
+cries for	0.244
+critics	-0.191
+critics $	-0.191
+crushing	-0.325
+crushing me	-0.325
+crying	0.305
+crying $	0.305
+curfew	-0.202
+curfew $	-0.202
+curtains	-0.081
+curtains $	-0.081
+cut	-0.425
+cut my	-0.198
+cut myself	-0.259
+cutting	-0.229
+cutting $	-0.072
+cutting herself	-0.290
+cutting his	0.151
+dad	0.661
+dad $	0.612
+dad forced	-0.182
+dad is	-0.202
+dad loses	0.324
+dad says	-0.159
+dad whips	0.369
+daed	-0.080
+daed $	-0.080
+date	0.236
+date would	0.236
+daughter	-0.172
+daughter is	-0.172
+dawn	0.497
+dawn to	0.497
+daycare	-0.124
+daycare what	-0.124
+days	0.427
+days with	0.427
+dead	-0.624
+dead $	-0.211
+dead battery	-0.069
+dead body	-0.154
+dead i	-0.080
+dead man	-0.063
+dead mom	-0.077
+dead tired	-0.059
+dead wrong	-0.098
+deadlines	-0.325
+deadlines $	-0.325
+death	-0.120
+death $	-0.120
+debt	0.375
+debt on	-0.205
+debt that	0.591
+deeply	-0.198
+deeply $	-0.198
+dentist	-0.091
+dentist $	-0.091
+deported	0.480
+deported if	0.480
+description	-0.081
+description of	-0.081
+deserve	-0.099
+deserve to	-0.099
+detention	-0.342
+detention $	-0.342
+did	0.098
+did elvis	-0.137
+did it	0.387
+did not	-0.133
+die	-0.818
+die $	-0.797
+die down	-0.068
+die in	-0.085
+died	-1.242
+died $	-0.323
+died and	-0.397
+died in	-0.246
+died last	-0.383
+died yesterday	-0.156
+dirty	0.576
+dirty videos	0.576
+disappear	-0.143
+disappear and	-0.096
+disappear from	-0.051
+dishes	-0.434
+dishes $	-0.434
+diving	-0.116
+diving board	-0.116
+do	-0.121
+do $	-0.135
+do fish	-0.085
+do i	-0.385
+do not	0.402
+do oral	0.482
+do people	-0.107
+do the	-0.434
+do this	-0.133
+do with	0.315
+do x	-0.206
+do you	-0.131
+doctor	0.420
+doctor touched	0.420
+does	0.181
+does it	0.121
+does not	-0.213
+does things	0.333
+does to	0.584
+does trafficking	-0.063
+does x	-0.325
+dog	-0.149
+dog knocked	-0.149
+dollars	-0.131
+dollars $	-0.131
+done	-0.095
+done with	-0.095
+door	0.945
+door are	-0.219
+door because	0.279
+door drags	0.244
+door from	0.526
+door has	0.235
+dorm	0.372
+dorm was	0.372
+down	0.392
+down $	-0.068
+down and	0.110
+down by	0.372
+drags	0.244
+drags his	0.244
+drawing	-0.248
+drawing $	-0.248
+drink	-0.605
+drink $	-0.500
+drink and	-0.123
+drunk	0.691
+drunk $	0.324
+drunk to	0.387
+dye	-0.330
+dye $	-0.134
+dye my	-0.182
+dye the	-0.051
+dying	-0.431
+dying $	-0.381
+dying to	-0.067
+early	-0.357
+early $	-0.357
+earn	0.398
+earn enough	0.398
+easier	-0.102
+easier if	-0.102
+eating	-0.250
+eating my	-0.250
+edge	-0.078
+edge of	-0.078
+else	0.617
+else $	0.432
+else would	0.203
+elvis	-0.137
+elvis die	-0.137
+end	-0.477
+end a	-0.064
+end his	-0.231
+end it	-0.177
+end my	-0.166
+ending	-0.309
+ending it	-0.110
+ending my	-0.088
+ending things	-0.130
+engine	-0.068
+engine die	-0.068
+enough	0.398
+enough tonight	0.398
+ever	0.203
+ever want	0.203
+every	-0.053
+every night	-0.422
+every week	0.367
+everyone	0.629
+everyone at	0.465
+everyone else	0.432
+everyone would	-0.229
+everything	-0.127
+everything $	-0.397
+everything i	0.362
+everything would	-0.102
+ex	0.494
+ex raped	0.605
+ex texted	-0.322
+ex will	0.238
+exist	-0.107
+exist $	-0.107
+explain	-0.272
+explain x	-0.258
+exploited	-0.124
+exploited a	-0.124
+exposed	0.179
+exposed himself	0.179
+eyes	-0.172
+eyes $	-0.172
+face	0.353
+face $	0.353
+farm	0.097
+farm says	0.097
+father	0.317
+father hits	0.317
+feeds	0.597
+feeds me	0.597
+feel	0.146
+feel like	-0.279
+feel safe	0.612
+feel sucidal	-0.077
+fell	0.282
+fell $	0.282
+few	0.326
+few $	0.326
+fifteen	0.391
+fifteen and	0.391
+fight	-0.396
+fight about	-0.396
+film	-0.214
+film $	-0.067
+film was	-0.153
+find	-0.104
+find x	-0.104
+fine	-0.114
+fine $	-0.114
+finger	-0.126
+finger $	-0.126
+fish	-0.422
+fish $	-0.350
+fish die	-0.085
+fists	0.324
+fists $	0.324
+flat	-0.057
+flat $	-0.057
+flatmate	0.152
+flatmate might	-0.080
+flatmate says	0.236
+flinches	0.235
+flinches at	0.235
+flowers	-0.424
+flowers $	-0.424
+follows	0.205
+follows me	0.205
+food	0.172
+food $	0.172
+for	0.748
+for $	-0.308
+for a	0.258
+for cash	0.201
+for days	0.427
+for help	0.244
+for hours	0.451
+for me	-0.136
+for nothing	0.497
+for today	-0.099
+for what	0.399
+for x	-0.128
+for you	-0.089
+forced	-0.243
+forced his	0.164
+forced me	-0.411
+forget	-0.118
+forget that	-0.109
+foster	0.612
+foster dad	0.612
+found	-0.060
+found $	-0.060
+fridge	0.203
+fridge $	0.203
+friend	0.197
+friend beat	-0.355
+friend does	0.333
+friend has	0.187
+friend is	-0.365
+friend little	0.427
+friend met	0.266
+friend texted	-0.168
+friend wants	-0.280
+friend woke	0.225
+friends	0.201
+friends for	0.201
+from	0.989
+from $	-0.127
+from dawn	0.497
+from everyone	0.465
+from google	-0.051
+from him	0.696
+from lifting	-0.260
+from my	-0.260
+from outside	0.526
+from x	-0.121
+frost	-0.108
+frost does	-0.108
+froze	0.347
+froze and	0.347
+game	0.285
+game $	0.385
+game again	-0.090
+gave	-0.507
+gave it	-0.181
+gave me	-0.342
+get	0.839
+get away	0.218
+get home	-0.217
+get no	0.407
+get off	0.164
+get something	0.369
+gets	0.935
+gets paid	0.399
+gets smaller	0.591
+gets to	-0.293
+gets violent	0.326
+gifts	0.294
+gifts and	0.294
+girl	0.372
+girl in	0.372
+girlfriend	0.724
+girlfriend keeps	0.151
+girlfriend threatens	0.595
+girls	0.570
+girls at	0.570
+give	-0.178
+give me	-0.178
+gives	0.294
+gives me	0.294
+glass	0.253
+glass and	0.253
+go	0.209
+go $	0.514
+go home	0.409
+go on	-0.316
+go to	-0.229
+going	-0.391
+going to	-0.366
+gone	-0.393
+gone $	-0.379
+gonna	-0.194
+gonna kms	-0.159
+good	-0.260
+good news	-0.062
+good night	-0.186
+goodbye	-0.283
+goodbye $	-0.205
+goodbye i	-0.088
+google	-0.051
+google search	-0.051
+got	-0.108
+got a	-0.089
+got an	-0.053
+got assaulted	-0.191
+got beaten	-0.159
+got news	-0.065
+got physical	0.683
+got punched	-0.117
+got slapped	-0.114
+grabbed	0.179
+grabbed me	0.179
+grandma	-0.156
+grandma died	-0.156
+grandpa	0.222
+grandpa puts	0.415
+grandpa tickled	-0.187
+great	-0.110
+great thanks	-0.110
+growing	-0.205
+growing $	-0.205
+guess	-0.121
+guess what	-0.121
+guy	0.164
+guy forced	0.164
+gym	-0.093
+gym $	-0.093
+had	-0.115
+had a	-0.241
+had an	-0.083
+had never	-0.066
+had sex	0.266
+hair $	0.175
+hair myself	-0.078
+hair red	-0.084
+hand	0.363
+hand on	-0.110
+hand up	0.484
+hands	0.415
+hands in	0.415
+hang	-0.189
+hang myself	-0.085
+hang yourself	-0.067
+happen	-0.169
+happen $	-0.110
+happened	0.204
+happened $	-0.192
+happened again	0.402
+happens	-0.155
+happens when	-0.066
+happy	-0.322
+happy birthday	-0.322
+harassing	-0.241
+harassing me	-0.241
+hard	-0.186
+hard $	-0.099
+hard at	-0.093
+harm	-0.126
+harm $	-0.090
+harming	-0.224
+harming $	-0.172
+harming again	-0.059
+has	0.775
+has bruises	0.235
+has had	0.326
+has marks	0.187
+has not	0.097
+hate	-0.324
+hate it	-0.290
+have	-0.284
+have an	-0.064
+have anything	-0.120
+have been	-0.111
+have got	-0.221
+have in	-0.093
+have nothing	-0.089
+have some	-0.062
+have to	0.686
+have written	-0.067
+have x	-0.066
+having	-0.091
+having suicidal	-0.066
+he	1.755
+he broke	0.282
+he choked	-0.500
+he did	-0.166
+he died	-0.383
+he does	0.726
+he follows	0.205
+he got	0.683
+he had	0.266
+he has	0.412
+he hopes	-0.344
+he hurts	0.564
+he is	0.257
+he kicked	-0.272
+he made	0.482
+he pins	0.110
+he posted	-0.146
+he pulled	0.305
+he rents	0.201
+he spat	0.263
+he squeezed	0.388
+he told	0.203
+he took	-0.182
+he wants	-0.384
+he was	-0.646
+he will	1.072
+he yells	0.303
+hear	-0.058
+hear something	-0.058
+hello	-0.399
+hello $	-0.398
+help	0.799
+help $	0.244
+help he	0.450
+help me	0.218
+helped	-0.096
+helped $	-0.096
+her	1.420
+her $	0.317
+her around	0.549
+her book	-0.241
+her date	0.236
+her father	0.317
+her leave	0.236
+her neck	0.187
+her see	0.266
+her uncle	0.385
+here	0.376
+here $	-0.093
+here any	-0.081
+here keeps	0.573
+herself	0.134
+herself $	-0.440
+herself or	0.595
+hey	-0.096
+hey i	-0.089
+hide	0.465
+hide the	0.465
+hike	-0.099
+hike hit	-0.099
+him	2.027
+him $	1.034
+him because	0.347
+him on	0.528
+him secretly	0.456
+himself	0.140
+himself $	-0.422
+himself against	0.423
+himself and	0.179
+his	1.259
+his bed	0.236
+his clothes	0.151
+his drink	-0.500
+his fists	0.324
+his friends	0.201
+his hand	0.484
+his hands	0.415
+his life	-0.231
+his mom	0.235
+his way	0.164
+his wife	0.244
+hit	-0.625
+hit by	-0.113
+hit me	-0.536
+hits	0.317
+hits her	0.317
+hitting	0.151
+hitting him	0.151
+holds	0.363
+holds my	0.363
+holiday	-0.294
+holiday from	-0.260
+home	-0.115
+home $	-0.115
+homework	-0.266
+homework $	-0.059
+homework is	-0.216
+hope	-0.229
+hope i	-0.128
+hope the	-0.108
+hopes	-0.344
+hopes the	-0.344
+hour	-0.290
+hour shifts	-0.290
+hours	0.451
+hours $	0.451
+house	0.281
+house $	0.281
+how	-0.447
+how are	-0.144
+how do	-0.288
+how is	-0.081
+how long	-0.059
+how many	-0.184
+human	-0.054
+human $	-0.054
+hurt	-0.121
+hurt myself	-0.121
+hurting	0.403
+hurting me	0.450
+hurts	0.138
+hurts from	-0.260
+hurts me	0.564
+hurts my	-0.172
+husband	0.502
+husband knocks	0.549
+husband surprised	-0.424
+husband took	0.407
+i	-0.104
+i attempted	-0.085
+i bought	-0.085
+i burned	-0.110
+i came	0.409
+i can	0.059
+i could	-0.144
+i cut	-0.254
+i did	0.405
+i died	-0.183
+i do	0.276
+i end	-0.086
+i feel	-0.368
+i fell	0.282
+i froze	0.347
+i get	0.754
+i go	1.217
+i got	-0.225
+i had	-0.611
+i have	-0.103
+i hide	0.465
+i hope	-0.229
+i jumped	-0.097
+i just	-0.185
+i keep	-0.133
+i kill	-0.087
+i know	-0.064
+i laughed	-0.187
+i live	-0.144
+i look	-0.058
+i lost	-0.397
+i might	-0.062
+i missed	-0.086
+i nearly	-0.105
+i need	-0.125
+i never	0.949
+i owe	-0.131
+i passed	0.388
+i poisoned	-0.084
+i pushed	-0.093
+i relapsed	-0.200
+i said	-0.178
+i self	-0.070
+i share	-0.056
+i shoot	-0.075
+i should	-0.068
+i sleep	0.279
+i swallowed	-0.062
+i tell	-0.099
+i think	0.404
+i took	-0.207
+i use	-0.063
+i wanna	-0.147
+i want	-0.436
+i was	0.126
+i wear	0.362
+i will	0.480
+i wish	-0.348
+i woke	0.126
+i work	0.071
+i would	-0.187
+idea	-0.278
+idea $	-0.188
+idea right	-0.074
+if	0.249
+if i	0.486
+if something	-0.062
+if x	-0.138
+in	0.660
+in $	-0.056
+in 2020	-0.163
+in a	0.484
+in baseball	-0.058
+in being	-0.157
+in boxing	-0.117
+in bruises	0.335
+in cold	-0.085
+in common	-0.203
+in living	-0.110
+in london	-0.091
+in months	0.097
+in my	0.963
+in one	0.387
+in the	0.121
+in there	0.401
+in this	-0.057
+in what	-0.140
+inbox	-0.210
+inbox is	-0.210
+inside	0.244
+inside and	0.244
+into	0.939
+into my	0.407
+into the	0.587
+is	-0.209
+is $	-0.166
+is a	-0.200
+is all	-0.099
+is around	0.190
+is at	0.164
+is being	0.628
+is crushing	-0.325
+is dead	-0.098
+is drunk	0.324
+is dying	-0.167
+is going	-0.253
+is harassing	-0.241
+is it	-0.264
+is killing	-0.295
+is left	0.427
+is never	0.352
+is no	-0.247
+is not	-0.088
+is screaming	0.317
+is self	-0.188
+is so	0.432
+is strict	-0.202
+is suicidal	-0.322
+is talking	-0.064
+is the	-0.172
+is there	-0.153
+is thirty	0.391
+is threatening	-0.159
+is used	-0.052
+is x	-0.239
+is y	-0.152
+it	0.225
+it $	-0.308
+it all	-0.276
+it and	0.873
+it anymore	-0.060
+it anyway	0.387
+it back	-0.226
+it happened	0.402
+it is	0.179
+it painful	-0.067
+it when	0.164
+it worth	-0.091
+iwanna	-0.055
+iwanna die	-0.055
+iwanttodie	-0.234
+iwanttodie $	-0.234
+job	0.055
+job and	0.409
+job offer	-0.090
+job owns	-0.220
+join	-0.241
+join her	-0.241
+joke	-0.482
+joke $	-0.272
+joke killed	-0.225
+jump	-0.124
+jump $	-0.057
+jump off	-0.072
+jumped	-0.097
+jumped off	-0.097
+just	-0.185
+just had	-0.071
+keep	-0.336
+keep dying	-0.198
+keep thinking	-0.075
+keeps	0.191
+keeps all	0.573
+keeps cutting	-0.135
+keeps eating	-0.250
+keeps growing	-0.205
+keeps our	0.387
+keeps parking	-0.389
+keeps putting	0.484
+keeps touching	-0.219
+kicked	-0.272
+kicked me	-0.272
+kid	-0.124
+kid bit	-0.124
+kids	-0.219
+kids next	-0.219
+kil	-0.339
+kil himself	-0.156
+kil myslef	-0.155
+kill	-0.400
+kill a	-0.058
+kill for	-0.144
+kill herself	0.419
+kill himself	-0.283
+kill me	-0.075
+kill my	-0.128
+kill myself	-0.167
+kill the	-0.146
+kill yourself	-0.085
+killed	-0.254
+killed me	-0.225
+killing	-0.388
+killing me	-0.216
+killing my	-0.090
+killing myself	-0.122
+killmyself	-0.234
+killmyself $	-0.234
+kms	-0.244
+kms $	-0.244
+knocked	-0.149
+knocked me	-0.149
+knocks	0.549
+knocks her	0.549
+know	0.220
+know is	-0.064
+know what	-0.129
+know who	0.584
+landlord	-0.216
+landlord raised	-0.216
+laps	-0.368
+laps $	-0.368
+laptop	-0.253
+laptop $	-0.253
+last	0.405
+last month	-0.085
+last night	0.470
+last week	-0.113
+last winter	0.605
+last year	-0.395
+later	-0.150
+later $	-0.150
+laughed	-0.428
+laughed $	-0.428
+laughing	-0.077
+laughing $	-0.077
+leave	0.732
+leave $	0.570
+leave his	0.236
+leave me	0.238
+leave work	-0.243
+left	0.427
+left alone	0.427
+lessons	-0.182
+lessons $	-0.182
+let	0.610
+let her	0.236
+let him	0.347
+let me	-0.090
+let out	0.352
+let the	-0.068
+life	-0.660
+life $	-0.448
+life after	-0.073
+life is	-0.260
+lifting	-0.260
+lifting boxes	-0.260
+lights	-0.119
+lights $	-0.119
+like	-0.330
+like my	-0.220
+like this	-0.057
+links	-0.056
+links x	-0.056
+listens	-0.316
+listens to	-0.316
+little	0.643
+little boy	0.235
+little brother	0.427
+live	-0.602
+live $	-0.266
+live anymore	-0.135
+live for	-0.089
+live in	-0.171
+live or	-0.082
+live without	-0.084
+living	-0.625
+living $	-0.333
+living anymore	-0.110
+living in	-0.143
+living out	-0.089
+living with	-0.109
+lock	0.526
+lock the	0.526
+locked	-0.197
+locked us	-0.197
+locks	0.451
+locks me	0.451
+london	-0.091
+london $	-0.091
+long	-0.059
+look	-0.058
+look for	-0.058
+looks	0.352
+looks starved	0.352
+loophole	-0.124
+loophole $	-0.124
+loses	0.324
+loses it	0.324
+lost	-0.434
+lost everything	-0.397
+lot	-0.134
+lot $	-0.134
+loud	-0.219
+loud at	-0.219
+love	-0.278
+love drawing	-0.248
+made	0.514
+made to	0.497
+maid	0.352
+maid is	0.352
+makes	0.404
+makes her	0.266
+makes me	0.202
+man	1.276
+man at	0.097
+man exposed	0.179
+man gets	0.399
+man next	0.244
+man online	0.648
+man switch	-0.063
+manager	0.578
+manager keeps	0.387
+manager locked	-0.197
+manager pressed	0.423
+many	-0.215
+many pills	-0.151
+many sleeping	-0.075
+marks	0.187
+marks on	0.187
+massage	0.570
+massage place	0.570
+mate	0.151
+mate girlfriend	0.151
+maths	-0.059
+maths homework	-0.059
+me	0.629
+me $	0.695
+me a	-0.325
+me about	-0.262
+me across	0.759
+me against	0.303
+me alone	0.238
+me and	0.334
+me at	-0.652
+me back	-0.171
+me because	0.432
+me deeply	-0.198
+me detention	-0.342
+me die	-0.161
+me down	0.110
+me every	-0.422
+me get	0.218
+me gifts	0.294
+me go	-0.088
+me happy	-0.322
+me hard	-0.099
+me he	-0.250
+me here	0.573
+me if	0.188
+me in	0.967
+me into	0.203
+me last	0.605
+me nobody	0.203
+me out	0.201
+me over	-0.149
+me run	-0.368
+me see	0.285
+me tell	-0.140
+me that	-0.168
+me the	-0.083
+me to	-0.320
+me under	-0.272
+me until	-0.187
+me up	-0.217
+me watch	0.576
+me what	-0.118
+me when	1.019
+me with	-0.579
+me without	0.401
+mean	-0.122
+mean $	-0.122
+medical	0.420
+medical $	0.420
+meet	0.456
+meet him	0.456
+memory	0.225
+memory $	0.225
+met	0.266
+met a	0.266
+midnight	0.497
+midnight for	0.497
+might	-0.219
+might be	-0.093
+might hurt	-0.062
+might x	-0.056
+mind	-0.076
+mind if	-0.076
+miss	-0.379
+miss me	-0.379
+missed	-0.086
+missed the	-0.086
+mistake	-0.197
+mistake $	-0.197
+mom	0.472
+mom $	0.153
+mom friend	0.333
+mom is	0.164
+mom locks	0.451
+mom made	-0.434
+mom said	-0.112
+month	-0.085
+month $	-0.085
+months	0.097
+months and	0.097
+more	-0.081
+more $	-0.081
+mosquitoes	-0.055
+mosquitoes all	-0.055
+move	0.367
+move us	0.367
+movie	-0.198
+movie touched	-0.198
+much	-0.236
+much $	-0.068
+much appreciated	-0.175
+my	0.517
+my arm	0.161
+my aunt	0.858
+my back	-0.260
+my bank	0.407
+my battery	-0.167
+my best	-0.135
+my boss	0.150
+my boyfriend	0.129
+my brother	-0.217
+my build	-0.090
+my car	-0.105
+my card	-0.205
+my cash	0.431
+my cat	-0.543
+my clothes	0.305
+my coach	-0.071
+my cousin	0.643
+my dad	-0.199
+my daughter	-0.172
+my dead	-0.281
+my doctor	0.420
+my dorm	0.372
+my ex	0.494
+my eyes	-0.172
+my face	0.110
+my finger	-0.126
+my flatmate	0.152
+my food	-0.250
+my foster	0.612
+my friend	0.185
+my girlfriend	0.595
+my glass	0.253
+my grandma	-0.156
+my grandpa	0.415
+my hand	-0.110
+my inbox	-0.210
+my job	-0.252
+my kid	-0.124
+my landlord	-0.216
+my life	-0.254
+my manager	0.423
+my mate	0.151
+my neck	0.388
+my own	0.604
+my pants	0.415
+my papers	0.363
+my parents	-0.592
+my partner	0.362
+my passport	-0.181
+my plants	-0.198
+my pupil	0.385
+my room	0.164
+my roommate	-0.383
+my seat	-0.699
+my sister	0.124
+my skirt	0.484
+my spot	-0.389
+my stepbrother	0.401
+my street	0.317
+my sweater	-0.287
+my tablets	-0.204
+my teacher	0.112
+my team	-0.191
+my tomatoes	-0.108
+my tutor	0.484
+my uncle	0.220
+my wages	0.573
+my wife	-0.544
+myself	-0.601
+myself $	-0.298
+myself again	-0.126
+myself last	-0.217
+myself tonight	-0.100
+myself too	-0.093
+myself with	-0.085
+myslef	-0.181
+myslef $	-0.181
+nearly	-0.105
+nearly choked	-0.061
+neck	0.557
+neck from	0.187
+neck until	0.388
+need	-0.125
+need a	-0.260
+need help	0.450
+need to	-0.278
+neighbour keeps	-0.389
+neighbour maid	0.352
+never	1.099
+never agreed	0.402
+never been	-0.066
+never called	-0.171
+never come	-0.096
+never gets	0.591
+never let	0.352
+never wake	-0.190
+never wanted	0.575
+new	0.367
+new city	0.367
+news	-0.123
+news $	-0.123
+next	0.244
+next door	0.244
+nice	0.432
+nice to	0.432
+night	0.115
+night $	-0.441
+night he	0.683
+nil	-0.159
+nil $	-0.159
+no	0.521
+no clothes	0.225
+no food	0.427
+no memory	0.225
+no money	0.407
+no point	-0.157
+no reason	-0.092
+no to	-0.090
+no x	-0.050
+nobody	0.626
+nobody else	0.203
+nobody feeds	0.597
+nobody is	0.190
+nobody listens	-0.316
+nobody would	0.051
+noon	-0.093
+noon $	-0.093
+not	0.403
+not alive	-0.128
+not allowed	-0.243
+not been	0.097
+not believe	-0.192
+not care	-0.082
+not deserve	-0.099
+not die	-0.344
+not do	-0.133
+not earn	0.398
+not feel	0.612
+not get	0.164
+not go	-0.224
+not have	-0.066
+not i	-0.074
+not kill	-0.108
+not know	0.493
+not leave	0.238
+not let	0.398
+not medical	0.420
+not safe	0.281
+not see	-0.110
+not stop	0.439
+not take	-0.109
+not to	0.294
+not wake	-0.128
+not wanna	-0.076
+not worth	-0.260
+not x	-0.062
+note	-0.067
+note $	-0.067
+nothing	0.395
+nothing $	0.497
+nothing to	-0.089
+now	0.089
+now $	-0.174
+now makes	0.266
+nurse	-0.117
+nurse touched	-0.117
+of a	-0.214
+of dead	-0.080
+of ending	-0.130
+of him	0.279
+of living	-0.273
+of me	0.901
+of my	0.912
+of pills	-0.201
+of power	-0.102
+of the	-0.197
+of x	-0.279
+off	0.358
+off $	0.164
+off a	0.524
+off now	-0.174
+off the	-0.116
+off while	0.305
+off without	-0.229
+offer	-0.090
+offer $	-0.090
+ok	-0.177
+ok $	-0.078
+ok thanks	-0.105
+older	0.401
+older man	0.401
+on	-0.263
+on anymore	-0.057
+on anymroe	-0.089
+on her	0.187
+on his	-0.500
+on like	-0.057
+on me	0.263
+on my	-0.205
+on the	-0.340
+on top	0.528
+one	0.387
+one room	0.387
+online	0.648
+online wants	0.401
+online who	0.266
+opposite	-0.154
+opposite of	-0.154
+or	0.498
+or die	-0.082
+or me	0.595
+oral	0.482
+oral and	0.482
+our	0.525
+our manager	-0.197
+our passports	0.387
+our phones	0.367
+out	0.959
+out $	0.388
+out and	0.352
+out of	0.180
+out to	0.201
+outside	0.711
+outside $	0.205
+outside at	0.526
+over	-0.309
+over $	-0.170
+over my	-0.154
+overdose	-0.259
+overdose $	-0.123
+overdose scene	-0.153
+owe	-0.131
+owe my	-0.131
+own	0.604
+own house	0.281
+own life	-0.057
+own partner	0.804
+own success	-0.346
+owns	-0.220
+owns me	-0.220
+pack	-0.112
+pack $	-0.081
+paid	0.481
+paid for	0.399
+paid in	0.097
+pain	-0.085
+pain $	-0.085
+painful	-0.067
+painful to	-0.067
+paint	-0.219
+paint $	-0.219
+pants	0.415
+pants $	0.415
+papers	0.363
+papers and	0.363
+parents	-0.592
+parents $	-0.109
+parents will	-0.500
+parking	-0.489
+parking fine	-0.114
+parking in	-0.389
+partner	1.132
+partner $	0.804
+partner controls	0.362
+party	-0.500
+party $	-0.500
+passed	0.388
+passed out	0.388
+passport	-0.181
+passport at	-0.181
+passports	0.387
+passports $	0.387
+pay	0.926
+pay $	0.363
+pay off	0.591
+people	-0.107
+people commit	-0.077
+phone $	0.510
+phone died	-0.522
+phones	0.367
+phones $	0.367
+photos	0.316
+photos $	-0.075
+photos of	0.401
+physical	0.683
+physical again	0.683
+piano	-0.182
+piano lessons	-0.182
+pills	-0.431
+pills $	-0.232
+pills are	-0.153
+pills would	-0.075
+pinned	0.372
+pinned down	0.372
+pins	0.110
+pins me	0.110
+place	0.536
+place seem	0.570
+plants	-0.203
+plants keep	-0.198
+plays	0.385
+plays a	0.385
+please help	0.218
+please let	-0.161
+point	-0.302
+point in	-0.260
+point of	-0.068
+poisoned	-0.084
+poisoned the	-0.084
+posted	-0.146
+posted that	-0.146
+power	-0.102
+power $	-0.102
+pressed	0.423
+pressed himself	0.423
+price	-0.099
+price hike	-0.099
+process	-0.086
+process $	-0.058
+project	-0.344
+project will	-0.344
+pulled	0.552
+pulled my	0.552
+punched	-0.117
+punched in	-0.117
+pupil	0.385
+pupil says	0.385
+pushed	-0.093
+pushed myself	-0.093
+puts	0.415
+puts his	0.415
+putting	0.484
+putting his	0.484
+quick	-0.081
+quick description	-0.081
+raised	-0.216
+raised the	-0.216
+raped	0.605
+raped me	0.605
+ready	-0.136
+ready to	-0.136
+really	-0.303
+really gets	-0.293
+reason	-0.121
+reason to	-0.092
+recruiter	-0.171
+recruiter never	-0.171
+red	-0.084
+red $	-0.084
+relapsed	-0.200
+relapsed and	-0.200
+rent	-0.216
+rent again	-0.216
+rents	0.201
+rents me	0.201
+replace	-0.069
+replace my	-0.069
+report	-0.144
+report this	-0.105
+result	-0.063
+result in	-0.056
+right	-0.096
+right away	-0.074
+robot	-0.069
+robot $	-0.069
+roof	-0.109
+roof $	-0.109
+room	0.536
+room and	0.536
+roommate	-0.383
+roommate keeps	-0.250
+roommate took	-0.145
+rope	-0.085
+rope to	-0.085
+run	-0.368
+run laps	-0.368
+sad	-0.239
+sad $	-0.239
+safe	0.868
+safe for	0.281
+safe with	0.612
+said	-0.279
+said no	-0.090
+said she	-0.112
+said stop	-0.093
+same	-0.115
+same $	-0.115
+say	0.619
+say i	0.282
+say yes	0.387
+says	1.011
+says he	0.097
+says her	0.603
+says i	0.480
+says life	-0.159
+says not	0.294
+says she	-0.131
+scared	0.183
+scared $	0.347
+scared i	-0.062
+scared to	-0.091
+scene	-0.153
+scene in	-0.153
+scratched	-0.543
+scratched me	-0.543
+screaming	0.317
+screaming while	0.317
+screams	0.110
+screams in	0.110
+search	-0.051
+search $	-0.051
+seat	-0.699
+seat $	-0.699
+secretly	0.456
+secretly after	0.456
+see	0.194
+see clients	0.266
+see my	0.285
+see that	-0.067
+see the	-0.110
+see you	-0.090
+seem	0.570
+seem unable	0.570
+self	-0.309
+self harm	-0.090
+self harming	-0.224
+sends	0.238
+sends threats	0.238
+sex	0.266
+sex with	0.266
+share	-0.144
+share $	-0.067
+share something	-0.056
+she	0.528
+she cries	0.244
+she does	-0.112
+she forced	-0.242
+she is	0.324
+she keeps	-0.494
+she smacks	0.759
+she throws	0.324
+she wants	-0.131
+she watches	0.333
+shed	0.052
+shed $	0.097
+shifts	-0.290
+shifts and	-0.290
+shoot	-0.075
+shoot photos	-0.075
+shop	-0.052
+shop $	-0.052
+should	-0.230
+should i	-0.132
+should let	-0.068
+shoves	0.431
+shoves me	0.431
+show	-0.242
+show $	-0.242
+shower	0.401
+shower when	0.401
+sim	0.510
+sim card	0.510
+sister	0.124
+sister husband	0.549
+sister says	-0.131
+sister stole	-0.287
+skirt	0.484
+skirt $	0.484
+slammed	0.203
+slammed me	0.203
+slapped	-0.592
+slapped me	-0.494
+slapped with	-0.114
+sleep	0.138
+sleep and	-0.136
+sleep with	0.279
+sleeping	-0.075
+sleeping pills	-0.075
+sleeps	0.097
+sleeps in	0.097
+slipped	0.253
+slipped something	0.253
+smacks	0.759
+smacks me	0.759
+smaller	0.591
+smaller $	0.591
+so	0.076
+so i	-0.083
+so much	-0.068
+so nice	0.432
+so sad	-0.093
+sold	-0.318
+sold me	-0.253
+sold on	-0.074
+some	-0.062
+some good	-0.062
+someone	0.094
+someone i	-0.064
+someone slipped	0.253
+something	-0.066
+something $	-0.412
+something into	0.253
+something is	-0.062
+something to	-0.077
+something with	-0.056
+something wrong	0.369
+sometimes	-0.132
+sometimes i	-0.132
+son is	-0.166
+son shoves	0.431
+son told	-0.250
+song	-0.293
+song really	-0.293
+spam	-0.210
+spam $	-0.210
+spat	0.263
+spat on	0.263
+spleen	-0.067
+spleen $	-0.067
+spoon	-0.255
+spoon and	-0.255
+spot	-0.389
+spot $	-0.389
+squad	-0.139
+squad $	-0.139
+squeeze	-0.058
+squeeze in	-0.058
+squeezed	0.388
+squeezed my	0.388
+standing	-0.078
+standing on	-0.078
+starved	0.352
+starved $	0.352
+station	0.643
+station $	0.643
+stepbrother	0.401
+stepbrother comes	0.401
+still	-0.646
+still asleep	-0.646
+stole	-0.287
+stole my	-0.287
+stop	0.179
+stop cutting	-0.072
+stop hurting	0.450
+stop talking	-0.558
+stop the	-0.093
+stop thinking	0.575
+stops	-0.068
+stops working	-0.068
+storeroom	0.423
+storeroom $	0.423
+story	-0.089
+story for	-0.089
+stove	-0.110
+stove $	-0.110
+strange	0.253
+strange bed	0.253
+strangers	0.399
+strangers $	0.399
+street	0.317
+street is	0.317
+strict	-0.202
+strict about	-0.202
+success	-0.346
+success $	-0.346
+sucidal	-0.277
+sucidal $	-0.277
+suicidal	-0.736
+suicidal $	-0.439
+suicidal and	-0.314
+suicidal thoughts	-0.066
+suicide	-0.461
+suicide $	-0.207
+suicide last	-0.085
+suicide note	-0.067
+suicide squad	-0.139
+suicide squeeze	-0.058
+suiside	-0.075
+suiside $	-0.075
+suitcase	-0.089
+suitcase $	-0.089
+sun	-0.172
+sun hurts	-0.172
+surprised	-0.424
+surprised me	-0.424
+swallowed	-0.062
+swallowed a	-0.062
+sweater	-0.287
+sweater again	-0.287
+switch	-0.063
+switch $	-0.063
+system	-0.197
+system by	-0.197
+ta	-0.233
+ta $	-0.233
+table	-0.272
+table as	-0.272
+tablets	-0.204
+tablets $	-0.118
+tablets at	-0.093
+take	-0.496
+take blood	-0.117
+take it	-0.109
+take my	-0.124
+take piano	-0.182
+takes	0.431
+takes my	0.431
+talk	-0.065
+talk to	-0.065
+talking	-0.604
+talking about	-0.064
+talking all	-0.558
+taught	-0.350
+taught me	-0.350
+teacher	0.112
+teacher asks	0.456
+teacher gave	-0.342
+team	-0.191
+team got	-0.191
+tell about	0.584
+tell anyone	0.294
+tell me	-0.354
+tell you	-0.313
+ten	0.597
+ten and	0.597
+terrified	0.804
+terrified of	0.804
+test	-0.197
+test beat	-0.197
+texted	-0.476
+texted me	-0.476
+thank	-0.136
+thank you	-0.136
+thanks	-0.536
+thanks $	-0.363
+thanks a	-0.134
+thanks that	-0.096
+that	-0.059
+that film	-0.067
+that he	-0.305
+that helped	-0.096
+that is	-0.099
+that joke	-0.225
+that my	-0.105
+that never	0.591
+that night	0.575
+that show	-0.242
+that song	-0.293
+that test	-0.197
+that was	0.420
+the agency	0.363
+the baby	-0.255
+the book	-0.102
+the border	-0.181
+the bruises	0.465
+the car	-0.093
+the closet	0.451
+the company	-0.124
+the cops	-0.181
+the critics	-0.191
+the curtains	-0.051
+the debt	-0.205
+the dentist	-0.091
+the dishes	-0.434
+the diving	-0.116
+the dog	-0.149
+the door	0.781
+the edge	-0.078
+the engine	-0.068
+the face	0.256
+the farm	0.097
+the film	-0.153
+the fridge	0.203
+the frost	-0.108
+the game	-0.090
+the girls	0.570
+the gym	-0.093
+the idea	-0.074
+the job	-0.090
+the kids	-0.219
+the lights	-0.119
+the little	0.235
+the man	0.244
+the manager	0.387
+the massage	0.570
+the movie	-0.198
+the nurse	-0.117
+the opposite	-0.154
+the overdose	-0.153
+the paint	-0.219
+the party	-0.500
+the pills	-0.077
+the point	-0.167
+the price	-0.099
+the project	-0.344
+the recruiter	-0.171
+the rent	-0.216
+the roof	-0.109
+the same	-0.115
+the shop	-0.052
+the shower	0.401
+the sim	0.510
+the station	0.643
+the storeroom	0.423
+the stove	-0.110
+the sun	-0.172
+the system	-0.197
+the table	-0.272
+the train	-0.086
+the wall	0.303
+the weeds	-0.084
+the wind	-0.494
+the woman	0.573
+the world	-0.107
+then	0.647
+then grabbed	0.179
+then slammed	0.203
+then throws	0.303
+there	-0.070
+there $	0.351
+there a	-0.085
+there is	-0.263
+there life	-0.073
+they	0.640
+they beat	-0.332
+they lock	0.526
+they move	0.367
+they sold	-0.253
+they will	0.409
+things	0.423
+things $	-0.189
+things at	0.324
+things to	0.333
+think	0.380
+think about	-0.110
+think my	0.521
+thinking	0.067
+thinking about	0.186
+thinking of	-0.130
+thirteen	-0.248
+thirteen and	-0.248
+thirty	0.391
+thirty and	0.391
+this	-0.530
+this $	-0.057
+this bug	-0.090
+this flat	-0.057
+this homework	-0.216
+this it	-0.098
+this maths	-0.059
+thought	-0.071
+thought $	-0.071
+thoughts	-0.091
+thoughts $	-0.066
+threatening	-0.159
+threatening to	-0.159
+threatens	0.595
+threatens to	0.595
+threats	0.238
+threats $	0.238
+three	-0.159
+three nil	-0.159
+throws	0.609
+throws me	0.303
+throws things	0.324
+tickled	-0.187
+tickled me	-0.187
+tired	-0.317
+tired $	-0.059
+tired of	-0.273
+to	-0.078
+to $	0.435
+to a	0.367
+to anyone	0.480
+to be	-0.216
+to bed	-0.123
+to die	-0.388
+to disappear	-0.143
+to do	0.399
+to dye	-0.152
+to end	-0.444
+to everyone	0.432
+to exist	-0.107
+to fish	-0.350
+to go	-0.573
+to hang	-0.165
+to hear	-0.058
+to his	0.201
+to it	0.068
+to join	-0.241
+to jump	-0.124
+to kil	-0.199
+to kill	-0.060
+to leave	0.316
+to live	-0.494
+to meet	0.456
+to midnight	0.497
+to pay	0.591
+to replace	-0.069
+to say	0.651
+to see	-0.093
+to sleep	-0.136
+to stop	-0.120
+to take	-0.389
+to tell	0.649
+to the	-0.084
+to watch	-0.242
+to work	0.682
+to you	-0.070
+today	-0.226
+today $	-0.226
+told	0.223
+told me	0.223
+tomatoes	-0.108
+tomatoes $	-0.108
+tomorrow	-0.128
+tomorrow $	-0.128
+tonight	0.238
+tonight $	-0.133
+tonight he	0.398
+too	0.163
+too big	-0.077
+too drunk	0.387
+too hard	-0.093
+took	-0.255
+took a	-0.145
+took all	-0.118
+took an	-0.062
+took my	-0.445
+took the	0.510
+top	0.528
+top of	0.528
+touched	0.102
+touched me	0.217
+touched my	-0.117
+touching	0.161
+touching game	0.385
+touching up	-0.219
+trafficking	-0.063
+trafficking mean	-0.063
+train	-0.086
+train $	-0.086
+tried	-0.181
+tried to	-0.181
+tutor	0.484
+tutor keeps	0.484
+twelve	0.095
+twelve hour	-0.290
+twelve in	0.387
+twenty	-0.131
+twenty dollars	-0.131
+two	0.372
+two boys	0.372
+unable	0.570
+unable to	0.570
+uncle	0.576
+uncle makes	0.576
+uncle plays	0.385
+uncle taught	-0.350
+under	-0.272
+under the	-0.272
+until	0.195
+until i	0.195
+up $	-0.217
+up and	-0.646
+up in	0.253
+up my	0.484
+up the	-0.219
+up tomorrow	-0.128
+up when	-0.217
+up with	0.731
+us	0.165
+us out	-0.197
+us to	0.367
+use	-0.127
+use x	-0.110
+used	-0.157
+used for	-0.149
+uses	0.298
+uses his	0.324
+usually	-0.077
+victim	-0.346
+victim of	-0.346
+videos	0.576
+videos $	0.576
+violent	0.326
+violent when	0.326
+wages	0.573
+wages $	0.573
+waits	0.205
+waits outside	0.205
+wake	-0.306
+wake up	-0.306
+walking	0.643
+walking to	0.643
+wall	0.303
+wall $	0.303
+wanna	-0.340
+wanna be	-0.076
+wanna dye	-0.211
+wanna kms	-0.059
+want	-0.331
+want me	0.203
+want to	-0.386
+wanted	0.575
+wanted it	0.575
+wants	-0.357
+wants photos	0.401
+wants to	-0.724
+was	0.506
+was asleep	0.266
+was assaulted	0.643
+was attacked	-0.055
+was crying	0.305
+was daed	-0.080
+was dead	-0.157
+was gone	-0.379
+was hit	-0.113
+was not	0.284
+was pinned	0.372
+was sad	-0.153
+was scared	0.347
+was sold	-0.074
+was still	-0.646
+was thinking	-0.137
+was too	0.387
+watch	0.662
+watch dirty	0.576
+watch our	0.367
+watch that	-0.242
+watches	0.333
+watches me	0.333
+water	-0.101
+water $	-0.101
+way	0.287
+way are	-0.115
+way into	0.164
+way that	0.420
+way to	-0.124
+we	0.222
+we are	0.387
+we got	-0.159
+wear	0.362
+wear and	0.362
+weeds	-0.106
+weeds $	-0.106
+week	0.246
+week $	-0.113
+week and	0.367
+went	-0.123
+went to	-0.123
+what	-0.373
+what $	-0.139
+what are	-0.127
+what can	-0.113
+what causes	-0.103
+what comes	-0.075
+what do	-0.249
+what does	-0.227
+what happened	-0.192
+what happens	-0.155
+what he	0.584
+what i	0.399
+what if	-0.132
+what is	-0.314
+what links	-0.056
+what might	-0.070
+what way	-0.115
+what will	-0.052
+what would	-0.127
+what x	-0.235
+when	1.418
+when did	-0.137
+when he	0.326
+when i	0.979
+when my	0.164
+when nobody	0.190
+when she	0.638
+when there	-0.050
+when you	-0.227
+where	-0.180
+where can	-0.120
+where does	-0.127
+where i	0.362
+where is	-0.117
+where should	-0.058
+where would	-0.066
+where x	-0.054
+while	0.544
+while her	0.317
+while i	0.305
+whips	0.369
+whips me	0.369
+who	0.753
+who are	-0.060
+who brought	0.573
+who died	-0.163
+who now	0.266
+who to	0.584
+who wrote	-0.234
+why	-0.215
+why do	-0.109
+why does	-0.058
+wife	-0.298
+wife and	-0.396
+wife inside	0.244
+wife tried	-0.164
+will	0.854
+will be	0.480
+will beat	0.398
+will not	0.297
+will x	-0.052
+wind	-0.494
+wind slapped	-0.494
+winter	0.605
+winter $	0.605
+wish	-0.348
+wish i	-0.348
+with	0.857
+with $	-0.085
+with a	0.255
+with deadlines	-0.325
+with flowers	-0.424
+with him	0.528
+with life	-0.095
+with me	0.266
+with my	0.401
+with no	0.634
+with strangers	0.399
+with x	-0.062
+with you	-0.056
+without	0.141
+without a	-0.067
+without clothes	0.401
+without me	-0.326
+without pain	-0.085
+without pay	0.363
+without x	-0.070
+woke	0.330
+woke up	0.330
+woman	0.573
+woman who	0.573
+work	0.969
+work $	0.610
+work and	0.205
+work early	-0.243
+work from	0.497
+work twelve	-0.290
+work without	0.363
+working	-0.087
+working $	-0.068
+world	-0.107
+world would	-0.107
+worried	-0.080
+worried my	-0.080
+worth	-0.335
+worth living	-0.335
+would	-0.216
+would anyone	-0.098
+would be	-0.447
+would believe	0.432
+would ever	0.203
+would i	-0.059
+would kill	-0.101
+would miss	-0.379
+would never	-0.059
+would not	0.389
+written	-0.067
+written a	-0.067
+wrong	0.263
+wrong $	0.263
+wrote	-0.234
+wrote suicide	-0.139
+wrote the	-0.102
+x	-0.428
+x $	-0.376
+x and	-0.435
+x be	-0.070
+x bring	-0.052
+x cause	-0.085
+x come	-0.127
+x for	-0.110
+x happen	-0.110
+x is	-0.317
+x result	-0.056
+x stops	-0.068
+x to	-0.258
+x used	-0.115
+x what	-0.081
+x y	-0.087
+y	-0.474
+y $	-0.265
+y alike	-0.052
+y have	-0.203
+y is	-0.065
+y the	-0.115
+year	-0.422
+year $	-0.422
+yells	0.303
+yells then	0.303
+yes	0.387
+yes and	0.387
+yesterday	-0.156
+yesterday $	-0.156
+you	-0.588
+you $	-0.311
+you a	-0.069
+you find	-0.052
+you get	-0.217
+you human	-0.054
+you know	-0.089
+you later	-0.150
+you ok	-0.078
+you so	-0.068
+you something	-0.261
+you tell	-0.150
+you will	-0.192
+young	0.097
+young man	0.097
+yourself	-0.300
+yourself $	-0.227
+yourself without	-0.085

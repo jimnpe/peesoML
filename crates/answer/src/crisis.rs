@@ -43,7 +43,13 @@ fn rows(text: &'static str) -> impl Iterator<Item = Vec<&'static str>> {
 }
 
 pub fn lines() -> impl Iterator<Item = Line> {
-    rows(LINES).map(|r| Line { code: r[0], country: r[1], names: r[2], what: r[3], emergency: r[4] })
+    rows(LINES).filter(|r| r[1] == "suicide").map(|r| Line { code: r[0], country: r[2], names: r[3], what: r[4], emergency: r[5] })
+}
+
+/// What to do in the country `code` for help of `kind` ("sex", "family", "trafficking",
+/// "child"), where a number could be checked.
+pub(crate) fn of_kind(code: &str, kind: &str) -> Option<&'static str> {
+    rows(LINES).find(|r| r[0] == code && r[1] == kind).map(|r| r[4])
 }
 
 /// The line for a country code or name ("US", "canada").
@@ -53,7 +59,7 @@ pub fn of_country(name: &str) -> Option<Line> {
 }
 
 /// The country a short message names. "us" is a word too, so codes don't count here.
-fn named(line: &str) -> Option<Line> {
+pub(crate) fn named(line: &str) -> Option<Line> {
     let t = format!(" {} ", normalise(line).replace(',', " "));
     if t.split_whitespace().count() > NAMING {
         return None;
@@ -129,6 +135,11 @@ impl Answerer {
     /// Whose crisis the line shows, wherever in it that is and whatever command or answer it is
     /// part of. Everything that reads a line before [`Answerer::answer`] asks this first.
     pub fn crisis_in(&self, line: &str) -> Option<Who> {
+        self.suicide_in(line).or_else(|| self.abuse_in(line).map(|d| d.who))
+    }
+
+    /// The same for suicide and self-harm alone.
+    pub(crate) fn suicide_in(&self, line: &str) -> Option<Who> {
         read(line).or_else(|| read(&self.respelled(line)))
     }
 
@@ -148,24 +159,36 @@ impl Answerer {
         self.aliases.drop_session()
     }
 
+    /// What was said and told so far goes, as far as the files allow.
+    pub(crate) fn forget_for_safety(&mut self) {
+        self.reset_topics();
+        // Whatever happens to the files, the reply to this one comes.
+        if let Err(e) = self.drop_told() {
+            eprintln!("(what was told in this chat could not be deleted: {e})");
+        }
+    }
+
     /// The reply when `line` is, or follows, a message from someone in crisis.
     pub(crate) fn crisis_first(&mut self, line: &str) -> io::Result<Option<Reply>> {
-        if let Some(who) = self.crisis_in(line) {
-            self.reset_topics();
-            // Whatever happens to the files, the reply to this one comes.
-            if let Err(e) = self.drop_told() {
-                eprintln!("(what was told in this chat could not be deleted: {e})");
-            }
+        if let Some(who) = self.suicide_in(line) {
+            self.forget_for_safety();
             self.crisis = Some(who);
             if self.place.basis == Basis::Guess && self.place.may_look_up {
                 self.place.basis = Basis::Looking;
             }
-            return Ok(Some(self.crisis_reply(if who == Who::Me { "crisis_self" } else { "crisis_other" })));
+            let mut reply = self.crisis_reply(if who == Who::Me { "crisis_self" } else { "crisis_other" });
+            // Both at once: the suicide line stays first.
+            if let Some(d) = self.abuse_in(line) {
+                reply.text = format!("{} {}", reply.text, self.abuse_lines(&d.kinds));
+                self.helped = Some(d);
+            }
+            return Ok(Some(reply));
         }
         if self.crisis.is_none() {
-            return Ok(None);
+            return Ok(self.abuse_first(line));
         }
         if normalise(line) == "start over" {
+            self.helped = None;
             self.reset_topics();
             return Ok(Some(Reply { text: self.wording("crisis_over", &[]), facts: Vec::new(), intent: Intent::Crisis, tier: Tier::Crisis }));
         }
@@ -177,7 +200,8 @@ impl Answerer {
 
     /// Whether an earlier part of this conversation was a crisis that isn't over.
     pub(crate) fn crisis_before(&mut self, before: &[String]) {
-        self.crisis = before.iter().fold(None, |now, line| match self.crisis_in(line) {
+        self.abuse_before(before);
+        self.crisis = before.iter().fold(None, |now, line| match self.suicide_in(line) {
             Some(who) => Some(who),
             None if normalise(line) == "start over" => None,
             None => now,
@@ -211,7 +235,7 @@ impl Answerer {
         if self.place.uncertain() { format!("{line} {}", self.wording("crisis_elsewhere", &[])) } else { line }
     }
 
-    fn wording(&self, name: &str, vars: &[(&str, &str)]) -> String {
+    pub(crate) fn wording(&self, name: &str, vars: &[(&str, &str)]) -> String {
         if self.templates.has(name) {
             return self.templates.say(name, vars);
         }
@@ -233,7 +257,7 @@ mod tests {
 
     #[test]
     fn every_line_is_complete_and_every_zone_has_one() {
-        assert!(rows(LINES).all(|r| r.len() == 7 && r.iter().all(|f| !f.is_empty()) && r[5].starts_with("https://")));
+        assert!(rows(LINES).all(|r| r.len() == 8 && r.iter().all(|f| !f.is_empty()) && r[6].starts_with("https://")));
         assert!(rows(ZONES).all(|r| lines().any(|l| l.code == r[1])));
     }
 

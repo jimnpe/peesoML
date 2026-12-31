@@ -48,6 +48,7 @@ mod records;
 mod records_say;
 mod render;
 mod retell;
+mod abuse;
 mod safe;
 mod similar;
 mod reply;
@@ -180,8 +181,9 @@ pub struct Answerer {
     pub place: crisis::Place,
     /// The user's country, by code or name, for holidays.
     pub country: Option<String>,
-    /// Set once a message in this session sounded like a crisis: then only the line is given.
+    /// Set by a crisis message (only the line is given after it), and help shown for abuse.
     crisis: Option<understand::crisis::Who>,
+    helped: Option<understand::abuse::Disclosure>,
     never: almanac::Never,
 }
 
@@ -195,7 +197,7 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), levels: Default::default(), history: Default::default(), defined: Default::default(), listed: None, links: Vec::new(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, never: almanac::Never::open(&records_say::never_path(personal))? })
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), levels: Default::default(), history: Default::default(), defined: Default::default(), listed: None, links: Vec::new(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, helped: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     /// Every candidate for a question, ranked (no cut-off yet).

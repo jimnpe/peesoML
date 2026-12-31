@@ -20,9 +20,10 @@ def main():
     print("Also check that befrienders.org still lists helplines by country.\n")
     for line in LINES.read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
-            _, country, _, what, emergency, sources, checked = line.split("\t")
+            code, kind, country, _, what, emergency, sources, checked = line.split("\t")
             days = (today - datetime.date.fromisoformat(checked)).days
-            print(f"- [ ] **{country}**: {what}. Emergency: {emergency}. Last checked {checked}, {days} days ago. Source: {' '.join(sources.split())}")
+            where = f"**{country}**: {what}. Emergency: {emergency}" if kind == "suicide" else f"**{code}, {kind}**: {what}"
+            print(f"- [ ] {where}. Last checked {checked}, {days} days ago. Source: {' '.join(sources.split())}")
 
 
 if __name__ == "__main__":
