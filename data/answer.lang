@@ -227,6 +227,7 @@ say abuse_help_sex => "a sexual assault support service"
 say abuse_help_family => "a domestic violence service"
 say abuse_help_trafficking => "help for people who are being trafficked"
 say abuse_help_child => "child protection"
+say abuse_help_worried => "child protection"
 say crisis_line => "In {country}, {what}. If anyone is in immediate danger, call {emergency}. If you're in another country, tell me which one."
 say crisis_anywhere => "If anyone is in immediate danger, call your local emergency number now. You can find a helpline for your country at befrienders.org. If you tell me which country you're in, I may have its number."
 # Looking things up, and thinking about them later.

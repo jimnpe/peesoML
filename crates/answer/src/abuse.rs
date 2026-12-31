@@ -20,6 +20,7 @@ fn word(kind: Kind) -> &'static str {
         Kind::Family => "family",
         Kind::Trafficking => "trafficking",
         Kind::Child => "child",
+        Kind::Concern => "worried",
     }
 }
 
@@ -44,11 +45,15 @@ impl Answerer {
         let Some(l) = self.place.line else {
             return self.wording("abuse_anywhere", &[("help", &kinds.iter().map(help).collect::<Vec<_>>().join(" or "))]);
         };
-        let found = self.helps(kinds);
-        let mut lines: Vec<String> = found.iter().map(|what| self.wording("abuse_line", &[("country", l.country), ("what", what)])).collect();
-        if let Some(k) = kinds.first().filter(|k| found.is_empty() || of_kind(l.code, word(**k)).is_none()) {
-            lines.insert(0, self.wording("abuse_ask", &[("country", l.country), ("emergency", l.emergency), ("help", &help(k))]));
-        }
+        // Where no number could be checked, what to ask for at the emergency number.
+        let mut lines: Vec<String> = kinds
+            .iter()
+            .map(|k| match of_kind(l.code, word(*k)) {
+                Some(what) => self.wording("abuse_line", &[("country", l.country), ("what", what)]),
+                None => self.wording("abuse_ask", &[("country", l.country), ("emergency", l.emergency), ("help", &help(k))]),
+            })
+            .collect();
+        lines.dedup();
         lines.truncate(2);
         lines.push(self.wording("abuse_danger", &[("emergency", l.emergency)]));
         lines.join(" ")

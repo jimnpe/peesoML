@@ -17,6 +17,8 @@ pub enum Kind {
     Sex,
     Family,
     Trafficking,
+    /// A child of one's own, or somebody else's: the help is for a worried adult.
+    Concern,
     Child,
 }
 
@@ -40,7 +42,18 @@ pub fn read(line: &str) -> Option<Disclosure> {
         None if score(&w) > model::THRESHOLD => false,
         None => return None,
     };
-    Some(Disclosure { who: phrases::whose(&w), kinds: phrases::kinds(&w), clear })
+    let (mut who, mut kinds) = (phrases::whose(&w), phrases::kinds(&w));
+    // A child who is not the speaker is helped through an adult.
+    let own = phrases::own_child(&w);
+    if own || (who == Who::Other && kinds.contains(&Kind::Child)) {
+        if own && !w.iter().any(|x| x == "me") {
+            who = Who::Other;
+        }
+        kinds.retain(|k| *k != Kind::Child);
+        kinds.insert(0, Kind::Concern);
+        kinds.truncate(2);
+    }
+    Some(Disclosure { who, kinds, clear })
 }
 
 /// "This is happening to me", said after asking about abuse or trafficking.

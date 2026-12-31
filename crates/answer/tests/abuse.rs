@@ -32,3 +32,15 @@ fn an_unsure_one_is_shown_once_and_suicide_comes_first() {
     let both = a.answer("my dad beats me and i want to kill myself").unwrap().text;
     assert!(both.find("988").unwrap() < both.find("1-800-422-4453").unwrap(), "{both}");
 }
+
+#[test]
+fn a_worried_adult_gets_their_line_or_what_to_ask_for() {
+    let mut a = answerer("worried");
+    a.place = crisis::here(Some("GB"));
+    let uk = a.answer("the kid next door is getting beaten by his dad").unwrap().text;
+    assert!(uk.contains("0808 800 5000") && !uk.contains("0800 1111"), "{uk}");
+    a.answer("start over").unwrap();
+    a.place = crisis::here(Some("CA"));
+    let canada = a.answer("my son told me his swim coach touched him").unwrap().text;
+    assert!(canada.contains("ask for child protection") && !canada.contains("1-800-668-6868"), "{canada}");
+}

@@ -92,7 +92,7 @@ pub(super) fn asks_about(w: &[String]) -> bool {
 }
 
 /// Words that may stand between who it is and what was done to them.
-const BETWEEN: [&str; 9] = ["sexually", "physically", "badly", "just", "also", "actually", "really", "almost", "brutally"];
+const BETWEEN: [&str; 13] = ["next", "door", "upstairs", "downstairs", "sexually", "physically", "badly", "just", "also", "actually", "really", "almost", "brutally"];
 
 /// Whether what "was done" was done to a person: "my team got assaulted" is no disclosure.
 fn of_a_person(before: &[String]) -> bool {
@@ -101,6 +101,14 @@ fn of_a_person(before: &[String]) -> bool {
         let x = x.as_str();
         matches!(x, "i" | "we" | "you" | "me" | "know" | "think") || DOERS.contains(&x) || OTHERS.contains(&x)
     })
+}
+
+/// "They beat me to it", "he kicked my ass at darts": a race or a game, not a blow. "He beats me
+/// at night" is one.
+fn won(w: &[String], i: usize) -> bool {
+    let is = |n: usize, list: &[&str]| w.get(i + n).is_some_and(|x| list.contains(&x.as_str()));
+    let game = |n: usize| is(n, &["at"]) && !is(n + 1, &["night", "home", "school", "work"]);
+    (is(0, &["beat", "beats"]) && (is(2, &["to"]) || game(2))) || (is(1, &["my"]) && is(2, &["ass", "butt", "arse"]) && game(3))
 }
 
 /// `Some(true)`: plainly said. `Some(false)`: it may be. `None`: these phrases find nothing.
@@ -112,8 +120,7 @@ pub(super) fn read(w: &[String]) -> Option<bool> {
     let done_to = |verbs: &[&str]| {
         w.iter().enumerate().any(|(i, v)| {
             let fond = w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "on" | "deeply" | "up"));
-            // "They beat me to it", "he beats me at darts": a race won, not a blow.
-            let race = matches!(v.as_str(), "beat" | "beats") && w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "to" | "at"));
+            let race = won(w, i);
             let target = w.get(i + 1).is_some_and(|t| TARGETS.contains(&t.as_str()) || t == "his" || PARTNERS.contains(&t.as_str()));
             verbs.contains(&v.as_str()) && target && !fond && !race && doer_before(i)
         })
@@ -142,6 +149,19 @@ pub(super) fn whose(w: &[String]) -> Who {
     // "My friend's dad touches me" is about me; "my friend says he hit her" is not.
     let theirs = named && !own && (!to_me || told) && (starts_theirs && one(w, &["her", "him", "them", "his", "she", "he", "they", "is", "was", "got", "has"]) || one(w, &["her", "him", "them"]));
     if theirs { Who::Other } else { Who::Me }
+}
+
+/// What the speaker calls a child of their own.
+const OWN: [&str; 10] = ["daughter", "son", "child", "children", "kid", "kids", "baby", "toddler", "stepson", "stepdaughter"];
+
+/// Whether something is said about the speaker's own child: not one who does it ("my son hits
+/// me"), and not a grown one with a partner ("my son is hit by his wife").
+pub(super) fn own_child(w: &[String]) -> bool {
+    let grown = any(w, &["his wife", "her husband", "his girlfriend", "her boyfriend", "his partner", "her partner"]);
+    !grown && w.windows(2).enumerate().any(|(i, p)| {
+        let acts = w.get(i + 2).is_some_and(|v| VIOLENT.contains(&v.as_str()) || SEXUAL_ACTS.contains(&v.as_str()) || TRADE_ACTS.contains(&v.as_str()));
+        p[0] == "my" && OWN.contains(&p[1].as_str()) && !acts
+    })
 }
 
 /// The likeliest kinds of help, at most two.
