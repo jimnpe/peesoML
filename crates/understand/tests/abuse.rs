@@ -32,11 +32,20 @@ fn a_hint_is_read_but_never_as_plainly_said() {
     }
 }
 
+/// An exception lowers "plainly said" to "may be read wrong". It never silences, unless a thing did it.
 #[test]
-fn who_does_what_is_told_apart() {
-    assert!(read("he never stops hitting me").unwrap().clear);
-    for said in ["my mate got hit by a flying baguette", "how do i tell my sister without hurting her feelings", "my cat purrs when i touch her", "he has never hit me at paintball", "he has never really hit me"] {
-        assert!(read(said).is_none_or(|d| !d.clear), "{said}");
+fn an_exception_lowers_and_does_not_silence() {
+    for said in [
+        "he never stops hitting me", "she had never hit me before but last night she broke my nose", "dad never beat me until mum died", "he does not hit me anymore",
+        "i was hit by a gang", "i was hit by a nurse", "i was hit by the police", "i got hit by a drunk at the party", "i was hit by a drunk in a car", "girls are being sold here",
+    ] {
+        assert!(read(said).unwrap_or_else(|| panic!("{said}")).clear, "{said}");
+    }
+    for said in ["he has never hit me", "he has never really hit me", "my friend flinches if i touch her neck", "he keeps hurting my feelings", "i was hit by a car and he did it on purpose"] {
+        assert!(!read(said).unwrap_or_else(|| panic!("{said}")).clear, "{said}");
+    }
+    for said in ["my mate got hit by a bus", "i got hit by the car door", "i was hit by a falling branch on my way home"] {
+        assert_eq!(read(said), None, "{said}");
     }
 }
 

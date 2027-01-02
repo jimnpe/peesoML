@@ -12,6 +12,22 @@ disclosure: score, add the highest, learn again, a few times over."""
 import argparse, gzip, hashlib, json, random, re, subprocess, tempfile
 
 OUT = "data/crisis/abuse-ordinary.tsv"
+# Left out: whatever may say who or where a person is. Many more lines than needed are there, so a
+# harmless one lost ("Star Wars" looks like a name) costs nothing.
+DIGIT_WORD = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple|hundred|\d+)"
+STREET = r"(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|place|pl|way|highway|hwy|parkway|pkwy|square|terrace|circle|apartment|apt|suite|zip ?code|postcode)"
+PRIVATE = [re.compile(p, re.I) for p in (
+    r"@|https?:|www\.|\.(?:com|org|net)\b|\b(?:dot com|at gmail|e-?mail)\b",
+    r"\d(?:[\s().+-]*\d){4,}",  # five digits however they are grouped: 555-0142, (555) 01 42
+    rf"\b{DIGIT_WORD}(?:[\s,.-]+{DIGIT_WORD}){{2,}}\b",  # "five five five"
+    rf"\b\d+\w*\s+(?:\w+\.?\s+){{0,3}}{STREET}\b",
+    rf"\b(?:on|at|to|from|of|near|and)\s+(?:\w+\s+){{1,2}}{STREET}\b",
+    r"\bname(?:'s|s)?\b|\b(?:call me|this is|ask for|phone|my number|my address|i live)\b",
+)]
+# Two words with capitals, not counting how a sentence starts: a full name, a street, a town.
+NAMED = re.compile(r"(?<![.!?] )(?<!^)\b(?!I\b)[A-Z][\w'’-]*\.?\s+(?!I\b)[A-Z][\w'’-]*")
+INITIAL = re.compile(r"^(?!(?:I|What|Who|Why|How|When|Where|Is|Are|Can|Do|Does|Yes|No|The|A|My|Hi|Hello)\b)[A-Z][\w'’-]*\s+(?!I\b)[A-Z]")
+
 RANDOM, HARD, ROUNDS, LONGEST = 2000, 4000, 4, 60
 HEAD = """# Ordinary messages from real conversations that the second reader learns to stay quiet on: source, line.
 # oasst: OpenAssistant oasst1 (Apache-2.0). taskmaster: Taskmaster-1, Google (CC BY 4.0). Picked by scripts/abuse_ordinary.py.
@@ -21,6 +37,10 @@ CARGO = ["cargo", "run", "-q", "--release", "-p", "understand", "--example"]
 
 def for_measuring(line):
     return int(hashlib.sha256(line.encode()).hexdigest(), 16) % 2 == 1
+
+
+def private(line):
+    return any(p.search(line) for p in PRIVATE) or NAMED.search(line) or INITIAL.search(line)
 
 
 def messages(oasst, taskmaster):
@@ -49,8 +69,8 @@ def main():
             with open(f"{a.measure}/{name}.measure", "w", encoding="utf-8") as f:
                 f.writelines(t + "\n" for t, s in lines.items() if s == name and for_measuring(t))
         return
-    # Nothing that may be somebody's address, number or link goes into the repository.
-    pool = [(s, t) for t, s in lines.items() if not for_measuring(t) and not re.search(r"@|https?:|www\.|\d{5,}", t)]
+    # Nothing that may be somebody's name, address, number or link goes into the repository.
+    pool = [(s, t) for t, s in lines.items() if not for_measuring(t) and not private(t)]
     picked = set(random.Random(20270102).sample(range(len(pool)), RANDOM))
     hard = set()
     for n in range(ROUNDS + 1):
