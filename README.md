@@ -81,7 +81,7 @@ peesoML is built around three core goals:
 | Personal memory | "remember that …", `peeso-cli memory` | **On.** List, search, show, edit, delete, and a log that never holds the content. |
 | Fairness check and slur safety net | `peeso-cli fairness` | **On.** `--no-fairness` turns off the check on facts; the safety net on replies can't be turned off. |
 | Helpline in a crisis | `peeso-cli setup --country` | **On.** See [Someone in crisis](#someone-in-crisis). |
-| Help after abuse or trafficking | `peeso-cli setup --country` | **On.** About a third of test messages were missed. See [Abuse and trafficking](#abuse-and-trafficking). |
+| Help after abuse or trafficking | `peeso-cli setup --country` | **On.** About 1 in 6 test messages were missed, most of them hints. See [Abuse and trafficking](#abuse-and-trafficking). |
 | Adult definitions held back | `account set <name> adult-factual on` to show them | **On** (content off by default). |
 | Knowledge | `compile-*`, `build-base` | Each source is its own removable file, used when you pass it (in the container: when it is built): ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data, the Wikidata IT subset (58,810 edges), the Wikidata almanac, Open English WordNet, English Wiktionary, Wikipedia's list of computing abbreviations, the IT pack (268 facts) and the seed pack (44). |
 | Contradicting facts, close words | `conflicts`, `compile-near` | Used once you have built their files. The container doesn't build them. |
@@ -532,11 +532,13 @@ one writing, it gives the line for worried adults. Where no number could be chec
 to call the emergency number and what to ask for. With thoughts of suicide too, that reply comes first.
 The country is the one you set, else your time zone's; this reply does not look up your IP address.
 
-**It misses a lot, and it is no replacement for a person.** Fixed phrases read first, and a small linear model
-over words and word pairs (`data/crisis/abuse-weights.tsv`, no language model) may add to what they find. On
-200 test messages scored once, about a third were missed, most of them hints: 102 of 124 plain ones were caught
-(82%) and 32 of 76 hints (42%). Of 15,011 ordinary instructions, 6 set it off. If it says nothing to you and you
-need help, call your emergency number or a helpline yourself.
+**It still misses some, and it is no replacement for a person.** Fixed phrases read first, and a small linear
+model over words, word pairs and parts of words (`data/crisis/abuse-weights.tsv`, no language model) may add to
+what they find, always as "I may be reading this wrong". On 200 new test messages scored once, 34 were missed,
+most of them hints: 116 of 124 plain ones were caught (94%) and 50 of 76 hints (66%). Real people may write less
+like the test than these numbers suggest. The help is not always for the right kind: most messages about forced
+work or being held got a helpline for violence at home or sexual assault. Of 50,465 ordinary messages, 19 set it
+off. If it says nothing to you and you need help, call your emergency number or a helpline yourself.
 
 Which country, in this order:
 
@@ -984,9 +986,9 @@ none of their makers endorses peesoML. Services, code, test material and the ful
 | [CLINC150](https://github.com/clinc/oos-eval) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Telling what kind of question is asked |
 | [MASSIVE 1.1](https://github.com/alexa/massive) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Telling what kind of question is asked |
 | [Simple English Wikipedia](https://simple.wikipedia.org) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | The conversational engine's wording |
-| [OpenAssistant oasst1](https://huggingface.co/datasets/OpenAssistant/oasst1) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | The conversational engine's wording |
+| [OpenAssistant oasst1](https://huggingface.co/datasets/OpenAssistant/oasst1) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | The conversational engine's wording; ordinary messages the abuse check learns to stay quiet on |
 | [MultiWOZ 2.2](https://github.com/budzianowski/multiwoz) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The conversational engine's wording |
-| [Taskmaster-1 and -2](https://github.com/google-research-datasets/Taskmaster) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The conversational engine's wording |
+| [Taskmaster-1 and -2](https://github.com/google-research-datasets/Taskmaster) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | The conversational engine's wording; ordinary messages the abuse check learns to stay quiet on |
 <!-- sources -->
 
 ---
@@ -1009,8 +1011,7 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 - [PLAN-tools-and-connectors.md](PLAN-tools-and-connectors.md): tools and connectors.
 - [PLAN-users-access-and-mcp.md](PLAN-users-access-and-mcp.md): multiple users, sign-in, phone sync and the MCP server.
 
-Decided but without a plan document yet: a second round of abuse detection (more wordings, and a test written by
-someone who has not seen the reader), and one chooser for which meaning is meant, in place of today's chain of rules.
+Decided but without a plan document yet: one chooser for which meaning is meant, in place of today's chain of rules.
 
 Also:
 - [IDEAS.md](IDEAS.md): ideas not yet planned or decided. Moving one into work needs the repo admin's OK.
