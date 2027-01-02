@@ -144,8 +144,9 @@ fn by_a_thing(after: &[String]) -> Said {
 
 /// Small words between "never" and what was never done.
 const SMALL: [&str; 7] = ["actually", "really", "even", "once", "ever", "just", "yet"];
-/// "Never … before", "not … until", "not … anymore": so it did happen.
-const TURNS: [&str; 10] = ["before", "until", "till", "til", "but", "except", "anymore", "since", "again", "then"];
+/// "Never … before", "not … until", "not … anymore": so it did happen. A "but" alone does not say so:
+/// "he has never hit me but I am scared of him".
+const TURNS: [&str; 9] = ["before", "until", "till", "til", "except", "anymore", "since", "again", "then"];
 
 /// How plainly the act at `i` is said to be done by somebody else: "if I touch her", "he has
 /// never hit me" and "hurt her feelings" are hints at most, unless a turn says that it happened.
