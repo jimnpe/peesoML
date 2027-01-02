@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.8.2](https://github.com/jimnpe/peesoML/compare/v0.8.1...v0.8.2) (2026-12-31)
+
+
+### Features
+
+* name the source only when it is needed, and list all sources with their licences ([#62](https://github.com/jimnpe/peesoML/issues/62)) ([fa43a55](https://github.com/jimnpe/peesoML/commit/fa43a55fffecf2aef271ef835da72cac4723b8cc))
+
+
+### Bug Fixes
+
+* about a third of the abuse test messages are still missed, most of them hints; peeso is no replacement for a person ([#76](https://github.com/jimnpe/peesoML/issues/76)) ([556d63c](https://github.com/jimnpe/peesoML/commit/556d63c609306c3d516cd12edb2c36a15eb5a542))
+* abuse, crime, history and health are not adult content ([#75](https://github.com/jimnpe/peesoML/issues/75)) ([9454c53](https://github.com/jimnpe/peesoML/commit/9454c53d096fa1b33cb266b810e4ea4e66e38740))
+* answer "what is X?" with a definition, never a link between concepts ([#71](https://github.com/jimnpe/peesoML/issues/71)) ([5708e4e](https://github.com/jimnpe/peesoML/commit/5708e4ecd070d579de3c7922f1380707d9c9d517))
+* answer disclosures of abuse and trafficking with help that fits ([#76](https://github.com/jimnpe/peesoML/issues/76)) ([556d63c](https://github.com/jimnpe/peesoML/commit/556d63c609306c3d516cd12edb2c36a15eb5a542))
+* give the helpline for mistyped crisis phrases ([#70](https://github.com/jimnpe/peesoML/issues/70)) ([8dbc480](https://github.com/jimnpe/peesoML/commit/8dbc480f1430140e3c7695ec3d7f463e2edd719a))
+* keep the subject of a chat, say what isn't known, and send only a name to a look-up ([#67](https://github.com/jimnpe/peesoML/issues/67)) ([a02d5fb](https://github.com/jimnpe/peesoML/commit/a02d5fb6a2d55b9a5fb2f68764429d508c672d4b))
+* keep the subject of a follow-up, and look up X in "what cars does X make?" ([#72](https://github.com/jimnpe/peesoML/issues/72)) ([8274b22](https://github.com/jimnpe/peesoML/commit/8274b22e5bad5b960684c6eeed187785d6dd605f))
+* read and list abbreviations (DHCP, NTFS, IPv6) ([#68](https://github.com/jimnpe/peesoML/issues/68)) ([b3a20e9](https://github.com/jimnpe/peesoML/commit/b3a20e947125d2e0d79093817b4da5dfe09f9825))
+* widen the adult-content list by kind and pass over withheld meanings ([#74](https://github.com/jimnpe/peesoML/issues/74)) ([293d558](https://github.com/jimnpe/peesoML/commit/293d5581eefedde7041611b86502404c134ce691))
+* withhold definitions the source files as sexual where adult content is off ([#73](https://github.com/jimnpe/peesoML/issues/73)) ([34d1502](https://github.com/jimnpe/peesoML/commit/34d150253aadc64761a456fadde2ed1b904f927a))
+
 ## [0.8.1](https://github.com/jimnpe/peesoML/compare/v0.8.0...v0.8.1) (2026-12-28)
 
 
