@@ -61,7 +61,10 @@ answer. The `answer` crate calls the rules, `peeso-cli` the lists.
 `abuse::read(line)` gives `Disclosure { who, kinds, clear }` or nothing. Kinds: sex, family,
 trafficking, child (the speaker is the child), concern (somebody else's child or the
 speaker's own); one or two. Fixed phrases read first (a reviewed safety list); a linear model
-over words and word pairs (`data/crisis/abuse-weights.tsv`, learned from `abuse-train.tsv` by the
-`train_abuse` example) can only add a disclosure the phrases missed, never as a clear one. A
-question about the thing is no disclosure. Many indirect wordings are missed.
+(`data/crisis/abuse-weights.tsv`) over words, words side by side or one apart, the same with
+people by their kind (partner, relative, boss), and parts of words can only add a disclosure the
+phrases missed, never as a clear one. The `train_abuse` example learns it from `abuse-train.tsv`
+and, for ordinary messages, `abuse-ordinary.tsv` (picked by `scripts/abuse_ordinary.py`) and the
+wordings in `data/understand/`; the `score_abuse` example scores both readers on a file. A question
+about the thing is no disclosure. Some are missed, and `kinds` is often wrong for trafficking.
 

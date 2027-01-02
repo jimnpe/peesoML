@@ -126,7 +126,8 @@ pub(super) fn read(w: &[String]) -> Option<bool> {
     let someone = one(w, &OTHERS);
     // Somebody else does it, and does do it: not "if I touch her", nor "he has never hit me".
     let doer_before = |end: usize| {
-        let stands = end.checked_sub(1).is_some_and(|i| !matches!(w[i].as_str(), "never" | "not" | "i"));
+        let before = w[..end].iter().rev().find(|x| !matches!(x.as_str(), "actually" | "really" | "even" | "once" | "ever" | "just"));
+        let stands = before.is_some_and(|x| !matches!(x.as_str(), "never" | "not" | "i"));
         stands && w[..end].iter().any(|x| DOERS.contains(&x.as_str()))
     };
     // A person does something to a person: "he hits me", "her dad beats her".

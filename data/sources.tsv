@@ -22,6 +22,6 @@ always		GeoNames	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://
 always		CLINC150	CC BY 3.0	https://creativecommons.org/licenses/by/3.0/	https://github.com/clinc/oos-eval	telling what kind of question is asked	not facts
 always		MASSIVE 1.1	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://github.com/alexa/massive	telling what kind of question is asked	not facts
 converse		Simple English Wikipedia	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://simple.wikipedia.org	the conversational engine's wording	not facts
-converse		OpenAssistant oasst1	Apache-2.0	https://www.apache.org/licenses/LICENSE-2.0	https://huggingface.co/datasets/OpenAssistant/oasst1	the conversational engine's wording	not facts
+always		OpenAssistant oasst1	Apache-2.0	https://www.apache.org/licenses/LICENSE-2.0	https://huggingface.co/datasets/OpenAssistant/oasst1	the conversational engine's wording; ordinary messages the abuse check learns to stay quiet on	not facts
 converse		MultiWOZ 2.2	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://github.com/budzianowski/multiwoz	the conversational engine's wording	not facts
-converse		Taskmaster-1 and -2	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://github.com/google-research-datasets/Taskmaster	the conversational engine's wording	not facts
+always		Taskmaster-1 and -2	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://github.com/google-research-datasets/Taskmaster	the conversational engine's wording; ordinary messages the abuse check learns to stay quiet on	not facts

@@ -35,7 +35,7 @@ fn a_hint_is_read_but_never_as_plainly_said() {
 #[test]
 fn who_does_what_is_told_apart() {
     assert!(read("he never stops hitting me").unwrap().clear);
-    for said in ["my mate got hit by a flying baguette", "how do i tell my sister without hurting her feelings", "my cat purrs when i touch her", "he has never hit me at paintball"] {
+    for said in ["my mate got hit by a flying baguette", "how do i tell my sister without hurting her feelings", "my cat purrs when i touch her", "he has never hit me at paintball", "he has never really hit me"] {
         assert!(read(said).is_none_or(|d| !d.clear), "{said}");
     }
 }
