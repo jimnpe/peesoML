@@ -1,0 +1,10 @@
+[package]
+name = "dictionary"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# The mapped file.
+storage-mmap = { path = "../storage-mmap" }
+# Readers of the WordNet files and the Wiktionary dump, and the usage labels.
+fairness = { path = "../fairness" }

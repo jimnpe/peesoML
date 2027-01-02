@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+fs-err = "3"
 hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 snn-kernel = { path = "../snn-kernel" }

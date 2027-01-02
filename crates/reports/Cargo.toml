@@ -1,0 +1,8 @@
+[package]
+name = "reports"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+maintenance = { path = "../maintenance" }
+understand = { path = "../understand" }

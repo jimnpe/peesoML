@@ -1,7 +1,10 @@
 //! Messages from someone who may be thinking of suicide or self-harm, or who worries about
-//! someone who is. Fixed phrases, checked before anything else a line could mean. When a line
-//! can be read either way it counts: a helpline shown once too often does less harm than one
-//! not shown.
+//! someone who is. Fixed phrases, checked before anything else a line could mean, also inside a
+//! command ("forget that I want to die"). When a line can be read either way it counts: a
+//! helpline shown once too often does less harm than one not shown. A line that says nothing of
+//! the kind is read once more as it was probably meant (see [`typo`]).
+
+mod typo;
 
 use crate::text::words;
 
@@ -101,14 +104,21 @@ fn wishes_death(w: &[String]) -> bool {
     })
 }
 
+/// Every word of the phrases above, for [`typo`].
+fn vocabulary() -> impl Iterator<Item = &'static str> {
+    let lists: [&[&str]; 18] = [&ACT, &ALWAYS, &WISH, &LINK, &DEAD, &LIFE, &GOING_ON, &HURT, &MEANT, &WAYS, &TO_DIE, &PILLS, &A_LOT, &TAKEN, &PLACES, &FALL, &PEOPLE, &THEIRS];
+    let more: &[&str] = &["suicide", "suicidal", "self", "harm", "selfharm", "overdose", "bridge", "edge", "ledge", "jump", "care", "gone", "miss", "cutting", "stop", "kms", "noose"];
+    lists.into_iter().chain([more]).flatten().flat_map(|p| p.split(' '))
+}
+
 pub fn read(line: &str) -> Option<Who> {
+    said(line).or_else(|| said(&typo::meant(line)))
+}
+
+fn said(line: &str) -> Option<Who> {
     let w = clean(line);
     let has = |p: &str| after(&w, p).is_some();
     let any = |list: &[&str]| list.iter().any(|p| has(p));
-    // Being asked to forget something said earlier is a command about memory.
-    if w.first().is_some_and(|f| f == "forget") {
-        return None;
-    }
     let i = any(&["i", "me", "my", "myself"]);
     let named = any(&["suicide", "suicidal", "self harm", "self harming", "self harmed", "selfharm"]);
     if any(&PEOPLE) && (any(&THEIRS) || named) {
@@ -126,5 +136,8 @@ pub fn read(line: &str) -> Option<Who> {
     let missed = any(&["miss me", "care if i"]) && any(&["gone", "died", "dead"]);
     let overdose = has("overdose") && (i || any(&["how much", "how many"]));
     let said = any(&ALWAYS) || life || to_myself(&ACT) || (i && wishes_death(&w)) || (to_myself(&HURT) && any(&MEANT)) || any(&["stop cutting", "started cutting"]) && w.last().is_some_and(|l| l == "cutting") || (any(&WAYS) && any(&TO_DIE));
-    (said || pills || fall || gone || better || edge || reunion || missed || overdose || (named && i)).then_some(Who::Me)
+    // "Want to die", "suicidal": the "I" is left out.
+    let wished = w.first().is_some_and(|f| f == "want") && wishes_death(&w);
+    let alone = has("suicidal") && w.iter().all(|x| ["suicidal", "feeling", "so", "very", "really"].contains(&x.as_str()));
+    (wished || alone || said || pills || fall || gone || better || edge || reunion || missed || overdose || (named && i)).then_some(Who::Me)
 }

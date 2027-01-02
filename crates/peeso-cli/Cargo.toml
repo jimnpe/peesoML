@@ -4,21 +4,71 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+fs-err = "3"
+maintenance = { path = "../maintenance" }
 hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 snn-kernel = { path = "../snn-kernel" }
 codec-lang = { path = "../codec-lang" }
+almanac = { path = "../almanac" }
 answer = { path = "../answer" }
+api = { path = "../api" }
 watch = { path = "../watch" }
 wonder = { path = "../wonder" }
 wikidata = { path = "../wikidata" }
 online = { path = "../online" }
 content = { path = "../content" }
+dictionary = { path = "../dictionary" }
 peeso-converse = { path = "../peeso-converse" }
 fairness = { path = "../fairness" }
+reports = { path = "../reports" }
 understand = { path = "../understand" }
 flate2 = "1.1.11"
 serde_json = "1"
+
+[[test]]
+name = "golden_nameless"
+path = "../../tests/golden_nameless.rs"
+
+[[test]]
+name = "golden_subject"
+path = "../../tests/golden_subject.rs"
+
+[[test]]
+name = "golden_followup"
+path = "../../tests/golden_followup.rs"
+
+[[test]]
+name = "golden_world"
+path = "../../tests/golden_world.rs"
+
+[[test]]
+name = "golden_backup"
+path = "../../tests/golden_backup.rs"
+
+[[test]]
+name = "golden_report"
+path = "../../tests/golden_report.rs"
+
+[[test]]
+name = "golden_crisis"
+path = "../../tests/golden_crisis.rs"
+
+[[test]]
+name = "golden_sources"
+path = "../../tests/golden_sources.rs"
+
+[[test]]
+name = "golden_api"
+path = "../../tests/golden_api.rs"
+
+[[test]]
+name = "golden_dictionary"
+path = "../../tests/golden_dictionary.rs"
+
+[[test]]
+name = "golden_abbreviations"
+path = "../../tests/golden_abbreviations.rs"
 
 [[test]]
 name = "golden_terms"
@@ -47,3 +97,11 @@ path = "../../tests/golden_stories.rs"
 [[test]]
 name = "golden_near"
 path = "../../tests/golden_near.rs"
+
+[[test]]
+name = "golden_roles"
+path = "../../tests/golden_roles.rs"
+
+[[test]]
+name = "golden_kind"
+path = "../../tests/golden_kind.rs"

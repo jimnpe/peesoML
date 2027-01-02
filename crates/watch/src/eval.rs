@@ -84,7 +84,7 @@ pub struct Drives {
 impl Drives {
     /// Failed drives flagged ÷ all drives flagged (`None` when none was flagged).
     pub fn precision(&self) -> Option<f64> {
-        (self.flagged > 0).then(|| self.failed_flagged as f64 / self.flagged as f64)
+        (self.flagged > 0).then_some(self.failed_flagged as f64 / self.flagged as f64)
     }
 
     pub fn median_warning(&self) -> Option<f64> {

@@ -1,0 +1,35 @@
+# peesoML on its own. Start: docker compose -f docker/compose.yaml up -d
+# Put the folders on encrypted storage and let uid 10001 write to them:
+#   mkdir -p base users config logs && sudo chown 10001:10001 base users config logs
+services:
+  peeso:
+    image: ghcr.io/jimnpe/peesoml:latest
+    container_name: peeso
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./base:/data/base       # knowledge, built on the first start
+      - ./users:/data/users     # what each person told it
+      - ./config:/data/config   # accounts, hashed API keys, their audit trails
+      - ./logs:/data/logs
+    environment:
+      PEESO_WORLD: "off"        # "on": people, places, dates and counts from Wikidata
+      PEESO_API: "off"          # "on": the OpenAI-compatible API on port 8717, for chat apps
+      # A question it can't answer. "ask": it offers to look it up on Wikipedia and ArchWiki, and
+      # does on a yes; "always": it looks it up without asking. Only the name of the thing asked
+      # about is sent, never your question.
+      PEESO_SEARCH: "off"
+      PEESO_THINK: "off"        # "on": unanswered questions wait for `think` (e.g. a nightly job)
+      # PEESO_KEEP_WIKTIONARY: "off"  # don't keep the Wiktionary download (1.7 GB) for the next build
+      # PEESO_BACKUP_PAUSE: "15m"     # how long `maintenance flush` pauses writes at most
+      # When a reply of the API ends with "Source: …": "when-needed" (the fact was read online, the
+      # answer is unsure, or sources disagree), "always" (every fact) or "never".
+      PEESO_API_SOURCE_LINE: "never"
+    # Only for a chat app that is not on this Docker network. The API has no encryption of its own
+    # and is for the home network only: put this machine's home address in place of 127.0.0.1 to
+    # reach it from other devices, never 0.0.0.0, and never forward the port in the router.
+    # ports:
+    #   - "127.0.0.1:8717:8717"

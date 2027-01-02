@@ -5,10 +5,11 @@
 //! answering stays far below the image's size in memory.
 
 use std::collections::HashMap;
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::roles::Roles;
 use storage_mmap::{HdcMmap, Relation};
 use wonder::encode::lemma::lemma_candidates;
 
@@ -33,6 +34,8 @@ pub struct Graph {
     edge_credits: Vec<String>,
     /// English Wikipedia titles of Wikidata items (`<image>.sitelinks`: id, QID, title).
     sitelinks: HashMap<u64, String>,
+    /// From the image's own `.roles` file, else `data/sources.tsv`; none when neither names it.
+    pub roles: Option<Roles>,
 }
 
 /// `(dataset, license)` fields of `<image>.source`.
@@ -85,7 +88,8 @@ impl Graph {
         let names = NameTable::open(&names_path, &mmap)
             .map_err(|e| io::Error::new(e.kind(), format!("{}: {e} (rebuild the image to get it)", names_path.display())))?;
         let dataset = source_fields(image).0.unwrap_or_else(|| "unknown dataset".to_string());
-        Ok(Self { mmap, names, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)?, sitelinks: load_sitelinks(image)? })
+        let roles = fs::read_to_string(format!("{}.roles", image.display())).ok().and_then(|t| Roles::parse(t.trim())).or_else(|| crate::credits::roles(&dataset));
+        Ok(Self { roles, mmap, names, source: load_source(image), dataset, provenance: Provenance::open(image)?, ranks: SenseRanks::open(image)?, edge_credits: load_edge_credits(image)?, sitelinks: load_sitelinks(image)? })
     }
 
     pub fn name(&self, id: u64) -> String {
@@ -179,7 +183,9 @@ impl Graph {
                 None => (1, self.source.clone(), 0),
             },
         };
+        let role = self.roles.as_ref().map_or_else(Default::default, |r| r.of(&credit, relation));
         Fact {
+            role,
             from: self.name(from),
             relation,
             to: self.name(to),
@@ -192,6 +198,11 @@ impl Graph {
             sense,
             ids: (from, to),
         }
+    }
+
+    /// Whether WordNet's order of senses lies beside the image.
+    pub fn has_ranks(&self) -> bool {
+        !self.ranks.is_empty()
     }
 
     /// WordNet's sense number for sense bit `bit` of concept `id`, if `<image>.senseranks` has it.

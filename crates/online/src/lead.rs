@@ -2,7 +2,7 @@
 //! title (cleaned up), and only the first 2 sentences of the main text are read. Four cues
 //! ("is a/an", "is used for/to", "requires/needs", "can cause") take the title as subject;
 //! the object is the full noun phrase after the cue, up to the first comma, "that", "which",
-//! "developed by" or the end of the sentence. Other sites give no facts: they have no
+//! "developed by" (or another participle that says more of it, "owned by", "formed in") or the end of the sentence. Other sites give no facts: they have no
 //! reliable subject.
 
 use storage_mmap::Relation;
@@ -76,11 +76,16 @@ fn clean_line(line: &str) -> Option<String> {
 /// The first `LEAD_SENTENCES` sentences of a main text: table rows, hatnotes and citation
 /// marks left out.
 pub fn lead(text: &str) -> Vec<String> {
-    let body: String = text.lines().filter_map(clean_line).collect::<Vec<_>>().join("\n");
-    sentences(&body).into_iter().filter(|s| !hatnote(s) && s.split_whitespace().count() >= 4).take(LEAD_SENTENCES).collect()
+    opening(text, LEAD_SENTENCES)
 }
 
-/// A lead fact before it gets its subject: relation, object phrase (lower case), rule.
+/// The first `n` sentences of a main text, read as `lead` reads them.
+pub fn opening(text: &str, n: usize) -> Vec<String> {
+    let body: String = text.lines().filter_map(clean_line).collect::<Vec<_>>().join("\n");
+    sentences(&body).into_iter().filter(|s| !hatnote(s) && s.split_whitespace().count() >= 4).take(n).collect()
+}
+
+/// A lead fact before it gets its subject: relation, object phrase as the page writes it, rule.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LeadFact {
     pub relation: Relation,
@@ -92,7 +97,7 @@ pub struct LeadFact {
 const TRAILING: &[&str] = &["in", "of", "on", "at", "by", "for", "to", "with", "from", "and", "or", "as", "into", "through", "via", "the", "a", "an"];
 
 /// The object phrase from token `start`: up to a comma, "that", "which", "developed by" or the
-/// end of the sentence; bracketed asides are left out and a leading article is dropped.
+/// end of the sentence, or a participle that says more of it ("owned by", "formed in"); bracketed asides are left out and a leading article is dropped.
 fn object(t: &[String], start: usize) -> Option<String> {
     let mut words: Vec<String> = Vec::new();
     let mut depth = 0usize;
@@ -103,16 +108,18 @@ fn object(t: &[String], start: usize) -> Option<String> {
             ")" | "]" => depth = depth.saturating_sub(1),
             _ if depth > 0 => {}
             "," | "." | ";" | ":" | "!" | "?" | "that" | "which" => break,
-            "developed" if t.get(i + 1).is_some_and(|n| n.eq_ignore_ascii_case("by")) => break,
-            _ if low.chars().next().is_some_and(char::is_alphanumeric) => words.push(low),
+            // "a band formed in Claremont", "a service owned by Meta": what it is ends there.
+            "developed" | "formed" | "founded" | "owned" | "based" | "located" | "headquartered" | "created" | "established" | "operated" | "known" | "launched" | "made" | "published" | "produced"
+                if t.get(i + 1).is_some_and(|n| ["by", "in", "on", "at", "as", "from"].contains(&n.to_lowercase().as_str())) => break,
+            _ if low.chars().next().is_some_and(char::is_alphanumeric) => words.push(tok.clone()),
             _ => {}
         }
     }
-    if words.first().is_some_and(|w| matches!(w.as_str(), "a" | "an" | "the")) {
+    if words.first().is_some_and(|w| matches!(w.to_lowercase().as_str(), "a" | "an" | "the")) {
         words.remove(0);
     }
     // A phrase cut before "in which", "by whom"… keeps no dangling preposition or conjunction.
-    while words.last().is_some_and(|w| TRAILING.contains(&w.as_str())) {
+    while words.last().is_some_and(|w| TRAILING.contains(&w.to_lowercase().as_str())) {
         words.pop();
     }
     (!words.is_empty()).then(|| words.join(" "))
@@ -156,7 +163,7 @@ mod tests {
         assert_eq!(clean_title("Trojan horse (computing) - Wikipedia").as_deref(), Some("trojan horse"));
         assert_eq!(clean_title("systemd/Journal").as_deref(), Some("systemd journal"));
         let f = lead_facts("Btrfs (B-tree FS) is a modern copy-on-write file system for Linux, aimed at fault tolerance.");
-        assert_eq!(f, [LeadFact { relation: Relation::IsA, object: "modern copy-on-write file system for linux".into(), rule: "lead: is a/an" }]);
+        assert_eq!(f, [LeadFact { relation: Relation::IsA, object: "modern copy-on-write file system for Linux".into(), rule: "lead: is a/an" }]);
         let f = lead_facts("Systemd is a suite of basic building blocks developed by many people.");
         assert_eq!(f[0].object, "suite of basic building blocks");
         let f = lead_facts("It is used to manage network connections that change.");

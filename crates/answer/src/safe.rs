@@ -16,7 +16,7 @@ use crate::intent::{Intent, normalise, phrase};
 use crate::{Answerer, Credit, Fact, Reply, Tier, render};
 
 /// "what does X mean", "what is the meaning of X": the term asked about.
-fn asked_meaning(line: &str) -> Option<String> {
+pub(crate) fn asked_meaning(line: &str) -> Option<String> {
     let t = normalise(line);
     let x = t
         .strip_prefix("what does ")
@@ -35,10 +35,15 @@ fn term(x: &str) -> String {
 impl Answerer {
     /// Answers a line; no reply contains a word the safety net blocks.
     pub fn answer(&mut self, line: &str) -> io::Result<Reply> {
+        let typed = line;
         if let Some(r) = self.crisis_first(line)? {
             return Ok(r);
         }
-        let reply = self.turn(line)?;
+        let tidy = &self.tidy(line);
+        let line = tidy;
+        self.nothing_taken();
+        let mut reply = self.turn(line)?;
+        self.say_withheld(&mut reply);
         let asked = match &reply.intent {
             Intent::WhatIs(x) | Intent::Slang(x) => Some(term(x)),
             Intent::Unknown(_) if !matches!(self.last, Credit::Personal(_)) => asked_meaning(line),
@@ -46,11 +51,25 @@ impl Answerer {
         };
         if let Some(b) = asked.and_then(|x| self.net.find(&x).cloned()) {
             let text = self.templates.say("net_label", &[("refusal", REFUSAL), ("source", &b.source), ("labels", &b.labels)]);
-            self.last = Credit::Sources(vec![b.source]);
+            (self.last, self.doubt) = (Credit::Sources(vec![b.source]), crate::Due::No);
             self.last_facts.clear();
             return Ok(Reply { text, facts: Vec::new(), intent: reply.intent, tier: Tier::Plain });
         }
-        Ok(if self.net.find(&reply.text).is_some() { self.without_the_word(reply) } else { reply })
+        let mut reply = if self.net.find(&reply.text).is_some() { self.without_the_word(reply) } else { reply };
+        // Names of sources stay as they are.
+        if matches!(reply.intent, Intent::Credit | Intent::Sources) {
+            return Ok(reply);
+        }
+        self.finish(typed, &mut reply);
+        self.help_again(&mut reply);
+        Ok(reply)
+    }
+
+    /// The wording of a reply: the article the thing was asked about with, and names as names.
+    pub(crate) fn finish(&self, typed: &str, reply: &mut Reply) {
+        reply.text = crate::article::with_article(&reply.text, typed, render::subject(&reply.intent));
+        reply.text = self.as_written(reply);
+        reply.text = self.names_written(typed, reply);
     }
 
     fn without_the_word(&mut self, mut reply: Reply) -> Reply {
@@ -89,6 +108,8 @@ impl Answerer {
         self.net.find(&text).is_none().then(|| {
             self.last = Credit::Sources(render::credits(&kept));
             self.last_facts = kept.clone();
+            // What the other side says is no longer in it.
+            self.doubt = if crate::hedge::unsure(&reply.intent, &kept, &self.cfg) { crate::Due::Needed } else { crate::Due::No };
             reply.facts = kept;
             text
         })

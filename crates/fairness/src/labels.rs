@@ -2,7 +2,7 @@
 //! own label names through the reviewable file `data/fairness/usage-labels.tsv`.
 
 use std::collections::HashMap;
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 

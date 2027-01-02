@@ -55,9 +55,14 @@ pub fn run(args: &[String]) -> io::Result<()> {
     let mut lookup = None;
     let mut it = args.iter();
     while let Some(flag) = it.next() {
+        if flag == "--accept-adults-only" {
+            continue;
+        }
         let v = it.next().unwrap_or_else(|| die(&format!("{flag} needs a value")));
         match flag.as_str() {
             "--personal" => personal = PathBuf::from(v),
+            // Read by `account_cmd`, which handles the adults-only side of setup.
+            "--accounts" | "--terms" => {}
             "--country" => country = Some(v.trim().to_string()).filter(|c| !c.is_empty()).or_else(|| die("--country needs a value")),
             "--crisis-lookup" => lookup = Some(match v.as_str() { "on" => true, "off" => false, _ => die("say on or off") }),
             other => die(&format!("Unknown option: {other}")),

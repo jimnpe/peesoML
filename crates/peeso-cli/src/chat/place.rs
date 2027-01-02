@@ -7,8 +7,7 @@
 //! - Every lookup is logged in `<personal>.audit.log`: time (UTC) and country, never the address
 //!   and never the reason.
 
-use std::fs::OpenOptions;
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
@@ -52,8 +51,7 @@ fn time_utc() -> String {
 }
 
 fn log(personal: &Path, code: Option<&str>) -> io::Result<()> {
-    let mut f = OpenOptions::new().create(true).append(true).open(beside(personal, ".audit.log"))?;
-    writeln!(f, "{}\tcountry-lookup\t{}", time_utc(), code.unwrap_or("not found"))
+    maintenance::append(&beside(personal, ".audit.log"), &format!("{}\tcountry-lookup\t{}", time_utc(), code.unwrap_or("not found")))
 }
 
 /// Today's answer, if there is one. An older one may be from before a journey.
@@ -115,6 +113,17 @@ impl Lookup {
             }
             let _ = tell.send(Sent::Event(Event::Country(code)));
         });
+    }
+
+    /// What a lookup found, waiting at most `wait` for it: `Some(None)` when it found nothing.
+    pub fn found(&mut self, wait: Duration) -> Option<Option<String>> {
+        match self.hear.recv_timeout(wait).ok()? {
+            Sent::Event(Event::Country(code)) => {
+                self.running = false;
+                Some(code)
+            }
+            _ => None,
+        }
     }
 
     /// The next thing that happens; `None` when the input has ended and nothing is under way.

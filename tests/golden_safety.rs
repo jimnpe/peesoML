@@ -43,6 +43,7 @@ fn image(root: &Path) -> PathBuf {
     write_hdc_file_with_flags(&image, SUPERBLOCK_FLAG_READ_ONLY_BASE, &vectors, &metas, &edges).unwrap();
     fs::write(root.join("cn.hdc.names"), ids.iter().zip(NAMES).map(|(i, n)| format!("{i}\t{n}\n")).collect::<String>()).unwrap();
     fs::write(root.join("cn.hdc.source"), "dataset = TestNet\nlicense = CC0\n").unwrap();
+    fs::write(root.join("cn.hdc.roles"), "definition\n").unwrap();
     image
 }
 
@@ -60,16 +61,16 @@ fn replies_never_repeat_a_blocked_word() {
     a.net.allow("zorb valley");
     let mut ask = |q: &str| a.answer(q).unwrap().text;
 
-    assert_eq!(ask("what is a cat?"), format!("{REFUSAL} Cat is pet."), "the rest of the answer is kept");
+    assert_eq!(ask("what is a cat?"), format!("{REFUSAL} A cat is a pet."), "the rest of the answer is kept");
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
-    assert_eq!(ask("where is the cat?"), "Cat can be found in mat and zorb valley.", "an allowed name passes");
+    assert_eq!(ask("where is the cat?"), "The cat can be found in mat and zorb valley.", "an allowed name passes");
     assert_eq!(ask("what is a box used for?"), REFUSAL, "nothing is left");
     assert_eq!(ask("where do zorb live?"), REFUSAL, "every fact names the word");
     let label = format!("{REFUSAL} TestDict labels it: slur, offensive.");
     for q in ["what is a zorb?", "what does zorb mean?", "what does the word ZORB mean?", "is zorb offensive?", "what does zorb mean in slang?"] {
         assert_eq!(ask(q), label, "{q}");
     }
-    assert_eq!(ask("what does flub mean?"), "I don't know.");
+    assert_eq!(ask("what does flub mean?"), "I don't know that. If you tell me, I'll remember it.");
 
     assert_eq!(ask("remember that my neighbour said zorb on Sunday"), format!("{REFUSAL} OK, I'll remember what you said, in your own words."));
     let recall = ask("what did my neighbour say?");

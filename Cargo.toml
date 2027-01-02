@@ -13,12 +13,17 @@ members = [
     "crates/watch",
     "crates/peeso-converse",
     "crates/content",
+    "crates/almanac",
+    "crates/api",
+    "crates/dictionary",
     "crates/fairness",
+    "crates/maintenance",
+    "crates/reports",
     "crates/understand",
 ]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.8.2"
 edition = "2024"
 
 [profile.release]

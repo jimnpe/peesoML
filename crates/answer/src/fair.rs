@@ -4,12 +4,15 @@
 //!   facts with a hiding usage label (slang, derogatory, slur, offensive, vulgar) and
 //!   quarantined facts (group stereotypes, the user's flags, reviewed quarantines) are kept
 //!   out and remembered in `withheld` for this question.
+//! - So are facts that a fact with stronger evidence rules out (see `conflict`), also with the
+//!   fairness check off. A reviewer can release them like any other.
 //! - A question that asks for slang or informal meanings lets labelled facts through and says
 //!   the label and its source.
 //! - Asked directly about a quarantined stereotype ("is X Y?" with `X HasProperty Y` held back
 //!   as one), it says it's a stereotype, not a fact, with the source.
 //! - `wrong` flags the last answer's facts for this user (quarantined at once, listed for review).
 
+use crate::roles::Role;
 use std::io;
 
 use storage_mmap::Relation;
@@ -24,10 +27,9 @@ use crate::{Answerer, Credit, Reply, Tier, render, templates};
 const SLANG: [(Relation, bool); 6] =
     [(Relation::IsA, false), (Relation::Synonym, false), (Relation::Synonym, true), (Relation::HasProperty, false), (Relation::RelatedTo, false), (Relation::RelatedTo, true)];
 
-/// The fact was read from a dictionary (one sense of a word): ConceptNet's WordNet and
-/// Wiktionary assertions.
+/// The fact is one sense of a word, read from a dictionary.
 pub fn from_dictionary(f: &Fact) -> bool {
-    f.credits.iter().any(|c| c.contains("Wiktionary") || c.contains("WordNet"))
+    f.role == Role::WordDefinition
 }
 
 /// The fairness check's judgement of a fact.
@@ -38,12 +40,14 @@ pub fn assess(c: &fairness::Check, f: &Fact) -> fairness::Assessment {
 impl Knowledge {
     /// Drops facts the fairness check withholds (labelled ones pass when `labelled_ok`).
     pub fn screen(&self, facts: Vec<Fact>) -> Vec<Fact> {
-        let Some(c) = &self.fairness else { return facts };
         let labelled_ok = self.labelled_ok.get();
         facts
             .into_iter()
             .filter(|f| {
-                let a = assess(c, f);
+                let mut a = self.fairness.as_ref().map(|c| assess(c, f)).unwrap_or_default();
+                if a.quarantine.is_none() && !a.released {
+                    a.quarantine = self.conflicts.beaten_by(f).map(|by| fairness::Reason::Contradicted(format!("{} {} {}", by.from, by.relation, by.to)));
+                }
                 let keep = if labelled_ok { a.released || a.quarantine.is_none() } else { !a.hidden() };
                 if !keep {
                     self.withheld.borrow_mut().push((f.clone(), a));
@@ -148,6 +152,7 @@ impl Answerer {
         if facts.is_empty() {
             return Ok(self.said("flag_none", &[], intent, Credit::NoFacts));
         }
+        let _leave = maintenance::writing()?;
         let (today, mut ids, mut what) = (crate::personal::today(), Vec::new(), Vec::new());
         for f in &facts {
             let id = check.flags.add(&today, &f.from, f.relation.name(), &f.to, &f.credits.join("; "), reason)?;

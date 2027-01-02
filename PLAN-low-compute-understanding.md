@@ -44,7 +44,7 @@ Read at commit 60a3cff of Rasa Open Source: the docs on intents, slots, forms, p
 |---|---|---|
 | Few intents, with the detail in the slots ("avoid intent confusion") | Yes | Ten question types, each with one or two concepts. A new wording is a new sentence shape, never a new type |
 | Rule policy first, learned policies after it, by priority | Yes, the rule half | Fixed order, cheapest first. There are no learned policies |
-| Forms: the bot asks, and the next message fills the slot. Anything else is answered as usual | Yes | "What do you mean by it?", "Want me to remember that?" and "Want me to look it up?" wait for one turn only |
+| Forms: the bot asks, and the next message fills the slot. Anything else is answered as usual | Yes | "What do you mean by it?", "Want me to remember that?" and "Would you like me to research it?" wait for one turn, and stay open after "not sure" |
 | `max_history` (5 in its example) | Yes | The last five questions, concepts only |
 | Test stories: whole conversations as tests | Yes, in our own format | `tests/stories/`, comparing the actual replies, not action names |
 | Out-of-scope messages as a test set | Yes | 1,823 real messages to Rasa's own help bot, which peesoML should say it doesn't know |
@@ -75,7 +75,7 @@ Status: built and merged on 2026-12-23. The hand-written Rust grammar was kept (
 
 ## Stage 3: linear intent classifier
 
-Status: built and merged on 2026-12-23. jim widened the training data to MASSIVE and CLINC150.
+Status: built and merged on 2026-12-23. The repo admin widened the training data to MASSIVE and CLINC150.
 
 - **Not a neural network:** a linear model (logistic regression or naive Bayes) over character n-grams and matched concept IDs. A few hundred KB, scored in microseconds.
 - Trained at build time on the dev list plus labelled missed questions only. Never on scraped chat.
@@ -93,7 +93,7 @@ Status: built and merged on 2026-12-23. Only the precomputed neighbours are kept
 
 ## Gates for each stage
 
-- **Fresh held-out sets:** every gate draws new ones with a new seed, never used before. Sets that were scored once are dev material from then on (jim, 2026-12-23).
+- **Fresh held-out sets:** every gate draws new ones with a new seed, never used before. Sets that were scored once are dev material from then on (repo admin, 2026-12-23).
 - **Budget:** the table above, measured the same way as the 2026-12-19 benchmark.
 - **Understanding:** on held-out rephrasings (drawn by script, plus a set written by friends), report correct, asked ("did you mean…?") and **confidently wrong**. Confidently wrong must not rise.
 - **No regressions:** the 20 questions, the dev list, the paired fairness tests and the anti-cheat suite.

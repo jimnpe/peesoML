@@ -1,7 +1,7 @@
 //! `peeso-cli compile-near`: `<image>.near`, each word's closest concepts by ConceptNet
 //! Numberbatch, for "Did you mean …?".
 
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 

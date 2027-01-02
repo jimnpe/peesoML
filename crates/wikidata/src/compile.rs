@@ -6,7 +6,7 @@
 //! CC0 1.0, dates fetched) and `<image>.edgecredits` (one line per edge, in edge order).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs::{self, File};
+use fs_err::{self as fs, File};
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
@@ -191,7 +191,7 @@ pub fn compile_with_list(cache: &Path, roots: &[Root], out: &Path, facts: Option
     Ok(st)
 }
 
-fn fetched_dates(cache: &Path) -> (String, String) {
+pub(crate) fn fetched_dates(cache: &Path) -> (String, String) {
     let text = fs::read_to_string(cache.join("manifest.tsv")).unwrap_or_default();
     let mut dates: Vec<&str> = text.lines().filter_map(|l| l.split('\t').nth(1)).collect();
     dates.sort_unstable();

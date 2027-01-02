@@ -7,7 +7,7 @@
 //! node count `m`; then `n` u32 line offsets sorted by (name, offset), `n` sorted by
 //! (id, offset), and `m` (u64 concept id, u32 node, u32 0) records sorted by id.
 
-use std::fs;
+use fs_err as fs;
 use std::io::{self, Write};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
@@ -117,7 +117,9 @@ impl NameTable {
             None => {
                 let bytes = build(&text, st, mmap);
                 let tmp = PathBuf::from(format!("{}.tmp", path.display()));
-                let written = fs::File::create(&tmp).and_then(|mut f| f.write_all(&bytes)).and_then(|_| fs::rename(&tmp, &path));
+                // The index of what was read online lies with someone's memory, so it can be paused too.
+                let leave = maintenance::writing();
+                let written = leave.and_then(|_leave| fs::File::create(&tmp).and_then(|mut f| f.write_all(&bytes)).and_then(|_| fs::rename(&tmp, &path)));
                 match written.and_then(|_| MappedBytes::open(&path)) {
                     Ok(b) if fresh(&b, st, nodes) => Bytes::Mapped(b),
                     _ => Bytes::Owned(bytes),

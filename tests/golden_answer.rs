@@ -60,18 +60,19 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     let names: String = ids.iter().zip(NAMES).map(|(i, n)| format!("{i}\t{n}\n")).collect();
     fs::write(root.join("cn.hdc.names"), names).unwrap();
     fs::write(root.join("cn.hdc.source"), "dataset = TestNet\nlicense = CC0\n").unwrap();
+    fs::write(root.join("cn.hdc.roles"), "definition\n").unwrap();
     let before = fs::read(&image).unwrap();
     let templates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/answer.lang");
     let personal = root.join("personal.hdc");
     let seed = root.join("seed.toml");
     fs::write(&seed, "[bindings]\n\"froze\" = \"freeze\"\n\n[[triple]]\nid = 1\nlayer = 1\ncause = \"full_disk\"\neffect = \"system_freeze\"\ntokens = [\"disk\", \"full\", \"system\", \"freeze\"]\nresponse = \"A full disk stalls writes.\"\n").unwrap();
-    let sources = Sources { conceptnet: vec![image.clone()], lod: Vec::new(), wikidata: Vec::new(), online: Vec::new(), packs: Vec::new(), seed: Some(seed) };
+    let sources = Sources { conceptnet: vec![image.clone()], lod: Vec::new(), wikidata: Vec::new(), online: Vec::new(), packs: Vec::new(), dictionaries: Vec::new(), almanacs: Vec::new(), seed: Some(seed) };
     let cfg = Config { plain: 1.5, ratio: 0.5, seed_match: 0.5, recall: 0.5, ..Config::default() };
 
     let mut a = Answerer::open_sources(&sources, &templates, &personal, cfg).unwrap();
     let mut ask = |q: &str| a.answer(q).unwrap().text;
     assert_eq!(ask("hi"), "Hi! What would you like to know?");
-    assert_eq!(ask("what is a cat?"), "Cat is pet and animal.", "animal is within half of pet; toy is below the cut-off");
+    assert_eq!(ask("what is a cat?"), "A cat is a pet and an animal.", "animal is within half of pet; toy is below the cut-off");
     assert_eq!(ask("where did you learn that?"), "That came from TestNet (CC0).");
     assert_eq!(ask("what's the opposite of hot?"), "The opposite of hot is cold.");
     assert_eq!(ask("is fire hot?"), "Yes, fire can be hot.", "one source and no dev cut-off: \"can be\"");
@@ -100,7 +101,7 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
         format!("You told me that yourself: it's in your personal memory, told by user, on {today} (record 1).")
     );
     assert_eq!(b.answer("when is my bike?").unwrap().text, "I don't know.", "the slot asked for must fit");
-    assert_eq!(b.answer("what is my favourite song?").unwrap().text, "I don't know.");
+    assert_eq!(b.answer("what is my favourite song?").unwrap().text, "You haven't told me that. If you do, I'll remember it.");
     let r = &b.personal.records[0];
     assert_eq!((r.subject.as_str(), r.relation.as_str(), r.value.as_str()), ("bike", "is", "in the blue shed"));
     assert_eq!(b.answer("forget that my bike is in the blue shed").unwrap().text, "OK, I've forgotten that your bike is in the blue shed.");
@@ -132,4 +133,21 @@ fn answers_credits_says_it_does_not_know_and_remembers() {
     assert_eq!(m.answer("when does my server backup run?").unwrap().text, "I don't know.");
     assert_eq!(fs::read(&image).unwrap(), before, "the base image is never written");
     assert!(storage_mmap::HdcMmap::open(&personal).is_ok());
+
+    // What a question left unanswered asks to look up: the whole name, as typed; never a verb
+    // or a leftover word; "it" with nothing before it asks which one.
+    use answer::research::Target;
+    let mut t = Answerer::open(&image, &templates, &root.join("target.hdc"), cfg).unwrap();
+    let mut look = |q: &str| {
+        let r = t.answer(q).unwrap();
+        match t.target(q, &r) {
+            Target::Name { typed, question, .. } => format!("{typed} | {}", understand::text::normalise(&question)),
+            other => format!("{other:?}"),
+        }
+    };
+    assert_eq!(look("who is Tate McRae?"), "Tate McRae | who is tate mcrae");
+    assert_eq!(look("who is the lead singer of the zorb goats?"), "the zorb goats | who is the lead singer of the zorb goats");
+    assert_eq!(look("when was it founded?"), "Unclear(\"it\")");
+    assert_eq!(look("what is my tax rate?"), "Nothing");
+    assert_eq!(look("is it true that Ada Blick wrote it?"), "Ada Blick | is it true that ada blick wrote it");
 }

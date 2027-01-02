@@ -1,4 +1,4 @@
-# ConceptNet surface-text formulas dropped from the conversational engine's training pairs (jim, 2026-12-21):
+# ConceptNet surface-text formulas dropped from the conversational engine's training pairs (repo admin, 2026-12-21):
 # fixed prompt sentences from the crowd-sourcing forms, not how people talk. X is the first
 # concept, Y the second (each with any article); a sentence is dropped when, with its two
 # concepts replaced, it is exactly one of these (case and the full stop aside). Pairs whose two

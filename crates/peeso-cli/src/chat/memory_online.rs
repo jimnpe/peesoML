@@ -42,6 +42,7 @@ pub fn run(image: &Path, rest: &[String]) -> io::Result<()> {
             if !s.approve(id) {
                 return Err(missing());
             }
+            let _leave = maintenance::writing()?;
             s.save()?;
             s.log("approve", id)?;
             println!("{}", s.describe(s.get(id).ok_or_else(missing)?));
@@ -50,12 +51,14 @@ pub fn run(image: &Path, rest: &[String]) -> io::Result<()> {
             let change = rest[2..].join(" ");
             let (field, value) = change.split_once('=').ok_or_else(|| bad("write the change as field=value (from, relation, to)"))?;
             s.edit(id, field.trim(), value.trim()).map_err(|e| bad(&e))?;
+            let _leave = maintenance::writing()?;
             s.save()?;
             s.log("edit", id)?;
             println!("{}", s.describe(s.get(id).ok_or_else(missing)?));
         }
         "delete" => {
             let r = s.delete(id).ok_or_else(missing)?;
+            let _leave = maintenance::writing()?;
             s.save()?;
             s.log("delete", id)?;
             println!("Deleted online fact o{}: {} {} {}", r.id, r.from, r.relation.name(), r.to);

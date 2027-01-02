@@ -1,0 +1,9 @@
+# Sources whose facts someone checks before they are published, one name per line, as credits
+# write it. When two facts contradict each other and as many sources back each, the one with a
+# curated source wins (crates/answer/src/conflict.rs). Everything not listed counts as
+# crowd-sourced: Open Mind Common Sense, Verbosity, Wiktionary, DBpedia, pages read online.
+WordNet
+OpenCyc
+UMBEL
+Wikidata
+peesoML

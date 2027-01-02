@@ -6,14 +6,20 @@
 
 pub mod concepts;
 pub mod country;
+pub mod dated;
 pub mod disambig;
 pub mod extract;
 pub mod fetch;
+pub mod infobox;
 pub mod lead;
+pub mod markup;
+pub mod notes;
 pub mod patterns;
+pub mod population;
 pub mod read;
 pub mod robots;
 pub mod search;
+pub mod sites;
 pub mod store;
 pub mod words;
 

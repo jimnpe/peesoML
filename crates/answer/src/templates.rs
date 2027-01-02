@@ -4,7 +4,7 @@
 //! `{sources}` the dataset credit.
 
 use std::collections::HashMap;
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 
@@ -28,7 +28,7 @@ pub fn join(items: &[String]) -> String {
     }
 }
 
-fn capitalise(s: &str) -> String {
+pub(crate) fn capitalise(s: &str) -> String {
     let mut c = s.chars();
     c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
 }
@@ -62,6 +62,10 @@ impl Templates {
         for (k, v) in vars {
             if *k == "x" {
                 out = out.replace("{X}", &capitalise(v));
+            }
+            // "Washington, D.C." at the end of a sentence has its stop already.
+            if v.ends_with('.') {
+                out = out.replace(&format!("{{{k}}}."), v);
             }
             out = out.replace(&format!("{{{k}}}"), v);
         }

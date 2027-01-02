@@ -72,7 +72,7 @@ pub fn run_dev(args: &[String]) -> io::Result<()> {
         println!("- {m}");
     }
     for p in [".records", ".audit.log"].map(|x| PathBuf::from(format!("{}{x}", tmp.display()))).into_iter().chain([tmp.clone()]) {
-        let _ = std::fs::remove_file(p);
+        let _ = fs_err::remove_file(p);
     }
     eprintln!("peak memory {:.0} MB", peak_mb());
     Ok(())

@@ -61,7 +61,7 @@ impl Rules {
 /// Everything the sentence for `f` must contain.
 pub fn required(f: &Frame, rules: &Rules) -> Vec<Group> {
     let mut out: Vec<Group> = Vec::new();
-    // Every reply names its subject (jim, 2026-12-21), "not that I know of" too. A yes/no
+    // Every reply names its subject (repo admin, 2026-12-21), "not that I know of" too. A yes/no
     // reply names the subject and the asked property; its objects are the evidence.
     let names: Vec<&str> = match f.question {
         Question::IsProperty => f.subject.iter().chain(&f.other).map(|e| e.name.as_str()).collect(),

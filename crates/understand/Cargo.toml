@@ -4,4 +4,8 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+maintenance = { path = "../maintenance" }
 libc = "0.2"
+
+[dev-dependencies]
+flate2 = "1.1.11"

@@ -14,6 +14,7 @@ pub mod review;
 pub mod safety;
 pub mod usage;
 pub mod wiktionary;
+pub mod wording;
 pub mod wordnet;
 
 pub use groups::Groups;
@@ -22,3 +23,4 @@ pub use usage::UsageTable;
 pub use check::{Assessment, Check, Paths, Reason};
 pub use review::{Flags, Reviewed};
 pub use safety::SafetyNet;
+pub use wording::Wording;

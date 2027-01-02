@@ -11,6 +11,7 @@ sofa | UsedFor | sitting
 settee | Antonym | floor
 floor | UsedFor | standing
 stool | IsA | seat
+settee | Synonym | sofa
 ";
 /// "settee" points where "floor" does, then "stool", then "sofa".
 const VECTORS: &str = "5 3\nsettee 1 0.2 0\nfloor 1 0.21 0\nstool 1 0.3 0.1\nsofa 1 0.5 0.1\nseat 0 0 1\n";
@@ -39,8 +40,8 @@ fn proposes_a_close_word_and_keeps_what_was_confirmed() {
 
     let mut a = open();
     let mut ask = |q: &str| a.answer(q).unwrap().text;
-    // The floor is closer but its opposite, and a stool has no use on record.
-    assert_eq!(ask("what is a settee used for?"), "Did you mean \"what is sofa used for?\"");
+    // The floor is closer but its opposite, and a stool is only something like it.
+    assert_eq!(ask("what is a settee used for?"), "Did you mean \"what is a sofa used for?\"");
     assert_eq!(ask("no"), "OK.");
     assert_eq!(ask("where is a settee?"), "I don't know.", "no close word has a place");
     ask("what is a settee used for?");
@@ -50,7 +51,7 @@ fn proposes_a_close_word_and_keeps_what_was_confirmed() {
     // drop "By settee you mean sofa", or mix up the two halves.
     assert_eq!(open().answer("what is a settee used for?").unwrap().intent, Intent::Worked);
     let two = open().answer("what is a sofa used for and what is a floor used for?").unwrap();
-    assert_eq!((two.text.as_str(), two.intent), ("Sofa is used for sitting. Floor is used for standing.", Intent::Worked));
+    assert_eq!((two.text.as_str(), two.intent), ("A sofa is used for sitting. A floor is used for standing.", Intent::Worked));
     assert!(run(&["alias", "list", "--personal", "p.hdc"]).starts_with("settee means sofa"));
     assert_eq!(run(&["alias", "delete", "settee", "--personal", "p.hdc"]), "Deleted settee.\n");
     assert_eq!(run(&["alias", "list", "--personal", "p.hdc"]), "No confirmed words.\n");

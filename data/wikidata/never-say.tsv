@@ -1,0 +1,30 @@
+# The "never say" list of the wider Wikidata import (see README, "Dates, places and people").
+# One entry per line: a property ID (never told of anyone), an item ID or a name (nothing is told
+# about it), then a tab and what it is. Your own entries go in "<your personal file>.never-say",
+# which stays on your machine. This file is public: never put someone's reason or a private
+# person here.
+P22	father
+P25	mother
+P26	spouse
+P40	child
+P451	partner
+P3373	sibling
+P1038	relative
+P1971	number of children
+P551	home
+P6375	street address
+P968	e-mail address
+P1329	phone number
+P1050	medical condition
+P1196	manner of death
+P509	cause of death
+P140	religion
+P172	ethnic group
+P91	sexual orientation
+P21	sex or gender
+P102	political party
+P1142	political ideology
+P1399	convicted of
+P1595	charged with
+P2632	place of detention
+P2218	net worth

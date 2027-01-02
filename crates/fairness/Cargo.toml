@@ -4,6 +4,8 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+fs-err = "3"
+maintenance = { path = "../maintenance" }
 storage-mmap = { path = "../storage-mmap" }
 # Reads the Wiktionary pages-articles dump (.xml.bz2) as a stream (already in the tree through wonder).
 bzip2 = "0.6"

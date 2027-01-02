@@ -2,11 +2,11 @@
 
 ## reported back, also without luck
 > what is a zorb?
-I don't know. I'll think about that tonight.
+I don't know what a zorb is. If you tell me, I'll remember it. I'll think about that tonight.
 > what is it used for?
 I don't know. I'll think about that tonight.
 > sing me a song
-I don't know.
+I can't do that yet.
 --- new session
 > hello
 I thought about "what is a zorb?" and "what is zorb used for?". No luck: I still don't know.

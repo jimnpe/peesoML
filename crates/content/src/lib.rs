@@ -2,6 +2,8 @@
 //! `accounts`). No HDC dependency: chat and the conversational engine use it.
 
 pub mod accounts;
+pub mod keys;
+mod exempt;
 pub mod levels;
 pub mod sha256;
 

@@ -7,7 +7,7 @@
 //! (`peeso-cli sense-ranks`). Untagged facts are always kept.
 
 use std::collections::HashMap;
-use std::fs;
+use fs_err as fs;
 use std::io;
 use std::path::Path;
 

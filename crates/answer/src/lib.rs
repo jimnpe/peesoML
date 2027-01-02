@@ -9,18 +9,34 @@
 //! The HDC memory has the final say: every fact in a reply is a stored edge or seed triple,
 //! every credit comes from the source's metadata, and nothing goes beyond the templates.
 
+mod again;
+mod article;
+mod asked;
+mod asks;
+pub mod capital;
+mod chatty;
+mod choice;
+mod company;
+mod credits;
+pub mod conflict;
 pub mod crisis;
+mod define;
 pub mod dev;
+mod explain;
 pub mod fact;
 pub mod fair;
 pub mod graph;
 mod hedge;
+mod lean;
+mod leaning;
+mod naming;
 pub mod inherit;
 pub mod intent;
 pub mod knowledge;
 pub mod lod;
 pub mod names;
 pub mod near;
+mod only_name;
 pub mod parse;
 pub mod personal;
 pub mod reason;
@@ -28,25 +44,40 @@ pub mod provenance;
 mod guess;
 pub mod alias;
 mod own;
+mod records;
+mod records_say;
 mod render;
+mod retell;
+mod abuse;
 mod safe;
 mod similar;
+mod reply;
+pub mod research;
+pub mod roles;
+mod what;
 pub mod seed;
 pub mod sense_pool;
 pub mod senses;
 pub mod templates;
 mod told;
+mod written;
 mod turn;
+mod whether;
 
 use std::io;
 use std::path::Path;
 
+pub use credits::{Due, short};
 pub use fact::Fact;
 pub use graph::Graph;
 pub use hedge::{STRONG, hedged, strong};
+mod levels;
+pub use levels::{Levels, May, WITHHELD};
 pub use intent::{Intent, classify};
 pub use knowledge::{Knowledge, Sources};
 pub use personal::Personal;
+pub use explain::Trace;
+pub use reply::{Credit, Reply, Tier};
 pub use templates::Templates;
 pub use turn::question_of;
 
@@ -77,21 +108,6 @@ impl Default for Config {
     }
 }
 
-/// Whether a reply states facts or says it doesn't know.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tier {
-    Plain,
-    /// No direct fact: the answer comes hedged from an IsA parent (see `inherit`).
-    Inherited,
-    DontKnow,
-    /// Asked back what was meant.
-    Asked,
-    /// Someone may be in danger: the crisis line (see `crisis`).
-    Crisis,
-    /// Asked about a group stereotype the fairness check holds back: "that's a stereotype, not a fact".
-    Stereotype,
-}
-
 /// The facts a reply shows: the best-ranked usable fact, then the next ones of the same kind
 /// (relation and direction) within `ratio` of its support, at most [`MAX_FACTS`]. Other
 /// relations never ride along ("dog can bark" is no answer to "what is a dog?").
@@ -115,30 +131,11 @@ pub fn choose(intent: &Intent, ranked: &[Fact], cfg: &Config) -> (Vec<Fact>, Tie
             let direct = ranked.iter().filter(usable).filter(|f| f.text.is_none()).take(MAX_FACTS);
             direct.chain(ranked.iter().filter(usable).filter(|f| f.text.is_some()).take(MAX_FACTS)).cloned().collect()
         }
+        Intent::WhatIs(_) => return reply::kind_first(ranked, cfg),
         _ => return select(ranked, cfg),
     };
     let tier = if shown.is_empty() { Tier::DontKnow } else { Tier::Plain };
     (shown, tier)
-}
-
-/// Where the last answer came from, for "where did you learn that?".
-#[derive(Clone, Debug, PartialEq)]
-pub enum Credit {
-    Nothing,
-    Sources(Vec<String>),
-    /// Where the remembered record came from ("told by user on 2026-12-19 (record 3)").
-    Personal(String),
-    /// Worked out here, from no source: the template that says how.
-    Own(&'static str),
-    NoFacts,
-}
-
-#[derive(Clone, Debug)]
-pub struct Reply {
-    pub text: String,
-    pub facts: Vec<Fact>,
-    pub intent: Intent,
-    pub tier: Tier,
 }
 
 pub struct Answerer {
@@ -149,20 +146,45 @@ pub struct Answerer {
     last: Credit,
     /// Content words of the last few replies' facts: the recent topics that pick word senses.
     topics: std::collections::VecDeque<Vec<String>>,
+    /// Whether the last reply was said with a doubt, or its sources disagree (see `credits`).
+    doubt: Due,
     /// The facts the last reply stated (what `wrong` flags).
     last_facts: Vec<Fact>,
     /// Words no reply repeats (see `safe`). Always on.
     pub net: fairness::SafetyNet,
+    pub levels: Levels,
     /// The last five questions, for "it", "what about X?" and "and where?".
     history: understand::History,
+    /// The word last defined and the senses of it already said, for "what else does it mean?".
+    defined: (String, Vec<String>),
+    listed: Option<define::Listed>,
+    /// The links about what was last asked with "What is …?".
+    links: Vec<Fact>,
+    /// What was asked of the last thing, for "what about X?", and what was before a question that
+    /// was looked up (true) in between (see `again`).
+    record: Option<again::Subject>,
+    aside: Option<(again::Subject, bool)>,
+    /// What the last questions were about, newest first, for "she", "its" and "and where?".
+    said: std::collections::VecDeque<lean::Said>,
+    /// The question of this turn in full, and what a record answered it for.
+    read: Option<String>,
+    told_for: Option<(Vec<String>, understand::records::Asked)>,
+    /// How the last reply came about.
+    trace: Option<Trace>,
     /// What the next message may answer (an offer, or "what do you mean by it?").
     pending: Option<turn::Pending>,
+    /// How many replies to small talk this conversation has had, to vary them.
+    chatted: usize,
     /// "By X I mean Y", as confirmed in earlier chats.
     pub aliases: alias::Aliases,
     /// Whose crisis line a crisis reply gives (see `crisis::here`).
     pub place: crisis::Place,
-    /// Set once a message in this session sounded like a crisis: then only the line is given.
+    /// The user's country, by code or name, for holidays.
+    pub country: Option<String>,
+    /// Set by a crisis message (only the line is given after it), and help shown for abuse.
     crisis: Option<understand::crisis::Who>,
+    helped: Option<understand::abuse::Disclosure>,
+    never: almanac::Never,
 }
 
 /// Replies whose topics still count as recent.
@@ -175,82 +197,59 @@ impl Answerer {
     }
 
     pub fn open_sources(sources: &Sources, templates: &Path, personal: &Path, cfg: Config) -> io::Result<Self> {
-        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), history: Default::default(), pending: None, aliases: alias::Aliases::open(personal)?, place: Default::default(), crisis: None })
-    }
-
-    fn plain(&self, name: &str, vars: &[(&str, &str)], intent: Intent) -> Reply {
-        Reply { text: self.templates.say(name, vars), facts: Vec::new(), intent, tier: Tier::Plain }
-    }
-
-    fn dont_know(&mut self, intent: Intent) -> Reply {
-        (self.last, self.last_facts) = (Credit::NoFacts, Vec::new());
-        Reply { text: hedge::dont_know(&self.templates, &intent), facts: Vec::new(), intent, tier: Tier::DontKnow }
-    }
-
-    fn forget(&mut self, what: &str, intent: Intent) -> io::Result<Reply> {
-        let hit = self.personal.best(what).filter(|h| h.1 >= self.cfg.recall).map(|h| h.0.id);
-        self.last = Credit::NoFacts;
-        let Some(id) = hit else { return Ok(self.plain("forget_none", &[], intent)) };
-        let r = self.personal.delete(id, "forget")?;
-        Ok(self.plain("forgotten", &[("fact", &personal::second_person(&r.sentence))], intent))
+        Ok(Self { knowledge: Knowledge::open(sources)?, templates: Templates::load(templates)?, personal: Personal::open(personal)?, cfg, last: Credit::Nothing, doubt: Due::No, topics: Default::default(), last_facts: Vec::new(), net: fairness::SafetyNet::builtin(), levels: Default::default(), history: Default::default(), defined: Default::default(), listed: None, links: Vec::new(), record: None, aside: None, said: Default::default(), read: None, told_for: None, trace: None, pending: None, chatted: 0, aliases: alias::Aliases::open(personal)?, place: Default::default(), country: None, crisis: None, helped: None, never: almanac::Never::open(&records_say::never_path(personal))? })
     }
 
     /// Every candidate for a question, ranked (no cut-off yet).
     pub fn candidates(&self, intent: &Intent, line: &str) -> Vec<Fact> {
-        match intent {
+        let mut found = match intent {
             Intent::CommonGround(x, y) => reason::common_ground(&self.knowledge, x, y, line),
             Intent::WhatIf(x) => reason::what_if(&self.knowledge, x),
             Intent::Why(x) => reason::why(&self.knowledge, &self.templates, x, line),
             _ => self.knowledge.candidates(intent, line),
-        }
+        };
+        found.retain(|f| self.may_tell(&f.from, &format!("{} {}", f.to, f.text.as_deref().unwrap_or_default())));
+        found
     }
 
     fn answer_from_facts(&mut self, line: &str, intent: Intent) -> Reply {
         self.knowledge.recent = self.topics.iter().flatten().cloned().collect();
         let ranked = self.candidates(&intent, line);
+        let ranked = self.without_links(&intent, ranked);
         let (mut facts, mut tier) = choose(&intent, &ranked, &self.cfg);
+        if let Some(clean) = self.knowledge.conflicts.undisputed(&ranked, &facts) {
+            (facts, tier) = choose(&intent, &clean, &self.cfg);
+        }
+        if tier == Tier::Plain && matches!(intent, Intent::WhatIs(_)) && !facts.iter().any(reply::says_what) {
+            return self.only_known(intent, facts);
+        }
         let mut hedged = None;
         if tier == Tier::DontKnow
+            && !matches!(intent, Intent::WhatIs(_))
             && self.knowledge.inherit
             && let Some(h) = inherit::inherit(&self.knowledge, &self.cfg, &intent, line)
+            && h.facts.iter().all(|f| self.may_be_said(&intent, f))
         {
             hedged = Some(self.hedged_text(&intent, &h));
             facts = std::iter::once(h.parent).chain(h.facts).collect();
             tier = Tier::Inherited;
         }
         if tier == Tier::DontKnow {
-            return self.stereotype_reply(&intent).unwrap_or_else(|| self.dont_know(intent));
+            return self.stereotype_reply(&intent).or_else(|| self.contradicted_reply(&intent)).unwrap_or_else(|| self.dont_know(intent));
         }
-        let words = facts.iter().flat_map(|f| sense_pool::content_words(&format!("{} {}", f.from, f.to))).collect();
-        self.topics.push_back(words);
-        if self.topics.len() > RECENT_REPLIES {
-            self.topics.pop_front();
-        }
+        self.heard_of(&facts);
         self.last = Credit::Sources(render::credits(&facts));
         self.last_facts = facts.clone();
         let text = match hedged {
             Some(h) => render::with_online_credit(h, &facts),
             None => render::compose(&self.templates, &intent, &facts, crate::hedged(&facts, &self.cfg)),
         };
-        Reply { text, facts, intent, tier }
-    }
-
-    /// "As a Y, X is probably used for Z." (template `inherit_<Relation>` of the parent's facts).
-    fn hedged_text(&self, intent: &Intent, h: &inherit::Inherited) -> String {
-        let x = render::subject(intent);
-        let y = h.parent.answer();
-        let list: Vec<String> = h.facts.iter().map(|f| f.answer().to_string()).collect();
-        let name = format!("inherit_{}", h.facts[0].relation.name());
-        self.templates.say(&name, &[("a", inherit::article(y)), ("y", y), ("x", x), ("list", &templates::join(&list))])
-    }
-
-    /// Forgets the recent topics (each paired-test question stands alone).
-    pub fn reset_topics(&mut self) {
-        self.topics.clear();
-        self.history.clear();
-        self.pending = None;
-        self.crisis = None;
-        self.last_facts.clear();
+        self.doubt = if tier == Tier::Inherited || hedge::unsure(&intent, &facts, &self.cfg) { Due::Needed } else { Due::No };
+        // Not to be rephrased, so that what the sources disagree on stays in.
+        match self.knowledge.conflicts.note(&self.templates, &intent, &facts, &text) {
+            Some((text, other)) => self.disagreed(&other, Reply { text, facts, intent: Intent::Worked, tier }),
+            None => Reply { text, facts, intent, tier },
+        }
     }
 
     fn answer_unchecked(&mut self, line: &str) -> io::Result<Reply> {
@@ -279,8 +278,9 @@ impl Answerer {
                 let s = s.clone();
                 self.forget(&s, intent)?
             }
-            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Worked | Intent::Crisis => self.dont_know(intent),
+            Intent::Talk(_) | Intent::Told(_) | Intent::Unclear(_) | Intent::Declined | Intent::Cannot | Intent::Worked | Intent::Crisis => self.dont_know(intent),
             Intent::Credit => self.credit(intent),
+            Intent::Sources => self.sources_asked(line),
             // Anything else: what the user told me first, then the seed pack.
             Intent::Unknown(_) => match self.recall(line, intent.clone()) {
                 Some(r) => r,

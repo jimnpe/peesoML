@@ -2,13 +2,13 @@
 
 ## follow-ups
 > what is a kettle?
-Kettle is container.
+A kettle is a container.
 > what's it used for?
 Kettle is used for boiling water.
 > and where?
 Kettle can be found in kitchen.
 > what about a lamp?
-Lamp can be found in desk.
+A lamp can be found in desk.
 > what does it do?
 Lamp is used for giving light.
 > where did you learn that?
@@ -18,15 +18,15 @@ That came from Story pack v1 (AGPL-3.0 (part of peesoML)) [{dir}/facts.txt line 
 > what is it?
 What do you mean by "it"?
 > the lamp
-Lamp is device.
+The lamp is a device.
 > why?
 I don't know.
 
 ## other wordings
 > hey, can you tell me what a kettle is please?
-Kettle is container.
+A kettle is a container.
 > any idea where I'd find a kettle?
-Kettle can be found in kitchen.
+A kettle can be found in kitchen.
 > what leads to rust?
 Rust can be caused by water.
 
@@ -39,6 +39,14 @@ Got it. Want me to remember that your cat is called Rex?
 OK, I'll remember that your cat is called Rex.
 > what is my cat called?
 You told me that your cat is called Rex.
+> what were the men who fought in arenas called?
+I don't know.
+> what is the name of Ada Blick's cat?
+I don't know what the name of Ada Blick's cat is. If you tell me, I'll remember it.
+> who is Ada Blick's grey cat?
+I don't know who Ada Blick's grey cat is. If you tell me, I'll remember it.
+> what's my cat called?
+You told me that your cat is called Rex.
 
 ## saying no
 > my email is me@example.com
@@ -46,15 +54,15 @@ Want me to remember that your email is me@example.com?
 > no thanks
 OK.
 > what is my email?
-I don't know.
+You haven't told me that. If you do, I'll remember it.
 
 ## an offer lasts one turn
 > my bike is in the shed
 Want me to remember that your bike is in the shed?
 > what is a lamp?
-Lamp is device.
+A lamp is a device.
 > yes
-I don't know.
+Alright.
 
 ## days are counted from when they were said
 > remember that my exam is in 7 days
@@ -72,11 +80,11 @@ You're welcome.
 
 ## a problem is not a fact to keep
 > I'm trying to fix my lamp
-I don't know.
+I see.
 > I have a question
 Go ahead, I'm listening.
 > what is a lamp?
-Lamp is device.
+A lamp is a device.
 
 ## sums, the date and two questions at once
 > what's 15% of 80?
@@ -86,28 +94,28 @@ I worked that out myself.
 > what day is it?
 It's {today}.
 > what is a lamp and where is it?
-Lamp is device. Lamp can be found in desk.
+A lamp is a device. Lamp can be found in desk.
 > what is a lamp and what is a zorb?
-Lamp is device. I don't know the answer to "what is a zorb?".
+A lamp is a device. I don't know the answer to "what is a zorb?".
 
 ## a question about peesoML it isn't sure of
-> how can i help you
+> is your name really peeso
 Did you mean "who are you?"
 > yes
 I'm peesoML, a program running on your own hardware, not a person. I answer questions from facts I've stored, remember what you ask me to, and say so when I don't know.
 
 ## did you mean
 > wat is a kettle used for
-Did you mean "what is kettle used for?"
+Did you mean "what is a kettle used for?"
 > yes
 Kettle is used for boiling water.
 > wat is a kettle used for
-Did you mean "what is kettle used for?"
+Did you mean "what is a kettle used for?"
 > no
 OK.
 > wat is a zorb used for
 I don't know.
 > please book me a table for two at eight
-I don't know.
+I can't do that yet.
 > i am so grateful for your help
 You're welcome.

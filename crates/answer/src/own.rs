@@ -3,11 +3,15 @@
 
 use std::io;
 
+use understand::askday::{self, Wants};
 use understand::asknow::{self, Now};
-use understand::calendar::Moment;
-use understand::question;
+use understand::calendar::{Date, Moment};
+use understand::holiday::{Holiday, Note};
+use understand::{question, records};
 use understand::{History, sums};
 
+use crate::article::with_article;
+use crate::render::subject;
 use crate::turn::question_of;
 use crate::{Answerer, Credit, Intent, Reply, Tier, classify, templates};
 
@@ -21,7 +25,7 @@ fn halves(line: &str) -> Option<(&str, &str)> {
     lower.match_indices(" and ").find_map(|(at, _)| {
         let (first, second) = (line[..at].trim_end_matches([',', '?', ' ']), &line[at + 5..]);
         let starts = lower[at + 5..].split_whitespace().next().is_some_and(|w| ASKS.contains(&w.trim_end_matches("'s")));
-        let asks = |s: &str| question::read(s).is_some() || History::asks_more(s) || question_of(&classify(s)).is_some();
+        let asks = |s: &str| question::read(s).is_some() || records::read(s).is_some() || History::asks_more(s) || question_of(&classify(s)).is_some();
         (starts && asks(first) && asks(second)).then_some((first, second))
     })
 }
@@ -31,6 +35,8 @@ impl Answerer {
     pub(crate) fn own_answer(&mut self, line: &str) -> Option<Reply> {
         let (text, credit) = if let Some(n) = sums::work_out(line) {
             (self.templates.say("sum", &[("n", &sums::show(n))]), "credit_sum")
+        } else if let Some((wants, h)) = askday::read(line, Moment::now(), self.home()) {
+            (self.holiday(wants, &h, Moment::now().date), "credit_calendar")
         } else {
             let now = asknow::read(line, Moment::now())?;
             let text = match &now {
@@ -49,15 +55,51 @@ impl Answerer {
         Some(Reply { text, facts: Vec::new(), intent: Intent::Worked, tier: Tier::Plain })
     }
 
+    /// The user's country: as set or looked up, else the one whose crisis line is given.
+    fn home(&self) -> Option<&str> {
+        self.country.as_deref().or(self.place.line.map(|l| l.code))
+    }
+
+    fn holiday(&self, wants: Wants, h: &Holiday, today: Date) -> String {
+        let date = h.date.long();
+        let vars = |span: &str| [("x", h.name.clone()), ("date", date.clone()), ("span", span.to_string())];
+        let say = |name: &str, span: &str| self.templates.say(name, &vars(span).each_ref().map(|(k, v)| (*k, v.as_str())));
+        let text = match h.date.days() - today.days() {
+            0 => say("holiday_today", ""),
+            1 => say("holiday_tomorrow", ""),
+            ..0 => say("holiday_was", ""),
+            _ if wants == Wants::Date => say("holiday_is", ""),
+            _ => say("holiday_until", &askday::span(wants, today, h.date)),
+        };
+        match h.note {
+            Note::None => text,
+            Note::Eve => format!("{text} {}", say("holiday_eve", "")),
+            Note::Moon => format!("{text} {}", say("holiday_moon", "")),
+        }
+    }
+
     /// Both answers to two questions in one line. "They" in the second is the first one's thing.
     pub(crate) fn two_parts(&mut self, line: &str) -> io::Result<Option<Reply>> {
         let Some((first, second)) = halves(line) else { return Ok(None) };
-        let a = self.turn(first)?;
+        let mut a = self.turn(first)?;
+        a.text = with_article(&a.text, first, subject(&a.intent));
         let (credit, facts) = (self.last.clone(), self.last_facts.clone());
-        let b = self.steps(second)?;
-        let known = |r: &Reply| r.tier != Tier::DontKnow;
+        let (asked, doubt) = (self.pending.clone(), self.doubt);
+        let mut b = self.steps(second)?;
+        b.text = with_article(&b.text, second, subject(&b.intent));
+        self.doubt = self.doubt.max(doubt);
+        let known = |r: &Reply| !matches!(r.tier, Tier::DontKnow | Tier::Asked);
         if !known(&a) && !known(&b) {
+            // One question back at a time: the first.
+            if a.tier == Tier::Asked {
+                self.pending = asked;
+                return Ok(Some(a));
+            }
             return Ok(Some(b));
+        }
+        if !known(&b) {
+            // What it would have asked back isn't said, so nothing answers it.
+            self.pending = None;
         }
         self.last = match (credit, self.last.clone()) {
             (Credit::Sources(mut x), Credit::Sources(y)) => {

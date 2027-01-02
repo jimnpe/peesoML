@@ -51,6 +51,7 @@ COPY data/common_sense_seed.toml data/answer.lang /opt/peeso/share/data/
 COPY packs/ /opt/peeso/share/packs/
 COPY lod_bootstrap/ /opt/peeso/share/lod_bootstrap/
 COPY data/wikidata/ /opt/peeso/share/data/wikidata/
+COPY data/dictionary/ /opt/peeso/share/data/dictionary/
 COPY data/fairness/ /opt/peeso/share/data/fairness/
 COPY data/content/ /opt/peeso/share/data/content/
 COPY data/converse/ /opt/peeso/share/data/converse/
@@ -61,7 +62,8 @@ RUN chmod 0755 /usr/local/bin/peeso-entrypoint.sh /usr/local/bin/peeso-base.sh /
 ENV PEESO_VERSION=${VERSION} \
     PEESO_BASE_FORMAT=1 \
     PEESO_SHARE=/opt/peeso/share \
-    PEESO_USER=default
+    PEESO_USER=default \
+    PEESO_MAINTENANCE=/data/logs/maintenance
 
 LABEL org.opencontainers.image.title="peesoML" \
       org.opencontainers.image.description="Private, CPU-first personal AI: rule-based answers from credited knowledge images. No LLMs." \

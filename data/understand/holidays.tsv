@@ -1,0 +1,126 @@
+# When common holidays are, as rules (crate `understand`, holiday.rs). Every date is worked out;
+# nothing is looked up. Written for peesoML (AGPL-3.0) and compared with the MIT-licensed Python
+# package `holidays` and with calendar converters by scripts/holiday_check.py.
+#
+# name<TAB>other names<TAB>rule<TAB>countries<TAB>note
+# Rules:      MM-DD | nth N weekday MM [+days] | last weekday MM | before weekday MM-DD
+#             easter ±days | orthodox ±days | tishri +days | hanukkah | passover ±days
+#             islamic MONTH DAY | chinese | diwali | french-mothers
+# Countries:  codes of the countries that keep it on this day; * for everywhere.
+# Note:       eve = it begins the evening before; moon = it depends on seeing the new moon;
+#             the = said with "the"
+# Several rows with one name: the user's country picks. For a country that isn't listed the first
+# row is told, with its country's name.
+New Year's Day	new years, new year, newyears day, new years day	01-01	*	
+New Year's Eve	new years eve	12-31	*	
+Epiphany	three kings day, twelfth day	01-06	*	
+Burns Night	robert burns day	01-25	GB	
+Martin Luther King Jr. Day	martin luther king day, mlk day, mlk jr day, martin luther king junior day	nth 3 mon 01	US	
+Australia Day		01-26	AU	
+Republic Day		01-26	IN	
+Republic Day		06-02	IT	
+Groundhog Day		02-02	US,CA	
+Waitangi Day		02-06	NZ	
+Valentine's Day	valentines, valentine day, saint valentines day, st valentines day	02-14	*	
+Presidents' Day	president day, washingtons birthday	nth 3 mon 02	US	
+Chinese New Year	lunar new year, spring festival	chinese	*	
+Saint David's Day	st davids day	03-01	GB	
+International Women's Day	womens day	03-08	*	
+Pi Day		03-14	*	
+Saint Patrick's Day	st patricks, st patricks day, st paddys day, paddys day, st pattys day, saint patricks	03-17	*	
+Mardi Gras	fat tuesday, shrove tuesday, pancake day, pancake tuesday	easter -47	*	
+Ash Wednesday		easter -46	*	
+Lent	first day of lent, start of lent, beginning of lent	easter -46	*	
+Palm Sunday		easter -7	US,CA,GB,IE,AU,NZ,FR,DE,IT,ES,PT,MX,BR,AT,CH,BE,NL,PL,SE,NO,DK,FI,IN,ZA	
+Maundy Thursday	holy thursday	easter -3	US,CA,GB,IE,AU,NZ,FR,DE,IT,ES,PT,MX,BR,AT,CH,BE,NL,PL,SE,NO,DK,FI,IN,ZA	
+Good Friday		easter -2	US,CA,GB,IE,AU,NZ,FR,DE,IT,ES,PT,MX,BR,AT,CH,BE,NL,PL,SE,NO,DK,FI,IN,ZA	
+Good Friday	holy friday, orthodox good friday	orthodox -2	GR,CY,RO,BG,RU,UA,RS	
+Easter Sunday	easter, easter day	easter +0	US,CA,GB,IE,AU,NZ,FR,DE,IT,ES,PT,MX,BR,AT,CH,BE,NL,PL,SE,NO,DK,FI,IN,ZA	
+Easter Sunday	easter, easter day	orthodox +0	GR,CY,RO,BG,RU,UA,RS	
+Orthodox Easter	greek easter, russian easter	orthodox +0	*	
+Easter Monday		easter +1	US,CA,GB,IE,AU,NZ,FR,DE,IT,ES,PT,MX,BR,AT,CH,BE,NL,PL,SE,NO,DK,FI,IN,ZA	
+Easter Monday		orthodox +1	GR,CY,RO,BG,RU,UA,RS	
+Ascension Day		easter +39	US,CA,GB,IE,AU,NZ,FR,DE,IT,ES,PT,MX,BR,AT,CH,BE,NL,PL,SE,NO,DK,FI,IN,ZA	
+Pentecost	whit sunday	easter +49	US,CA,GB,IE,AU,NZ,FR,DE,IT,ES,PT,MX,BR,AT,CH,BE,NL,PL,SE,NO,DK,FI,IN,ZA	
+Whit Monday	pentecost monday	easter +50	FR,DE,AT,CH,BE,NL,DK	
+April Fools' Day	april fool day, april fools	04-01	*	
+Earth Day		04-22	*	
+Saint George's Day	st georges day	04-23	GB	
+Anzac Day		04-25	AU,NZ	
+Labor Day	labour day	nth 1 mon 09	US,CA	
+Labour Day	labor day	nth 4 mon 10	NZ	
+Labour Day	labor day, may day	05-01	FR,DE,IT,ES,PT,MX,BR,AT,BE,PL,SE,NO,FI,IN,ZA,GR,CY,RO,BG	
+Labour Day	labor day	varies	AU	
+May Day	first of may	05-01	*	
+Early May Bank Holiday	early may bank holiday, may day bank holiday	nth 1 mon 05	GB,IE	the
+Star Wars Day	may the fourth	05-04	*	
+Cinco de Mayo		05-05	*	
+Mother's Day	mothers day, mother day	nth 2 sun 05	US,CA,AU,NZ,DE,IT,BR,AT,CH,BE,NL,DK,FI,ZA,IN,GR,CY,JP,TR	
+Mother's Day	mothers day, mother day, mothering sunday	easter -21	GB,IE	
+Mother's Day	mothers day, mother day	french-mothers	FR	
+Mother's Day	mothers day, mother day	last sun 05	SE	
+Mother's Day	mothers day, mother day	nth 1 sun 05	ES,PT,RO	
+Mother's Day	mothers day, mother day	nth 2 sun 02	NO	
+Mother's Day	mothers day, mother day	05-10	MX	
+Mother's Day	mothers day, mother day	05-26	PL	
+Victoria Day		before mon 05-25	CA	
+Memorial Day		last mon 05	US	
+Spring Bank Holiday	late may bank holiday	last mon 05	GB	the
+Juneteenth	juneteenth day	06-19	US	
+Father's Day	fathers day, father day	nth 3 sun 06	US,CA,GB,IE,FR,NL,IN,ZA,JP,MX,GR,CY,TR	
+Father's Day	fathers day, father day	nth 1 sun 09	AU,NZ	
+Father's Day	fathers day, father day	easter +39	DE	
+Father's Day	fathers day, father day	03-19	ES,IT,PT	
+Father's Day	fathers day, father day	nth 2 sun 11	SE,NO,FI	
+Father's Day	fathers day, father day	06-05	DK	
+Father's Day	fathers day, father day	nth 2 sun 06	AT,BE	
+Father's Day	fathers day, father day	nth 2 sun 08	BR	
+Father's Day	fathers day, father day	06-23	PL	
+Canada Day		07-01	CA	
+Independence Day		07-04	US	
+Independence Day		08-15	IN	
+Independence Day		09-16	MX	
+Independence Day		09-07	BR	
+Independence Day		12-06	FI	
+Independence Day		11-11	PL	
+the Fourth of July	4th of july, fourth of july, july 4th	07-04	*	
+Bastille Day	french national day	07-14	FR	
+Summer Bank Holiday	august bank holiday, late august bank holiday	last mon 08	GB	the
+August Bank Holiday	summer bank holiday	nth 1 mon 08	IE	the
+German Unity Day	day of german unity	10-03	DE	
+Columbus Day		nth 2 mon 10	US	
+Indigenous Peoples' Day	indigenous people day	nth 2 mon 10	US	
+Thanksgiving	thanksgiving day	nth 4 thu 11	US	
+Thanksgiving	thanksgiving day	nth 2 mon 10	CA	
+Diwali	deepavali, divali	diwali	*	
+Halloween	all hallows eve, hallowe en	10-31	*	
+All Saints' Day	all saint day	11-01	*	
+All Souls' Day	all soul day	11-02	*	
+Day of the Dead	dia de los muertos, dia de muertos	11-02	*	the
+Guy Fawkes Night	bonfire night, guy fawkes day, guy fawkes	11-05	GB,NZ	
+Veterans Day	veteran day	11-11	US	
+Remembrance Day	armistice day	11-11	CA,AU,GB,NZ,FR,BE	
+Remembrance Sunday		nth 2 sun 11	GB	
+Black Friday		nth 4 thu 11 +1	*	
+Cyber Monday		nth 4 thu 11 +4	*	
+Saint Andrew's Day	st andrews day	11-30	GB	
+Saint Nicholas Day	st nicholas day	12-06	*	
+Christmas Eve	xmas eve	12-24	*	
+Christmas	christmas day, xmas, xmas day, x mas	12-25	*	
+Orthodox Christmas	russian christmas	01-07	*	
+Boxing Day		12-26	GB,CA,AU,NZ,ZA	
+Saint Stephen's Day	st stephens day	12-26	*	
+Kwanzaa		12-26	*	
+Rosh Hashanah	rosh hashana, jewish new year, rosh ha shanah	tishri +0	*	eve
+Yom Kippur	day of atonement	tishri +9	*	eve
+Sukkot	feast of tabernacles	tishri +14	*	eve
+Hanukkah	chanukah, hanukah, chanukkah	hanukkah	*	eve
+Purim		passover -30	*	eve
+Passover	pesach	passover +0	*	eve
+Shavuot		passover +50	*	eve
+Ramadan	start of ramadan, beginning of ramadan, first day of ramadan	islamic 9 1	*	moon
+Eid al-Fitr	eid, eid ul fitr, eid ul-fitr, end of ramadan	islamic 10 1	*	moon
+Eid al-Adha	eid ul adha, eid ul-adha, feast of sacrifice, bakrid	islamic 12 10	*	moon
+Islamic New Year	muslim new year, hijri new year	islamic 1 1	*	moon
+Ashura		islamic 1 10	*	moon
+Christmas	christmas day, xmas	01-07	RU,RS	

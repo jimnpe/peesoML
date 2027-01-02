@@ -1,6 +1,8 @@
-//! A polite page fetcher: robots.txt is read once per site and obeyed; at most one request per
+//! A polite page fetcher: robots.txt is read once per site and obeyed (one that couldn't be read
+//! blocks the site only until it is asked for again a few minutes later); at most one request per
 //! site every few seconds (longer if robots.txt asks); a clear User-Agent; connect and total
-//! timeouts; a size limit; HTML only; http(s) only; few redirects. The page comes back as
+//! timeouts; a size limit (of a longer page only the start is read); HTML only; http(s) only;
+//! few redirects. The page comes back as
 //! bytes in memory only and is dropped by the caller after extraction.
 
 use std::collections::HashMap;
@@ -14,14 +16,24 @@ use crate::robots::Robots;
 pub const AGENT_TOKEN: &str = "peesoML";
 pub const USER_AGENT: &str = "peesoML/0.1 (personal assistant reading single pages on request; obeys robots.txt; one request per site every 5 s)";
 pub const MIN_GAP: Duration = Duration::from_secs(5);
-/// Largest page read (bytes); bigger pages are refused.
+/// Largest part of a page read (bytes): of a longer page, only its start is read.
 pub const MAX_BYTES: u64 = 2 << 20;
+/// A robots.txt that couldn't be read is asked for again after this long, not at the next start.
+pub const ROBOTS_RETRY: Duration = Duration::from_secs(5 * 60);
 
 /// A fetched HTML page (never written to disk by peesoML).
 #[derive(Clone, Debug)]
 pub struct Page {
     pub url: String,
     pub html: Vec<u8>,
+}
+
+/// What came of asking a site for its robots.txt.
+enum Rules {
+    Read(Robots),
+    /// It couldn't be read (the network, or the site's own trouble): nothing may be read there
+    /// until it is asked for again, after `ROBOTS_RETRY`.
+    Unread(Instant, String),
 }
 
 /// Why a page was not fetched.
@@ -33,6 +45,17 @@ pub enum Refusal {
     TooBig,
     Http(u16),
     Network(String),
+    /// The site's robots.txt couldn't be read just now, so nothing there may be read yet.
+    RobotsUnread(String),
+    /// The site said "too many requests": nothing is asked of it for this long.
+    Busy(Duration),
+}
+
+impl Refusal {
+    /// There is no such page; anything else may be different another time.
+    pub fn is_missing(&self) -> bool {
+        matches!(self, Self::Http(404 | 410) | Self::BadUrl | Self::Robots | Self::NotHtml(_) | Self::TooBig)
+    }
 }
 
 impl std::fmt::Display for Refusal {
@@ -43,7 +66,9 @@ impl std::fmt::Display for Refusal {
             Self::NotHtml(t) => write!(f, "not HTML ({t})"),
             Self::TooBig => write!(f, "larger than {MAX_BYTES} bytes"),
             Self::Http(c) => write!(f, "HTTP {c}"),
+            Self::Busy(d) => write!(f, "too many requests, asked to wait {} s", d.as_secs()),
             Self::Network(e) => write!(f, "network error: {e}"),
+            Self::RobotsUnread(e) => write!(f, "robots.txt could not be read ({e}); asked again in a few minutes"),
         }
     }
 }
@@ -73,9 +98,11 @@ pub fn split_url(url: &str) -> Option<(String, String)> {
 
 pub struct HttpFetcher {
     agent: ureq::Agent,
-    robots: HashMap<String, Robots>,
+    robots: HashMap<String, Rules>,
     last: HashMap<String, Instant>,
     gap: Duration,
+    /// Sites that said "too many requests", and until when they are left alone.
+    busy: HashMap<String, Instant>,
 }
 
 impl Default for HttpFetcher {
@@ -104,11 +131,12 @@ impl HttpFetcher {
             .max_redirects(3)
             .http_status_as_error(false)
             .build();
-        Self { agent: config.into(), robots: HashMap::new(), last: HashMap::new(), gap }
+        Self { agent: config.into(), robots: HashMap::new(), last: HashMap::new(), gap, busy: HashMap::new() }
     }
 
     fn wait(&mut self, site: &str) {
-        let delay = self.robots.get(site).and_then(|r| r.crawl_delay).map_or(self.gap, |d| self.gap.max(Duration::from_secs_f32(d.min(60.0))));
+        let read = |r: &Rules| if let Rules::Read(r) = r { r.crawl_delay } else { None };
+        let delay = self.robots.get(site).and_then(read).map_or(self.gap, |d| self.gap.max(Duration::from_secs_f32(d.min(60.0))));
         if let Some(last) = self.last.get(site)
             && last.elapsed() < delay
         {
@@ -118,9 +146,24 @@ impl HttpFetcher {
     }
 
     fn get(&mut self, site: &str, url: &str, limit: u64) -> Result<(u16, String, Vec<u8>), Refusal> {
+        // A site that asked us to wait gets no request at all until then.
+        if let Some(until) = self.busy.get(site).copied() {
+            match until.checked_duration_since(Instant::now()) {
+                Some(left) if !left.is_zero() => return Err(Refusal::Busy(left)),
+                _ => {
+                    self.busy.remove(site);
+                }
+            }
+        }
         self.wait(site);
         let mut resp = self.agent.get(url).call().map_err(|e| Refusal::Network(e.to_string()))?;
         let code = resp.status().as_u16();
+        let after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()).map(str::to_string);
+        if code == 429 || code == 503 && after.is_some() {
+            let wait = retry_after(after.as_deref());
+            self.busy.insert(site.to_string(), Instant::now() + wait);
+            return Err(Refusal::Busy(wait));
+        }
         let kind = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_lowercase();
         let mut body = Vec::new();
         if code == 200 {
@@ -129,27 +172,38 @@ impl HttpFetcher {
         Ok((code, kind, body))
     }
 
-    fn robots_for(&mut self, site: &str) -> &Robots {
-        if !self.robots.contains_key(site) {
+    /// The site's robots.txt, read once; one that couldn't be read is asked for again later.
+    fn robots_for(&mut self, site: &str) -> Result<&Robots, Refusal> {
+        let stale = match self.robots.get(site) {
+            None => true,
+            Some(Rules::Unread(when, _)) => when.elapsed() >= ROBOTS_RETRY,
+            Some(Rules::Read(_)) => false,
+        };
+        if stale {
             let r = match self.get(site, &format!("{site}/robots.txt"), 512 << 10) {
-                Ok((200, _, body)) => Robots::parse(&String::from_utf8_lossy(&body), AGENT_TOKEN),
-                Ok((code, _, _)) if (400..500).contains(&code) => Robots::allow_all(),
-                _ => Robots::deny_all(),
+                Ok((200, _, body)) => Rules::Read(Robots::parse(&String::from_utf8_lossy(&body), AGENT_TOKEN)),
+                Ok((code, _, _)) if (400..500).contains(&code) => Rules::Read(Robots::allow_all()),
+                Ok((code, _, _)) => Rules::Unread(Instant::now(), format!("HTTP {code}")),
+                Err(e) => Rules::Unread(Instant::now(), e.to_string()),
             };
             self.robots.insert(site.to_string(), r);
         }
-        &self.robots[site]
+        match &self.robots[site] {
+            Rules::Read(r) => Ok(r),
+            Rules::Unread(_, why) => Err(Refusal::RobotsUnread(why.clone())),
+        }
     }
 }
 
 impl HttpFetcher {
-    /// robots.txt, the per-site gap, then one GET accepting only the given content types.
-    fn fetch_kind(&mut self, url: &str, kinds: &[&str], limit: u64) -> Result<Page, Refusal> {
+    /// robots.txt, the per-site gap, then one GET accepting only the given content types. `cut`:
+    /// of a longer answer, keep the first `limit` bytes instead of refusing it.
+    fn fetch_kind(&mut self, url: &str, kinds: &[&str], limit: u64, cut: bool) -> Result<Page, Refusal> {
         let (site, path) = split_url(url).ok_or(Refusal::BadUrl)?;
-        if !self.robots_for(&site).allowed(&path) {
+        if !self.robots_for(&site)?.allowed(&path) {
             return Err(Refusal::Robots);
         }
-        let (code, kind, body) = self.get(&site, url, limit)?;
+        let (code, kind, mut body) = self.get(&site, url, limit)?;
         if code != 200 {
             return Err(Refusal::Http(code));
         }
@@ -157,7 +211,10 @@ impl HttpFetcher {
             return Err(Refusal::NotHtml(kind));
         }
         if body.len() as u64 > limit {
-            return Err(Refusal::TooBig);
+            if !cut {
+                return Err(Refusal::TooBig);
+            }
+            body.truncate(limit as usize);
         }
         Ok(Page { url: url.to_string(), html: body })
     }
@@ -165,17 +222,35 @@ impl HttpFetcher {
 
 impl Fetcher for HttpFetcher {
     fn fetch(&mut self, url: &str) -> Result<Page, Refusal> {
-        self.fetch_kind(url, &["text/html", "application/xhtml+xml"], MAX_BYTES)
+        self.fetch_kind(url, &["text/html", "application/xhtml+xml"], MAX_BYTES, true)
     }
 
     fn fetch_json(&mut self, url: &str) -> Result<Page, Refusal> {
-        self.fetch_kind(url, &["application/json"], MAX_JSON_BYTES)
+        self.fetch_kind(url, &["application/json", "application/sparql-results+json"], MAX_JSON_BYTES, false)
     }
 }
+
+/// How long a "too many requests" asks to wait: its `Retry-After` in seconds, at most an hour;
+/// a minute when it gives none, or gives a date.
+pub fn retry_after(header: Option<&str>) -> Duration {
+    let secs = header.and_then(|h| h.trim().parse::<u64>().ok()).unwrap_or(BUSY_WAIT);
+    Duration::from_secs(secs.clamp(1, 3600))
+}
+
+/// The wait after a "too many requests" that names none.
+const BUSY_WAIT: u64 = 60;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waits_as_asked() {
+        assert_eq!(retry_after(Some("120")), Duration::from_secs(120));
+        assert_eq!(retry_after(None), Duration::from_secs(60));
+        assert_eq!(retry_after(Some("Wed, 21 Oct 2026 07:28:00 GMT")), Duration::from_secs(60));
+        assert_eq!(retry_after(Some("99999")), Duration::from_secs(3600));
+    }
 
     #[test]
     fn splits_urls() {

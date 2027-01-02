@@ -8,7 +8,7 @@
 //! Every confirmation and level change is appended to the audit trail
 //! (`<store>.audit.log`: UTC time, action, account or device, detail; never anything else).
 
-use std::fs::{self, OpenOptions};
+use fs_err::{self as fs, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
@@ -55,11 +55,14 @@ pub struct Store {
     pub accounts: Vec<Account>,
     #[serde(default)]
     pub devices: Vec<Device>,
+    /// API keys, hashed (`keys`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<crate::keys::ApiKey>,
     #[serde(skip)]
     path: PathBuf,
 }
 
-fn err(msg: String) -> io::Error {
+pub(crate) fn err(msg: String) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, msg)
 }
 
@@ -91,7 +94,7 @@ impl Store {
         Ok(s)
     }
 
-    fn save(&self) -> io::Result<()> {
+    pub(crate) fn save(&self) -> io::Result<()> {
         let tmp = self.path.with_extension("tmp");
         fs::write(&tmp, serde_json::to_string_pretty(self).map_err(io::Error::other)?)?;
         fs::rename(tmp, &self.path)
@@ -101,7 +104,7 @@ impl Store {
         PathBuf::from(format!("{}.audit.log", self.path.display()))
     }
 
-    fn audit(&self, time: &str, action: &str, who: &str, detail: &str) -> io::Result<()> {
+    pub(crate) fn audit(&self, time: &str, action: &str, who: &str, detail: &str) -> io::Result<()> {
         let mut f = OpenOptions::new().create(true).append(true).open(self.audit_path())?;
         writeln!(f, "{time}\t{action}\t{who}\t{detail}")
     }
@@ -111,6 +114,7 @@ impl Store {
         if !ticked {
             return Err(err("setup can't continue until the adults-only box is ticked".into()));
         }
+        let _leave = maintenance::writing()?;
         let c = Confirmation { time: now(), clause: clause_sha.into(), by: "self".into() };
         self.audit(&c.time, "setup adults-only confirmed", "-", &format!("clause {clause_sha}"))?;
         self.setup = Some(c);
@@ -136,6 +140,7 @@ impl Store {
             None if ticked => "self".to_string(),
             None => return Err(err("the account can't be created until its 18+ confirmation is ticked".into())),
         };
+        let _leave = maintenance::writing()?;
         // The first account administers the household.
         let admin = admin || self.accounts.is_empty();
         let c = Confirmation { time: now(), clause: clause_sha.into(), by: by.clone() };
@@ -146,6 +151,7 @@ impl Store {
 
     /// Switches profanity or adult-factual on or off for an account.
     pub fn set_account_level(&mut self, name: &str, level: Level, on: bool) -> io::Result<()> {
+        let _leave = maintenance::writing()?;
         let a = self.accounts.iter_mut().find(|a| a.name == name).ok_or_else(|| err(format!("no account {name}")))?;
         set(&mut a.allow, level, on)?;
         self.audit(&now(), "account content level", name, &format!("{} {}", level.name(), if on { "on" } else { "off" }))?;
@@ -160,6 +166,7 @@ impl Store {
         if self.devices.iter().any(|d| d.name == name) {
             return Err(err(format!("device {name} already exists")));
         }
+        let _leave = maintenance::writing()?;
         let c = Confirmation { time: now(), clause: clause_sha.into(), by: "self".into() };
         self.audit(&c.time, "device adults-only confirmed", name, &format!("clause {clause_sha}; {}", if shared { "shared" } else { "personal" }))?;
         self.devices.push(Device { name: name.into(), shared, allow: Allowance::default(), adult: c });
@@ -171,6 +178,7 @@ impl Store {
         if !self.account(admin).is_some_and(|a| a.admin) {
             return Err(err(format!("{admin} is not an admin account")));
         }
+        let _leave = maintenance::writing()?;
         let d = self.devices.iter_mut().find(|d| d.name == device).ok_or_else(|| err(format!("no device {device}")))?;
         set(&mut d.allow, level, on)?;
         self.audit(&now(), "device content level", device, &format!("{} {} by {admin}", level.name(), if on { "on" } else { "off" }))?;

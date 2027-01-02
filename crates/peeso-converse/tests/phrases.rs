@@ -1,4 +1,4 @@
-//! The phrase rules (jim, 2026-12-22): a content phrase must be a fact span of the frame, not
+//! The phrase rules (repo admin, 2026-12-22): a content phrase must be a fact span of the frame, not
 //! just share its words; no fragments; nothing said twice. Pair 41 of blind set 3 is a
 //! regression test, and a seeded batch of word-shuffled near-misses must all fail.
 

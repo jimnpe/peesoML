@@ -17,16 +17,34 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Backblaze B2 download of Drive Stats (f001.backblazeb2.com) | Backblaze's Drive Stats terms (below) | downloading the quarterly zips for `peeso-cli watch slice`; nothing is uploaded |
 | Wikimedia dumps (dumps.wikimedia.org) | Wikimedia Terms of Use; the official bulk route (no page-by-page fetching) | `converse-data --simplewiki`: one download of the Simple English Wikipedia articles dump (`simplewiki-latest-pages-articles.xml.bz2`, 2026-12-02) |
 | Hugging Face (huggingface.co, us.aws.cdn.hf.co) | Hugging Face Terms of Service | one download each of OpenAssistant oasst1's `2023-04-12_oasst_ready.messages.jsonl.gz`, everyday-conversations-llama3.1-2k, Dolly 15k and HelpSteer2, and 100 seeded parts of 1 MB of UltraChat, with their READMEs |
-| Any web page jim asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
+| Kaggle (www.kaggle.com) | Kaggle Terms of Use | one download of the Context Driven Conversational Response Dataset, which was then rejected (DECISIONS.md, 2026-12-23) |
+| Any web page the repo admin asks for (`peeso-cli online read`, `online save-page`) | the site's own terms and its robots.txt | `online`: single pages on request, robots.txt obeyed, one request per site every 5 s, HTML only, 2 MB limit; page text is thrown away after extraction, only facts are kept with URL, title, site, date and licence |
+
+## Separate programs people run themselves
+
+Not part of peesoML, not changed, not rebranded and not in its image. `deploy/librechat/compose.yaml`
+names their official images, which Docker downloads from their makers.
+
+| Name | Licence | Where it is used |
+|---|---|---|
+| LibreChat 0.8.9 (`librechat/librechat`) | MIT, Copyright (c) 2026 LibreChat | optional chat page in front of `serve --api` |
+| MongoDB Community Server 8.0.20 (`mongo`) | Server Side Public License v1 (not an open-source licence by the OSI's definition; it bears on offering MongoDB itself as a service) | LibreChat's database |
 
 ## Datasets
 
 | Name | Licence | Where it is used |
 |---|---|---|
+| Wikidata (items with at least 30 language links: dates, places, populations, capitals, authors, founders) | CC0 1.0; no notice required, every fact still credits its item ID and statement ID | `world.almanac` (`compile-wikidata --wide`), answers |
+| Natural Questions, open version (nq_open, Google) | CC BY-SA 3.0 | tests only, on the local machine: questions drawn by seed to count what the almanac answers; nothing of it is in the repo |
+| GooAQ (Allen Institute for AI) | Apache 2.0 | tests only, on the local machine: questions drawn by seed to count what the almanac answers; nothing of it is in the repo |
+| Mintaka (Sen et al., Amazon Science, COLING 2022), test, dev and train splits from raw.githubusercontent.com/amazon-science/mintaka | CC BY 4.0 | tests only, on the local machine: `scripts/research_draw.py` draws questions about one named thing by seed, to score what research looks up and answers; nothing of it is in the repo |
 | Wikidata (IT and computing subset) | CC0 1.0 (public domain dedication); no notice required, every fact still credits its item ID and statement ID | `wikidata.hdc` (`compile-wikidata`), answers |
 | ConceptNet 5.7 (its WordNet facts come from WordNet 3.1, dataset `/d/wordnet/3.1`) | CC BY-SA 4.0 (some assertions CC BY 4.0); credit per fact | `conceptnet.hdc`, answers, `wonder` |
 | WordNet 3.0, Princeton University (NLTK's `corpora/wordnet.zip`; its README and LICENSE both say 3.0, checked 2026-12-22, SHA-256 `cbda5ea6…46ab59`) | WordNet 3.0 licence (SPDX `WordNet`: permissive, keep the notice) | `<image>.senseranks` (`peeso-cli sense-ranks`), `<image>.wordclasses` (`peeso-cli online word-classes`), usage domains in `data/fairness/usage.tsv.gz` and the group list `data/fairness/groups.tsv` (`peeso-cli fairness build-usage`, `fairness groups`), `converse-data --wordnet` (articles, mass nouns, plurals and names in the conversational engine's generated wording) |
 | English Wiktionary (pages-articles dump of 2026-12) | CC BY-SA 4.0 (text), by Wiktionary contributors; credit and share-alike | `data/fairness/usage.tsv.gz`: per labelled sense only its labels (slang, derogatory, ...), the sense number and a bag of words; no definitions. The file is a derived work under CC BY-SA 4.0, credited in its header, and answers that use a label name Wiktionary and the sense |
+| Open English WordNet 2026 (Open English WordNet team; `english-wordnet-2026.zip` from en-word.net, SHA-256 `8a535117…50fb20`, licence checked on the site and in the files 2026-12-23) | CC BY 4.0; credit. Derived from Princeton WordNet, whose notice is kept below | `data/dictionary/english.dict.gz` (`peeso-cli compile-dictionary`): definitions quoted, changed: examples, labelled senses and relations left out, senses ordered by WordNet 3.0's use counts; credited in every answer that is asked for its source |
+| Wikipedia, "List of computing and IT abbreviations", revision 1393843422 (https://en.wikipedia.org/wiki/List_of_computing_and_IT_abbreviations; fetched 2026-12-29) | CC BY-SA 4.0; credit Wikipedia's contributors, share alike | `data/dictionary/computing.dict` (`peeso-cli compile-dictionary --abbreviation-list`), changed: markup, references and lines that are no abbreviation removed; a separate file under CC BY-SA 4.0; credited in every answer that is asked for its source |
+| English Wiktionary (articles dump), optional | CC BY-SA 4.0 (text), by Wiktionary contributors; credit and share-alike | `wiktionary.dict` (`peeso-cli compile-dictionary --wiktionary`, `build-base wiktionary`): definitions quoted, markup removed. Built on the user's machine, not part of this repository; its own file under CC BY-SA 4.0 |
 | ConceptNet Numberbatch 19.08, English (Speer, Chin and Havasi, "ConceptNet 5.5", AAAI 2017) | CC BY-SA 4.0; credit and share-alike | `<image>.near` (`peeso-cli compile-near`): each word's nearest concepts and how close they are, no vectors. Built on the user's machine, not part of this repository; the file is a derived work under CC BY-SA 4.0. It only proposes words to ask about and states no fact |
 | CLINC150 (Larson et al., "An Evaluation Dataset for Intent Classification and Out-of-Scope Prediction", EMNLP 2019; github.com/clinc/oos-eval) | CC BY 3.0; credit | training part: `data/understand/intents.bin` (weights only, no sentence is kept), changed: intents mapped to ours, the rest to "none". Validation and test parts: cut-offs and `scripts/outside_test.py`. The data is kept outside the repository |
 | MASSIVE 1.1, English (FitzGerald et al., 2022, Amazon; built on SLURP by Bastianelli et al., 2020, also CC BY 4.0) | CC BY 4.0; credit | as CLINC150 |
@@ -41,11 +59,11 @@ peesoML itself is AGPL-3.0 (see LICENSE). Notices each licence requires are kept
 | Simple English Wikipedia (articles dump, lead sentences) | CC BY-SA 4.0 (text) | `converse-data`: lead sentences whose extracted fact covers the whole sentence become conversational-engine training pairs, each credited with its article title and URL; the pairs are kept outside the repository and never committed; the model trained on them is credited below |
 | English Wiktionary (articles dump, noun headers only) | CC BY-SA 4.0 | `examples/countability.rs` reads the `enwiktionary-latest-pages-articles.xml.bz2` dump (2026-12-22) once and keeps, per lower-case word, only its countability class (counted, uncountable, both, plural only) and whether its first English part of speech is an adjective or a verb; no definitions or text are kept; the uncounted words go with the model as `countability.tsv` (facts about words, kept outside the repository) |
 | ConceptNet 5.7 surface text | as ConceptNet above (per assertion CC BY 4.0 or CC BY-SA 4.0) | `converse-data`: one-fact training pairs and the article table (how each concept is written: "a dog", bare "water") |
-| OpenAssistant Conversations, oasst1 (2023-04-12 ready export) | Apache-2.0 (dataset card `license: apache-2.0`, LICENSE file checked 2026-12-20; no NOTICE file) | `converse-data --oasst`: short assistant replies to greetings, thanks and goodbyes, filtered; kept outside the repository |
-| MultiWOZ 2.2 (Budzianowski et al., EMNLP 2018; Zang et al., 2020; read at github.com/budzianowski/multiwoz) | CC BY 4.0 (University of Cambridge repository, item 1810/294507); the GitHub repository says MIT; credit | `scripts/reply_candidates.py`: short lines as candidates for hand-written replies. Nothing from it is in this repository |
+| OpenAssistant Conversations, oasst1 (2023-04-12 ready export) | Apache-2.0 (dataset card `license: apache-2.0`, LICENSE file checked 2026-12-20; no NOTICE file) | `data/converse/handwritten.tsv`: short lines the repo admin chose, each credited; `converse-data --oasst`: short assistant replies to greetings, thanks and goodbyes, filtered; kept outside the repository |
+| MultiWOZ 2.2 (Budzianowski et al., EMNLP 2018; Zang et al., 2020; read at github.com/budzianowski/multiwoz) | CC BY 4.0 (University of Cambridge repository, item 1810/294507); the GitHub repository says MIT; credit | `scripts/reply_candidates.py`: short lines as candidates for hand-written replies. The ones the repo admin chose are in `data/converse/handwritten.tsv`, each credited |
 | Taskmaster-1 and -2 (Byrne et al., Google, 2019 and 2020) | CC BY 4.0; credit | as MultiWOZ |
-| Schema-Guided Dialogue (Rastogi et al., Google, 2020) | CC BY-SA 4.0; credit and share-alike | as MultiWOZ; lines found only here are listed apart, and would need a file of their own under this licence |
-| everyday-conversations-llama3.1-2k (Hugging Face) | Apache-2.0; written by Llama-3.1-70B-Instruct, so the Llama 3.1 Community License may bear on its text (read 2026-12-23: a distributed AI model trained or improved with Llama output must have a name starting with "Llama") | as MultiWOZ; lines found only here are listed apart and are not used for training |
+| Schema-Guided Dialogue (Rastogi et al., Google, 2020) | CC BY-SA 4.0; credit and share-alike | as MultiWOZ; no line found only here is used |
+| everyday-conversations-llama3.1-2k (Hugging Face) | Apache-2.0; written by Llama-3.1-70B-Instruct, so the Llama 3.1 Community License may bear on its text (read 2026-12-23: a distributed AI model trained or improved with Llama output must have a name starting with "Llama") | as MultiWOZ; lines found only here are left out |
 | HelpSteer2 (NVIDIA, 2024) | CC BY 4.0; credit | `scripts/reply_rank.py`: the human helpfulness ratings, kept as ten weights; no reply text |
 | Dolly 15k (Databricks, 2023) | CC BY-SA 3.0; credit and share-alike | `scripts/question_pool.py`: questions only, as understanding tests; kept outside the repository, never trained on |
 | UltraChat (Ding et al., Tsinghua University, 2023) | MIT; its project page adds "research and educational purposes"; written with OpenAI's ChatGPT Turbo, whose terms (read 2026-12-23) forbid using output to build models that compete with OpenAI | as Dolly: about 5,000 opening questions of the user side, tests only; its assistant replies are never read |
@@ -156,10 +174,13 @@ https://snapshot.debian.org).
 | Crate | Version | Licence | Where it is used |
 |---|---|---|---|
 | ureq | 3.6 | MIT OR Apache-2.0 | HTTPS client: `wonder` fetch, `wikidata` fetch, `online` fetch |
+| httparse | 1.10 | MIT OR Apache-2.0 | `api`: reads the head of HTTP requests (already in the tree through ureq) |
+| getrandom | 0.4 | MIT OR Apache-2.0 | `content`: random API keys (already in the tree) |
 | legible | =0.5.1 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE; no NOTICE file) | `online`: Readability fallback (`online::extract::Legible`), used when trafilatura-rust finds under 500 characters |
 | trafilatura-rust | =0.2.0 (pinned) | Apache-2.0 (checked in its Cargo.toml and LICENSE) | `online`: main-text and metadata extraction, behind `online::extract::MainText` |
 | serde_json | 1 | MIT OR Apache-2.0 | `watch`: reads `smartctl -j` output in `peeso-cli watch drives` (already in the tree through legible); `peeso-converse`: frames and pairs as JSON |
 | serde (derive) | 1 | MIT OR Apache-2.0 | `peeso-converse`: the meaning frame (already in the tree through legible) |
+| fs-err | 3 | MIT OR Apache-2.0 | Most crates: `std::fs` with the name of the file in every error; no dependencies of its own |
 | csv | 1.4 | Unlicense OR MIT | `wonder` catalog |
 | bzip2 | 0.6 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump), `fairness` (Wiktionary dump) |
 | tar | 0.4 | MIT OR Apache-2.0 | `wonder` (Gutenberg RDF dump) |
@@ -237,3 +258,11 @@ mood and "are you a bot" examples of its moodbot and formbot, and the messages t
 `data/test_nlu_no_responses/sara_nlu_data.yml`. Nothing is trained
 on them. The conversation tests in `tests/stories/` borrow the idea of its test stories, in a format of
 our own.
+
+## Holiday dates (checks only)
+
+The holiday rules in `data/understand/holidays.tsv` and `crates/understand/src/moon.rs` were written for this
+project; new moons follow the published formulas of Jean Meeus, *Astronomical Algorithms*. They were compared
+with the Python packages [holidays](https://github.com/vacanza/holidays) 0.111 (MIT),
+[lunardate](https://pypi.org/project/lunardate/) 0.3.1 (GPL-3.0-or-later) and [pyluach](https://pypi.org/project/pyluach/) 2.3.0 (MIT) by
+`scripts/holiday_check.py` and by hand. No code or data of theirs is part of this repository.

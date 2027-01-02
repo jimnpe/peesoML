@@ -114,7 +114,7 @@ impl NameTable {
 }
 
 pub fn verbal(dict: &crate::countability::Dictionary, f: &mut Frame) {
-    // jim (2026-12-22): after "used for", "can cause", "needs" and the like an action is said
+    // the repo admin (2026-12-22): after "used for", "can cause", "needs" and the like an action is said
     // as one ("meeting new people", not "meet new people").
     let things = matches!(f.relation.as_deref(), Some("UsedFor" | "Causes" | "HasPrerequisite" | "CausesDesire" | "HasSubevent" | "HasFirstSubevent" | "HasLastSubevent"));
     if !things && f.question != crate::frame::Question::WhatIf {

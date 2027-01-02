@@ -4,11 +4,15 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+fs-err = "3"
+maintenance = { path = "../maintenance" }
 hdc-math = { path = "../hdc-math" }
 storage-mmap = { path = "../storage-mmap" }
 codec-lang = { path = "../codec-lang" }
 wonder = { path = "../wonder" }
 fairness = { path = "../fairness" }
+almanac = { path = "../almanac" }
+dictionary = { path = "../dictionary" }
 understand = { path = "../understand" }
 
 [[test]]

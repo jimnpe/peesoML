@@ -9,7 +9,7 @@ use storage_mmap::Relation;
 use crate::fact::Fact;
 use crate::intent::Intent;
 use crate::knowledge::Knowledge;
-use crate::{Config, Tier, select};
+use crate::{Config, Tier, render, select, templates};
 
 /// What inheritance found: X's IsA fact to the parent, and the parent's facts.
 pub struct Inherited {
@@ -52,4 +52,15 @@ pub fn inherit(k: &Knowledge, cfg: &Config, intent: &Intent, line: &str) -> Opti
 /// "a" or "an" before a word (by its first letter).
 pub fn article(word: &str) -> &'static str {
     if word.chars().next().is_some_and(|c| "aeiouAEIOU".contains(c)) { "an" } else { "a" }
+}
+
+impl crate::Answerer {
+    /// "As a Y, X is probably used for Z." (template `inherit_<Relation>` of the parent's facts).
+    pub(crate) fn hedged_text(&self, intent: &Intent, h: &Inherited) -> String {
+        let x = render::subject(intent);
+        let y = h.parent.answer();
+        let list: Vec<String> = h.facts.iter().map(|f| f.answer().to_string()).collect();
+        let name = format!("inherit_{}", h.facts[0].relation.name());
+        self.templates.say(&name, &[("a", article(y)), ("y", y), ("x", x), ("list", &templates::join(&list))])
+    }
 }

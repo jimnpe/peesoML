@@ -8,8 +8,8 @@
 //! frame chat decided is phrased by the network within 50 ms; whatever fails the check, runs
 //! out of time or is bypassed keeps chat's own sentence. Rejected sentences are logged.
 
-use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
+use fs_err as fs;
+use std::io;
 use std::path::PathBuf;
 
 use answer::{Answerer, Reply};
@@ -22,11 +22,12 @@ use peeso_converse::speak::{Path as Way, Speaker, with_credit};
 use peeso_converse::{generate, split};
 
 /// Shown instead of a reply the content settings don't allow.
-pub const WITHHELD: &str = "I can't talk about that with the content settings on this account or device.";
+pub use answer::WITHHELD;
 
-/// Time for the engine on one answer (jim: 50 ms).
+/// Time for the engine on one answer (repo admin: 50 ms).
 pub const BUDGET_MS: f64 = 50.0;
 
+#[derive(Clone)]
 pub struct Settings {
     pub on: bool,
     pub model: PathBuf,
@@ -89,6 +90,12 @@ impl Gate {
         self.speaker.is_some()
     }
 
+    /// Has the answerer pass over what may not be said here.
+    pub fn limit(&self, a: &mut Answerer) {
+        let (lists, allow) = (self.lists.clone(), self.allow);
+        a.levels.set(Box::new(move |text| allow.allows_all(&lists.levels(text))), allow.adult_factual);
+    }
+
     /// Whether the reply's text may be shown here.
     pub fn allowed(&self, text: &str) -> bool {
         self.allow.allows_all(&self.lists.levels(text))
@@ -101,9 +108,8 @@ impl Gate {
         f.sensitive = self.lists.levels(&reply.text).contains(&Level::Sensitive);
         let s = sp.say(&f, &reply.text).map_err(err)?;
         if !s.rejections.is_empty() || s.path == Way::Deadline {
-            let mut out = OpenOptions::new().create(true).append(true).open(&self.log)?;
             let line = serde_json::json!({"time": content::accounts::now(), "frame": f, "path": s.path, "ms": s.ms, "rejections": s.rejections});
-            writeln!(out, "{line}")?;
+            maintenance::append(&self.log, &line.to_string())?;
         }
         Ok(match s.path {
             Way::Greedy | Way::Beam => with_credit(&s.text, &f),

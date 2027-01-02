@@ -1,0 +1,27 @@
+# Every dataset peesoML can use while it answers, for "what sources do you use?" and the README's list,
+# which a test keeps the same. Details and full notices: THIRD_PARTY_NOTICES.md.
+# When it is in use: loaded (a file whose credit starts with the second column is loaded), online (search is on, or a
+# page was read), near, wordnet, converse (that part is on) or always.
+# when, credit, name, licence, link to the licence, link to the source, what it is used for, roles (definition, word definition, description, detail, meta phrase; told; "not facts": used for something else, as wording or labels)
+loaded	ConceptNet	ConceptNet 5.7	CC BY-SA 4.0, parts CC BY 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://conceptnet.io	everyday facts	meta phrase; word definition=WordNet,Wiktionary
+loaded	Wikidata	Wikidata	CC0 1.0	https://creativecommons.org/publicdomain/zero/1.0/	https://www.wikidata.org	computing facts, and people, places, dates and counts	detail; description=IsA
+loaded	Open English WordNet	Open English WordNet 2026	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://en-word.net	what words mean; made from Princeton WordNet	word definition
+loaded	English Wiktionary	English Wiktionary (dictionary)	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://en.wiktionary.org	what more words mean	word definition
+loaded	Wikipedia's list of computing	Wikipedia's list of computing and IT abbreviations	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://en.wikipedia.org/wiki/List_of_computing_and_IT_abbreviations	what computing abbreviations stand for	word definition
+loaded	Linked Open Data (owl.ttl, rdf.ttl, rdfs.ttl)	W3C RDF, RDFS and OWL vocabularies	W3C Software and Document License	https://www.w3.org/copyright/software-license-2023/	https://www.w3.org/TR/rdf-schema/	facts about linked data	detail
+loaded	peesoML IT pack	peesoML IT pack	AGPL-3.0	https://www.gnu.org/licenses/agpl-3.0.html	https://github.com/jimnpe/peesoML/tree/main/packs/it-basics	computing facts written for peesoML	definition
+loaded	common-sense seed pack	peesoML common-sense seed pack	AGPL-3.0	https://www.gnu.org/licenses/agpl-3.0.html	https://github.com/jimnpe/peesoML/blob/main/data/common_sense_seed.toml	causes and explanations written for peesoML	definition
+loaded	Backblaze	Backblaze Drive Stats	Backblaze's own terms: free to use, credit Backblaze, don't sell the data	https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data	https://www.backblaze.com/cloud-storage/resources/hard-drive-test-data	drive failures, for `peeso-cli watch`	detail
+online		English Wikipedia	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://en.wikipedia.org	pages looked up when search is on; each fact names its page	description
+online		ArchWiki	GNU FDL 1.3 or later	https://www.gnu.org/licenses/fdl-1.3.html	https://wiki.archlinux.org	pages looked up when search is on; each fact names its page	description
+near		ConceptNet Numberbatch 19.08	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://github.com/commonsense/conceptnet-numberbatch	which words are close in meaning	not facts
+wordnet		Princeton WordNet 3.0	WordNet 3.0 License	https://wordnet.princeton.edu/license-and-commercial-use	https://wordnet.princeton.edu	which sense of a word is meant, and which words are informal or name a group of people	not facts
+always		English Wiktionary (labels)	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://en.wiktionary.org	which words are slang or offensive	not facts
+always		dsojevic/profanity-list	MIT	https://github.com/dsojevic/profanity-list/blob/main/LICENSE	https://github.com/dsojevic/profanity-list	a second opinion on offensive words	not facts
+always		GeoNames	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://www.geonames.org	place names that only look like offensive words	not facts
+always		CLINC150	CC BY 3.0	https://creativecommons.org/licenses/by/3.0/	https://github.com/clinc/oos-eval	telling what kind of question is asked	not facts
+always		MASSIVE 1.1	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://github.com/alexa/massive	telling what kind of question is asked	not facts
+converse		Simple English Wikipedia	CC BY-SA 4.0	https://creativecommons.org/licenses/by-sa/4.0/	https://simple.wikipedia.org	the conversational engine's wording	not facts
+converse		OpenAssistant oasst1	Apache-2.0	https://www.apache.org/licenses/LICENSE-2.0	https://huggingface.co/datasets/OpenAssistant/oasst1	the conversational engine's wording	not facts
+converse		MultiWOZ 2.2	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://github.com/budzianowski/multiwoz	the conversational engine's wording	not facts
+converse		Taskmaster-1 and -2	CC BY 4.0	https://creativecommons.org/licenses/by/4.0/	https://github.com/google-research-datasets/Taskmaster	the conversational engine's wording	not facts

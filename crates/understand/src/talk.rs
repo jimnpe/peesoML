@@ -1,6 +1,7 @@
 //! Small talk and openings. A line counts only when every word of it belongs to small talk, so
 //! "thanks" is one and "thanks to rain, what floods?" is a question.
 
+use crate::react;
 use crate::shape::fit;
 use crate::text::words;
 
@@ -11,10 +12,24 @@ pub enum Act {
     Bye,
     HowAreYou,
     WhoAreYou,
+    /// "Can you help me?", "what can you do?".
+    CanDo,
     GoodMood,
     BadMood,
     /// "I've got an idea", "can I tell you something?": the next message is what they share.
     Opening,
+    /// "ok", "sounds good", "I see".
+    Ack,
+    /// "not sure", "maybe", "no idea".
+    Unsure,
+    /// "that's wrong", "incorrect".
+    Disagree,
+    /// "no", "not really".
+    No,
+    /// "that's all I need".
+    Done,
+    /// "haha".
+    Laugh,
 }
 
 /// Fillers, intensifiers and forms of address: allowed around any small talk.
@@ -28,19 +43,23 @@ const DAY: [&str; 4] = ["morning", "afternoon", "evening", "day"];
 const THANK: [&str; 8] = ["thanks", "thank", "cheers", "thx", "ta", "thankyou", "appreciated", "appreciate"];
 const BYE: [&str; 8] = ["bye", "goodbye", "cya", "cu", "goodnight", "farewell", "ciao", "byebye"];
 /// Whole goodbyes.
-const LEAVING: [&str; 10] = [
+const LEAVING: [&str; 12] = [
     "good night [then]", "good by|bye", "see|cee you|ya [again] [around|later|soon|tomorrow|then|there]", "talk|speak to you [again] later|soon|tomorrow",
     "have a [very] good|nice|great|lovely day|evening|night|weekend|one", "i am off [now|then]", "i have [got] to go [now]", "i must|should|better go [now]",
-    "that is all|it|everything [for] [today|now]", "until next|later [time]",
+    "take it easy", "take care", "that is all|it|everything [for] [today|now]", "until next|later [time]",
 ];
 const HOW: [&str; 8] = [
     "how are|is you|things|it|everything|life [doing|going|feeling|today|with] [you|today|this|on] [morning|today]", "how do you do|feel [today]", "how have you been [doing|lately]",
     "what is up|new|happening", "are you ok|okay|alright|well|good|fine", "you ok|okay|alright|good|well", "do you feel ok|okay|alright|good|well", "are you having a good|nice day",
 ];
-const WHO: [&str; 12] = [
+const WHO: [&str; 9] = [
     "who|what are you [exactly|then]", "what is your name", "do you have a name", "what do i|people call you", "are you a [real] bot|robot|human|person|machine|computer|program|ai|chatbot",
-    "are you [an] ai|human|real|alive", "am i talking|speaking|chatting to|with a [real] bot|robot|human|person|machine|computer", "what can you do [for] [me]", "what can i ask [you] [about]",
-    "what do you do", "tell me about yourself", "[please] introduce yourself",
+    "are you [an] ai|human|real|alive", "am i talking|speaking|chatting to|with a [real] bot|robot|human|person|machine|computer", "tell me about yourself", "[please] introduce yourself",
+];
+/// Asks for help with nothing in particular, or what there is to ask.
+const CAN_DO: [&str; 9] = [
+    "can|could|will|would you [please] help|assist [me] [out] [please|with] [something|this|today|here] [please]", "[please] help [me] [out] [please]", "i [really|just] need [some|your|a] [little|bit] [of] help|assistance [please|with] [something|here|today]", "how can|do|could|will you help|assist [me|us] [today]",
+    "what can|could|do you do|know|answer [for] [me|us]", "what can|could|should|do i ask|say [you|to] [about|you]", "what are you able to do", "what are you good at|for", "what are your capabilities|abilities|features|skills",
 ];
 const GOOD: [&str; 22] = [
     "good", "great", "perfect", "amazing", "wonderful", "fantastic", "awesome", "excellent", "brilliant", "happy", "glad", "stoked", "excited", "lovely", "super", "delighted", "well", "thrilled", "cheerful", "nice", "fine", "proud",
@@ -63,6 +82,13 @@ const OPENING: [&str; 16] = [
     "i was|am|have [just] [been] thinking [about] [something]", "something [really|very] [good|great|bad|funny|weird|strange|odd|crazy] [just] happened [to] [me] [today]", "listen to this", "are you ready for this",
 ];
 
+/// The words small talk is made of, for telling a mistyped one.
+pub(crate) fn everyday() -> impl Iterator<Item = &'static str> {
+    let shapes = LEAVING.iter().chain(&HOW).chain(&WHO).chain(&CAN_DO).flat_map(|s| s.split([' ', '|', '[', ']']));
+    let words = [&AROUND[..], &GREET, &DAY, &THANK, &BYE, &GOOD, &BAD, &MOOD, &THANKS_FOR].into_iter().flatten().copied();
+    shapes.chain(words).chain(react::everyday()).filter(|w| !w.is_empty() && !w.starts_with('{'))
+}
+
 fn any(w: &[String], list: &[&str]) -> bool {
     w.iter().any(|x| list.contains(&x.as_str()))
 }
@@ -78,6 +104,12 @@ fn bare(w: &[String]) -> &[String] {
     if n == w.len() { w } else { &w[n..] }
 }
 
+/// What thanks are said with and for: "thanks a lot, that's all the information I needed".
+const THANKS_FOR: [&str; 38] = [
+    "i", "we", "me", "that's", "be", "will", "would", "should", "need", "needed", "of", "this", "sure", "alright", "right", "wonderful", "excellent", "lovely", "terrific", "amazing", "fantastic", "nope", "nothing", "else", "everything", "today", "information", "info", "time", "answer",
+    "answers", "assistance", "helping", "helpful", "did", "with", "yeah", "sounds",
+];
+
 pub fn read(line: &str) -> Option<Act> {
     let w = words(line);
     if w.is_empty() || w.len() > 16 {
@@ -87,11 +119,14 @@ pub fn read(line: &str) -> Option<Act> {
     if any(&w, &THANK) && only(&w, &[&AROUND, &THANK, &BYE]) {
         return Some(Act::Thanks);
     }
+    if any(&w, &THANK) && !line.contains('?') && only(&w, &[&AROUND, &THANK, &BYE, &THANKS_FOR]) {
+        return Some(Act::Thanks);
+    }
     if (any(&w, &BYE) && only(&w, &[&AROUND, &BYE])) || shapes(&LEAVING) {
         return Some(Act::Bye);
     }
     let day = w.windows(2).any(|p| p[0] == "good" && DAY.contains(&p[1].as_str()));
-    if (any(&w, &GREET) || day) && only(&w, &[&AROUND, &GREET, &DAY]) {
+    if (any(&w, &GREET) || day && !any(&w, &["no", "that", "is", "it"])) && only(&w, &[&AROUND, &GREET, &DAY]) {
         return Some(Act::Greeting);
     }
     // A greeting in front of other small talk: "hey, how are you?".
@@ -102,6 +137,9 @@ pub fn read(line: &str) -> Option<Act> {
     }
     if shapes(&WHO) {
         return Some(Act::WhoAreYou);
+    }
+    if shapes(&CAN_DO) {
+        return Some(Act::CanDo);
     }
     if shapes(&OPENING) {
         return Some(Act::Opening);
@@ -116,7 +154,33 @@ pub fn read(line: &str) -> Option<Act> {
             return Some(if not { Act::BadMood } else { Act::GoodMood });
         }
     }
-    None
+    react::read(line, &w).or_else(|| together(line, &w))
+}
+
+/// "Yes, please. Goodbye", "wow, thanks": several small things in one line. What ends the talk
+/// or thanks for it is answered, else the last thing said.
+fn together(line: &str, w: &[String]) -> Option<Act> {
+    if line.contains('?') {
+        return None;
+    }
+    if any(w, &THANK) {
+        let mut rest: Vec<String> = w.iter().filter(|x| !THANK.contains(&x.as_str())).cloned().collect();
+        if rest.last().is_some_and(|x| x == "you") {
+            rest.pop();
+        }
+        while rest.last().is_some_and(|x| x == "and" || x == "very") {
+            rest.pop();
+        }
+        if react::read(line, &rest).is_some() || LEAVING.iter().any(|s| fit(s, &rest).is_some()) {
+            return Some(Act::Thanks);
+        }
+    }
+    let parts: Vec<&str> = line.split(['.', '!', ',', ';']).filter(|p| p.chars().any(char::is_alphanumeric)).collect();
+    if !(2..=5).contains(&parts.len()) {
+        return None;
+    }
+    let acts = parts.iter().map(|p| read(p)).collect::<Option<Vec<_>>>()?;
+    [Act::BadMood, Act::Thanks, Act::Bye, Act::Done].into_iter().find(|a| acts.contains(a)).or(acts.last().copied())
 }
 
 const YES: [&str; 22] = [
@@ -124,8 +188,20 @@ const YES: [&str; 22] = [
 ];
 const NO: [&str; 14] = ["no", "nope", "nah", "n", "never", "not", "do", "don't", "need", "mind", "thanks", "thank", "you", "now"];
 
-/// Whether a line answers a yes-or-no offer: `Some(true)` for yes, `Some(false)` for no.
+/// Whether a line answers a yes-or-no offer: `Some(true)` for yes, `Some(false)` for no. After
+/// an offer "ok", "sounds good" and "why not" mean yes, and "that's all I need" means no.
 pub fn yes_no(line: &str) -> Option<bool> {
+    let mut w = words(line);
+    w.retain(|x| !THANK.contains(&x.as_str()));
+    // "It is" agrees with something said, and accepts nothing.
+    said_plainly(line).or_else(|| match react::read(line, &w).filter(|_| w[0] != "it")? {
+        Act::Ack => Some(true),
+        Act::No | Act::Done | Act::Disagree => Some(false),
+        _ => None,
+    })
+}
+
+fn said_plainly(line: &str) -> Option<bool> {
     let w = words(line);
     if w.is_empty() || w.len() > 6 {
         return None;

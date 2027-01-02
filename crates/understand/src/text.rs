@@ -20,12 +20,14 @@ pub fn phrase(raw: &str) -> String {
 }
 
 /// Contractions and common spellings the plain clean-up leaves alone, one word to several.
-const EXPAND: [(&str, &str); 24] = [
+const EXPAND: [(&str, &str); 39] = [
     ("whats", "what is"), ("wheres", "where is"), ("hows", "how is"), ("how's", "how is"), ("why's", "why is"),
     ("i'm", "i am"), ("im", "i am"), ("i'd", "i would"), ("i've", "i have"), ("ive", "i have"), ("i'll", "i will"),
     ("you're", "you are"), ("it's", "it is"), ("that's", "that is"), ("thats", "that is"), ("there's", "there is"),
-    ("they're", "they are"), ("isn't", "is not"), ("aren't", "are not"), ("can't", "can not"), ("cannot", "can not"),
+    ("they're", "they are"), ("isn't", "is not"), ("aren't", "are not"), ("can't", "can not"), ("cannot", "can not"), ("cant", "can not"),
     ("don't", "do not"), ("dont", "do not"), ("didn't", "did not"),
+    ("doesn't", "does not"), ("doesnt", "does not"), ("wasn't", "was not"), ("weren't", "were not"), ("wouldn't", "would not"), ("couldn't", "could not"), ("shouldn't", "should not"),
+    ("haven't", "have not"), ("hasn't", "has not"), ("it'll", "it will"), ("that'll", "that will"), ("that'd", "that would"), ("it'd", "it would"), ("let's", "let us"),
 ];
 
 /// The words of a line for the wording rules: normalised, contractions expanded, no commas.

@@ -33,6 +33,8 @@ pub enum Intent {
     IsProperty(String, String),
     /// "where did you learn that": credit for the last answer.
     Credit,
+    /// "what sources do you use": every dataset in use, with its licence.
+    Sources,
     /// "remember that ...": the fact to keep, as said.
     Remember(String),
     /// "forget that ...": the remembered thing to delete, as said.
@@ -52,6 +54,8 @@ pub enum Intent {
     Worked,
     /// The user turned down an offer.
     Declined,
+    /// A request to do something peesoML can't.
+    Cannot,
     /// Someone may be thinking of suicide or self-harm.
     Crisis,
     /// Any other question: answered from personal memory if it matches, else "I don't know".
@@ -154,8 +158,8 @@ pub fn classify(line: &str) -> Intent {
             r.trim().strip_prefix("that ").unwrap_or(r.trim()).trim_end_matches(['.', '!']).to_string()
         }));
     }
-    if ["where did you learn", "where did you get", "what is your source", "source for that"].iter().any(|p| t.contains(p)) || ["how do you know", "how do you know that", "how do you know this", "how do you know all that", "how do you know it"].contains(&t.as_str()) {
-        return Intent::Credit;
+    if let Some(about) = crate::credits::asked(line) {
+        return about;
     }
     let bare = t.trim_end_matches(" there").trim_end_matches(',');
     if GREETINGS.contains(&bare) {

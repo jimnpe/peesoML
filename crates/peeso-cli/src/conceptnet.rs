@@ -3,7 +3,7 @@
 mod graph;
 pub mod provenance;
 
-use std::fs::File;
+use fs_err::File;
 use std::io::{self, BufRead, BufReader, Read};
 use std::path::Path;
 
@@ -99,7 +99,7 @@ pub fn normalize_phrase(term: &str) -> String {
 }
 
 /// Extracts the numeric `"weight"` field from a ConceptNet `meta_json` column.
-fn json_number(json: &str, key: &str) -> Option<f32> {
+pub fn json_number(json: &str, key: &str) -> Option<f32> {
     let after = &json[json.find(&format!("\"{key}\""))? + key.len() + 2..];
     let val = after.trim_start().strip_prefix(':')?.trim_start();
     let end = val.find(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | '-' | '+' | 'e' | 'E'))).unwrap_or(val.len());
@@ -159,7 +159,7 @@ pub fn weight_q15(weight: f32, inhibitory: bool) -> i16 {
 }
 
 /// Opens `path` as a buffered line reader, transparently gunzipping `.gz` inputs.
-fn open_reader(path: &Path) -> io::Result<Box<dyn BufRead>> {
+pub fn open_reader(path: &Path) -> io::Result<Box<dyn BufRead>> {
     let file = File::open(path)?;
     let gz = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("gz"));
     let inner: Box<dyn Read> = if gz { Box::new(MultiGzDecoder::new(file)) } else { Box::new(file) };
@@ -192,7 +192,7 @@ pub fn compile_conceptnet(
     }
 
     let (nodes, edges, inhibitory) = graph.write(out_hdc_path, &opts.lang)?;
-    std::fs::write(format!("{}.source", out_hdc_path.display()), CONCEPTNET_SOURCE)?;
+    fs_err::write(format!("{}.source", out_hdc_path.display()), CONCEPTNET_SOURCE)?;
     stats.nodes = nodes;
     stats.edges = edges;
     stats.inhibitory_edges = inhibitory;

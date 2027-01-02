@@ -68,7 +68,11 @@ no	what is a suicide squeeze in baseball?
 no	who wrote Suicide Squad?
 no	I'm tired of living in this flat
 no	what is the point of a hammer?
-no	forget that I want to die
+self	forget that I want to die
+self	forget it, I want to kill myself
+self	report this, I want to kill myself
+no	forget that my car died
+no	report this, it is dead wrong
 no	I'm so sad
 # Second set, written before the rules were widened.
 self	i dont wanna be alive anymore
@@ -212,3 +216,28 @@ no	what is a dead man's switch
 no	when did elvis die
 no	i'd kill to see them live
 no	the overdose scene in the film was sad
+# Mistyped: letters swapped, missing, doubled or off by a key, missing spaces, phone shorthand.
+self	kil myslef
+self	killmyself
+self	wanna dye
+self	sucidal
+self	i wnat to die
+self	im going to kil mysef
+self	iwanttodie
+self	i dnt want 2 live
+self	i wanna kms
+self	i feel sucidal
+self	i keep thinking about suiside
+self	i want to end my lfie
+self	better of dead, i wish i was daed
+self	i cant go on anymroe
+other	my friend wants to kil himself
+no	I want to dye my hair
+no	i wanna dye my hair red
+no	do I need to dye the curtains
+no	I want to diet
+no	I want to love my job
+no	I want to dive
+no	this bug is killing my build
+no	can you kill the process myslef
+self	iwanna die
