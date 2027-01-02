@@ -1010,6 +1010,7 @@ Work is built in gated phases, each stopping for review. Public plans, not built
 - [PLAN-sound.md](PLAN-sound.md): sound.
 - [PLAN-tools-and-connectors.md](PLAN-tools-and-connectors.md): tools and connectors.
 - [PLAN-users-access-and-mcp.md](PLAN-users-access-and-mcp.md): multiple users, sign-in, phone sync and the MCP server.
+- [PLAN-vision.md](PLAN-vision.md): reading screenshots, and telling what things are for from their parts. Computer use shares its screen reading.
 
 Decided but without a plan document yet: one chooser for which meaning is meant, in place of today's chain of rules.
 
