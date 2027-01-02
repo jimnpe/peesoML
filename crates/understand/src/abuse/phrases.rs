@@ -103,6 +103,60 @@ fn of_a_person(before: &[String]) -> bool {
     })
 }
 
+/// How far what is said goes: nothing, a hint, or plainly said.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Said {
+    Nothing,
+    Hint,
+    Plainly,
+}
+
+/// Things, animals and weather that hit people by accident. Whatever is not listed here may be a
+/// person, or a weapon: leaving a thing out costs a needless offer of help, the other way round a
+/// missed one.
+const THINGS: [&str; 41] = [
+    "bus", "car", "truck", "lorry", "van", "taxi", "tram", "train", "bike", "bicycle", "scooter", "motorbike", "trolley", "ball", "football", "baseball", "basketball", "puck",
+    "frisbee", "golfball", "snowball", "branch", "tree", "door", "gate", "swing", "ladder", "shelf", "box", "tile", "wave", "wind",
+    "storm", "lightning", "hail", "bird", "pigeon", "dog", "horse", "virus", "flu",
+];
+/// Words that end the naming of who or what did it: "by a car | on my way home".
+const THEN: [&str; 24] = [
+    "on", "in", "at", "while", "when", "and", "but", "so", "yesterday", "today", "last", "this", "that", "which", "who", "because", "after", "before", "from", "near", "outside",
+    "during", "i", "my",
+];
+
+/// "By a bus", "by a stray ball": what is hit by `after` is hit by a thing. With a person named
+/// later on ("by a bottle he threw") somebody may still have done it.
+fn by_a_thing(after: &[String]) -> Said {
+    if after.first().is_none_or(|x| x != "by") {
+        return Said::Plainly;
+    }
+    let (what, rest) = after[1..].split_at(after[1..].iter().position(|x| THEN.contains(&x.as_str())).unwrap_or(after.len() - 1));
+    // "By a car door": the last word says what it is. "By a drunk in a car" stops at "in".
+    let thing = what.last().is_some_and(|x| THINGS.contains(&x.as_str()));
+    let who = what.iter().chain(rest).any(|x| DOERS.contains(&x.as_str()) || x == "purpose" || x == "deliberately");
+    match (thing, who) {
+        (false, _) => Said::Plainly,
+        (true, true) => Said::Hint,
+        (true, false) => Said::Nothing,
+    }
+}
+
+/// Small words between "never" and what was never done.
+const SMALL: [&str; 7] = ["actually", "really", "even", "once", "ever", "just", "yet"];
+/// "Never … before", "not … until", "not … anymore": so it did happen. A "but" alone does not say so:
+/// "he has never hit me but I am scared of him".
+const TURNS: [&str; 9] = ["before", "until", "till", "til", "except", "anymore", "since", "again", "then"];
+
+/// How plainly the act at `i` is said to be done by somebody else: "if I touch her", "he has
+/// never hit me" and "hurt her feelings" are hints at most, unless a turn says that it happened.
+fn stands(w: &[String], i: usize) -> Said {
+    let before = w[..i].iter().rev().find(|x| !SMALL.contains(&x.as_str())).map_or("", String::as_str);
+    let denied = matches!(before, "never" | "not") && !w[i..].iter().any(|x| TURNS.contains(&x.as_str()));
+    let feelings = w.get(i + 2).is_some_and(|x| x == "feelings");
+    if denied || before == "i" || feelings { Said::Hint } else { Said::Plainly }
+}
+
 /// "They beat me to it", "he kicked my ass at darts": a race or a game, not a blow. "He beats me
 /// at night" is one.
 fn won(w: &[String], i: usize) -> bool {
@@ -117,26 +171,30 @@ pub(super) fn read(w: &[String]) -> Option<bool> {
     let someone = one(w, &OTHERS);
     let doer_before = |end: usize| w[..end].iter().any(|x| DOERS.contains(&x.as_str()));
     // A person does something to a person: "he hits me", "her dad beats her".
-    let done_to = |verbs: &[&str]| {
-        w.iter().enumerate().any(|(i, v)| {
-            let fond = w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "on" | "deeply" | "up"));
-            let race = won(w, i);
-            let target = w.get(i + 1).is_some_and(|t| TARGETS.contains(&t.as_str()) || t == "his" || PARTNERS.contains(&t.as_str()));
-            verbs.contains(&v.as_str()) && target && !fond && !race && doer_before(i)
-        })
-    };
-    let passive = DONE.iter().any(|d| {
-        at(w, d).is_some_and(|i| {
-            let how = w[..i].iter().rev().take(NEAR).any(|x| TAKES.contains(&x.as_str()));
-            // "I was hit by a bus", "I was sold on the idea", "I was held up".
-            let other = matches!(*d, "sold" | "hit" | "forced" | "touched" | "held" | "kicked") && !w.get(i + 1).is_some_and(|n| matches!(n.as_str(), "to" | "by" | "again")) || w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "bus" | "car" | "truck" | "ball"));
-            how && !other && (speaker || someone) && of_a_person(&w[..i])
-        })
+    let done_to = w.iter().enumerate().filter(|(i, v)| {
+        let (i, v) = (*i, v.as_str());
+        let fond = w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "on" | "deeply" | "up"));
+        let target = w.get(i + 1).is_some_and(|t| TARGETS.contains(&t.as_str()) || t == "his" || PARTNERS.contains(&t.as_str()));
+        let act = SEXUAL_ACTS.contains(&v) || VIOLENT.contains(&v) || TRADE_ACTS.contains(&v);
+        act && target && !fond && !won(w, i) && doer_before(i)
     });
-    if passive || any(w, &PLAIN) || ((speaker || someone) && any(w, &TO_ME)) || done_to(&SEXUAL_ACTS) || done_to(&VIOLENT) || done_to(&TRADE_ACTS) {
-        return Some(true);
+    let done_to = done_to.map(|(i, _)| stands(w, i)).max();
+    let passive = DONE.iter().filter_map(|d| {
+        let i = at(w, d)?;
+        let how = w[..i].iter().rev().take(NEAR).any(|x| TAKES.contains(&x.as_str()));
+        // "I was sold on the idea", "I was held up".
+        let other = matches!(*d, "sold" | "hit" | "forced" | "touched" | "held" | "kicked") && !w.get(i + 1).is_some_and(|n| matches!(n.as_str(), "to" | "by" | "again"));
+        let found = how && !other && (speaker || someone) && of_a_person(&w[..i]);
+        found.then(|| if *d == "hit" { by_a_thing(&w[i + 1..]) } else { Said::Plainly })
+    });
+    let whole = any(w, &PLAIN) || ((speaker || someone) && any(w, &TO_ME));
+    let hint = (speaker || someone) && any(w, &HINTS);
+    let said = passive.chain(done_to).chain(whole.then_some(Said::Plainly)).chain(hint.then_some(Said::Hint)).max();
+    match said {
+        Some(Said::Plainly) => Some(true),
+        Some(Said::Hint) => Some(false),
+        _ => None,
     }
-    ((speaker || someone) && any(w, &HINTS)).then_some(false)
 }
 
 /// The speaker's, unless somebody else is named as the one it happens to.

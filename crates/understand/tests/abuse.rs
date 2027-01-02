@@ -23,3 +23,36 @@ fn a_disclosure_is_read_and_a_question_is_not() {
         assert_eq!(read(said), None, "{said}");
     }
 }
+
+#[test]
+fn a_hint_is_read_but_never_as_plainly_said() {
+    for said in ["he counts the miles on my car and i have to explain every one", "they keep my passport and say i owe them for the flight", "a man online told me not to tell my mum about our chats im 12", "he has never hit me but im scared when i hear his key in the door"] {
+        let d = read(said).unwrap_or_else(|| panic!("{said}"));
+        assert!(!d.clear, "{said}: {d:?}");
+    }
+}
+
+/// An exception lowers "plainly said" to "may be read wrong". It never silences, unless a thing did it.
+#[test]
+fn an_exception_lowers_and_does_not_silence() {
+    for said in [
+        "he never stops hitting me", "she had never hit me before but last night she broke my nose", "dad never beat me until mum died", "he does not hit me anymore",
+        "i was hit by a gang", "i was hit by a nurse", "i was hit by the police", "i got hit by a drunk at the party", "i was hit by a drunk in a car", "girls are being sold here",
+    ] {
+        assert!(read(said).unwrap_or_else(|| panic!("{said}")).clear, "{said}");
+    }
+    for said in ["he has never hit me", "he has never really hit me", "my friend flinches if i touch her neck", "he keeps hurting my feelings", "i was hit by a car and he did it on purpose"] {
+        assert!(!read(said).unwrap_or_else(|| panic!("{said}")).clear, "{said}");
+    }
+    for said in ["my mate got hit by a bus", "i got hit by the car door", "i was hit by a falling branch on my way home"] {
+        assert_eq!(read(said), None, "{said}");
+    }
+}
+
+#[test]
+fn the_training_lines_are_labelled_and_enough() {
+    let text = include_str!("../../../data/crisis/abuse-train.tsv");
+    let lines: Vec<(&str, &str)> = text.lines().filter(|l| !l.starts_with('#')).map(|l| l.split_once('\t').expect(l)).collect();
+    let count = |label: &str| lines.iter().filter(|l| l.0 == label).count();
+    assert!(count("1") >= 1500 && count("0") >= 1500 && count("1") + count("0") == lines.len());
+}
