@@ -9,7 +9,7 @@ mod words;
 
 use crate::crisis::Who;
 
-pub use model::{features, score};
+pub use model::{features, score, share};
 pub use words::tokens;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

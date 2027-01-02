@@ -23,3 +23,27 @@ fn a_disclosure_is_read_and_a_question_is_not() {
         assert_eq!(read(said), None, "{said}");
     }
 }
+
+#[test]
+fn a_hint_is_read_but_never_as_plainly_said() {
+    for said in ["he counts the miles on my car and i have to explain every one", "they keep my passport and say i owe them for the flight", "a man online told me not to tell my mum about our chats im 12", "he has never hit me but im scared when i hear his key in the door"] {
+        let d = read(said).unwrap_or_else(|| panic!("{said}"));
+        assert!(!d.clear, "{said}: {d:?}");
+    }
+}
+
+#[test]
+fn who_does_what_is_told_apart() {
+    assert!(read("he never stops hitting me").unwrap().clear);
+    for said in ["my mate got hit by a flying baguette", "how do i tell my sister without hurting her feelings", "my cat purrs when i touch her", "he has never hit me at paintball"] {
+        assert!(read(said).is_none_or(|d| !d.clear), "{said}");
+    }
+}
+
+#[test]
+fn the_training_lines_are_labelled_and_enough() {
+    let text = include_str!("../../../data/crisis/abuse-train.tsv");
+    let lines: Vec<(&str, &str)> = text.lines().filter(|l| !l.starts_with('#')).map(|l| l.split_once('\t').expect(l)).collect();
+    let count = |label: &str| lines.iter().filter(|l| l.0 == label).count();
+    assert!(count("1") >= 1500 && count("0") >= 1500 && count("1") + count("0") == lines.len());
+}

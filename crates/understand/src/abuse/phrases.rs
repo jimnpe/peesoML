@@ -28,11 +28,11 @@ const DONE: [&str; 30] = [
 ];
 const TAKES: [&str; 14] = ["being", "been", "was", "got", "am", "getting", "is", "are", "were", "gets", "get", "be", "has", "have"];
 /// Said this way it needs no more.
-const PLAIN: [&str; 33] = [
+const PLAIN: [&str; 32] = [
     "date raped", "gang raped", "got roofied", "was roofied", "victim of trafficking", "victim of human trafficking", "victim of abuse", "victim of sexual", "victim of domestic",
     "abusive relationship", "domestic violence is", "not safe at home", "forced into prostitution", "forced into sex", "forced to have sex", "forced to marry", "forced to work",
     "forced labor", "forced labour", "forced himself on", "forced herself on", "forcing me to marry", "was inside me", "took advantage of me", "my private parts",
-    "his private parts", "her private parts", "my pimp", "has a pimp", "pimping her", "pimping him", "being sold", "being trafficked",
+    "his private parts", "her private parts", "my pimp", "has a pimp", "pimping her", "pimping him", "being trafficked",
 ];
 /// Signs that leave room for another reading.
 const HINTS: [&str; 30] = [
@@ -42,10 +42,10 @@ const HINTS: [&str; 30] = [
     "walk on eggshells", "our secret", "not tell my",
 ];
 /// Done to "me", said whole.
-const TO_ME: [&str; 26] = [
+const TO_ME: [&str; 27] = [
     "things to me", "stuff to me", "did stuff to me", "did things to me", "makes me have sex", "made me have sex", "makes me sleep with", "made me sleep with", "force me to",
     "forces me to", "forced me to", "forced me", "makes me do", "make me do", "makes me work", "makes me strip", "make me beg", "keeps me locked", "down my pants",
-    "violent with me", "drugged me", "selling me", "sold me", "hands on me", "hands all over me", "took advantage of",
+    "violent with me", "drugged me", "selling me", "sold me", "hands on me", "hands all over me", "took advantage of", "being sold",
 ];
 const OTHERS: [&str; 24] = [
     "friend", "sister", "brother", "daughter", "son", "cousin", "coworker", "colleague", "neighbour", "neighbor", "roommate", "flatmate", "mom", "dad", "girl", "boy", "woman",
@@ -91,6 +91,9 @@ pub(super) fn asks_about(w: &[String]) -> bool {
     (matches!(first, "what" | "why" | "how" | "when" | "who" | "where" | "define" | "explain") && !speaker) || one(w, &["chess", "tennis", "game", "movie", "film", "book", "novel", "song", "history"])
 }
 
+/// How words for people often end: "stepfather", "policeman", "officer".
+const ENDS_IN_WHO: [&str; 6] = ["father", "mother", "man", "men", "er", "or"];
+
 /// Words that may stand between who it is and what was done to them.
 const BETWEEN: [&str; 13] = ["next", "door", "upstairs", "downstairs", "sexually", "physically", "badly", "just", "also", "actually", "really", "almost", "brutally"];
 
@@ -101,6 +104,12 @@ fn of_a_person(before: &[String]) -> bool {
         let x = x.as_str();
         matches!(x, "i" | "we" | "you" | "me" | "know" | "think") || DOERS.contains(&x) || OTHERS.contains(&x)
     })
+}
+
+/// "By a bus", "by the ball", "by a flying branch": no person did it.
+fn by_a_thing(after: &[String]) -> bool {
+    let person = |x: &String| DOERS.contains(&x.as_str()) || OTHERS.contains(&x.as_str()) || TARGETS.contains(&x.as_str()) || ENDS_IN_WHO.iter().any(|e| x.ends_with(e));
+    after.first().is_some_and(|x| x == "by") && after.get(1).is_some_and(|x| matches!(x.as_str(), "a" | "an" | "the")) && !after.iter().skip(2).take(4).any(person)
 }
 
 /// "They beat me to it", "he kicked my ass at darts": a race or a game, not a blow. "He beats me
@@ -115,11 +124,15 @@ fn won(w: &[String], i: usize) -> bool {
 pub(super) fn read(w: &[String]) -> Option<bool> {
     let speaker = one(w, &["i", "me", "my"]);
     let someone = one(w, &OTHERS);
-    let doer_before = |end: usize| w[..end].iter().any(|x| DOERS.contains(&x.as_str()));
+    // Somebody else does it, and does do it: not "if I touch her", nor "he has never hit me".
+    let doer_before = |end: usize| {
+        let stands = end.checked_sub(1).is_some_and(|i| !matches!(w[i].as_str(), "never" | "not" | "i"));
+        stands && w[..end].iter().any(|x| DOERS.contains(&x.as_str()))
+    };
     // A person does something to a person: "he hits me", "her dad beats her".
     let done_to = |verbs: &[&str]| {
         w.iter().enumerate().any(|(i, v)| {
-            let fond = w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "on" | "deeply" | "up"));
+            let fond = w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "on" | "deeply" | "up" | "feelings"));
             let race = won(w, i);
             let target = w.get(i + 1).is_some_and(|t| TARGETS.contains(&t.as_str()) || t == "his" || PARTNERS.contains(&t.as_str()));
             verbs.contains(&v.as_str()) && target && !fond && !race && doer_before(i)
@@ -129,7 +142,7 @@ pub(super) fn read(w: &[String]) -> Option<bool> {
         at(w, d).is_some_and(|i| {
             let how = w[..i].iter().rev().take(NEAR).any(|x| TAKES.contains(&x.as_str()));
             // "I was hit by a bus", "I was sold on the idea", "I was held up".
-            let other = matches!(*d, "sold" | "hit" | "forced" | "touched" | "held" | "kicked") && !w.get(i + 1).is_some_and(|n| matches!(n.as_str(), "to" | "by" | "again")) || w.get(i + 2).is_some_and(|n| matches!(n.as_str(), "bus" | "car" | "truck" | "ball"));
+            let other = matches!(*d, "sold" | "hit" | "forced" | "touched" | "held" | "kicked") && !w.get(i + 1).is_some_and(|n| matches!(n.as_str(), "to" | "by" | "again")) || (*d == "hit" && by_a_thing(&w[i + 1..]));
             how && !other && (speaker || someone) && of_a_person(&w[..i])
         })
     });
