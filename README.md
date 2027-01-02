@@ -81,7 +81,7 @@ peesoML is built around three core goals:
 | Personal memory | "remember that …", `peeso-cli memory` | **On.** List, search, show, edit, delete, and a log that never holds the content. |
 | Fairness check and slur safety net | `peeso-cli fairness` | **On.** `--no-fairness` turns off the check on facts; the safety net on replies can't be turned off. |
 | Helpline in a crisis | `peeso-cli setup --country` | **On.** See [Someone in crisis](#someone-in-crisis). |
-| Help after abuse or trafficking | `peeso-cli setup --country` | **On.** About 1 in 7 test messages were missed, most of them hints. See [Abuse and trafficking](#abuse-and-trafficking). |
+| Help after abuse or trafficking | `peeso-cli setup --country` | **On.** About 1 in 6 test messages were missed, most of them hints. See [Abuse and trafficking](#abuse-and-trafficking). |
 | Adult definitions held back | `account set <name> adult-factual on` to show them | **On** (content off by default). |
 | Knowledge | `compile-*`, `build-base` | Each source is its own removable file, used when you pass it (in the container: when it is built): ConceptNet 5.7 (756k concepts, 3.6M edges), Linked Open Data, the Wikidata IT subset (58,810 edges), the Wikidata almanac, Open English WordNet, English Wiktionary, Wikipedia's list of computing abbreviations, the IT pack (268 facts) and the seed pack (44). |
 | Contradicting facts, close words | `conflicts`, `compile-near` | Used once you have built their files. The container doesn't build them. |
@@ -534,10 +534,10 @@ The country is the one you set, else your time zone's; this reply does not look 
 
 **It still misses some, and it is no replacement for a person.** Fixed phrases read first, and a small linear
 model over words, word pairs and parts of words (`data/crisis/abuse-weights.tsv`, no language model) may add to
-what they find, always as "I may be reading this wrong". On 200 new test messages scored once, 30 were missed,
-most of them hints: 115 of 124 plain ones were caught (93%) and 55 of 76 hints (72%). Real people may write less
+what they find, always as "I may be reading this wrong". On 200 new test messages scored once, 34 were missed,
+most of them hints: 116 of 124 plain ones were caught (94%) and 50 of 76 hints (66%). Real people may write less
 like the test than these numbers suggest. The help is not always for the right kind: most messages about forced
-work or being held got a helpline for violence at home or sexual assault. Of 50,465 ordinary messages, 11 set it
+work or being held got a helpline for violence at home or sexual assault. Of 50,465 ordinary messages, 19 set it
 off. If it says nothing to you and you need help, call your emergency number or a helpline yourself.
 
 Which country, in this order:
