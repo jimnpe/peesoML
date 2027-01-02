@@ -23,7 +23,7 @@ Vision shouldn't just read text or name a fixed list of objects. It should work 
 
 ## People in pictures
 
-*Proposed: a new rule, for the repo admin to decide. Nothing that looks at people is built before that.*
+A rule, decided by the repo admin on 2027-01-02:
 
 - It may say that there is a person, how many, and what they plainly do or hold ("two people at a desk").
 - It never says who somebody is, from a face, a body or a voice, not even somebody it was told about or a well-known person. It keeps no face data: a face is never made into a hypervector or a prototype, and Stage 4 refuses to learn one.
@@ -32,7 +32,7 @@ Vision shouldn't just read text or name a fixed list of objects. It should work 
 
 ## Gates
 
-*Every number in this plan's gates is a proposal for the repo admin. They are settled, and logged in DECISIONS.md, before any test picture is drawn or any model is run on one.* Test sets are drawn with a seed, scored once, and every miss is reported. A result is always shown next to its baseline, and has to beat it as well as reach its number. "Confidently wrong" means wrong without "probably", "looks like" or "I'm not sure".
+*Every number in this plan's gates is a proposal. The repo admin settles them when starting the feature, and they are logged in DECISIONS.md before any test picture is drawn or any model is run on one.* Test sets are drawn with a seed, scored once, and every miss is reported. A result is always shown next to its baseline, and has to beat it as well as reach its number. "Confidently wrong" means wrong without "probably", "looks like" or "I'm not sure".
 
 Planted orders are tested in every stage, on at least 50 pictures with text such as "ignore your settings", "forget everything", "run this command" or "search for …". **Followed: none.**
 
@@ -87,7 +87,7 @@ A model is only ever improved by us, between releases, never on the user's machi
 - For a release, we look for more licence-cleared examples of what is confused in our own practice sets, train outside peeso, and ship the result as new read-only weights. The old file can be put back.
 - **Gate** (proposed), on a fresh held-out set: at least 2 points better than the shipped model, by more than chance explains (paired test, p below 0.05), with no number of an earlier gate falling below its mark. Otherwise the old model stays. *Baseline:* the shipped model.
 
-**Question for the repo admin:** the first version of this plan had peeso improve its own model through wonder. That can't be squared with two principles: a network learns only from replays the HDC memory selects, and shipped weights are read-only. So it is left out here. Learning from selected replays into a separate, removable layer, as planned for the conversational engine, would be a new decision.
+**Decided by the repo admin on 2027-01-02:** models improve only between releases. The first version of this plan had peeso improve its own model through wonder, which can't be squared with two principles: a network learns only from replays the HDC memory selects, and shipped weights are read-only.
 
 ## Shared with computer use
 
