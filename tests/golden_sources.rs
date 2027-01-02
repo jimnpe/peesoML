@@ -109,11 +109,11 @@ fn all_sources_are_listed_with_licence_and_link() {
     let s = serve(&h, &["when-needed"]);
     let mut t = Talk::default();
     let said = t.text(&s, &k, "what sources do you use?");
-    for want in ["peesoML IT pack", "peesoML common-sense seed pack", "English Wikipedia", "Wug facts v1", "English Wiktionary (labels)", "GeoNames", "CLINC150", "https://creativecommons.org/licenses/by-sa/4.0/", "https://en.wikipedia.org"] {
+    for want in ["peesoML IT pack", "peesoML common-sense seed pack", "English Wikipedia", "Wug facts v1", "English Wiktionary (labels)", "GeoNames", "CLINC150", "oasst1", "https://creativecommons.org/licenses/by-sa/4.0/", "https://en.wikipedia.org"] {
         assert!(said.contains(want), "{want}: {said}");
     }
     // Only what is in use here.
-    assert!(!said.contains("Backblaze") && !said.contains("Numberbatch") && !said.contains("oasst1") && !said.contains("\n\nSource"), "{said}");
+    assert!(!said.contains("Backblaze") && !said.contains("Numberbatch") && !said.contains("MultiWOZ") && !said.contains("\n\nSource"), "{said}");
     // About the last answer when there is one, about all of them otherwise.
     t.text(&s, &k, "what is a wug used for?");
     assert!(t.text(&s, &k, "what are your sources?").starts_with("That came from Wug facts v1"));
