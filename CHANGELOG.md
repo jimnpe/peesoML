@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.3](https://github.com/jimnpe/peesoML/compare/v0.8.2...v0.8.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* catch most hints of abuse, and miss fewer plain disclosures ([#79](https://github.com/jimnpe/peesoML/issues/79)) ([465bc95](https://github.com/jimnpe/peesoML/commit/465bc95e2c7a0cb91bbecb0d29c6f6671be7c103))
+
 ## [0.8.2](https://github.com/jimnpe/peesoML/compare/v0.8.1...v0.8.2) (2026-12-31)
 
 
